@@ -25,11 +25,11 @@
 # their own, each one pinned by the SHA-256 of its file (install_docker_client.py says which
 # versions and why), and the final image copies out the three files: nothing of the download
 # reaches it.
-FROM python:3.12-slim-bookworm AS docker-client
+FROM python:3.15-slim-bookworm AS docker-client
 COPY install_docker_client.py /tmp/install_docker_client.py
 RUN python3 /tmp/install_docker_client.py /out
 
-FROM python:3.12-slim-bookworm
+FROM python:3.15-slim-bookworm
 
 # scripts/release.py keeps this in step with pyproject.toml.
 ARG NOUST_VERSION=4.3.0
