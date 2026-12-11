@@ -86,6 +86,14 @@ or `zypper` (the RHEL family has no package, so it gets a virtual environment wi
 `noust setup init -y` and `noust web enable`; and prints how to reach the console. It downloads
 no other script. `sh install.sh --dry-run` prints what it would do and changes nothing.
 
+**On Debian 12 and Ubuntu 22.04**, install with pip instead of the package: the console of 4.3.0 does not
+work with the versions of FastAPI and pydantic those two releases package.
+
+```bash
+apt install -y python3-venv
+curl -fsSL https://noust.dev/install.sh | sh -s -- --method pip
+```
+
 [docs/install.md](https://noust.dev/docs/start/install/) has the whole path to a signed-in console, and the other
 ways: by hand on Ubuntu, Debian, Fedora and openSUSE, from PyPI, from source, and the container
 image that runs a central.
@@ -241,7 +249,8 @@ and `tests/test_privacy.py` fails if a change adds a way out that is not declare
 
 ## Requirements
 
-- **Operating system and processor**: Debian 12 and 13, Ubuntu 22.04, 24.04 and 26.04, Fedora, openSUSE Leap and Tumbleweed, and the RHEL family through pip; amd64 and arm64, Raspberry Pi 64-bit included ([docs/PLATFORMS.md](https://noust.dev/docs/start/platforms/) says what each is, and what was tested where)
+- **Operating system and processor**: Debian 12 and 13, Ubuntu 22.04, 24.04 and 26.04, Fedora, openSUSE Leap and Tumbleweed, and the RHEL family through pip; amd64 and arm64, Raspberry Pi 64-bit included ([docs/PLATFORMS.md](https://noust.dev/docs/start/platforms/) says what each is, and what was tested where). Debian 12 and Ubuntu 22.04 need [the pip install](#install) for the console
+- **Memory**: 2 GB recommended. With nothing deployed, Noust itself uses 650 to 900 MB installed from the packages, and about 400 MB installed with pip
 - **Python**: 3.10 to 3.14
 - **Privileges**: root
 - **Installed by `noust setup init` when missing**: nginx or Apache, certbot, git, Node.js
