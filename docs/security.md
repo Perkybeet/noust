@@ -30,5 +30,5 @@ organisation's, is in [ENS.md](ENS.md).
 ## Reporting a vulnerability
 
 Please report security issues privately, through a GitHub private advisory or by email to
-yago.lopez.adeje@gmail.com, rather than in a public issue. The process, the timeline and what
+support@noust.dev, rather than in a public issue. The process, the timeline and what
 is in scope are in [SECURITY.md](../SECURITY.md).
