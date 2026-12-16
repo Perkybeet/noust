@@ -171,7 +171,7 @@ class TestRows:
             ("web-3", "apps.delete"),
             ("web-2", "apps.deploy"),
         ]
-        assert central.nodes["web-2"].requests[-1].url.params["limit"] == "5"
+        assert central.nodes["web-2"].last_request_to("/api/audit").url.params["limit"] == "5"
 
     def test_labels_travel_with_the_servers_rows(self, central):
         NodeLabels(central.store).change("web-2", set_labels={"env": "prod"})

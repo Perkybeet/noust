@@ -78,6 +78,7 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "ACTION",
     "ITEM_STATES",
+    "LEFT_ALONE",
     "REACH_EVERY",
     "RETRY_AFTER",
     "SettingsWatcher",
@@ -121,10 +122,74 @@ WATCH_EVERY = 30.0
 #: Seconds before the watcher tries a server again that it did not manage to get done.
 RETRY_AFTER = 300.0
 
-#: Seconds between two looks at which servers a route by domain or tag can match now. An
-#: application is deployed on a server without the central being told, so this is how a channel
-#: that waited for one reaches it.
+#: Seconds between two looks at which servers are behind the fleet's settings, whatever the
+#: settings are: a server can miss a push the central never hears about (it was restarting, a
+#: request was lost), and an application is deployed on a server without the central being told,
+#: so this is how a channel that waited for one reaches it.
 REACH_EVERY = 600.0
+
+
+class _LeftAlone:
+    """
+    The settings an apply found it could not give a server, and the version of the fleet's value
+    it was told so for.
+
+    A server that holds a setting of the same name that the fleet did not make, and has no row of
+    this central for it, is left as it is until its operator takes it over: the apply reports a
+    ``conflict``, which is not a failure, so the job ends well and the server is still behind. The
+    slow look must not queue it again for the same value, or the fleet's jobs fill with one that
+    changes nothing every ten minutes; a new value of the fleet is another state and is tried. It
+    lives in the process that runs the jobs, as the watcher does: a restart looks once more and
+    learns it again.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._left: dict[tuple[str, str, str], int] = {}
+
+    def note(self, node: str, resource: str, name: str, version: int) -> None:
+        """
+        Args:
+            node: The server.
+            resource: The kind.
+            name: The setting.
+            version: The version of the fleet's value that could not be given.
+        """
+        with self._lock:
+            self._left[(node, resource, name)] = version
+
+    def forget(self, node: str, resource: str, name: str) -> None:
+        """
+        Args:
+            node: The server.
+            resource: The kind.
+            name: The setting; whatever an apply did with it other than leave it is not noted.
+        """
+        with self._lock:
+            self._left.pop((node, resource, name), None)
+
+    def holds(self, node: str, resource: str, name: str, version: Any) -> bool:
+        """
+        Args:
+            node: The server.
+            resource: The kind.
+            name: The setting.
+            version: The version of the fleet's value now.
+
+        Returns:
+            Whether an apply already left it for this very version.
+        """
+        with self._lock:
+            return version is not None and self._left.get((node, resource, name)) == version
+
+    def clear(self) -> None:
+        """Forget everything (tests)."""
+        with self._lock:
+            self._left.clear()
+
+
+#: What the applies of this process left as it was.
+LEFT_ALONE = _LeftAlone()
 
 #: The shortest secret that is worth hiding from a server's words; shorter ones are not secrets.
 _MIN_SECRET = 4
@@ -519,6 +584,10 @@ def _settings_apply(run: NodeRun) -> None:
         else:
             item = _apply(run, store, step, run.options)
         run.items.append(item)
+        if item["state"] == "conflict" and step.setting is not None:
+            LEFT_ALONE.note(node, step.resource, step.name, step.setting.version)
+        else:
+            LEFT_ALONE.forget(node, step.resource, step.name)
         if item["state"] == "failed":
             failures.append(
                 f"{step.resource} {step.name}: {item.get('message') or ''}".rstrip(": ")
@@ -602,9 +671,9 @@ class SettingsWatcher:
     process, where the jobs are. A server that was not got done is tried again after
     :data:`RETRY_AFTER` seconds, not at every look.
 
-    It also looks, every :data:`REACH_EVERY` seconds and only when some route depends on the
-    applications of a server, for the servers a channel can match on now and has not been sent to
-    (:meth:`look_reach`).
+    It also looks, every :data:`REACH_EVERY` seconds, for the servers that are behind the fleet's
+    settings without anybody having noted it: one that missed a push, or one a channel can match on
+    now and has not been sent to (:meth:`look_behind`).
 
     Args:
         queue: Starts the job; :func:`queue_apply`.
@@ -650,13 +719,20 @@ class SettingsWatcher:
         self._queue(waiting)
         return waiting
 
-    def look_reach(self) -> list[str]:
+    def look_behind(self) -> list[str]:
         """
-        Queue the servers a channel can be sent to now and has not been.
+        Queue the servers that are behind the fleet's settings and that an apply can change.
+
+        A server is queued when it does not hold a setting at the fleet's version and an apply can
+        give it: it answers, is not refused, independent or on a Noust that lacks the kind, holds
+        no change of its own, and the setting's route can match on it. A setting that an apply
+        already left as it was for this very value (the server holds one of the same name that the
+        fleet did not make, which only its operator may take over) is not tried again until the
+        fleet's value changes (:data:`LEFT_ALONE`).
 
         Returns:
             The servers a job was queued for; none before :data:`REACH_EVERY` seconds have passed
-            since the last look, and none when no route depends on the servers' applications.
+            since the last look, and none when the fleet has no settings.
 
         Raises:
             SealError: This central is locked and no server can be asked.
@@ -666,15 +742,20 @@ class SettingsWatcher:
             return []
         self._reach_looked = now
         settings = self._settings()
-        if not any(needs_apps(s.resource, s.value) for s in settings.list()):
+        if not settings.list():
             return []
         standing = self._read(settings)
-        behind = {
-            str(cell["node"])
-            for entry in standing.get("settings", [])
-            for cell in entry.get("servers", [])
-            if cell.get("sync") == "pending" and cell.get("reach", {}).get("reaches") is True
-        }
+        behind: set[str] = set()
+        for entry in standing.get("settings", []):
+            for cell in entry.get("servers", []):
+                if (
+                    cell.get("sync") != "pending"
+                    or cell.get("reach", {}).get("reaches") is not True
+                ):
+                    continue
+                node, resource, name = str(cell["node"]), str(entry["resource"]), str(entry["name"])
+                if not LEFT_ALONE.holds(node, resource, name, cell.get("wanted_version")):
+                    behind.add(node)
         waiting = [
             node
             for node in sorted(behind)
@@ -708,7 +789,7 @@ class SettingsWatcher:
         while not self._stop.wait(WATCH_EVERY):
             try:
                 self.look()
-                self.look_reach()
+                self.look_behind()
             # The boundary of a background thread: what a look can fail with (the store, the
             # registry of servers, the job manager, a sealed central) must not end the thread, and
             # is logged with its traceback; anything else is a bug and is let through.

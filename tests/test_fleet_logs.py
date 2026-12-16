@@ -93,7 +93,7 @@ class TestTheLogsOfEveryServer:
         )
 
         for name in ("web-2", "web-3"):
-            params = central.nodes[name].requests[-1].url.params
+            params = central.nodes[name].last_request_to("/api/logs/search").url.params
             assert params["q"] == 'timeout "connection refused" -probe'
             assert (params["since"], params["level"], params["limit"]) == ("2h", "err", "20")
             assert "until" not in params
@@ -103,7 +103,9 @@ class TestTheLogsOfEveryServer:
 
         gather("logs", {"limit": 99999}, nodes=["web-2"], manager=central.manager)
 
-        assert central.nodes["web-2"].requests[-1].url.params["limit"] == "500"
+        assert (
+            central.nodes["web-2"].last_request_to("/api/logs/search").url.params["limit"] == "500"
+        )
 
     def test_what_a_server_could_not_search_is_a_row_after_the_lines(self, central) -> None:
         central.nodes["web-2"].responses["/api/logs/search"] = answer(

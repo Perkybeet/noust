@@ -79,6 +79,22 @@ What was left over from the check that holds a stack's start to what was judged 
   sees the one that will be accepted, an approval for one fingerprint takes no other, and the central compares it
   again with what the server presents when the call runs ([Sudo mode and four-eyes
   approvals](security-approvals.md#four-eyes-approvals)).
+- **A server's version follows every look the central takes at it** (item 225). A server updated outside the fleet
+  (its package manager, its own console) kept its old version in the central until somebody ran `noust node test`.
+  A look that does not carry the version asks for it, at most once every ten minutes for a server.
+- **A server that is behind the fleet's settings is brought up to date without anybody pressing apply** (item
+  226). The central looks every ten minutes at which servers miss a value it can give them. One that already holds
+  a setting of the same name that the fleet did not make is applied to once for each value and left as it is, and
+  the console says so instead of promising that the change arrives in a few seconds
+  ([central-operate.md](central-operate.md)).
+
+## Updates and the monitor
+
+- **The pending and security updates count every package apt lists** (item 227). A line that apt ends with the
+  packages it would leave broken, `[]` included, was dropped: one server with 29 pending updates showed 18.
+- **A store that cannot be opened leaves no descriptor behind** (item 228). When the first statement on a new
+  connection failed, the connection stayed open on the database file, one more at every attempt of
+  `noust-monitor`.
 
 ## Adopting
 

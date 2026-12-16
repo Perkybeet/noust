@@ -30,7 +30,7 @@ from typing import Any
 
 from noust.core import paths
 from noust.core.logger import Logger
-from noust.core.sqlite_threads import ThreadConnections
+from noust.core.sqlite_threads import ThreadConnections, configure
 from noust.monitor.models import ProcessObservation
 
 #: Where the database lives when Noust is installed system-wide.
@@ -121,9 +121,7 @@ class ObservationStore:
         connection.row_factory = sqlite3.Row
         # The daemon writes this file while the web panel reads it; without
         # WAL one of them gets "database is locked" instead of an answer.
-        connection.execute("PRAGMA journal_mode=WAL")
-        connection.execute("PRAGMA synchronous=NORMAL")
-        return connection
+        return configure(connection, "PRAGMA journal_mode=WAL", "PRAGMA synchronous=NORMAL")
 
     def _init_db(self) -> None:
         """Create the schema if this is a fresh database."""

@@ -391,9 +391,15 @@ application has one, read from the applications each server lists (only when som
 them). The others are sent nothing, so a credential does not travel to a machine that could never
 use it, and the setting shows there as `out_of_reach` with the reason (`server`, `domain` or `tag`).
 A route that also asks for what is about the server itself (`server_events`) can match on any
-server and goes to all of them. The central looks again every ten minutes, and when a server
-comes back, so a channel waiting for an application reaches it once it is deployed. If a server
-does not list its applications, nothing is sent to it and the job says so (`fleet_settings.reach_unknown`).
+server and goes to all of them. The central looks again when a server comes back and every ten
+minutes at the servers that are behind the fleet's settings, whatever the settings are: one that
+missed a push, or a channel that waited for an application, reaches it without anybody pressing
+apply. A server that stays behind because it holds a setting of the same name that the fleet did
+not make (a central it was managed by left it, or another central made it) is applied to once for
+each value and then left as it is: only taking it over (`adopt`, or "take over what a server
+already has under the same name" in the apply dialog) settles it, and the console says so while it
+is behind. If a server does not list its applications, nothing is sent to it and the job says so
+(`fleet_settings.reach_unknown`).
 What a server already holds of a channel whose route stopped matching there is left exactly as it
 is: neither let go nor deleted.
 

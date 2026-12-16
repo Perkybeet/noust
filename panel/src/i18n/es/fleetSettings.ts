@@ -109,7 +109,7 @@ export const fleetSettings: Catalog<typeof en> = {
     follows: "Tiene el valor de la flota.",
     exception: "Tiene un valor propio.",
     changedHere: "Alguien lo cambió en el servidor. La central lo deja como está hasta que lo pidas.",
-    pending: "El cambio llega en unos segundos.",
+    pending: "Todavía no lo tiene. La central lo aplica sola. Si sigue así, puede que el servidor ya tenga uno con ese nombre que no es de la flota: al aplicar puedes tomarlo.",
     offWaiting: "No contesta. Recibirá el cambio cuando vuelva.",
     off: "No contesta. No le falta nada de lo que se ha guardado.",
     independent: "La central no le envía nada. Conserva como suyo lo último que recibió.",

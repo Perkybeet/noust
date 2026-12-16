@@ -8218,7 +8218,7 @@
   "fleetSettings.why.follows": "采用服务器群的值。",
   "fleetSettings.why.exception": "有自己的值。",
   "fleetSettings.why.changedHere": "有人在服务器上更改了它。在你要求之前，中心会保持现状。",
-  "fleetSettings.why.pending": "更改将在几秒内到达。",
+  "fleetSettings.why.pending": "还没有到达。中心会自动应用。如果一直如此，服务器上可能已有同名但不属于服务器群的设置：应用时可以接管它。",
   "fleetSettings.why.offWaiting": "没有响应。恢复连接后会收到更改。",
   "fleetSettings.why.off": "没有响应。已保存的内容没有缺失。",
   "fleetSettings.why.independent": "中心不向它发送任何内容。它把最后收到的内容当作自己的。",

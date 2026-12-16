@@ -31,7 +31,6 @@ SRC = Path(__file__).parent.parent / "src" / "noust"
 #: person or a repository supplied. ``path::name`` is the file and the pattern.
 PARSES_WHAT_A_TOOL_PRINTED = frozenset(
     {
-        "managers/server/pkg/apt.py::_INST",
         "managers/server/pkg/apt.py::_CONFIG_LINE",
         "managers/server/pkg/dnf.py::_ADVISORY",
         "managers/server/pkg/dnf.py::_NVRA",

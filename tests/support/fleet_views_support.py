@@ -131,6 +131,21 @@ class Node(FakeNode):
     gate: threading.Event | None = None
     down: bool = False
 
+    def last_request_to(self, path: str) -> httpx.Request:
+        """
+        Find the last request that asked one path.
+
+        A look at a view may also ask the node's version, so the last request of all is not
+        always the view's own.
+
+        Args:
+            path: The path asked, such as ``/api/logs/search``.
+
+        Returns:
+            The request.
+        """
+        return next(r for r in reversed(self.requests) if r.url.path == path)
+
     def queue(
         self, result: Any = None, *, status: str = "completed", error: str | None = None
     ) -> httpx.Response:

@@ -1,0 +1,14 @@
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Calculating upgrade...
+The following packages will be REMOVED:
+  libfoo1t64 libgone2 python3-oldthing
+The following packages will be upgraded:
+  libbar2
+1 upgraded, 0 newly installed, 3 to remove and 0 not upgraded.
+Remv libfoo1t64 [1.2.3-1]
+Remv libgone2 [2.0-1] [libbar2:amd64 ]
+Remv python3-oldthing [0.9-2ubuntu1] []
+Inst libbar2 [2.0-1] (2.1-1 Ubuntu:24.04/noble-updates [amd64]) []
+Conf libbar2 (2.1-1 Ubuntu:24.04/noble-updates [amd64]) []

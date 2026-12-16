@@ -112,7 +112,7 @@ export const fleetSettings = {
     follows: "Holds the fleet's value.",
     exception: "It has a value of its own.",
     changedHere: "Somebody changed it on the server. The central leaves it as it is until you ask.",
-    pending: "The change arrives in a few seconds.",
+    pending: "Not there yet. The central applies it by itself. If it stays like this, the server may already hold one of the same name that is not the fleet's: applying lets you take it over.",
     offWaiting: "Not answering. It gets the change when it is back.",
     off: "Not answering. Nothing that was saved is missing.",
     independent: "The central sends it nothing. It keeps the last thing it received as its own.",

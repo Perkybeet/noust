@@ -8427,7 +8427,7 @@
   "fleetSettings.why.follows": "Hat den Wert der Flotte.",
   "fleetSettings.why.exception": "Er hat einen eigenen Wert.",
   "fleetSettings.why.changedHere": "Jemand hat es auf dem Server geändert. Die Zentrale lässt es, wie es ist, bis Sie es verlangen.",
-  "fleetSettings.why.pending": "Die Änderung kommt in wenigen Sekunden an.",
+  "fleetSettings.why.pending": "Noch nicht da. Die Zentrale wendet es selbst an. Bleibt es so, hat der Server womöglich schon eines mit diesem Namen, das nicht zur Flotte gehört: Beim Anwenden können Sie es übernehmen.",
   "fleetSettings.why.offWaiting": "Antwortet nicht. Er bekommt die Änderung, sobald er wieder erreichbar ist.",
   "fleetSettings.why.off": "Antwortet nicht. Es fehlt nichts von dem, was gespeichert wurde.",
   "fleetSettings.why.independent": "Die Zentrale sendet ihm nichts. Er behält das Letzte, was er erhalten hat, als sein Eigenes.",

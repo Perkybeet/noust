@@ -55,7 +55,7 @@ from pathlib import Path
 from noust.core import paths
 from noust.core.exceptions import ValidationError
 from noust.core.logger import Logger
-from noust.core.sqlite_threads import ThreadConnections
+from noust.core.sqlite_threads import ThreadConnections, configure
 from noust.monitor import traffic_store
 from noust.monitor.process_samples import ProcessSample
 from noust.monitor.traffic_digest import HourCounts
@@ -430,16 +430,18 @@ class MetricsStore:
         connection.row_factory = sqlite3.Row
         # The collector writes this file while the console reads it;
         # without WAL one of them gets "database is locked" instead of an
-        # answer.
-        connection.execute("PRAGMA journal_mode=WAL")
-        connection.execute("PRAGMA synchronous=NORMAL")
-        # Consolidation sorts more than fits in SQLite's page cache, and a
-        # spilled sort is a temporary file in /var/tmp or /tmp, which the
+        # answer. Consolidation sorts more than fits in SQLite's page cache,
+        # and a spilled sort is a temporary file in /var/tmp or /tmp, which the
         # monitor's ProtectSystem=strict makes read-only: every
         # consolidation failed with "disk I/O error" on a server whose
-        # history had grown, and the history was never consolidated.
-        connection.execute("PRAGMA temp_store=MEMORY")
-        return connection
+        # history had grown, and the history was never consolidated, hence
+        # temp_store.
+        return configure(
+            connection,
+            "PRAGMA journal_mode=WAL",
+            "PRAGMA synchronous=NORMAL",
+            "PRAGMA temp_store=MEMORY",
+        )
 
     @contextmanager
     def _immediate(self) -> Iterator[sqlite3.Connection]:

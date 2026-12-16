@@ -119,6 +119,118 @@ class TestParsingTheSimulation:
         ]
 
 
+class TestTheBracketsAfterTheParenthesis:
+    """
+    ``apt-get -s`` ends a line with what the step would break, in brackets.
+
+    A server whose packages carry it lost them all from the count: 17 of 30 in the one that
+    showed it (item 227). The captured lines (``upgrade-simulation-trailing-brackets.txt``)
+    are the ones a Noble machine printed, with ``[]`` when nothing breaks and
+    ``[systemd:amd64 ]`` when something does.
+    """
+
+    def test_every_inst_line_of_a_real_simulation_is_a_package(self) -> None:
+        text = fixture("apt", "upgrade-simulation-trailing-brackets.txt")
+
+        packages, _ = parse_upgrade_simulation(text)
+
+        assert [p.name for p in packages] == [
+            line.split()[1] for line in text.splitlines() if line.startswith("Inst ")
+        ]
+        assert len(packages) == 12
+
+    def test_the_security_ones_are_found_among_those_with_a_trailer(self) -> None:
+        packages, _ = parse_upgrade_simulation(
+            fixture("apt", "upgrade-simulation-trailing-brackets.txt")
+        )
+
+        assert {p.name for p in packages if p.security} == {"jq", "libexpat1", "libexpat1-dev"}
+
+    def test_the_trailer_is_no_part_of_the_origin_or_the_versions(self) -> None:
+        packages, _ = parse_upgrade_simulation(
+            fixture("apt", "upgrade-simulation-trailing-brackets.txt")
+        )
+
+        libsystemd = next(p for p in packages if p.name == "libsystemd0")
+        assert libsystemd.installed == "255.4-1ubuntu8.18"
+        assert libsystemd.candidate == "255.4-1ubuntu8.19"
+        assert libsystemd.origin == "Ubuntu:24.04/noble-updates"
+
+    def test_several_suites_before_a_trailer_still_make_a_security_update(self) -> None:
+        line = (
+            "Inst jq [1.7.1-3ubuntu0.24.04.2] (1.7.1-3ubuntu0.24.04.3 "
+            "Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []"
+        )
+
+        packages, _ = parse_upgrade_simulation(line)
+
+        assert [(p.name, p.security) for p in packages] == [("jq", True)]
+        assert packages[0].origin == "Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security"
+
+    def test_a_package_new_to_the_machine_with_a_trailer_has_no_installed_version(self) -> None:
+        packages, _ = parse_upgrade_simulation(
+            "Inst linux-image-6.8.0-100-generic (6.8.0-100.100 Ubuntu:24.04/noble-security "
+            "[amd64]) [linux-image-6.8.0-90-generic:amd64 ]"
+        )
+
+        assert [(p.name, p.installed, p.kernel) for p in packages] == [
+            ("linux-image-6.8.0-100-generic", None, True)
+        ]
+
+    def test_several_brackets_in_the_trailer_are_all_the_trailer(self) -> None:
+        packages, _ = parse_upgrade_simulation(
+            "Inst foo [1] (2 Ubuntu:24.04/noble-security [amd64]) [a:amd64 ] [b:amd64 ]"
+        )
+
+        assert [(p.name, p.candidate, p.security) for p in packages] == [("foo", "2", True)]
+
+    def test_a_configure_line_is_not_a_second_package(self) -> None:
+        # Conf repeats every Inst: counting both would double what is pending.
+        packages, _ = parse_upgrade_simulation(
+            "Conf jq (1.7.1-3ubuntu0.24.04.3 Ubuntu:24.04/noble-security [amd64]) []\n"
+            "Conf libsystemd0 (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [amd64]) "
+            "[systemd:amd64 ]"
+        )
+
+        assert packages == []
+
+    def test_a_line_that_is_not_a_whole_inst_line_is_not_read(self) -> None:
+        # A line with something after the brackets is not apt's: nothing is made up from half of it.
+        text = "\n".join(
+            [
+                "Inst foo [1] (2 Ubuntu:24.04/noble-updates [amd64]) [] and then some",
+                "Inst bar [1] (2 Ubuntu:24.04/noble-updates [amd64])\x00",
+                "  Inst baz [1] (2 Ubuntu:24.04/noble-updates [amd64])",
+            ]
+        )
+
+        packages, _ = parse_upgrade_simulation(text)
+
+        assert packages == []
+
+    def test_removals_with_a_trailer_are_found(self) -> None:
+        # The shapes of Remv with a trailer come from apt's own source (ShortBreaks), not from
+        # the capture, which had no removal.
+        assert parse_removals(fixture("apt", "full-upgrade-removals-trailing-brackets.txt")) == [
+            "libfoo1t64",
+            "libgone2",
+            "python3-oldthing",
+        ]
+
+    def test_a_listing_counts_what_a_simulation_with_trailers_prints(
+        self, backend: AptBackend, runner: FakeRunner
+    ) -> None:
+        text = fixture("apt", "upgrade-simulation-trailing-brackets.txt")
+        runner.script(["apt-get", "-s"], stdout=text, exit_code=0)
+
+        pending = backend.list_updates()
+
+        assert len(pending.packages) == sum(
+            1 for line in text.splitlines() if line.startswith("Inst ")
+        )
+        assert sum(1 for p in pending.packages if p.security) == 3
+
+
 class TestListing:
     def test_it_simulates_with_the_environment_that_keeps_apt_quiet_and_in_english(
         self, backend: AptBackend, runner: FakeRunner

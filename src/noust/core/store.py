@@ -58,7 +58,7 @@ from noust.core.fs import (
     get_fs,
     is_rehearsal,
 )
-from noust.core.sqlite_threads import ThreadConnections
+from noust.core.sqlite_threads import ThreadConnections, configure
 from noust.core.teams import backfill as teams_backfill
 from noust.core.teams import ownership as teams_ownership
 
@@ -1779,7 +1779,6 @@ class NoustStore:
             ) from exc
 
         connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys = ON")
         # The CLI and the panel open the database from separate processes at
         # once. The default rollback journal takes an exclusive lock for the
         # whole duration of a write and fails the second writer immediately
@@ -1793,10 +1792,8 @@ class NoustStore:
         # of any transaction - so it is skipped under a rehearsal: opening the
         # store to read it must not be how a database on a real server gets
         # rewritten out from under ``--dry-run``.
-        if not isinstance(self.fs, DryRunFileSystem):
-            connection.execute("PRAGMA journal_mode = WAL")
-        connection.execute("PRAGMA busy_timeout = 5000")
-        return connection
+        wal = () if isinstance(self.fs, DryRunFileSystem) else ("PRAGMA journal_mode = WAL",)
+        return configure(connection, "PRAGMA foreign_keys = ON", *wal, "PRAGMA busy_timeout = 5000")
 
     @contextmanager
     def _transaction(self) -> Iterator[sqlite3.Cursor]:

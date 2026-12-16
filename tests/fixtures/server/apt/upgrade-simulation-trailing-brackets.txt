@@ -1,0 +1,32 @@
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Calculating upgrade...
+The following packages will be upgraded:
+  alsa-ucm-conf cloudflared docker-ce google-chrome-stable jq libexpat1 libexpat1-dev
+  libsystemd0 nodejs software-properties-common systemd-dev vim-common
+12 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
+Inst alsa-ucm-conf [1.2.10-1ubuntu5.15] (1.2.10-1ubuntu5.16 Ubuntu:24.04/noble-updates [all])
+Inst cloudflared [2026.10.7] (2026.11.2 cloudflared:pkg.cloudflare.com [amd64])
+Inst docker-ce [5:29.9.3-1~ubuntu.24.04~noble] (5:29.10.1-1~ubuntu.24.04~noble Docker CE:noble [amd64])
+Inst google-chrome-stable [157.0.8103.38-1] (158.0.8127.88-1 Google:1.0/stable [amd64])
+Inst jq [1.7.1-3ubuntu0.24.04.2] (1.7.1-3ubuntu0.24.04.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libexpat1 [2.6.1-2ubuntu0.7] (2.6.1-2ubuntu0.8 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libexpat1-dev [2.6.1-2ubuntu0.7] (2.6.1-2ubuntu0.8 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64]) []
+Inst libsystemd0 [255.4-1ubuntu8.18] (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [amd64]) [systemd:amd64 ]
+Inst nodejs [22.23.4-1nodesource1] (22.23.5-1nodesource1 . nodistro:nodistro [amd64])
+Inst software-properties-common [0.99.49.3] (0.99.49.4 Ubuntu:24.04/noble-updates [all]) []
+Inst systemd-dev [255.4-1ubuntu8.18] (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [all]) []
+Inst vim-common [2:9.1.0016-1ubuntu7.9] (2:9.1.0016-1ubuntu7.10 Ubuntu:24.04/noble-updates [all]) [vim-tiny:amd64 ]
+Conf alsa-ucm-conf (1.2.10-1ubuntu5.16 Ubuntu:24.04/noble-updates [all])
+Conf cloudflared (2026.11.2 cloudflared:pkg.cloudflare.com [amd64])
+Conf docker-ce (5:29.10.1-1~ubuntu.24.04~noble Docker CE:noble [amd64])
+Conf google-chrome-stable (158.0.8127.88-1 Google:1.0/stable [amd64])
+Conf jq (1.7.1-3ubuntu0.24.04.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Conf libexpat1 (2.6.1-2ubuntu0.8 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Conf libexpat1-dev (2.6.1-2ubuntu0.8 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Conf libsystemd0 (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [amd64]) [systemd:amd64 ]
+Conf nodejs (22.23.5-1nodesource1 . nodistro:nodistro [amd64])
+Conf software-properties-common (0.99.49.4 Ubuntu:24.04/noble-updates [all])
+Conf systemd-dev (255.4-1ubuntu8.19 Ubuntu:24.04/noble-updates [all])
+Conf vim-common (2:9.1.0016-1ubuntu7.10 Ubuntu:24.04/noble-updates [all]) [vim-tiny:amd64 ]

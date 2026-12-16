@@ -69,7 +69,7 @@ class TestComparing:
         gather("metrics", {"metric": "memory", "window": "7d"}, manager=central.manager)
 
         for name in ("web-2", "web-3"):
-            params = central.nodes[name].requests[-1].url.params
+            params = central.nodes[name].last_request_to("/api/metrics/query").url.params
             assert params["metric"] == "mem.used_bytes" and params["window"] == "7d"
 
     def test_memory_is_the_share_of_what_each_server_has(self, central) -> None:

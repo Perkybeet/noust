@@ -21,6 +21,13 @@ before it opens a new one, closes those whose thread is gone, so a store holds
 at most one connection per thread alive. A store that is dropped closes all of
 its connections at once: the console creates an :class:`ObservationStore` per
 request, and each one used to leave its connection to the collector too.
+
+A connection that fails while it is being set up is no different: it was opened, it is in the same
+cycle, and nobody else has it to close. :func:`configure` is where a store sets one up, and closes it
+when a statement fails. Without it, a store whose first statement cannot run (a ``PRAGMA
+journal_mode=WAL`` on a database a read-only mount does not let it write, which is how
+``noust-monitor``'s ``ProtectHome=read-only`` treats a store in the user location) left one
+descriptor on the database file at every access, measured over a real read-only mount.
 """
 
 from __future__ import annotations
@@ -32,6 +39,32 @@ import weakref
 from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
+
+__all__ = ["ThreadConnections", "configure"]
+
+
+def configure(connection: sqlite3.Connection, *statements: str) -> sqlite3.Connection:
+    """
+    Set a new connection up, and close it when that fails.
+
+    Args:
+        connection: A connection that was just opened and is not shared yet.
+        *statements: What to run on it, in order (``PRAGMA`` lines).
+
+    Returns:
+        The same connection, set up.
+
+    Raises:
+        sqlite3.Error: A statement failed; the connection is closed first, so a store that cannot
+            be set up leaves no descriptor behind however many times it is asked.
+    """
+    try:
+        for statement in statements:
+            connection.execute(statement)
+    except sqlite3.Error:
+        _close(connection)
+        raise
+    return connection
 
 
 class ThreadConnections:

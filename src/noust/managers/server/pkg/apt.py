@@ -54,8 +54,14 @@ from noust.managers.server.pkg.base import (
 
 #: ``Inst bash [5.2.21-2ubuntu4] (5.2.21-2ubuntu4.1 Ubuntu:24.04/noble-updates [amd64])``.
 #: The bracket after the name is absent for a package that is new to the machine;
-#: the origins are separated by ``, `` when a version is in several suites.
-_INST = re.compile(r"^Inst (\S+)(?: \[([^\]]+)\])? \((\S+) (.*?)(?: \[([^\]]+)\])?\)$")
+#: the origins are separated by ``, `` when a version is in several suites. After the
+#: parenthesis apt prints what the step would break, in brackets: ``[]`` when nothing,
+#: ``[systemd:amd64 ]`` when something does. The line is read whole (``fullmatch``): a
+#: package is listed only when the line is exactly apt's, and what follows the
+#: parenthesis can only be those brackets.
+_INST = re.compile(
+    r"Inst (\S+)(?: \[([^\]]+)\])? \((\S+) (.*?)(?: \[([^\]]+)\])?\)(?: \[[^\]]*\])*"
+)
 
 #: ``Remv libold [1.0-1]``, optionally followed by what replaces it.
 _REMV = re.compile(r"^Remv (\S+)")
@@ -101,7 +107,7 @@ def parse_upgrade_simulation(text: str) -> tuple[list[PackageUpdate], list[str]]
                 kept_back.extend(line.split())
                 continue
             in_kept_back = False
-        match = _INST.match(line)
+        match = _INST.fullmatch(line)
         if not match:
             continue
         name, installed, candidate, origin, _arch = match.groups()

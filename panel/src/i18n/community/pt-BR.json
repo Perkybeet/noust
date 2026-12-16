@@ -8427,7 +8427,7 @@
   "fleetSettings.why.follows": "Tem o valor da frota.",
   "fleetSettings.why.exception": "Tem um valor próprio.",
   "fleetSettings.why.changedHere": "Alguém alterou no servidor. A central deixa como está até você pedir.",
-  "fleetSettings.why.pending": "A alteração chega em alguns segundos.",
+  "fleetSettings.why.pending": "Ainda não chegou. A central aplica sozinha. Se continuar assim, o servidor pode já ter um com o mesmo nome que não é da frota: ao aplicar, você pode assumi-lo.",
   "fleetSettings.why.offWaiting": "Sem resposta. Receberá a alteração quando voltar.",
   "fleetSettings.why.off": "Sem resposta. Nada do que foi salvo está faltando.",
   "fleetSettings.why.independent": "A central não envia nada a ele. Ele mantém como seu o último que recebeu.",

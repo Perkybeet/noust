@@ -86,6 +86,13 @@ UNREACHABLE_GRACE_SECONDS = liveness.UNREACHABLE_GRACE_SECONDS
 #: of every console would otherwise be a write to the store.
 LAST_SEEN_EVERY_SECONDS = 60.0
 
+#: How long the version a look carried is trusted before a look that carries none asks for it.
+#: A server updated outside the fleet (its package manager, its own console, a person over SSH)
+#: tells the central only when asked; the reachability probe's view carries it every round, so
+#: while the probe runs nothing is asked for it. This is for a central whose only looks are
+#: the other views (item 225): at most one cheap request per server per window.
+VERSION_RECHECK_SECONDS = 600.0
+
 #: Most of a node's answer kept as its words in an outcome.
 MAX_VERBATIM = 4000
 
@@ -1943,6 +1950,8 @@ class Aggregator:
         self._lock = threading.Lock()
         self._cache: dict[tuple[str, str, str], Fetched] = {}
         self._inflight: dict[tuple[str, str, str], Future[Fetched]] = {}
+        # When a look last carried (or asked for) each server's version, on ``self._clock``.
+        self._version_read: dict[str, float] = {}
 
     def _pool(self) -> ThreadPoolExecutor:
         """Returns: The shared pool, created on first use."""
@@ -2018,8 +2027,51 @@ class Aggregator:
         fetched.fetched_at = _now_iso()
         fetched.fetched_mono = self._clock()
         if isinstance(source, NodeSource):
+            self._learn_version(source, resource, fetched)
             self._record_reachability(source, fetched)
         return fetched
+
+    def _learn_version(self, source: NodeSource, resource: Resource, fetched: Fetched) -> None:
+        """
+        Make a look that carries no version learn it, when nothing else has lately.
+
+        What a look records of a server is "it answered, at this version"; a view without the
+        version part used to record the first half and leave the second where the last update
+        through the fleet put it. The views that carry it (the probe's among them) say it for
+        free; the others ask for it here, at most once per :data:`VERSION_RECHECK_SECONDS` for a
+        server, and a server that does not answer it is simply left as it was.
+
+        Args:
+            source: The server.
+            resource: The view that was just read.
+            fetched: What the server answered; its ``version`` is filled when this learns it.
+
+        Raises:
+            SealError: This central is locked.
+        """
+        name = source.name
+        now = self._clock()
+        carried = any(part.path == VERSION_PATH for part in resource.parts)
+        if carried or fetched.failure is not None or not fetched.parts:
+            if fetched.version is not None:
+                with self._lock:
+                    self._version_read[name] = now
+            return
+        with self._lock:
+            last = self._version_read.get(name)
+            if last is not None and now - last < VERSION_RECHECK_SECONDS:
+                return
+            # Claimed before asking: two views read at once ask once, and a server that does not
+            # answer is not asked again until the window has passed.
+            self._version_read[name] = now
+        try:
+            answer = source.get(VERSION_PATH)
+        except Failure as failure:
+            logger.debug("%s did not tell its version: %s", name, failure.message)
+            return
+        version = answer.get("current_version") if isinstance(answer, dict) else None
+        if isinstance(version, str):
+            fetched.version = version
 
     def _run(
         self,
