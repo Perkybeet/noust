@@ -6,7 +6,7 @@ administrator.
 **Time:** about a minute for the install, a few more to sign in.
 
 **You need:** a server on [a supported Linux](PLATFORMS.md) with at least
-[1 GB of memory](requirements.md), root access over SSH, and ports 80 and 443 free.
+1 GB of memory ([2 GB recommended](requirements.md)), root access over SSH, and ports 80 and 443 free.
 
 ## Steps
 
@@ -34,6 +34,14 @@ administrator.
 
    ```bash
    sh install.sh
+   ```
+
+   On **Debian 12 and Ubuntu 22.04**, install with pip instead: the console of 4.3.0 does not work with the
+   package there ([why](PLATFORMS.md#debian-12-and-ubuntu-2204)).
+
+   ```bash
+   apt install -y python3-venv
+   sh install.sh --method pip
    ```
 
    It reads the distribution and the processor, and refuses one that is not on the list. It adds the

@@ -181,11 +181,12 @@ class TestTheRepositoryItself:
 
         assert text.index("security/advisories/new") < text.index("**email**")
 
-    def test_the_address_the_owner_still_has_to_choose_is_marked_in_both_files(self) -> None:
-        for name in ("SECURITY.md", ".well-known/security.txt"):
+    def test_a_report_goes_to_the_projects_address_and_never_to_a_personal_one(self) -> None:
+        for name in ("SECURITY.md", ".well-known/security.txt", "docs/security.md"):
             text = (ROOT / name).read_text(encoding="utf-8")
 
-            assert "OWNER-TODO(security-address)" in text, name
+            assert "support@noust.dev" in text, name
+            assert "@gmail.com" not in text, name
 
 
 class TestScannerExceptions:

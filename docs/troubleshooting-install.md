@@ -89,6 +89,9 @@ noust web install    # the console's Python packages
 noust web enable     # run it as a service
 ```
 
+On Debian 12 and Ubuntu 22.04 these do not help: the console of 4.3.0 does not work with the FastAPI and pydantic
+those releases package. [Install with pip](PLATFORMS.md#debian-12-and-ubuntu-2204) there.
+
 ## The package for the new version is not there yet
 
 The packages are built after a release, one repository per distribution, which takes 15 to 30

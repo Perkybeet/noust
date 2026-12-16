@@ -140,6 +140,22 @@ distribution gives (`SUPPORT_END`, or Noust's own table) is best-effort from tha
 
 <!-- END TARGETS -->
 
+### Debian 12 and Ubuntu 22.04
+
+**The console of 4.3.0 does not work on these two releases when Noust is installed from the package**, which is what
+the installer does by default. It needs a newer FastAPI and pydantic than they carry: on Debian 12 the console opens but
+every call it makes is answered with a 422, so you never reach the sign-in, and on Ubuntu 22.04 the `noust-web` service
+does not start. The command line works on both.
+
+On a new server, install with pip instead. It puts Noust and its dependencies in `/opt/noust`, and the console works:
+
+```bash
+apt install -y python3-venv
+curl -fsSL https://noust.dev/install.sh | sh -s -- --method pip
+```
+
+Debian 13, Ubuntu 24.04 and Ubuntu 26.04 need none of this.
+
 `Packages from` is the directory of the repository (`https://download.opensuse.org/repositories/home:/Perkybeet/<directory>/`).
 openSUSE Leap's directories are `15.6` and `16.0`, which is what OBS calls them; the longer
 `openSUSE_Leap_15.6` of older instructions only works because the download server redirects it.

@@ -33,11 +33,9 @@ Please report privately, never in a public issue, a pull request or a discussion
   vulnerability", or directly <https://github.com/Perkybeet/noust/security/advisories/new>
   (preferred: it keeps the report, the fix and the advisory in one place, and nobody but the
   maintainers sees it), or
-- **email**: yago.lopez.adeje@gmail.com, with `[noust security]` in the subject.
-  <!-- OWNER-TODO(security-address): when the project has a domain, create a dedicated
-  address (security@<domain>), list it here and as a `Contact:` in
-  .well-known/security.txt, and retire the personal one. `python scripts/release.py --check`
-  fails if the two files disagree, so changing one reminds you of the other. -->
+- **email**: support@noust.dev, with `[noust security]` in the subject.
+  <!-- The same address is a `Contact:` in .well-known/security.txt: `python scripts/release.py
+  --check` fails if the two files disagree, so changing one reminds you of the other. -->
 
 Include what you can of: the Noust version (`noust --version`), the distribution, how Noust
 was installed (package, pip, container), whether the console is exposed and how, the steps to

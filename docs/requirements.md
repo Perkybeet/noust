@@ -7,7 +7,7 @@ is measured, and the method is below so anyone can repeat it.
 
 | | |
 |---|---|
-| **Operating system** | Debian 12 and 13, Ubuntu 22.04, 24.04 and 26.04, Fedora, openSUSE Leap and Tumbleweed; the RHEL family through pip. [platforms.md](PLATFORMS.md) says what each is and what was tested where. |
+| **Operating system** | Debian 12 and 13, Ubuntu 22.04, 24.04 and 26.04, Fedora, openSUSE Leap and Tumbleweed; the RHEL family through pip. On Debian 12 and Ubuntu 22.04 the console of 4.3.0 needs [the pip install](PLATFORMS.md#debian-12-and-ubuntu-2204). [platforms.md](PLATFORMS.md) says what each is and what was tested where. |
 | **Processor** | amd64 and arm64, Raspberry Pi 64-bit included. |
 | **Privileges** | root. Noust writes to `/etc`, `/var` and systemd. |
 | **systemd** | Applications, the console and the monitor run as units. |
@@ -26,6 +26,11 @@ or its own installation stops working, so the installer refuses (`--force` tries
 `noust setup doctor` reports a failure. Below the **minimum** a small server is under-sized: the
 installer says so and asks (`--yes` accepts), and the doctor warns. The **recommended** size is
 what the figures below are comfortable at; nothing is judged against it.
+
+**Plan on 2 GB of memory for 4.3.0.** Installed from the packages, its console and its monitor use 650
+to 900 MB before you deploy anything ([measured below](#what-noust-costs-when-it-is-idle)). The floor and
+the minimum in the table are the sizes the installer of 4.3.0 checks, and they are too low for that: the
+installer accepts a server with 1 GB, and little of it is left for your applications.
 
 <!-- BEGIN REQUIREMENTS (generated: scripts/sync_install_targets.py) -->
 
@@ -53,18 +58,21 @@ with the command that frees them. The installer asks the same before it installs
 Noust has two long-running processes: the console (`noust-web`) and the monitor
 (`noust-monitor`). Everything else it does happens in commands and jobs that finish.
 
-| Process | Memory (median) | Memory (peak) | Processor | Threads | Open files |
-|---|---|---|---|---|---|
-| `noust-web` | 189.9 MB | 189.9 MB | 2.2 % of one core | 11 | 30 |
-| `noust-monitor` | 96.9 MB | 149.2 MB | 0.13 % of one core | 3 | 21 |
+How much memory they use depends on how Noust was installed, because the packages use the FastAPI and
+pydantic of the distribution, and pip brings recent ones:
 
-Measured over 60 seconds after a 120 second warm-up, on the two units as the installer leaves them
-(`install.sh --method pip` on Ubuntu 24.04 with systemd, Python 3.12.3, in a container on a
-14-processor machine with 19.5 GB; no applications deployed). So **Noust is about 290 MB of resident
-memory (about 340 MB at the monitor's peak) and a few percent of one core when nothing is
-happening**. That leaves a server with 1 GB more than 650 MB for the web server and the
-applications, and one at the 512 MB floor about 170 MB: enough to run Noust, not to build (add swap,
-below).
+| Installed from | System | `noust-web` | `noust-monitor` | Together |
+|---|---|---|---|---|
+| Packages | Debian 13 | 554 MB | 102 MB | 656 MB |
+| Packages | Ubuntu 24.04 | 796 MB | 91 MB | 887 MB |
+| pip | Debian 12 | 289 MB | 95 MB | 384 MB |
+| pip | Ubuntu 22.04 | 296 MB | 85 MB | 381 MB |
+
+The figures are the median resident memory over 60 seconds, after a 120 second warm-up, of Noust 4.3.0 as
+the installer leaves it, with the monitor turned on (`noust monitor enable`) and no applications deployed.
+Each one is a new virtual machine with 1 processor and 2 GB, booted from the distribution's own cloud image.
+The monitor reached 137 MB for a moment, and the two processes together used less than a tenth of that
+processor.
 
 How it is measured, so you can repeat it on your own server:
 
