@@ -36,13 +36,8 @@ administrator.
    sh install.sh
    ```
 
-   On **Debian 12 and Ubuntu 22.04**, install with pip instead: the console of 4.3.0 does not work with the
-   package there ([why](PLATFORMS.md#debian-12-and-ubuntu-2204)).
-
-   ```bash
-   apt install -y python3-venv
-   sh install.sh --method pip
-   ```
+   On **Debian 12 and Ubuntu 22.04** it also gives the console a copy of its own web packages, because the
+   system's are too old for it ([why](PLATFORMS.md#debian-12-and-ubuntu-2204)); you do nothing for that.
 
    It reads the distribution and the processor, and refuses one that is not on the list. It adds the
    Noust package repository after checking its signing key, installs the `noust` package, prepares

@@ -7,7 +7,7 @@ is measured, and the method is below so anyone can repeat it.
 
 | | |
 |---|---|
-| **Operating system** | Debian 12 and 13, Ubuntu 22.04, 24.04 and 26.04, Fedora, openSUSE Leap and Tumbleweed; the RHEL family through pip. On Debian 12 and Ubuntu 22.04 the console of 4.3.0 needs [the pip install](PLATFORMS.md#debian-12-and-ubuntu-2204). [platforms.md](PLATFORMS.md) says what each is and what was tested where. |
+| **Operating system** | Debian 12 and 13, Ubuntu 22.04, 24.04 and 26.04, Fedora, openSUSE Leap and Tumbleweed; the RHEL family through pip. On Debian 12 and Ubuntu 22.04 the console runs on a copy of its own web packages ([why](PLATFORMS.md#debian-12-and-ubuntu-2204)). [platforms.md](PLATFORMS.md) says what each is and what was tested where. |
 | **Processor** | amd64 and arm64, Raspberry Pi 64-bit included. |
 | **Privileges** | root. Noust writes to `/etc`, `/var` and systemd. |
 | **systemd** | Applications, the console and the monitor run as units. |

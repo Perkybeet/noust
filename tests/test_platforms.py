@@ -252,6 +252,12 @@ def test_the_installer_pins_the_fingerprint_the_code_knows() -> None:
 #: numbers (item 149), so the numbers are not allowed back in under the same exception.
 PRINTED_CONSOLE = "http://localhost:8080/login"
 
+#: The one address the script does ask, and only to see whether the console of this very server
+#: answers (item 206): the host and port come from the console's own unit, the request carries nothing
+#: and the answer is judged by its status. It is assembled on a line of its own, never on the one that
+#: runs a program that fetches.
+ASKED_CONSOLE = "http://$CONSOLE_ENDPOINT/api/auth/session"
+
 
 def plain_http_that_is_not_the_printed_console(code: str) -> list[str]:
     """
@@ -267,7 +273,10 @@ def plain_http_that_is_not_the_printed_console(code: str) -> list[str]:
     found: list[str] = []
     for line in code.splitlines():
         addresses = re.findall(r"http://[^\s\"'<>)]*", line)
-        if any(not address.startswith(PRINTED_CONSOLE) for address in addresses):
+        if any(
+            not address.startswith(PRINTED_CONSOLE) and address != ASKED_CONSOLE
+            for address in addresses
+        ):
             found.append(line.strip())
         elif addresses and re.search(r"\b(curl|wget)\b", line):
             found.append(line.strip())
@@ -285,6 +294,10 @@ def plain_http_that_is_not_the_printed_console(code: str) -> list[str]:
         ('    say "Open http://localhost:9090/login"', True),
         ('    say "Open http://localhost:8080.example.com/login"', True),
         ('    say "https://example.com is fine"', False),
+        ('    url="http://$CONSOLE_ENDPOINT/api/auth/session"', False),
+        ('    url="http://$CONSOLE_ENDPOINT/api/auth/session/other"', True),
+        ('    url="http://$OTHER_ENDPOINT/api/auth/session"', True),
+        ('    curl -s "http://$CONSOLE_ENDPOINT/api/auth/session"', True),
     ],
 )
 def test_the_judgement_of_plain_http_lets_through_only_the_console_it_prints(

@@ -7,8 +7,16 @@ Noust Web Interface Module.
 Provides a secure web-based dashboard for managing Noust deployments.
 """
 
-from noust.web.auth import SecurityConfig, TokenManager
-from noust.web.server import create_app, run_server
+from noust.core import web_stack
+
+# Before anything below imports FastAPI: on a system whose own packages are too old, the
+# console's own copy of them has to be in front of ``sys.path`` by then, and a package that is
+# imported cannot be swapped afterwards. Everything that imports ``noust.web`` passes through
+# here first, so this is the one place (the command line, the service and the monitor alike).
+web_stack.activate_environment()
+
+from noust.web.auth import SecurityConfig, TokenManager  # noqa: E402
+from noust.web.server import create_app, run_server  # noqa: E402
 
 __all__ = [
     "SecurityConfig",

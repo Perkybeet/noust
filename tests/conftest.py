@@ -576,6 +576,8 @@ def ports(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> Po
     probe = PortProbe()
     monkeypatch.setattr("noust.core.app_state.port_answers", probe)
     patch_console(monkeypatch, "_port_in_use", probe.in_use)
+    # And the request the console's start makes to be sure it works, for the same reason.
+    patch_console(monkeypatch, "_session_problem", lambda host, port: None)
     return probe
 
 

@@ -24,9 +24,14 @@
 #      zypper). On a release no package exists for (the RHEL family) it builds a
 #      virtual environment in /opt/noust with pip instead, and says so;
 #   4. runs `noust setup init -y` (nginx, git, certbot, Node.js, Noust's
-#      directories) and `noust web enable` (the console, as a service, on the
-#      loopback address only) and prints how to reach it, with the server's own
-#      address and the link that opens the sign-in on the access token.
+#      directories), makes sure the console has packages it can run on
+#      (`noust web install`: on Debian 12 and Ubuntu 22.04 the ones the system
+#      has are too old, and Noust keeps its own copy of them, apart from the
+#      system's Python) and `noust web enable` (the console, as a service, on the
+#      loopback address only), asks it for its sign-in session to be sure it
+#      works, and prints how to reach it, with the server's own address and the
+#      link that opens the sign-in on the access token. A console that does not
+#      answer is a failure (exit status 1), never a green summary.
 #
 # Before it touches anything it looks at the machine: memory, processors and free
 # disk against the sizes in docs/requirements.md (below the floor it stops, below
@@ -66,7 +71,11 @@
 #   --auto-update-days daily|mon,thu   the days that window opens on (default daily)
 #   --json             print one JSON document on standard output when done (or when it
 #                      fails) and everything else on standard error, for cloud-init
-#                      and configuration management
+#                      and configuration management. The console's access key is then
+#                      never printed: it is written to /root/noust-access-token (root
+#                      only) and the document names the file (console.token_file)
+#   --token-file FILE  write the console's access key to this file (root only) instead of
+#                      printing it, with or without --json
 #   --print-platform   print what was detected, as key=value lines, and stop
 #   -h, --help         this text
 #
@@ -75,7 +84,11 @@
 # NOUST_TARGET, NOUST_FORCE=1, NOUST_ASSUME_YES=1, NOUST_ADMIN_USER,
 # NOUST_ADMIN_PASSWORD_FILE, NOUST_ADMIN_PASSWORD, NOUST_ADMIN_EMAIL, NOUST_AUTO_UPDATE (a channel,
 # or 1 for patch; 0 or empty for off), NOUST_AUTO_UPDATE_WINDOW, NOUST_AUTO_UPDATE_DAYS and
-# NOUST_JSON=1. NOUST_REPO_BASE points at a
+# NOUST_JSON=1, NOUST_TOKEN_FILE. NOUST_LOCK_WAIT is how many seconds to wait for another
+# package manager to let go of its lock (900; a new server updates itself in its first minutes) and
+# NOUST_CONSOLE_WAIT how many for the console to answer once started (90; it took 36 on a server
+# with one processor, the first time after boot).
+# NOUST_REPO_BASE points at a
 # mirror (https only) and NOUST_REPO_KEY_FPR replaces the pinned fingerprint
 # when the project key has been rotated and this file is older than that.
 # NOUST_OS_RELEASE and NOUST_ARCH replace /etc/os-release and `uname -m`, which
@@ -147,6 +160,9 @@ AUTO_UPDATE="${NOUST_AUTO_UPDATE:-}"
 AUTO_UPDATE_WINDOW="${NOUST_AUTO_UPDATE_WINDOW:-}"
 AUTO_UPDATE_DAYS="${NOUST_AUTO_UPDATE_DAYS:-}"
 JSON="${NOUST_JSON:-0}"
+TOKEN_FILE_WANTED="${NOUST_TOKEN_FILE:-}"
+LOCK_WAIT="${NOUST_LOCK_WAIT:-900}"
+CONSOLE_WAIT="${NOUST_CONSOLE_WAIT:-90}"
 PRINT_PLATFORM=0
 REPO_BASE="${NOUST_REPO_BASE:-$REPO_BASE_DEFAULT}"
 KEY_FPR="${NOUST_REPO_KEY_FPR:-$REPO_KEY_FPR_PINNED}"
@@ -154,6 +170,8 @@ OS_RELEASE_FILE="${NOUST_OS_RELEASE:-}"
 
 #: Where the pip method puts Noust, the same place the integration harness does.
 VENV_DIR=/opt/noust
+#: The console's unit, which says where it listens.
+WEB_UNIT=/etc/systemd/system/noust-web.service
 #: What the package method calls the files it adds.
 KEYRING_FILE=/usr/share/keyrings/noust.gpg
 APT_SOURCE=/etc/apt/sources.list.d/noust.list
@@ -167,6 +185,10 @@ KEY_FILE=""
 REPO_URL=""
 INSTALL_METHOD=""
 CONSOLE_STATE=skipped
+CONSOLE_PROBLEM=""
+CONSOLE_ENDPOINT=""
+JUDGE_CONSOLE=0
+TOKEN_FILE=""
 ADMIN_STATE=none
 EMAIL_STATE=none
 AUTO_UPDATE_STATE=off
@@ -320,6 +342,12 @@ parse_args() {
                 ;;
             --auto-update-days=*) AUTO_UPDATE_DAYS="${1#--auto-update-days=}" ;;
             --json) JSON=1 ;;
+            --token-file)
+                [ "$#" -ge 2 ] || usage_error "--token-file needs a value"
+                TOKEN_FILE_WANTED="$2"
+                shift
+                ;;
+            --token-file=*) TOKEN_FILE_WANTED="${1#--token-file=}" ;;
             --print-platform) PRINT_PLATFORM=1 ;;
             -h | --help)
                 usage
@@ -356,6 +384,18 @@ validate_inputs() {
                 ;;
         esac
     fi
+    case "$TOKEN_FILE_WANTED" in
+        "") ;;
+        /*[!0-9A-Za-z._/@+-]* | */) usage_error "--token-file is an absolute path of plain characters, not $TOKEN_FILE_WANTED" ;;
+        /*) ;;
+        *) usage_error "--token-file is an absolute path, not $TOKEN_FILE_WANTED" ;;
+    esac
+    case "$LOCK_WAIT" in
+        "" | *[!0-9]*) usage_error "NOUST_LOCK_WAIT is a number of seconds, not $LOCK_WAIT" ;;
+    esac
+    case "$CONSOLE_WAIT" in
+        "" | *[!0-9]*) usage_error "NOUST_CONSOLE_WAIT is a number of seconds, not $CONSOLE_WAIT" ;;
+    esac
     validate_admin
     validate_auto_update
     case "$REPO_BASE" in
@@ -880,12 +920,54 @@ download() {
     fi
 }
 
+# apt_get ARGUMENTS...: apt-get that waits for the dpkg lock instead of failing at once. A new
+# server runs its own updates in its first minutes (apt-daily, unattended-upgrades) and holds the
+# lock for as long as they take; apt says "Waiting for cache lock" itself while it waits.
+apt_get() {
+    if [ "$DRY_RUN" = 1 ]; then
+        printf '  [dry-run] apt-get %s\n' "$*"
+        return 0
+    fi
+    DEBIAN_FRONTEND=noninteractive apt-get -o "DPkg::Lock::Timeout=$LOCK_WAIT" "$@"
+}
+
+# apt_update: apt-get update, waiting for the lock too. DPkg::Lock::Timeout does not cover this
+# one (apt update takes the lists' lock, not dpkg's: it fails at once whatever the option says), so
+# it is asked again while the only thing wrong is that another apt-get holds it.
+apt_update() {
+    if [ "$DRY_RUN" = 1 ]; then
+        printf '  [dry-run] apt-get update\n'
+        return 0
+    fi
+    waited=0
+    while :; do
+        # LC_ALL=C: the lock is told from the message, which is translated otherwise.
+        if env LC_ALL=C DEBIAN_FRONTEND=noninteractive apt-get -o "DPkg::Lock::Timeout=$LOCK_WAIT" \
+            update 2>"$WORK/apt-update.err"; then
+            cat "$WORK/apt-update.err" >&2
+            return 0
+        fi
+        # While it is only the lock, what apt says is not repeated at every try: the sentence below
+        # said it once, and it is said in full when the wait ends.
+        if ! grep -q 'Could not get lock' "$WORK/apt-update.err" || [ "$waited" -ge "$LOCK_WAIT" ]; then
+            cat "$WORK/apt-update.err" >&2
+            return 1
+        fi
+        if [ "$waited" = 0 ]; then
+            say "Another program holds apt's lock (a new server updates itself when it starts): waiting up to ${LOCK_WAIT}s for it."
+        fi
+        sleep 5
+        waited=$((waited + 5))
+    done
+}
+
 # pkg_install PACKAGE...
 pkg_install() {
     case "$T_FAMILY" in
-        apt) run env DEBIAN_FRONTEND=noninteractive apt-get install -y "$@" ;;
+        apt) apt_get install -y "$@" ;;
+        # dnf waits for its own lock by itself, and says so.
         dnf) run dnf install -y "$@" ;;
-        zypper) run zypper --non-interactive install "$@" ;;
+        zypper) run env ZYPP_LOCK_TIMEOUT="$LOCK_WAIT" zypper --non-interactive install "$@" ;;
         *) die "No package manager is known for $OS_PRETTY." ;;
     esac
 }
@@ -910,7 +992,7 @@ install_prerequisites() {
     fi
     say "Installing what the installer itself needs:$missing"
     if [ "$T_FAMILY" = apt ]; then
-        run apt-get update
+        apt_update || die "apt-get update failed." "Fix what it reports above, then run this again."
     fi
     # shellcheck disable=SC2086 # a list of package names, split on purpose
     pkg_install $missing
@@ -1010,7 +1092,7 @@ setup_repository() {
 setup_apt_repository() {
     if repository_configured; then
         say "The Noust repository is already configured by another file; keeping it."
-        run apt-get update
+        apt_update || die "apt-get update failed." "Fix what it reports above, then run this again."
         return 0
     fi
     if [ "$DRY_RUN" = 1 ]; then
@@ -1025,7 +1107,7 @@ setup_apt_repository() {
     install -m 644 "$WORK/noust.gpg" "$KEYRING_FILE"
     printf 'deb [signed-by=%s] %s /\n' "$KEYRING_FILE" "$REPO_URL" >"$WORK/noust.list"
     install -m 644 "$WORK/noust.list" "$APT_SOURCE"
-    apt-get update
+    apt_update || die "apt-get update failed." "Fix what it reports above, then run this again."
 }
 
 setup_dnf_repository() {
@@ -1071,6 +1153,8 @@ setup_zypper_repository() {
     install -d -m 755 "$(dirname "$RPM_KEY_FILE")"
     install -m 644 "$KEY_FILE" "$RPM_KEY_FILE"
     rpm --import "$RPM_KEY_FILE"
+    ZYPP_LOCK_TIMEOUT="$LOCK_WAIT"
+    export ZYPP_LOCK_TIMEOUT
     zypper --non-interactive removerepo "$ZYPPER_ALIAS" >/dev/null 2>&1 || true
     zypper --non-interactive addrepo --refresh --name Noust "$REPO_URL" "$ZYPPER_ALIAS"
     zypper --non-interactive refresh "$ZYPPER_ALIAS"
@@ -1081,11 +1165,10 @@ install_package() {
         apt)
             if [ -n "$WANT_VERSION" ]; then
                 say "Installing noust $WANT_VERSION"
-                run env DEBIAN_FRONTEND=noninteractive apt-get install -y --install-recommends \
-                    --allow-downgrades "noust=$WANT_VERSION-*"
+                apt_get install -y --install-recommends --allow-downgrades "noust=$WANT_VERSION-*"
             else
                 say "Installing noust"
-                run env DEBIAN_FRONTEND=noninteractive apt-get install -y --install-recommends noust
+                apt_get install -y --install-recommends noust
             fi
             ;;
         dnf)
@@ -1101,10 +1184,10 @@ install_package() {
         zypper)
             if [ -n "$WANT_VERSION" ]; then
                 say "Installing noust $WANT_VERSION"
-                run zypper --non-interactive install "noust=$WANT_VERSION"
+                run env ZYPP_LOCK_TIMEOUT="$LOCK_WAIT" zypper --non-interactive install "noust=$WANT_VERSION"
             else
                 say "Installing noust"
-                run zypper --non-interactive install noust
+                run env ZYPP_LOCK_TIMEOUT="$LOCK_WAIT" zypper --non-interactive install noust
             fi
             install_console_packages
             ;;
@@ -1145,10 +1228,58 @@ python_for_pip() {
     return 1
 }
 
+# venv_works PYTHON: whether PYTHON can build a virtual environment that has pip in it. On Debian
+# and Ubuntu the venv module is part of python3 and what puts pip into the environment
+# (ensurepip) is not: it is in python3-venv, which a minimal image lacks.
+venv_works() {
+    probe="$WORK/venv-probe"
+    rm -rf "$probe"
+    if "$1" -m venv "$probe" >/dev/null 2>&1 && [ -x "$probe/bin/pip" ]; then
+        rm -rf "$probe"
+        return 0
+    fi
+    rm -rf "$probe"
+    return 1
+}
+
+# ensure_venv_support PYTHON: install what PYTHON lacks to make a virtual environment, or say
+# which command does.
+ensure_venv_support() {
+    if venv_works "$1"; then
+        return 0
+    fi
+    say "$1 cannot make a virtual environment with pip in it yet: installing what it needs"
+    case "$T_FAMILY" in
+        apt)
+            apt_update || die "apt-get update failed." "Fix what it reports above, then run this again."
+            pkg_install python3-venv python3-pip
+            if ! venv_works "$1"; then
+                # A Python that is not the system's default has its own package.
+                version=$("$1" -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+                pkg_install "python$version-venv" || true
+            fi
+            hint="apt-get install python3-venv python3-pip"
+            ;;
+        dnf)
+            pkg_install python3-pip || true
+            hint="dnf install python3-pip"
+            ;;
+        zypper)
+            pkg_install "$T_PYTHON-pip" || true
+            hint="zypper install $T_PYTHON-pip"
+            ;;
+        *) hint="install the venv and pip modules of $1" ;;
+    esac
+    venv_works "$1" ||
+        die "$1 still cannot make a virtual environment with pip in it." \
+            "Install what it lacks (on this system: $hint), then run this again."
+}
+
 install_with_pip() {
     say "Installing Noust with pip into $VENV_DIR"
     if [ "$DRY_RUN" = 1 ]; then
         say "  [dry-run] a Python of 3.10 or later (installed with $T_FAMILY when missing)"
+        say "  [dry-run] the venv and pip modules of that Python (python3-venv python3-pip with apt), when it lacks them"
         say "  [dry-run] python -m venv $VENV_DIR"
         say "  [dry-run] $VENV_DIR/bin/pip install 'noust[all]${WANT_VERSION:+==$WANT_VERSION}'"
         say "  [dry-run] link $VENV_DIR/bin/noust into /usr/local/bin"
@@ -1164,6 +1295,7 @@ install_with_pip() {
             die "No Python 3.10 or later could be installed." \
                 "Install one by hand (python3.12 on the RHEL family), then run this again."
     fi
+    ensure_venv_support "$python_bin"
     "$python_bin" -m venv "$VENV_DIR"
     "$VENV_DIR/bin/pip" install --quiet --upgrade pip
     if [ -n "$WANT_VERSION" ]; then
@@ -1179,11 +1311,161 @@ have_systemd() {
 }
 
 console_configured() {
-    [ -f /etc/systemd/system/noust-web.service ]
+    [ -f "$WEB_UNIT" ]
 }
 
 setup_initialised() {
     [ -f /etc/noust/config.yaml ]
+}
+
+# console_endpoint: where the console this server runs answers, read from its unit, as CONSOLE_ENDPOINT
+# (HOST:PORT, plain HTTP). It fails when the console serves TLS: a request in plain HTTP cannot
+# judge that one, and a check that cannot judge must not fail a server that works.
+console_endpoint() {
+    host=127.0.0.1
+    port=8080
+    if [ -r "$WEB_UNIT" ]; then
+        exec_line=$(grep '^ExecStart=' "$WEB_UNIT" | head -n 1) || exec_line=""
+        case "$exec_line" in
+            *--require-https* | *--tls-cert* | *--self-signed*) return 1 ;;
+        esac
+        found=$(printf '%s\n' "$exec_line" | sed -n 's/.*--port[ =]\([0-9][0-9]*\).*/\1/p')
+        if [ -n "$found" ]; then
+            port="$found"
+        fi
+        found=$(printf '%s\n' "$exec_line" | sed -n 's/.*--host[ =]\([^ ]*\).*/\1/p')
+        case "$found" in
+            "" | 0.0.0.0 | "::" | "[::]" | localhost) ;;
+            \[*) host="$found" ;;
+            *:*) host="[$found]" ;;
+            *) host="$found" ;;
+        esac
+    fi
+    CONSOLE_ENDPOINT="$host:$port"
+}
+
+# session_code: the status the console answers the request its page makes first, 000 when it does not
+# answer. A console on a system whose own web packages are too old holds its port and answers 422 to
+# everything (or nothing), so "it is listening" says nothing. Without curl the answer is 200 or 000.
+session_code() {
+    url="http://$CONSOLE_ENDPOINT/api/auth/session"
+    if have curl; then
+        code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' "$url" 2>/dev/null) || code=000
+        printf '%s' "$code"
+    elif wget -q -T 5 -O /dev/null "$url" 2>/dev/null; then
+        printf '200'
+    else
+        printf '000'
+    fi
+}
+
+# session_answers: whether the console answers: 401, 403 and 404 are a console that refuses a
+# stranger; no answer, 422 and a 5xx are not.
+session_answers() {
+    case "$(session_code)" in
+        000 | 422 | 5[0-9][0-9]) return 1 ;;
+    esac
+    return 0
+}
+
+# wait_for_session: session_answers every three seconds for CONSOLE_WAIT, a console being slow to
+# load: on a server with one processor it listens late, once its routes are made.
+wait_for_session() {
+    waited=0
+    while :; do
+        if session_answers; then
+            return 0
+        fi
+        waited=$((waited + 3))
+        if [ "$waited" -ge "$CONSOLE_WAIT" ]; then
+            return 1
+        fi
+        sleep 3
+    done
+}
+
+# console_problem: what to say when the console does not answer, and how to mend it.
+console_problem() {
+    CONSOLE_PROBLEM="The console ($CONSOLE_ENDPOINT) does not answer its sign-in session. Run 'noust web install' as root, then 'systemctl reset-failed noust-web' and 'systemctl restart noust-web'; the journal says why: journalctl -u noust-web -n 50"
+}
+
+# prepare_console_packages: the packages the console runs on. Where the system's are enough it is
+# a no-op; where they are not (Debian 12, Ubuntu 22.04) it gives the console a copy of Noust's own.
+# A Noust older than the command that does it is not an error here: the check of the session is what
+# says whether the console works.
+prepare_console_packages() {
+    if ! noust web install --help 2>/dev/null | grep -q -- '--remove-environment'; then
+        warn "This Noust does not give the console packages of its own where the system's are too old (4.4 does)."
+        return 0
+    fi
+    say "Making sure the console has the packages it runs on: noust web install"
+    noust web install || warn "noust web install did not finish; the console may not start (see above)."
+}
+
+# enable_console: noust web enable, and where the key goes: a file that only root reads under --json
+# or --token-file, never the output (cloud-init keeps it in a log other accounts read).
+enable_console() {
+    wanted="$TOKEN_FILE_WANTED"
+    if [ -z "$wanted" ] && [ "$JSON" = 1 ]; then
+        wanted=/root/noust-access-token
+    fi
+    if [ -z "$wanted" ]; then
+        noust web enable
+        return $?
+    fi
+    if ! noust web enable --help 2>/dev/null | grep -q -- '--token-file'; then
+        warn "This Noust cannot keep the console's access key out of the output (4.4 can): it is printed above."
+        noust web enable
+        return $?
+    fi
+    if noust web enable --token-file "$wanted"; then
+        TOKEN_FILE="$wanted"
+        return 0
+    fi
+    return 1
+}
+
+# console_unit_loops: whether the console's unit has failed or keeps being started again, which is
+# what a service does that cannot run (Ubuntu 22.04 on a release before 4.4). A unit that is
+# starting is not that: the package's own restart takes 24 to 36 seconds to answer on one processor.
+console_unit_loops() {
+    [ "$(systemctl is-active noust-web.service 2>/dev/null || true)" = failed ] && return 0
+    [ "$(systemctl show -p SubState --value noust-web.service 2>/dev/null || true)" = auto-restart ]
+}
+
+# console_needs_repair: of a console that is a service, whether it has to be mended (status 0),
+# answers (1) or is still silent after CONSOLE_WAIT with a unit that is not failing (2). It is
+# mended at once only when that is certain: it answers 422 or a 5xx, or its unit has failed or
+# keeps restarting. Silence from a unit that is starting is waited for, so an upgrade that has just
+# restarted a healthy console does not get it restarted a second time.
+console_needs_repair() {
+    waited=0
+    while :; do
+        case "$(session_code)" in
+            000) ;;
+            422 | 5[0-9][0-9]) return 0 ;;
+            *) return 1 ;;
+        esac
+        if console_unit_loops; then
+            return 0
+        fi
+        waited=$((waited + 3))
+        if [ "$waited" -ge "$CONSOLE_WAIT" ]; then
+            return 2
+        fi
+        sleep 3
+    done
+}
+
+# repair_console: a console the installer found as a service that does not answer (one a release
+# before this one set up on a system whose packages were too old): its packages, then a restart,
+# which keeps its unit and its key as they are. The unit is reset first: one that has used up its
+# starts (ten in ten minutes) refuses the restart otherwise.
+repair_console() {
+    say "The console is a service that does not answer: giving it the packages it runs on"
+    prepare_console_packages
+    systemctl reset-failed noust-web.service >/dev/null 2>&1 || true
+    systemctl restart noust-web.service || warn "noust-web did not restart; see: journalctl -u noust-web -n 50"
 }
 
 post_install() {
@@ -1192,7 +1474,17 @@ post_install() {
             say "  [dry-run] noust setup init -y"
         fi
         if [ "$NO_CONSOLE" != 1 ]; then
-            say "  [dry-run] noust web enable"
+            say "  [dry-run] noust web install (the packages the console runs on; nothing where the system's are enough)"
+            if [ -n "$TOKEN_FILE_WANTED" ]; then
+                say "  [dry-run] noust web enable --token-file $TOKEN_FILE_WANTED"
+                TOKEN_FILE="$TOKEN_FILE_WANTED"
+            elif [ "$JSON" = 1 ]; then
+                say "  [dry-run] noust web enable --token-file /root/noust-access-token"
+                TOKEN_FILE=/root/noust-access-token
+            else
+                say "  [dry-run] noust web enable"
+            fi
+            say "  [dry-run] ask the console for its sign-in session (it answers, or this fails)"
         fi
         return 0
     fi
@@ -1224,17 +1516,48 @@ post_install() {
     elif console_configured; then
         say "The console is already set up as a service; leaving it as it is."
         CONSOLE_STATE=existing
+        # A console that was set up here by a release that could not run on this system keeps
+        # its unit across the upgrade and still does not work: it is mended, not left. One that was
+        # stopped on purpose is left stopped.
+        if have_systemd && console_endpoint; then
+            if [ "$(systemctl is-active noust-web.service 2>/dev/null || true)" = inactive ]; then
+                say "The console is stopped: leaving it stopped."
+            else
+                repair=0
+                console_needs_repair || repair=$?
+                case "$repair" in
+                    0)
+                        repair_console
+                        JUDGE_CONSOLE=1
+                        ;;
+                    2) CONSOLE_STATE=failed ;;
+                    *) JUDGE_CONSOLE=1 ;;
+                esac
+            fi
+        fi
     elif ! have_systemd; then
         warn "This machine is not running systemd, so the console cannot be a service here."
         CONSOLE_STATE=skipped
     else
+        prepare_console_packages
         say "Starting the console: noust web enable"
-        if noust web enable; then
+        if enable_console; then
             CONSOLE_STATE=new
+            JUDGE_CONSOLE=1
         else
             warn "The console did not start. Run 'noust web install' and then 'noust web enable'."
             CONSOLE_STATE=failed
         fi
+    fi
+
+    # What the installer promises about the console is that it answers, so it asks. A console that
+    # serves TLS cannot be asked in plain HTTP, and one that was stopped on purpose is not asked.
+    if [ "$JUDGE_CONSOLE" = 1 ] && console_endpoint && ! wait_for_session; then
+        CONSOLE_STATE=failed
+    fi
+    if [ "$CONSOLE_STATE" = failed ] && [ -z "$CONSOLE_PROBLEM" ]; then
+        CONSOLE_ENDPOINT="${CONSOLE_ENDPOINT:-127.0.0.1:8080}"
+        console_problem
     fi
 }
 
@@ -1370,7 +1693,11 @@ say_console_access() {
     say "Then browse to:"
     say "  $CONSOLE_URL"
     if [ "$DRY_RUN" != 1 ] && [ "${CONSOLE_STATE:-skipped}" = new ]; then
-        say "Its access token is in the box above; it is shown only once."
+        if [ -n "$TOKEN_FILE" ]; then
+            say "Its access key is in $TOKEN_FILE, which only root can read: cat $TOKEN_FILE"
+        else
+            say "Its access token is in the box above; it is shown only once."
+        fi
     fi
     if [ -z "$SERVER_ADDRESS" ]; then
         say "The installer could not tell this server's public address: replace $ADDRESS_PLACEHOLDER with"
@@ -1390,6 +1717,7 @@ print_json() {
         installed=$(noust --version 2>/dev/null | sed -n 's/^[A-Za-z]* \([0-9][^ ]*\).*/\1/p' | head -n 1)
     fi
     if [ "${CONSOLE_STATE:-skipped}" = new ] || [ "${CONSOLE_STATE:-skipped}" = existing ] ||
+        [ "${CONSOLE_STATE:-skipped}" = failed ] ||
         { [ "$DRY_RUN" = 1 ] && [ "$NO_CONSOLE" != 1 ]; }; then
         console_address='"127.0.0.1:8080"'
         console_url='"'"$CONSOLE_URL"'"'
@@ -1398,6 +1726,18 @@ print_json() {
         console_address=null
         console_url=null
         console_tunnel=null
+    fi
+    if [ -n "$TOKEN_FILE" ]; then
+        console_key='"'"$(json_escape "$TOKEN_FILE")"'"'
+    else
+        console_key=null
+    fi
+    if [ "${CONSOLE_STATE:-skipped}" = failed ]; then
+        outcome=error
+        problem=$(printf ',"error":"%s"' "$(json_escape "$CONSOLE_PROBLEM")")
+    else
+        outcome=ok
+        problem=""
     fi
     if [ -n "$ADMIN_USER" ]; then
         admin=$(printf '{"username":"%s","state":"%s"' "$ADMIN_USER" "$ADMIN_STATE")
@@ -1415,12 +1755,12 @@ print_json() {
     else
         auto_update='{"state":"off"}'
     fi
-    printf '{"status":"ok","dry_run":%s,"version":"%s","method":"%s","platform":{"id":"%s","version_id":"%s","arch":"%s","support":"%s"},"resources":%s,"console":{"state":"%s","address":%s,"url":%s,"tunnel":%s},"admin":%s,"auto_update":%s}\n' \
-        "$([ "$DRY_RUN" = 1 ] && echo true || echo false)" \
+    printf '{"status":"%s"%s,"dry_run":%s,"version":"%s","method":"%s","platform":{"id":"%s","version_id":"%s","arch":"%s","support":"%s"},"resources":%s,"console":{"state":"%s","address":%s,"url":%s,"tunnel":%s,"token_file":%s},"admin":%s,"auto_update":%s}\n' \
+        "$outcome" "$problem" "$([ "$DRY_RUN" = 1 ] && echo true || echo false)" \
         "$(json_escape "$installed")" "$INSTALL_METHOD" "$(json_escape "$OS_ID")" \
         "$(json_escape "$OS_VERSION")" "$ARCH_NAME" "$STATUS" "$(resources_json)" \
-        "$CONSOLE_STATE" "$console_address" "$console_url" "$console_tunnel" "$admin" \
-        "$auto_update" >&3
+        "$CONSOLE_STATE" "$console_address" "$console_url" "$console_tunnel" "$console_key" \
+        "$admin" "$auto_update" >&3
 }
 
 next_steps() {
@@ -1432,6 +1772,11 @@ next_steps() {
             say ""
             say_console_access
         fi
+        return 0
+    fi
+    if [ "${CONSOLE_STATE:-skipped}" = failed ]; then
+        say "Noust is installed, but the console does not work."
+        say "$CONSOLE_PROBLEM"
         return 0
     fi
     say "Noust is installed."
@@ -1506,9 +1851,19 @@ main() {
     create_admin
     set_admin_email
     configure_auto_update
+    finish
+}
+
+# finish: what is said at the end, and the status the installation ends with. A server whose console
+# does not answer is not a finished installation: the summary says so, the JSON says error, and the
+# status is 1.
+finish() {
     next_steps
     if [ "$JSON" = 1 ]; then
         print_json
+    fi
+    if [ "$CONSOLE_STATE" = failed ]; then
+        exit 1
     fi
 }
 

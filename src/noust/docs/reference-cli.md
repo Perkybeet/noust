@@ -17166,6 +17166,7 @@ noust web enable [OPTIONS]
 | `--insecure-http` | Serve cleartext HTTP beyond loopback. The access token and the session cookie cross the network unencrypted. |  |
 | `--allow-ip` | Only answer this address or network. Repeat to allow several. Restricts who connects; encrypts nothing. |  |
 | `--trusted-proxy` | Believe forwarding headers from this peer. Declare the proxy that terminates TLS so the session cookie is issued with Secure. |  |
+| `--token-file` | Write the access key to this file (root only) instead of printing it. |  |
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
@@ -17203,7 +17204,8 @@ noust web install [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--apt` | Install the distribution packages. |  |
-| `--pip` | Install into this Python with pip. |  |
+| `--pip` | Install with pip into a copy of Noust's own (never into the system's Python). |  |
+| `--remove-environment` | Remove Noust's own copy of the console's packages, made by this command. |  |
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |

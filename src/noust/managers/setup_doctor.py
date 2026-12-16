@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
-from noust.core import descriptors, paths
+from noust.core import descriptors, paths, web_stack
 from noust.core.config import DEFAULT_APPS_DIR, DEFAULT_CONFIG_PATH, DEFAULT_LOG_DIR, SYSTEMD_DIR
 from noust.core.dependencies import NODE_RUNTIME_TYPES
 from noust.core.exceptions import NoustError
@@ -703,6 +703,10 @@ def collect(env: DoctorEnvironment | None = None) -> DoctorReport:
         py.append(item("warn", "doctor.python.missing"))
     sections.append(DoctorSection("Python Environment", tuple(py), key="python"))
 
+    console = web_stack_section()
+    if console is not None:
+        sections.append(console)
+
     if exists("certbot"):
         tls = present("certbot")
     else:
@@ -766,6 +770,66 @@ def collect(env: DoctorEnvironment | None = None) -> DoctorReport:
     if located is not None:
         sections.append(located)
     return DoctorReport(tuple(sections))
+
+
+def _console_is_enabled() -> bool:
+    """
+    Whether this server runs its console as a service, which a warning about its packages is for.
+
+    Returns:
+        True when the console's unit is installed.
+    """
+    from noust.managers import console_service
+
+    return console_service._service_unit_path().exists()
+
+
+def web_stack_section() -> DoctorSection | None:
+    """
+    Say whether the packages the console runs on are enough, and which ones it runs on.
+
+    Debian 12 and Ubuntu 22.04 install a FastAPI or a pydantic the console cannot run on. Noust
+    keeps its own copy there (``noust web install``); this says which of the three cases a
+    server is in. Where the system's packages suffice and there is no copy, which is most, there
+    is nothing to say and no section: a deployment does not depend on it.
+
+    Returns:
+        The section, or None when the system suffices and no copy is left.
+    """
+    system = web_stack.distribution_verdict()
+    report = web_stack.environment_state()
+    command = "noust web install"
+    if system.valid:
+        if report.state == "absent":
+            return None
+        return DoctorSection(
+            "Console packages",
+            (
+                item(
+                    "info",
+                    "doctor.web_stack.unneeded",
+                    fix="noust web install --remove-environment",
+                    path=str(report.root),
+                ),
+            ),
+            key="web_stack",
+        )
+    if report.ready:
+        found = item(
+            "ok", "doctor.web_stack.own_copy", path=str(report.site), found=system.describe()
+        )
+    elif report.state == "absent":
+        # Counted only where the console is enabled: a server that never serves it deploys fine.
+        found = item(
+            "warn",
+            "web_stack.cannot_run",
+            fix=command,
+            counted=_console_is_enabled(),
+            found=system.describe(),
+        )
+    else:
+        found = item("fail", "web_stack.stale", fix=command, detail=report.detail)
+    return DoctorSection("Console packages", (found,), key="web_stack")
 
 
 def _ssh_section(env: DoctorEnvironment) -> DoctorSection:

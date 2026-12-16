@@ -12,7 +12,7 @@ hook) ask this module, and the commands in ``noust.cli.commands.web`` are its fr
 
 from __future__ import annotations
 
-import importlib.util
+import http.client
 import logging
 import os
 import shlex
@@ -25,7 +25,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from noust.core import paths
+from noust.core import paths, web_stack
 from noust.core.config import Config
 from noust.core.exceptions import NoustError, SecurityError, ServiceError
 from noust.core.exceptions import PermissionError as NoustPermissionError
@@ -41,6 +41,7 @@ from noust.core.net import (
 )
 from noust.core.package_family import install_apt_packages
 from noust.core.runner import CommandRunner, get_runner
+from noust.core.server_text import ServerText, say
 from noust.core.utils import check_root, find_noust_executable
 
 if TYPE_CHECKING:
@@ -87,10 +88,18 @@ WEB_UNIT_FILE = f"{WEB_UNIT}.service"
 #: The template it is rendered from, under ``templates/systemd``.
 WEB_UNIT_TEMPLATE = "noust-web"
 
-#: How long ``noust web enable`` waits for the service to listen before it
-#: calls the start a failure. A console comes up in a second or two; the
-#: margin is for a slow disk importing FastAPI cold.
-SERVICE_START_TIMEOUT = 30
+#: What the console's own sign-in page asks first, and what the start asks to be sure it works.
+SESSION_PATH = "/api/auth/session"
+
+#: How long the request for the session may take before the console counts as not answering.
+SESSION_PROBE_TIMEOUT = 3.0
+
+#: How long ``noust web enable`` waits for the service to listen and answer before it
+#: calls the start a failure. A failed unit is reported at once, so this is only the time a
+#: console that is alive may take: 24 seconds after a restart and 36 the first time after boot
+#: on a server of one processor and 2 GB, the size the requirements recommend (the routes are
+#: made before the port opens), and the installer waits as long (``NOUST_CONSOLE_WAIT``).
+SERVICE_START_TIMEOUT = 90
 
 #: Seconds between two looks at the starting service.
 SERVICE_POLL_INTERVAL = 0.5
@@ -378,35 +387,91 @@ def _build_security_config(options: StartOptions) -> SecurityConfig:
 # ---------------------------------------------------------------------------
 
 #: Import name to the packages that provide it, as (system, pip). Only what the
-#: panel actually imports belongs here: a dependency check that asks for
-#: packages nothing imports sends operators to install software they do not
-#: need, and makes a real missing dependency harder to see.
+#: panel actually imports and cannot run without belongs here: a dependency check that asks for
+#: packages nothing imports sends operators to install software they do not need, and makes a
+#: real missing dependency harder to see. The table is :data:`noust.core.web_stack.REQUIREMENTS`,
+#: which also says the oldest version each one may be.
 WEB_DEPENDENCIES = {
-    "fastapi": ("python3-fastapi", "fastapi>=0.109.0"),
-    "uvicorn": ("python3-uvicorn", "uvicorn[standard]>=0.27.0"),
-    "psutil": ("python3-psutil", "psutil>=5.9.0"),
+    requirement.module: (requirement.system_package, requirement.pip)
+    for requirement in web_stack.REQUIREMENTS
+    if requirement.required
 }
 
 
 def _check_dependencies() -> tuple[bool, list[str], list[str]]:
     """
-    Check whether the web dependencies are importable.
+    Check whether the packages the console runs on are enough.
+
+    It asks the version and not only whether the module imports: Debian 12 imports FastAPI 0.92
+    and answers 422 to every route. Where this system's own packages are too old and Noust has
+    its own copy of them, the copy is put in front of this process's, which is what makes it
+    the answer for every command that is about to import the web layer.
 
     Returns:
-        Whether everything is present, the missing system packages, and the
-        missing pip requirements, in that order.
+        Whether everything suffices, the system packages that fall short, and the pip
+        requirements for them, in that order.
     """
-    missing_apt: list[str] = []
-    missing_pip: list[str] = []
+    verdict = web_stack.current_verdict()
+    return (verdict.valid, verdict.system_packages, verdict.pip_requirements)
 
-    for module, (apt_package, pip_requirement) in WEB_DEPENDENCIES.items():
-        # find_spec asks the import system without executing the module, so a
-        # dependency check cannot have side effects of its own.
-        if importlib.util.find_spec(module) is None:
-            missing_apt.append(apt_package)
-            missing_pip.append(pip_requirement)
 
-    return (not missing_apt, missing_apt, missing_pip)
+def _shortfalls() -> str:
+    """
+    Say what falls short, in the words of the packages: ``fastapi 0.92.0 (0.101.0 or later is needed)``.
+
+    Returns:
+        The shortfalls, or an empty string when nothing falls short.
+    """
+    verdict = web_stack.current_verdict()
+    return "" if verdict.valid else verdict.describe()
+
+
+def _report_shortfall(logger: Logger, missing_apt: list[str]) -> None:
+    """
+    Say that the console cannot run on the packages there are, and which ones fall short.
+
+    A package that is installed and too old is not "missing": saying so sent the operator of
+    Debian 12 to install again what the system already had.
+
+    Args:
+        logger: Where it is said.
+        missing_apt: The system packages the stack lacks or has too old.
+    """
+    logger.error("Web dependencies not installed")
+    verdict = web_stack.current_verdict()
+    absent = [item.requirement.system_package for item in verdict.shortfalls if not item.too_old]
+    if absent or not verdict.shortfalls:
+        logger.info(f"Missing packages: {', '.join(absent or missing_apt)}")
+    wrong = _shortfalls()
+    if wrong:
+        logger.info(f"What is wrong: {wrong}")
+
+
+def _say_how_to_mend(logger: Logger, missing_apt: list[str], missing_pip: list[str]) -> None:
+    """
+    Say the command that gives the console its packages, and what else would.
+
+    Where the system has the packages and they are too old, installing them again changes
+    nothing and pip into the system's Python is what the command never does: the one way is the
+    copy of its own, so the manual instructions are left out.
+
+    Args:
+        logger: Where it is said.
+        missing_apt: The system packages the stack lacks or has too old.
+        missing_pip: What pip would install for them.
+    """
+    logger.blank()
+    logger.info("Run, as root: noust web install")
+    if any(item.too_old for item in web_stack.current_verdict().shortfalls):
+        logger.info(
+            "The packages this system has are too old, and installing them again does not make "
+            "them newer: that command gives the console a copy of its own and leaves the "
+            "system's Python alone."
+        )
+        return
+    logger.info("Or install the packages yourself with one of the following:")
+    for instruction in _get_install_instructions(missing_apt, missing_pip):
+        logger.info(f"  {instruction}")
 
 
 def _get_install_instructions(missing_apt: list[str], missing_pip: list[str]) -> list[str]:
@@ -449,41 +514,24 @@ def _get_install_instructions(missing_apt: list[str], missing_pip: list[str]) ->
     return instructions
 
 
-def _is_externally_managed() -> bool:
+def _install_with_pip(packages: list[str], verbose: bool = False) -> bool:
     """
-    Report whether this interpreter refuses unmanaged installs (PEP 668).
+    Install packages with pip into the virtual environment Noust itself runs in.
 
-    Returns:
-        True when the standard library carries an EXTERNALLY-MANAGED marker.
-    """
-    import sysconfig
-
-    stdlib_path = sysconfig.get_path("stdlib")
-    if stdlib_path:
-        marker = Path(stdlib_path) / "EXTERNALLY-MANAGED"
-        return marker.exists()
-    return False
-
-
-def _install_with_pip(packages: list[str], verbose: bool = False, force: bool = False) -> bool:
-    """
-    Install packages with pip.
+    Only for a Noust that lives in a virtual environment, which is an environment of its own
+    already. Anywhere else the packages go into Noust's own copy
+    (:func:`noust.core.web_stack.build_environment`): the Python of the system is not written to.
 
     Args:
         packages: Pip requirement specifiers.
         verbose: Show verbose output.
-        force: Pass --break-system-packages even if the marker is absent.
 
     Returns:
         True when the installation succeeded.
     """
     logger = Logger(verbose=verbose)
 
-    cmd = [sys.executable, "-m", "pip", "install", "--user"]
-    # Add --break-system-packages for externally managed environments
-    if force or _is_externally_managed():
-        cmd.append("--break-system-packages")
-    cmd.extend(packages)
+    cmd = [sys.executable, "-m", "pip", "install", *packages]
 
     logger.info(f"Installing: {' '.join(packages)}")
 
@@ -523,6 +571,59 @@ def _install_with_apt(packages: list[str], verbose: bool = False) -> bool:
     return True
 
 
+def provide_stack(method: str, verbose: bool = False, *, dry_run: bool = False) -> bool:
+    """
+    Make the packages the console runs on enough, by the way the operator chose.
+
+    ``apt`` asks the distribution for what falls short, and when what it has is still too old
+    (Debian 12's FastAPI) goes on to Noust's own copy: the console must work, and a package of
+    the archive cannot be made newer. ``pip`` goes straight to the copy, or into the virtual
+    environment when Noust runs in one. Nothing is ever written to the Python of the system.
+
+    Args:
+        method: ``apt`` or ``pip``.
+        verbose: Whether to log verbosely.
+        dry_run: Say what would be done and do none of it.
+
+    Returns:
+        True when the packages suffice afterwards (under a rehearsal, when they already did or
+        would have been made).
+
+    Raises:
+        DependencyError: When Noust's own copy cannot be made; the error says why and what to run.
+    """
+    logger = Logger(verbose=verbose)
+    verdict = web_stack.current_verdict()
+    if verdict.valid:
+        return True
+    logger.info(f"Missing or too old: {verdict.describe()}")
+
+    if web_stack.in_virtualenv():
+        if dry_run:
+            logger.info(
+                f"would install into this virtual environment: {' '.join(verdict.pip_requirements)}"
+            )
+            return True
+        return _install_with_pip(verdict.pip_requirements, verbose) and _check_dependencies()[0]
+
+    if method == "apt":
+        packages = list(dict.fromkeys(verdict.system_packages))
+        if dry_run:
+            logger.info(f"would install with apt: {' '.join(packages)}")
+        else:
+            logger.info("Installing with apt...")
+            _install_with_apt(packages, verbose)
+            if _check_dependencies()[0]:
+                return True
+        logger.info(
+            "The packages of this system are older than the console needs. Noust keeps its own "
+            "copy of them, apart from the system's Python."
+        )
+
+    web_stack.build_environment(dry_run=dry_run, on_step=logger.info)
+    return True if dry_run else _check_dependencies()[0]
+
+
 def _prompt_install(missing_apt: list[str], missing_pip: list[str], verbose: bool = False) -> bool:
     """
     Offer to install the missing dependencies right now.
@@ -550,7 +651,7 @@ def _prompt_install(missing_apt: list[str], missing_pip: list[str], verbose: boo
 
     if is_debian:
         print("  [1] Using apt (system packages, recommended)")
-        print("  [2] Using pip (user packages)")
+        print("  [2] Using pip (a copy of Noust's own, apart from the system's Python)")
         print("  [n] No, show manual instructions")
         print("")
 
@@ -561,13 +662,13 @@ def _prompt_install(missing_apt: list[str], missing_pip: list[str], verbose: boo
             return False
 
         if choice == "1":
-            return _install_with_apt(missing_apt, verbose)
+            return provide_stack("apt", verbose)
         elif choice == "2":
-            return _install_with_pip(missing_pip, verbose)
+            return provide_stack("pip", verbose)
         else:
             return False
     else:
-        print("  [y] Yes, install with pip")
+        print("  [y] Yes, install with pip (a copy of Noust's own, apart from the system's Python)")
         print("  [n] No, show manual instructions")
         print("")
 
@@ -578,7 +679,7 @@ def _prompt_install(missing_apt: list[str], missing_pip: list[str], verbose: boo
             return False
 
         if choice == "y":
-            return _install_with_pip(missing_pip, verbose)
+            return provide_stack("pip", verbose)
         else:
             return False
 
@@ -838,7 +939,11 @@ def _set_apart(lines: list[str], block: Sequence[str]) -> list[str]:
 
 
 def _print_banner(
-    config: SecurityConfig, token: str, notes: Sequence[str], grants: str | None = None
+    config: SecurityConfig,
+    token: str,
+    notes: Sequence[str],
+    grants: str | None = None,
+    token_file: Path | None = None,
 ) -> None:
     """
     Print the banner that hands the operator the console: token, address, notes.
@@ -856,6 +961,7 @@ def _print_banner(
         notes: Lines closing the banner, before its last rule.
         grants: What the token opens, as :func:`noust.web.server.startup_banner` says it; the
             machine's root when None.
+        token_file: Where the key was put instead of here: the banner says so and never prints it.
     """
     from noust.web.server import BANNER_GRANTS_MACHINE, banner_address, startup_banner
 
@@ -864,6 +970,13 @@ def _print_banner(
     lines = list(
         startup_banner(token, address, config.port, scheme, grants or BANNER_GRANTS_MACHINE)
     )
+    if token_file is not None:
+        lines = [
+            f"Access Token: in {token_file}, readable by root only"
+            if line.startswith("Access Token: ")
+            else line
+            for line in lines
+        ]
     lines = _set_apart(lines, loopback_access_lines(address, config.port, scheme=scheme))
     if notes:
         lines = [*lines[:-1], "", *notes, lines[-1]]
@@ -942,8 +1055,7 @@ def _dependencies_ready(logger: Logger, verbose: bool, *, dry_run: bool) -> bool
     if all_installed:
         return True
 
-    logger.error("Web dependencies not installed")
-    logger.info(f"Missing packages: {', '.join(missing_apt)}")
+    _report_shortfall(logger, missing_apt)
 
     if not dry_run and _prompt_install(missing_apt, missing_pip, verbose):
         all_installed, _, _ = _check_dependencies()
@@ -954,12 +1066,7 @@ def _dependencies_ready(logger: Logger, verbose: bool, *, dry_run: bool) -> bool
         logger.error("Some dependencies could not be installed")
         return False
 
-    logger.blank()
-    logger.info("Install manually with one of the following:")
-    for instruction in _get_install_instructions(missing_apt, missing_pip):
-        logger.info(f"  {instruction}")
-    logger.blank()
-    logger.info("Or run: noust web install")
+    _say_how_to_mend(logger, missing_apt, missing_pip)
     return False
 
 
@@ -1545,13 +1652,71 @@ def _service_exec_start(options: StartOptions) -> str:
     return str(CronManager.build_exec_start(argv))
 
 
+def _session_target(host: str) -> str:
+    """
+    Say where to reach a console bound to ``host`` from this machine.
+
+    Args:
+        host: The address the console binds.
+
+    Returns:
+        The address itself, because a console bound to one address does not listen on loopback;
+        loopback for a wildcard, which listens everywhere.
+    """
+    bare = strip_brackets(host)
+    if bare in ("", ALL_INTERFACES):
+        return "127.0.0.1"
+    if bare == "::":
+        return "::1"
+    return bare
+
+
+def _session_problem(host: str, port: int) -> ServerText | None:
+    """
+    Ask the console the request its page makes first, and say what is wrong with the answer.
+
+    A console on a system whose own web packages are too old holds its port and answers 422 to
+    every route, so "it listens" is no proof that it works. Down is no connection, 422 and a 5xx
+    status; 401, 403 and 404 are a console that answers. A console that does not speak plain HTTP
+    (the one that serves TLS hangs up) cannot be judged by this request, and is not.
+
+    Args:
+        host: The address the console binds.
+        port: The port it binds.
+
+    Returns:
+        The sentence that says what is wrong, or None when it works or cannot be judged.
+    """
+    unit = WEB_UNIT_FILE
+    connection = http.client.HTTPConnection(
+        _session_target(host), port, timeout=SESSION_PROBE_TIMEOUT
+    )
+    try:
+        connection.request("GET", SESSION_PATH, headers={"Accept": "application/json"})
+        status = connection.getresponse().status
+    except ConnectionRefusedError:
+        return say("web_stack.not_answering_refused", unit=unit)
+    except TimeoutError:
+        return say("web_stack.not_answering_silent", unit=unit)
+    except (http.client.HTTPException, OSError) as exc:
+        log.debug("The console did not answer the session request in plain HTTP: %s", exc)
+        return None
+    finally:
+        connection.close()
+    if status == 422 or status >= 500:
+        return say("web_stack.not_answering_status", unit=unit, status=status)
+    return None
+
+
 def _wait_until_serving(manager: Any, host: str, port: int) -> None:
     """
-    Wait until the started service listens, or report why it does not.
+    Wait until the started service listens and answers, or report why it does not.
 
     ``systemctl start`` returns once the process is forked, not once it
     serves, so a console that fails to bind would otherwise be reported as
-    running - with a token printed for it.
+    running - with a token printed for it. And a console that holds its port
+    is not yet one that works: the request its page makes first has to be
+    answered (:func:`_session_problem`).
 
     Args:
         manager: The service manager.
@@ -1559,18 +1724,25 @@ def _wait_until_serving(manager: Any, host: str, port: int) -> None:
         port: The port it binds.
 
     Raises:
-        ServiceError: When the unit fails, or does not listen in time. The
-            details carry the journal verbatim.
+        ServiceError: When the unit fails, does not listen in time or listens
+            and does not answer. The details carry the journal verbatim.
     """
     deadline = time.monotonic() + SERVICE_START_TIMEOUT
+    problem: ServerText | None = None
     while True:
         status = manager.get_status(WEB_UNIT)
-        if status["active"] and _port_in_use(host, port):
-            return
+        listening = status["active"] and _port_in_use(host, port)
+        if listening:
+            problem = _session_problem(host, port)
+            if problem is None:
+                return
         restarting = status.get("sub_state") == "auto-restart"
         failed = status.get("active_state") in ("failed", "inactive") or restarting
         if failed or time.monotonic() >= deadline:
             journal = manager.logs(WEB_UNIT, lines=SERVICE_JOURNAL_LINES).strip()
+            if listening and not failed and problem is not None:
+                # The journal first-hand, as systemd said it; the fix is in the sentence.
+                raise ServiceError.from_text(problem, output=journal or None)
             what = (
                 "failed to start" if failed else f"is not listening after {SERVICE_START_TIMEOUT}s"
             )
@@ -1851,12 +2023,9 @@ def enable_loopback_service(
             not come up.
     """
     options = StartOptions(host="127.0.0.1", port=port)
-    all_installed, missing_apt, _ = _check_dependencies()
+    all_installed, _, _ = _check_dependencies()
     if not all_installed:
-        raise ServiceError(
-            "The console's packages are not installed",
-            details=f"Missing: {', '.join(missing_apt)}. Run 'noust web install', then again.",
-        )
+        raise ServiceError.from_text(say("web_stack.cannot_run", found=_shortfalls()))
     config = _build_security_config(options)
     running = _running_daemon_pid()
     if running is not None:

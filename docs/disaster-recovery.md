@@ -10,6 +10,9 @@ Together they are enough to bring a server back from nothing.
 | An application's data (volumes, persistent paths) | `noust backup volumes` | `noust-backup-vol-<app>` | `noust backup volumes restore` |
 | Noust's own state | `noust self-backup` | `noust-backup-self` | `noust self-backup restore`, `noust restore-server` |
 
+A database whose name would make its timer longer than systemd's 64 characters has it under a shortened name
+that ends in a dot and a hash (`systemctl list-timers 'noust-backup-db-*'` lists them).
+
 Every destination (rclone) is the same one for the four of them: configure it once with
 `noust backup destination`.
 

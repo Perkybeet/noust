@@ -775,6 +775,7 @@ export const settings: Catalog<typeof en> = {
         web_server: "Servidor web",
         node: "Entorno de Node.js",
         python: "Entorno de Python",
+        web_stack: "Paquetes de la consola",
         tls: "SSL/TLS (Certbot)",
         config: "Configuración de Noust",
         ssh: "Configuración de SSH",

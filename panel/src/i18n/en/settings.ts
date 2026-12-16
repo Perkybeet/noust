@@ -791,6 +791,7 @@ export const settings = {
         web_server: "Web server",
         node: "Node.js environment",
         python: "Python environment",
+        web_stack: "Console packages",
         tls: "SSL/TLS (Certbot)",
         config: "Noust configuration",
         ssh: "SSH configuration",

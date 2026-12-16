@@ -34,6 +34,15 @@ case "$1" in
         if [ -n "$units_removed" ]; then
             systemctl daemon-reload >/dev/null 2>&1 || true
         fi
+
+        # Where the system's web packages are too old (Debian 12, Ubuntu 22.04) 'noust web
+        # install' made a copy of its own for the console; dpkg never shipped it. It goes only
+        # when it carries the marker Noust writes, and never through a link.
+        web_env=/opt/noust/web-env
+        if [ -d "$web_env" ] && [ ! -L "$web_env" ] && [ -f "$web_env/environment.json" ]; then
+            rm -rf "$web_env"
+            rmdir /opt/noust >/dev/null 2>&1 || true
+        fi
         ;;
 
     upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)

@@ -29,6 +29,10 @@ runcmd:
   - |
     set -eu
     cd /root
+    # Created readable by root only before anything is written to them: a file the shell creates
+    # for `>` is readable by every account on the server.
+    install -m 0600 /dev/null /var/log/noust-install.json
+    install -m 0600 /dev/null /var/log/noust-install.log
     curl -fsSLO https://github.com/Perkybeet/noust/releases/latest/download/install.sh
     curl -fsSLO https://github.com/Perkybeet/noust/releases/latest/download/SHA256SUMS
     sha256sum -c --ignore-missing SHA256SUMS
@@ -59,14 +63,23 @@ runcmd:
     "warnings":[]},
    "console":{"state":"new","address":"127.0.0.1:8080",
     "url":"http://localhost:8080/login?with=token",
-    "tunnel":"ssh -N -L 8080:127.0.0.1:8080 root@203.0.113.7"},
+    "tunnel":"ssh -N -L 8080:127.0.0.1:8080 root@203.0.113.7",
+    "token_file":"/root/noust-access-token"},
    "admin":{"username":"ops","state":"created","email":"ops@example.com","email_state":"set"},
    "auto_update":{"state":"enabled","channel":"security","window":"03:00-05:00","days":"daily"}}
   ```
 
+  The console's access key is **not** in the output: with `--json` the installer has `noust web enable`
+  write it to `/root/noust-access-token`, readable by root only, and the document names the file
+  (`console.token_file`; `--token-file FILE` chooses another). The log of a provisioner is read by
+  more accounts than the key should be.
+
   A failure is `{"status":"error","error":"..."}` and exit status 1; a distribution Noust does not
   install on, or a machine below the [floor of memory, processors or disk](requirements.md#how-big-a-server),
-  is `{"status":"refused",...}` and exit status 3 (`--force` goes on anyway). A machine below the
+  is `{"status":"refused",...}` and exit status 3 (`--force` goes on anyway). A console that does not
+  answer after the install (the installer asks it for `GET /api/auth/session`) is the whole document
+  with `"status":"error"` and an `error` that gives the commands that mend it, and exit status 1: a
+  server whose console is down is not reported as installed. A machine below the
   minimum, or a port 80 or 443 another program holds, is a question: unattended it is answered by
   `--yes` and listed in `resources.warnings`, so the template can decide to stop on it.
 - **The address of the administrator** (`--admin-email`) is where the invitations and password
@@ -84,9 +97,8 @@ ssh -N -L 8080:127.0.0.1:8080 root@NEW-SERVER     # the console listens on loopb
 # open http://localhost:8080, sign in as ops, enrol the authenticator, change the password
 ```
 
-The console's access token is printed by `noust web enable` once, into
-`/var/log/noust-install.log`; read it there if you do not use the account, then consider
-`noust web token --new`. To deploy during provisioning, add `runcmd` lines after the installer:
+The console's access key is in `/root/noust-access-token` (root only), not in the log: read it there
+if you do not use the account, then consider `noust web token --new`. To deploy during provisioning, add `runcmd` lines after the installer:
 `noust create -d app.example.com -s https://github.com/you/app.git` (the DNS record must already point
 at the server, or the certificate step will say it does not).
 

@@ -11,6 +11,15 @@ Changes since Noust 4.3.0. What to do before updating is in [UPGRADING-4.4.md](U
   step says so and writes `compose.pull_removed` in the audit trail
   ([UPGRADING-4.4.md](UPGRADING-4.4.md#the-image-pull-of-before-321-leaves-the-unit)).
 
+- **The installer's JSON has a new field and the console's access key leaves the log** (item 209). With
+  `--json` the installer no longer prints the key `noust web enable` issues: it is written to
+  `/root/noust-access-token`, readable by root only, and the document names it as `console.token_file`
+  (`--token-file FILE` or `NOUST_TOKEN_FILE` chooses another place, with or without `--json`).
+  [UPGRADING-4.4.md](UPGRADING-4.4.md#the-access-key-under-json) says what to change in a
+  template that read the key from the log.
+- **On Debian 12 and Ubuntu 22.04 the console runs after an install from the package** (item 206).
+  [Below](#the-console-on-debian-12-and-ubuntu-2204).
+
 ## The start of a Compose stack
 
 What was left over from the check that holds a stack's start to what was judged (4.3.0, the first item of
@@ -35,8 +44,54 @@ What was left over from the check that holds a stack's start to what was judged 
   stacks`, and no longer shares the build sandbox's. The shape of `GET /api/system/health` and of `noust health
   --json` is the same.
 
+## The console on Debian 12 and Ubuntu 22.04
+
+Noust 4.3.0 installed from the package left the console broken on these two releases: Debian 12's FastAPI 0.92
+reads every route's `Annotated[..., Depends()]` as a required body and answers `422` to every call, and Ubuntu
+22.04's pydantic 1.8 cannot read `X | None`, so the service failed to start. The installer said "installed" over
+both (items 206 and 210).
+
+- **One decision about whether the system's web packages suffice, read by everything that needs it.** The
+  installer, `noust web install`, `noust web enable`, `noust web start`, the service and `noust setup doctor`
+  judge the packages by their version (FastAPI 0.101, Starlette 0.31.1, pydantic 1.10, uvicorn 0.27, psutil 5.9),
+  not by whether they import. Debian 13 and Ubuntu 24.04 and 26.04 pass and use the system's, as before.
+- **Where they do not suffice the console runs on a copy of its own**, under `/opt/noust/web-env` (about 60 MB),
+  made with pip by `noust web install` and put in front of the system's packages when the console starts. The
+  system's Python is never written to, the service's `ExecStart` does not change, a package's own scripts
+  download nothing, and an update of Noust leaves the copy alone. `noust web install --remove-environment` removes
+  it, and so does purging the deb (or removing the last version of the rpm), only a directory that carries Noust's
+  marker. Without network or without pip the command stops with the cause and the exact command to run (on openSUSE Leap 15.6, which has no uvicorn package, that is `zypper install python311-pip`; the rpm now recommends pip).
+- **`noust web install --pip` no longer says "All web dependencies are already installed" over packages that are
+  too old**, and a console that cannot run says which package falls short and the one command that mends it
+  instead of telling the operator to install again what the system already has.
+- **`noust setup doctor` has a `Console packages` section** that says which packages the console runs on, and
+  fails when the copy it should use is not usable.
+- **The installer asks the console for its sign-in session** (`GET /api/auth/session`) after starting it, and a
+  console that does not answer is the summary's last word, `"status":"error"` in the JSON and exit status 1,
+  never "Noust is installed". It waits up to 90 seconds for the console (`NOUST_CONSOLE_WAIT`), which on a server of one
+  processor took 36 the first time after boot, and `noust web enable` waits as long before it calls a start a
+  failure (it gave up after 30 and reported a console that was only starting). A console a 4.3 left broken is given its packages and restarted by the next
+  installer run (after `systemctl reset-failed`, because a service that used up its ten starts refuses the restart); it is
+  mended at once only when it answers `422` or a server error, or its service has failed or keeps restarting: a console
+  that is only starting after the package's own restart is waited for and not restarted a second time. One stopped on
+  purpose is left stopped. `tests/integration/install_matrix.py` makes the same
+  request on every release.
+- **`install.sh --method pip` works on a clean Debian or Ubuntu.** It failed with "ensurepip is not available"
+  because it asked for `python3-venv` only when `python3` itself was missing; it now makes a test environment
+  with the Python it chose and installs `python3-venv` and `python3-pip` (`python3-pip` with dnf, the pip package
+  of the Python the table names with zypper) when that fails.
+- **The installer waits for the lock another package manager holds** (item 208). A server that was just created
+  runs its own updates in its first minutes and held apt's locks, so the first `apt-get` of the installer failed.
+  Every `apt-get` now passes `-o DPkg::Lock::Timeout=900` and `apt-get update`, whose lock the option does not
+  cover, is asked again every five seconds while the lock is the only thing wrong; zypper gets
+  `ZYPP_LOCK_TIMEOUT` and dnf waits by itself. `NOUST_LOCK_WAIT` changes the seconds.
+
 ## Backups
 
+- **A database with a long name gets its backup scheduled** (item 210). The timer is `noust-backup-db-<engine>-<name>`
+  and systemd refuses a unit name past 64 characters, so a database whose name made it longer had its schedule
+  refused with a message about the unit. The name is shortened to fit with a hash of the engine and the database
+  at the end (`noust-backup-db-postgresql-<start of the name>.<10 hex digits>`); names that fit are unchanged.
 - **Two passes that send the copies that wait do not send the same one twice** (item 201). When the timer and a
   pass run by hand met, or two timers after a network cut, both could upload the same copy and both tell of it.
   A pass now claims each copy for its destination before it sends it and the other leaves it; `noust backup resend`
@@ -105,6 +160,8 @@ What was left over from the check that holds a stack's start to what was judged 
 
 ## Fixes
 
+- **`noust web status` says when the console started as a date** (item 210), in the server's time zone, and
+  `--json` keeps the number it had.
 - **A passkey that kept being refused with "A request is already pending" is said with its cure, and does not
   come back** (item 202). 4.3 asked the browser again a few times; that does not help where a password manager's
   extension answers for the browser and leaves open the request of the sign-in page's name field: every passkey

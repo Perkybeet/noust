@@ -50,6 +50,13 @@ Three more things, outside the stacks:
 - **The address card says a static or PHP site is reached by its name.** `GET /api/apps/{domain}/address` and
   `noust status` said it served no web (`kind: none`); they say `site` with its address now.
 
+- **On Debian 12 and Ubuntu 22.04 the console runs on a copy of its own web packages.** If a 4.3 console is
+  there, it never worked (Debian 12 answered `422` to every call, Ubuntu 22.04 restarted in a loop): after the
+  update its service stops with a message that says what falls short, and `noust web install` (as root) gives it
+  the copy, and `systemctl reset-failed noust-web && systemctl restart noust-web` starts it (the reset is for a service that used up its ten starts). Running the installer again does both. [Below](#the-consoles-own-web-packages).
+- **The installer under `--json` no longer prints the console's access key.** [Below](#the-access-key-under-json).
+- **A database with a very long name gets its backup scheduled.** [Below](#a-database-with-a-long-name).
+
 Check: run `noust setup compose-gate`, then `noust health`. Every stack is under the check
 (`grep -c "app compose gate" /etc/systemd/system/<app>.service` says 2) or named, with the reason, in
 `Compose stacks`.
@@ -83,9 +90,45 @@ If your unit has an addition that empties `ExecStartPre=` (`<unit>.service.d/10-
 that pull), the pull it avoided is gone from the unit's file now: delete the addition and run `systemctl
 daemon-reload`, and the check runs in front of the start. Noust never deletes it for you.
 
+## The console's own web packages
+
+Where the packages of the system are too old or missing (Debian 12, Ubuntu 22.04 and openSUSE Leap 15.6, which has no uvicorn), `noust web install` makes a copy of
+what the console needs under `/opt/noust/web-env/python3.X/` with pip, which needs the network and `python3-pip`
+(the deb depends on it, the rpm recommends it). Nothing in the package's own scripts downloads it: an update of the
+deb on such a server leaves the console stopped until the command is run, with the reason in the journal
+(`journalctl -u noust-web`). It does not touch the system's Python or `/usr/lib/python3`. `noust setup doctor`
+says which packages the console runs on, `noust web install --remove-environment` removes the copy (it removes only a directory
+that carries Noust's marker), and purging the package removes it too.
+
+On Debian 13 and Ubuntu 24.04 and 26.04 there is no copy and nothing changes.
+
+## The access key under JSON
+
+`install.sh --json` printed the console's access key in the lines it sends to standard error, which cloud-init
+keeps in `/var/log/cloud-init-output.log` and in whatever file the template redirects to (readable by every
+account unless the file was made `0600` first). It now has `noust web enable` write the key to
+`/root/noust-access-token` (mode `0600`, root) and prints where. The JSON document did not promise a field for
+the key before; it has one more, `console.token_file` (the path, or `null` when the console was not set up or an
+older Noust was installed that cannot write it). To get the key where a template read it from the log, read the
+file. `--token-file FILE` or `NOUST_TOKEN_FILE` puts it elsewhere, and works without `--json` too (the box then
+says where the key is instead of printing it). Without either the installer prints the key as before.
+[cloud-init.md](cloud-init.md) makes its log files `0600` before it writes to them.
+
+A console that does not answer after the install is now `"status":"error"` with the same document otherwise and
+exit status 1; a script that went on after any exit status of the installer should check it.
+
+## A database with a long name
+
+The timer and the service of the scheduled backup of a database are `noust-backup-db-<engine>-<name>`, and a
+name that made it longer than systemd's 64 characters was refused, so such a database had no scheduled backup
+and nothing to rename. It now has one under a shortened name that ends in a dot and ten characters of a hash
+(`noust db backup-schedule` for it, as for any database); names that fit keep the name they had.
+
 ## Rolling back
 
-Going back to 4.3.0 needs nothing from this part of 4.4: the store has no new column for it, and a record that
+Going back to 4.3.0 needs nothing from the console's copy of its web packages: 4.3 does not read it, and it is
+a directory under `/opt/noust` that `rm -rf /opt/noust/web-env` removes. Going back to 4.3.0 needs nothing from the
+stacks' part of 4.4: the store has no new column for it, and a record that
 was written from a stack's containers is read the same. A unit that lost the pull line does not get it back, and
 4.3 does not need it. Going back past 4.3 is what [UPGRADING-4.3.md](UPGRADING-4.3.md#rolling-back) says
 (`noust setup compose-gate --remove` first).

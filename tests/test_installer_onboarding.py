@@ -395,6 +395,8 @@ def test_the_console_is_given_with_the_servers_own_address_and_the_sign_in_link(
         "address": "127.0.0.1:8080",
         "url": "http://localhost:8080/login?with=token",
         "tunnel": "ssh -N -L 8080:127.0.0.1:8080 root@203.0.113.7",
+        # Under --json the key is never printed: it is written to a file only root reads (item 209).
+        "token_file": "/root/noust-access-token",
     }
     assert "ssh -N -L 8080:127.0.0.1:8080 root@203.0.113.7" in done.stderr
     assert "http://localhost:8080/login?with=token" in done.stderr
@@ -422,6 +424,7 @@ def test_a_server_that_gets_no_console_has_no_link(machine: dict[str, str]) -> N
         "address": None,
         "url": None,
         "tunnel": None,
+        "token_file": None,
     }
 
 

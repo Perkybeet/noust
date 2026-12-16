@@ -14,7 +14,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from noust.core import web_stack
 from noust.core.exceptions import DependencyError
+from noust.core.server_text import say
 
 if TYPE_CHECKING:
     from noust.web.auth import TokenManager
@@ -26,8 +28,13 @@ def missing_dependency(exc: ImportError) -> DependencyError:
         exc: The failed import.
 
     Returns:
-        The error that tells the operator how to install the console's dependencies.
+        The error that tells the operator how to install the console's dependencies: what falls
+        short and the command that gives the console its own, when the packages the system has
+        are there but too old; Python's own words when they are not what is wrong.
     """
+    verdict = web_stack.current_verdict()
+    if not verdict.valid:
+        return DependencyError.from_text(say("web_stack.cannot_run", found=verdict.describe()))
     return DependencyError(
         "This command needs the console's dependencies, which are not installed",
         details=(

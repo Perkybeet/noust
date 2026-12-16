@@ -204,6 +204,62 @@ class TestTheProductPackages:
         )
 
 
+class TestTheConsolesOwnPackages:
+    """
+    Where the system's web packages are too old the console runs on a copy of Noust's own
+    (``noust web install``, item 206): a directory dpkg and rpm never shipped.
+    """
+
+    def test_the_copy_is_where_the_scripts_remove_it_from(self):
+        from noust.core import paths
+
+        assert str(paths.WEB_ENV_DIR).endswith("web-env")
+        assert "/opt/noust/web-env" in read("obs/debian.postrm")
+        assert "/opt/noust/web-env" in read("rpm/noust.spec")
+
+    def test_purging_the_deb_removes_only_a_copy_that_carries_noust_marker(self):
+        removal = read("obs/debian.postrm")
+        purge = removal[removal.index("purge)") : removal.index("upgrade|failed-upgrade")]
+        guard = purge.index("environment.json")
+
+        assert purge.index("web_env=/opt/noust/web-env") < guard < purge.index('rm -rf "$web_env"')
+        assert '[ ! -L "$web_env" ]' in purge
+        # Never on remove, which keeps what a person set up.
+        assert "web-env" not in removal[: removal.index("purge)")]
+
+    def test_the_rpm_removes_it_with_the_last_version_and_only_with_the_marker(self):
+        text = spec_section(read("rpm/noust.spec"), "%preun")
+        last = text[text.index("if [ $1 -eq 0 ]") :]
+        guard = last.index("environment.json")
+
+        assert last.index("web_env=/opt/noust/web-env") < guard < last.index('rm -rf "$web_env"')
+        assert '[ ! -L "$web_env" ]' in last
+        assert "web-env" not in text[: text.index("if [ $1 -eq 0 ]")]
+
+    def test_the_rpm_recommends_the_pip_that_makes_the_copy(self):
+        """
+        Leap 15.6 has no uvicorn at all, so its console always runs on the copy, which pip makes;
+        the Debian package depends on pip and the rpm did not (``python311-pip`` is not installed
+        by default there).
+        """
+        text = read("rpm/noust.spec")
+
+        assert "Recommends:     python3-pip" in text
+        assert "Recommends:     python%{python3_pkgversion}-pip" in text
+
+    @pytest.mark.parametrize("script", ["obs/debian.postinst", "rpm/noust.spec"])
+    def test_a_maintainer_script_downloads_nothing(self, script: str):
+        """The packages are made by `noust web install`, which asks; an upgrade never reaches out."""
+        text = read(script)
+        if script.endswith(".spec"):
+            text = "\n".join(
+                spec_section(text, name) for name in ("%pre", "%post", "%preun", "%posttrans")
+            )
+
+        assert "web install" not in text
+        assert not re.search(r"pip3? install|python3? -m pip", text)
+
+
 class TestTheContainerImage:
     """packaging/container: the central for a NAS."""
 

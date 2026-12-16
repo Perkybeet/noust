@@ -1243,6 +1243,14 @@ export const serverText = {
         text: "Noust's store is in {store}, outside {state}, the state directory of this server: what looks only there (a copy of that directory, a package upgrade) does not find it",
       },
     },
+    web_stack: {
+      own_copy: {
+        text: "The console runs on Noust's own copy of its packages, in {path}: this system's are too old ({found})",
+      },
+      unneeded: {
+        text: "Noust's own copy of the console's packages, in {path}, is not used: this system's are enough now",
+      },
+    },
     web: {
       none: {
         text: "Web server: not installed",
@@ -5994,6 +6002,54 @@ export const serverText = {
     },
     container_oom: {
       text: "Out of memory: its container {container} stopped and has not started again",
+    },
+  },
+  web_stack: {
+    cannot_run: {
+      text: "The console's packages on this system cannot run it: {found}",
+      hint: "Noust keeps its own copy of them for a system like this, apart from the system's Python. As root, run 'noust web install': it needs the network and takes about a minute.",
+    },
+    not_ours: {
+      text: "{path} exists and Noust did not make it",
+      hint: "Move it away, or remove it yourself if nothing needs it, and run 'noust web install' again.",
+    },
+    unsafe: {
+      text: "{path} could be changed by someone who is not root: {reason}",
+      hint: "The console runs as root and imports what is in it, so it is not used. Remove it with 'noust web install --remove-environment' and make it again with 'noust web install'.",
+    },
+    no_pip: {
+      text: "pip is not available to {python}, and the console's packages are installed with it",
+      hint: "Install it with: {command}. Then run 'noust web install' again.",
+    },
+    build_failed: {
+      text: "The console's own packages could not be installed for {python}",
+      hint: "Nothing was changed: the copy that was there, if any, is as it was. pip needs the network (PyPI) and the packages built for this system. What pip said is below; run 'noust web install' again once it is fixed.",
+    },
+    build_incomplete: {
+      text: "pip finished, but what it left is not enough: {found}",
+      hint: "Nothing was changed. Run 'noust web install' again; if it repeats, run it with -v to see what pip does.",
+    },
+    stale: {
+      text: "Noust's own copy of the console's packages cannot be used: {detail}",
+      hint: "Make it again with 'noust web install'.",
+    },
+    not_answering_status: {
+      text: "{unit} listens on its port, but a request for the sign-in session is answered with {status}",
+      hint: "A console on a system whose own web packages are too old does this: it runs and answers nothing. As root, run 'noust web install' to give it its own, then 'noust web enable' again. More: journalctl -u {unit} -n 100",
+    },
+    not_answering_silent: {
+      text: "{unit} listens on its port, but it does not answer a request for the sign-in session",
+      hint: "If it is only slow, wait and try again. If it repeats, the journal says why: journalctl -u {unit} -n 100. A console on a system whose own web packages are too old does this too: run 'noust web install' as root, then 'noust web enable' again.",
+    },
+    not_answering_refused: {
+      text: "{unit} holds its port, but refuses the connection of a request for the sign-in session",
+      hint: "Something else may be listening there, or the console stopped just now. The journal says which: journalctl -u {unit} -n 100. Then run 'noust web enable' again.",
+    },
+  },
+  web: {
+    token_file_failed: {
+      text: "The access key could not be written to {path}: {reason}",
+      hint: "The console is running with that key, and nobody has it. Run 'noust web enable --token-file {path}' again once the path can be written: it issues a new key.",
     },
   },
 } as const;

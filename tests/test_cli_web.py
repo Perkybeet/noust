@@ -32,11 +32,12 @@ import yaml
 from click.testing import CliRunner
 
 from noust.cli.commands import web
-from noust.core import paths
+from noust.core import paths, web_stack
 from noust.core.exceptions import SecurityError
 from noust.core.runner import FakeRunner
 from noust.managers import console_service
 from tests.support.console_patch_support import patch_console
+from tests.support.web_stacks import UBUNTU_24_04, pretend_system
 
 CONTRACT = json.loads(
     (Path(__file__).parent / "contracts" / "cli_surface.json").read_text(encoding="utf-8")
@@ -1703,32 +1704,16 @@ def test_token_reports_missing_dependencies_instead_of_crashing(
 # ---------------------------------------------------------------------------
 
 
-def test_install_with_pip_builds_the_exact_argv(
-    cli_runner: CliRunner, runner: FakeRunner, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The command that ends up running is the one under test."""
-    patch_console(
-        monkeypatch,
-        "_check_dependencies",
-        lambda: (False, ["python3-fastapi"], ["fastapi>=0.109.0"]),
-    )
-    patch_console(monkeypatch, "_is_externally_managed", lambda: False)
-
-    result = cli_runner.invoke(web.cli, ["install", "--pip"])
-
-    assert runner.calls == [(sys.executable, "-m", "pip", "install", "--user", "fastapi>=0.109.0")]
-    assert result.exit_code == 1  # the module is still missing afterwards
-
-
 def test_install_with_apt_builds_the_exact_argv(
-    cli_runner: CliRunner, runner: FakeRunner, monkeypatch: pytest.MonkeyPatch
+    cli_runner: CliRunner,
+    runner: FakeRunner,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     """apt is driven through the runner, never through a shell."""
-    patch_console(
-        monkeypatch,
-        "_check_dependencies",
-        lambda: (False, ["python3-fastapi"], ["fastapi>=0.109.0"]),
-    )
+    monkeypatch.setattr(web_stack, "in_virtualenv", lambda: False)
+    monkeypatch.setattr(web_stack, "build_environment", lambda **_: None)
+    pretend_system(monkeypatch, {**UBUNTU_24_04, "fastapi": None})
 
     cli_runner.invoke(web.cli, ["install", "--apt"])
 
@@ -1862,6 +1847,52 @@ def test_status_survives_psutil_reporting_the_process_already_gone(
         "psutil" in record.message or "process" in record.message.lower()
         for record in caplog.records
     )
+
+
+class _StartedAt:
+    """A process that started at the instant a status report once printed as a bare number."""
+
+    def __init__(self, pid: int) -> None:
+        self.pid = pid
+
+    def memory_info(self) -> Any:
+        return type("Memory", (), {"rss": 64 * 1024 * 1024})()
+
+    def create_time(self) -> float:
+        return 1795785283.87
+
+
+def test_status_says_when_the_console_started_as_a_date_a_person_reads(
+    cli_runner: CliRunner, pid_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The report said ``Started: 1795785283.87``, which is psutil's epoch and not an answer."""
+    import re
+    from datetime import datetime
+
+    import psutil
+
+    pid_file.write_text(str(os.getpid()))
+    monkeypatch.setattr(psutil, "Process", _StartedAt)
+
+    result = cli_runner.invoke(web.cli, ["status"])
+
+    assert result.exit_code == 0, result.output
+    expected = datetime.fromtimestamp(1795785283.87).astimezone().strftime("%Y-%m-%d %H:%M:%S")
+    assert re.search(rf"Started:\s+{re.escape(expected)} \S+", result.output), result.output
+    assert "1795785283" not in result.output
+
+
+def test_status_json_keeps_the_start_as_the_number_scripts_read(
+    cli_runner: CliRunner, pid_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import psutil
+
+    pid_file.write_text(str(os.getpid()))
+    monkeypatch.setattr(psutil, "Process", _StartedAt)
+
+    result = cli_runner.invoke(web.cli, ["status", "--json"])
+
+    assert json.loads(result.output)["started"] == 1795785283.87
 
 
 def test_status_does_not_swallow_a_bug_reading_process_detail(

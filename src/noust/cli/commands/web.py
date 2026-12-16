@@ -61,9 +61,11 @@ from typing import TYPE_CHECKING, Any, NoReturn, TypeVar
 import click
 
 from noust.cli.app import Context, NoustGroup, global_flags, json_option, pass_context
-from noust.core.exceptions import NoustError
-from noust.core.fs import get_fs
+from noust.core import web_stack
+from noust.core.exceptions import NoustError, ServiceError
+from noust.core.fs import SECRET_MODE, get_fs
 from noust.core.logger import Logger
+from noust.core.server_text import say
 from noust.managers.console_service import (
     PANEL_TLS_CERT,
     WEB_UNIT,
@@ -74,22 +76,22 @@ from noust.managers.console_service import (
     _console_upstream,
     _dependencies_ready,
     _ensure_self_signed,
-    _get_install_instructions,
     _install_and_start,
-    _install_with_apt,
-    _install_with_pip,
     _port_in_use,
     _print_banner,
     _refresh_unit,
+    _report_shortfall,
     _report_taken_port,
     _restart,
     _running_daemon_pid,
+    _say_how_to_mend,
     _service_manager,
     _service_status,
     _service_unit_path,
     _start,
     _stop,
     get_pid_file,
+    provide_stack,
 )
 
 if TYPE_CHECKING:
@@ -389,7 +391,9 @@ def _status(verbose: bool, *, json_output: bool = False) -> int:
     if "memory_mb" in payload:
         logger.key_value("Memory", f"{payload['memory_mb']:.1f} MB")
     if "started" in payload:
-        logger.key_value("Started", str(payload["started"]))
+        # The number stays in the JSON, where scripts read it; a person is told when.
+        started = datetime.fromtimestamp(float(payload["started"])).astimezone()
+        logger.key_value("Started", started.strftime("%Y-%m-%d %H:%M:%S %Z"))
 
     if service is not None and not service["active"]:
         state = service.get("active_state") or "inactive"
@@ -400,7 +404,39 @@ def _status(verbose: bool, *, json_output: bool = False) -> int:
     return 0
 
 
-def _enable(options: StartOptions, verbose: bool, *, dry_run: bool = False) -> int:
+def _write_token_file(path: Path, token: str) -> None:
+    """
+    Put the access key in a file only root reads.
+
+    The mode is given when the file is created (the file system seam writes through a temporary
+    file made ``O_EXCL`` and ``O_NOFOLLOW`` and renames it into place), so the key is never
+    readable by anyone else, not even for a moment, and a link at ``path`` is replaced, never
+    written through.
+
+    Args:
+        path: Where the key goes; an absolute path.
+        token: The key.
+
+    Raises:
+        ServiceError: When the file cannot be written; the console keeps running with the key
+            that was issued, which is the thing the sentence says.
+    """
+    fs = get_fs()
+    try:
+        fs.write_text(path, token + "\n", mode=SECRET_MODE)
+    except OSError as exc:
+        raise ServiceError.from_text(
+            say("web.token_file_failed", path=str(path), reason=exc.strerror or str(exc))
+        ) from exc
+
+
+def _enable(
+    options: StartOptions,
+    verbose: bool,
+    *,
+    dry_run: bool = False,
+    token_file: Path | None = None,
+) -> int:
     """
     Run the console as ``noust-web.service``: started now, and at every boot.
 
@@ -416,6 +452,8 @@ def _enable(options: StartOptions, verbose: bool, *, dry_run: bool = False) -> i
         options: How the operator asked for the console to be exposed.
         verbose: Whether to log verbosely.
         dry_run: Report what would be written and started instead.
+        token_file: Where to put the access key instead of printing it, for an installer whose
+            output is kept in a log other accounts read.
 
     Returns:
         Exit code.
@@ -423,7 +461,7 @@ def _enable(options: StartOptions, verbose: bool, *, dry_run: bool = False) -> i
     Raises:
         SecurityError: When the requested exposure is not protected.
         ServiceError: When the unit is not Noust's to write, noust is not on
-            PATH, or the service does not come up.
+            PATH, the service does not come up, or the key's file cannot be written.
     """
     logger = Logger(verbose=verbose)
 
@@ -454,6 +492,8 @@ def _enable(options: StartOptions, verbose: bool, *, dry_run: bool = False) -> i
     if token is None:  # pragma: no cover - issue_token defaults to True
         return 0
 
+    if token_file is not None:
+        _write_token_file(token_file, token)
     _print_banner(
         config,
         token,
@@ -462,6 +502,7 @@ def _enable(options: StartOptions, verbose: bool, *, dry_run: bool = False) -> i
             "Change its options with 'noust web enable'; stop and remove it with "
             "'noust web disable'.",
         ),
+        token_file=token_file,
     )
     logger.success(f"{WEB_UNIT_FILE} {'restarted' if was_active else 'enabled and started'}")
     logger.info(f"Unit: {path}")
@@ -616,14 +657,8 @@ def _token(
 
     all_installed, missing_apt, missing_pip = _check_dependencies()
     if not all_installed:
-        logger.error("Web dependencies not installed")
-        logger.info(f"Missing packages: {', '.join(missing_apt)}")
-        logger.blank()
-        logger.info("Install with one of the following:")
-        for instruction in _get_install_instructions(missing_apt, missing_pip):
-            logger.info(f"  {instruction}")
-        logger.blank()
-        logger.info("Or run: noust web install")
+        _report_shortfall(logger, missing_apt)
+        _say_how_to_mend(logger, missing_apt, missing_pip)
         return 1
 
     from noust.web.auth import SecurityConfig, TokenManager
@@ -681,40 +716,91 @@ def _token(
     return 0
 
 
-def _install(use_apt: bool, use_pip: bool, verbose: bool) -> int:
+def _remove_environment(logger: Logger, *, dry_run: bool) -> int:
     """
-    Install the packages the panel needs.
+    Remove Noust's own copy of the console's packages.
 
     Args:
-        use_apt: Install system packages.
-        use_pip: Install pip requirements.
-        verbose: Whether to log verbosely.
+        logger: Logger for the report.
+        dry_run: Say what would be removed and remove nothing.
 
     Returns:
         Exit code.
+
+    Raises:
+        DependencyError: When the directory is there and Noust did not make it.
+    """
+    root = web_stack.environment_root()
+    if not web_stack.remove_environment(dry_run=dry_run):
+        logger.info("There is no copy of the console's packages to remove")
+        return 0
+    if dry_run:
+        logger.info(f"would remove {root}")
+        return 0
+    logger.success(f"{root} removed")
+    if not web_stack.system_verdict().valid and _service_unit_path().exists():
+        logger.warning(
+            "This system's own packages are not enough for the console, which will not start "
+            "again until you run: noust web install"
+        )
+    return 0
+
+
+def _install(
+    use_apt: bool,
+    use_pip: bool,
+    verbose: bool,
+    *,
+    dry_run: bool = False,
+    remove_environment: bool = False,
+) -> int:
+    """
+    Make the packages the panel needs enough, or remove the copy Noust keeps of them.
+
+    Where the system's own packages suffice nothing is installed. Where they do not (Debian 12
+    and Ubuntu 22.04 install a FastAPI or a pydantic the console cannot run on), the packages
+    go into a copy of Noust's own, apart from the system's Python: ``--apt`` asks the
+    distribution first and ``--pip`` goes straight there.
+
+    Args:
+        use_apt: Ask the distribution for the packages that fall short.
+        use_pip: Install them with pip, into Noust's own copy.
+        verbose: Whether to log verbosely.
+        dry_run: Say what would be done and do none of it.
+        remove_environment: Remove Noust's own copy instead of installing.
+
+    Returns:
+        Exit code.
+
+    Raises:
+        DependencyError: When Noust's own copy cannot be made or removed; the error says why
+            and what to run.
     """
     logger = Logger(verbose=verbose)
 
+    if remove_environment:
+        return _remove_environment(logger, dry_run=dry_run)
+
     logger.header("Installing Noust Web Dependencies")
 
-    # Check if already installed
-    all_installed, missing_apt, missing_pip = _check_dependencies()
+    all_installed, missing_apt, _ = _check_dependencies()
     if all_installed:
-        logger.success("All web dependencies are already installed!")
+        verdict = web_stack.system_verdict()
+        if verdict.where == "environment":
+            logger.success(
+                f"The console runs on Noust's own copy of its packages "
+                f"({web_stack.environment_state().site}); nothing to install"
+            )
+        else:
+            logger.success("All web dependencies are already installed!")
         return 0
 
-    logger.info(f"Missing packages: {', '.join(missing_apt)}")
-    logger.blank()
-
-    # Determine installation method
     is_debian = Path("/etc/debian_version").exists()
-
-    # If neither specified, prompt or use default
     if not use_apt and not use_pip:
         if is_debian and sys.stdin.isatty():
             print("Choose installation method:")
             print("  [1] apt (system packages, recommended)")
-            print("  [2] pip (user packages)")
+            print("  [2] pip (a copy of Noust's own, apart from the system's Python)")
             print("")
             try:
                 choice = input("Your choice [1/2]: ").strip()
@@ -729,42 +815,31 @@ def _install(use_apt: bool, use_pip: bool, verbose: bool) -> int:
                 logger.error("Invalid choice")
                 return 1
         else:
-            # Default to pip for non-Debian or non-interactive
+            # Default to the copy for non-Debian or non-interactive: the way that works
+            # whatever the archive has.
             use_pip = True
 
-    if use_apt:
-        logger.info("Installing with apt...")
-        if _install_with_apt(missing_apt, verbose):
-            # Verify installation
-            all_installed, _, _ = _check_dependencies()
-            if all_installed:
-                logger.success("Web dependencies installed successfully!")
-                logger.blank()
-                logger.info("You can now start the web server with: noust web start")
-                return 0
-            else:
-                logger.warning("Some packages may not be available via apt")
-                logger.info("Falling back to pip for remaining packages...")
-                _, _, remaining_pip = _check_dependencies()
-                if _install_with_pip(remaining_pip, verbose):
-                    logger.success("Web dependencies installed successfully!")
-                    return 0
-        logger.error("Failed to install dependencies")
-        return 1
-
-    if use_pip:
-        logger.info("Installing with pip...")
-        if _install_with_pip(missing_pip, verbose):
-            # Verify installation
-            all_installed, _, _ = _check_dependencies()
-            if all_installed:
-                logger.success("Web dependencies installed successfully!")
-                logger.blank()
-                logger.info("You can now start the web server with: noust web start")
-                return 0
-        logger.error("Failed to install dependencies")
-        return 1
-
+    if provide_stack("apt" if use_apt else "pip", verbose, dry_run=dry_run):
+        if dry_run:
+            return 0
+        where = web_stack.environment_state()
+        if where.ready and web_stack.system_verdict().where == "environment":
+            logger.success(f"The console's packages are in Noust's own copy: {where.site}")
+        else:
+            logger.success("Web dependencies installed successfully!")
+        logger.blank()
+        if _service_unit_path().exists():
+            # A start in the foreground would meet the service on its port; and a service that had
+            # failed to start for want of these packages may have used up its starts (ten in ten
+            # minutes), which systemd refuses to restart until it is reset.
+            logger.info(
+                "The console runs as a service: systemctl reset-failed noust-web && "
+                "systemctl restart noust-web"
+            )
+        else:
+            logger.info("You can now start the web server with: noust web start")
+        return 0
+    logger.error("Failed to install dependencies")
     return 1
 
 
@@ -932,8 +1007,37 @@ def start_command(
     _exit(_start(options, ctx.verbose, dry_run=ctx.dry_run))
 
 
+def _absolute_path(
+    context: click.Context, parameter: click.Parameter, value: Path | None
+) -> Path | None:
+    """
+    Refuse a path that is not absolute: a service writes where it is told, not where it is run.
+
+    Args:
+        context: Click's context.
+        parameter: The option.
+        value: What was typed.
+
+    Returns:
+        The path, or None when the option was not given.
+
+    Raises:
+        click.BadParameter: When it is relative.
+    """
+    if value is not None and not value.is_absolute():
+        raise click.BadParameter("give an absolute path", ctx=context, param=parameter)
+    return value
+
+
 @cli.command("enable")
 @_exposure_options
+@click.option(
+    "--token-file",
+    "token_file",
+    type=click.Path(dir_okay=False, path_type=Path),
+    callback=_absolute_path,
+    help="Write the access key to this file (root only) instead of printing it.",
+)
 @global_flags
 @pass_context
 def enable_command(
@@ -947,12 +1051,14 @@ def enable_command(
     insecure_http: bool,
     allow_ip: tuple[str, ...],
     trusted_proxy: tuple[str, ...],
+    token_file: Path | None,
 ) -> NoReturn:
     """
     Run the panel as a systemd service that survives reboots.
 
     Writes noust-web.service with these options (the same ones 'noust web start'
-    takes and checks), enables and starts it, and prints the access token.
+    takes and checks), enables and starts it, and prints the access token, or
+    writes it to --token-file where the output is kept in a log.
     Run it again to change the options.
     """
     options = StartOptions(
@@ -966,7 +1072,7 @@ def enable_command(
         allow_ip=tuple(allow_ip),
         trusted_proxy=tuple(trusted_proxy),
     )
-    _exit(_enable(options, ctx.verbose, dry_run=ctx.dry_run))
+    _exit(_enable(options, ctx.verbose, dry_run=ctx.dry_run, token_file=token_file))
 
 
 @cli.command("disable")
@@ -1076,14 +1182,45 @@ def token_command(ctx: Context, issue: bool, regenerate: bool, assume_yes: bool)
 
 @cli.command("install")
 @click.option("--apt", "use_apt", is_flag=True, help="Install the distribution packages.")
-@click.option("--pip", "use_pip", is_flag=True, help="Install into this Python with pip.")
+@click.option(
+    "--pip",
+    "use_pip",
+    is_flag=True,
+    help="Install with pip into a copy of Noust's own (never into the system's Python).",
+)
+@click.option(
+    "--remove-environment",
+    "remove_environment",
+    is_flag=True,
+    help="Remove Noust's own copy of the console's packages, made by this command.",
+)
 @global_flags
 @pass_context
-def install_command(ctx: Context, use_apt: bool, use_pip: bool) -> NoReturn:
-    """Install the packages the panel needs."""
+def install_command(
+    ctx: Context, use_apt: bool, use_pip: bool, remove_environment: bool
+) -> NoReturn:
+    """
+    Install the packages the panel needs.
+
+    Where this system's own packages are too old for the console (Debian 12, Ubuntu 22.04),
+    they are installed into a copy of Noust's own, apart from the system's Python. Needs the
+    network and root; nothing is changed when the system's packages already suffice.
+    """
     if use_apt and use_pip:
         raise click.UsageError("Choose one of --apt or --pip, not both.")
-    _exit(_install(use_apt, use_pip, ctx.verbose))
+    if remove_environment and (use_apt or use_pip):
+        raise click.UsageError(
+            "--remove-environment goes by itself: not both a removal and an install."
+        )
+    _exit(
+        _install(
+            use_apt,
+            use_pip,
+            ctx.verbose,
+            dry_run=ctx.dry_run,
+            remove_environment=remove_environment,
+        )
+    )
 
 
 def _expose_hooks(

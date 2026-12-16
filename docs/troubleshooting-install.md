@@ -89,8 +89,11 @@ noust web install    # the console's Python packages
 noust web enable     # run it as a service
 ```
 
-On Debian 12 and Ubuntu 22.04 these do not help: the console of 4.3.0 does not work with the FastAPI and pydantic
-those releases package. [Install with pip](PLATFORMS.md#debian-12-and-ubuntu-2204) there.
+On Debian 12 and Ubuntu 22.04 the packages of the system are too old for the console, and `noust web install`
+knows it: it gives the console a copy of its own under `/opt/noust/web-env` and leaves the system's Python alone
+([why](PLATFORMS.md#debian-12-and-ubuntu-2204)). Where the console answers `422` on every request, or the service
+restarts in a loop, that is the command to run, then `systemctl reset-failed noust-web && systemctl restart noust-web` (the reset is for a service that used up its ten starts in ten minutes, which systemd then refuses to start again). `noust setup doctor` has a
+`Console packages` section that says which packages the console runs on.
 
 ## The package for the new version is not there yet
 

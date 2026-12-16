@@ -98,6 +98,10 @@ REGISTRY = (
 
 #: Every module that imports an outbound client, and for whom it speaks. Keep it sorted by path.
 CLIENTS: dict[str, tuple[str, str]] = {
+    "managers/console_service.py": (
+        OWN,
+        "the console's own address on this machine, asked for its sign-in session once it starts",
+    ),
     "deployers/helpers/served_probe.py": (
         OWN,
         "the server's own sites on this machine, asked through the web server a move is going to",

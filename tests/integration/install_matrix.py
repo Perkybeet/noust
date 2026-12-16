@@ -15,8 +15,14 @@ another fingerprint is refused before anything is written.
 
 It is not part of pytest (nothing here is named ``test_*``): it drives Docker and
 the network. The containers have no systemd, so ``noust setup init`` and the
-console are not part of it; the systemd scenarios of ``run.py`` are, on
-Ubuntu 24.04 amd64, and ``docs/PLATFORMS.md`` says so.
+console as a service are not part of it; the systemd scenarios of ``run.py`` are, on
+Ubuntu 24.04 amd64, and ``docs/PLATFORMS.md`` says so. What is part of it is whether the
+console works on the packages the release has: ``noust web install`` (which gives it a copy
+of its own where the system's are too old, as on Debian 12 and Ubuntu 22.04), the console
+started in the foreground, and the request its page makes first, ``GET /api/auth/session``,
+which must be answered (200, 401, 403 or 404: a console on packages too old answers 422 or
+nothing). It runs against the package the repository publishes, so on a release that is not
+published yet the console step is the one that says so.
 
 Usage:
     .venv/bin/python tests/integration/install_matrix.py
@@ -33,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -49,6 +56,10 @@ RESOURCE_LABEL = "noust.test=1"
 
 #: A fingerprint that is not the project's, for the refusal check.
 WRONG_FINGERPRINT = "0123456789ABCDEF0123456789ABCDEF01234567"
+
+#: What the console answers to a request that carries no credential when it works: the session
+#: it reports, or a refusal of a stranger. 422 and no answer are a console that cannot run.
+ANSWERING_CODES = ("200", "401", "403", "404")
 
 #: How long an install may take: a cold package index, the packages, and their dependencies.
 INSTALL_TIMEOUT = 900
@@ -132,6 +143,27 @@ noust --version; echo "noust exit=$?"
 step again
 sh /install.sh --yes --skip-setup --no-console >/tmp/again.out 2>&1; echo "again exit=$?"
 tail -n 4 /tmp/again.out
+step console
+noust web install >/tmp/web-install.out 2>&1; echo "web-install exit=$?"
+tail -n 3 /tmp/web-install.out
+(noust web start --host 127.0.0.1 --port 8080 >/tmp/console.out 2>&1 &)
+# The interpreter Noust runs under asks: a bare openSUSE Leap 15.6 has python3.11 and no python3.
+py=$(head -n 1 "$(command -v noust)" | sed -n 's/^#! *//p' | cut -d' ' -f1)
+[ -x "$py" ] || py=python3
+code=none
+for _ in $(seq 1 60); do
+    code=$($py -c 'import sys, urllib.error, urllib.request
+try:
+    print(urllib.request.urlopen("http://127.0.0.1:8080/api/auth/session", timeout=5).status)
+except urllib.error.HTTPError as error:
+    print(error.code)
+except OSError:
+    print("none")' 2>/dev/null) || code=none
+    [ "$code" != none ] && break
+    sleep 1
+done
+echo "session code=$code"
+[ "$code" = 200 ] || [ "$code" = 401 ] || [ "$code" = 403 ] || [ "$code" = 404 ] || tail -n 12 /tmp/console.out
 """.replace("__WRONG__", WRONG_FINGERPRINT)
 
 #: For a platform with no package (the RHEL family): the pip method has no repository
@@ -151,6 +183,27 @@ noust --version; echo "noust exit=$?"
 step again
 sh /install.sh --yes --skip-setup --no-console >/tmp/again.out 2>&1; echo "again exit=$?"
 tail -n 4 /tmp/again.out
+step console
+noust web install >/tmp/web-install.out 2>&1; echo "web-install exit=$?"
+tail -n 3 /tmp/web-install.out
+(noust web start --host 127.0.0.1 --port 8080 >/tmp/console.out 2>&1 &)
+# The interpreter Noust runs under asks: a bare openSUSE Leap 15.6 has python3.11 and no python3.
+py=$(head -n 1 "$(command -v noust)" | sed -n 's/^#! *//p' | cut -d' ' -f1)
+[ -x "$py" ] || py=python3
+code=none
+for _ in $(seq 1 60); do
+    code=$($py -c 'import sys, urllib.error, urllib.request
+try:
+    print(urllib.request.urlopen("http://127.0.0.1:8080/api/auth/session", timeout=5).status)
+except urllib.error.HTTPError as error:
+    print(error.code)
+except OSError:
+    print("none")' 2>/dev/null) || code=none
+    [ "$code" != none ] && break
+    sleep 1
+done
+echo "session code=$code"
+[ "$code" = 200 ] || [ "$code" = 401 ] || [ "$code" = 403 ] || [ "$code" = 404 ] || tail -n 12 /tmp/console.out
 """
 
 #: For an image the table refuses: only the refusal.
@@ -236,7 +289,16 @@ def run_case(case: Case, platform: str, *, verbose: bool) -> tuple[bool | None, 
             ("install exit=0", "the install succeeds"),
             ("noust exit=0", "noust --version runs"),
             ("again exit=0", "a second run succeeds"),
+            ("web-install exit=0", "noust web install gives the console packages it can run on"),
         ]
+        answered = re.search(r"session code=(\d+)", out)
+        if answered and answered.group(1) in ANSWERING_CODES:
+            findings.append(f"ok:   the console answers its session ({answered.group(1)})")
+        else:
+            findings.append(
+                "FAIL: the console does not answer GET /api/auth/session "
+                f"(got {answered.group(1) if answered else 'no answer'}; 422 is a web stack too old)"
+            )
         if case.status != "pip" and ("WRITTEN-BEFORE-VERIFY" in out or "wrong-key exit=0" in out):
             findings.append("FAIL: a repository key with another fingerprint was accepted")
     else:

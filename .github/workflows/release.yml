@@ -267,15 +267,16 @@ jobs:
           apt-get install -y python3-fastapi python3-starlette python3-pydantic \
             python3-uvicorn python3-psutil python3-httpx python3-websockets python3-cryptography || true
           if ! python3 -c "import fastapi" 2> /dev/null; then
-            echo "This distribution does not package the web stack; the panel needs pip here. Skipping."
+            echo "This distribution does not package the web stack; the console runs on a copy of its own packages here (noust web install). Skipping."
             exit 0
           fi
           # FastAPI grew pydantic 2 support (and the panel's minimum surface)
           # in 0.100. Debian 12 packages 0.92 and Ubuntu 22.04 something older
-          # still, so on those the panel is pip-only and there is nothing to
-          # check against the archive.
+          # still, so on those the console runs on a copy of its own packages
+          # (noust web install) and there is nothing to check against the
+          # archive.
           if ! python3 -c "import fastapi, sys; sys.exit(0 if tuple(map(int, fastapi.__version__.split('.')[:2])) >= (0, 100) else 1)"; then
-            echo "fastapi $(python3 -c 'import fastapi; print(fastapi.__version__)') predates 0.100; the panel needs pip here. Skipping."
+            echo "fastapi $(python3 -c 'import fastapi; print(fastapi.__version__)') predates 0.100; the console runs on a copy of its own packages here (noust web install). Skipping."
             exit 0
           fi
           python3 -c "import fastapi, pydantic; print('fastapi', fastapi.__version__, '/ pydantic', pydantic.VERSION)"
@@ -426,11 +427,11 @@ jobs:
             exit 0
           fi
           if ! python3 -c "import fastapi" 2> /dev/null; then
-            echo "This distribution does not package the web stack; the panel needs pip here. Skipping."
+            echo "This distribution does not package the web stack; the console runs on a copy of its own packages here (noust web install). Skipping."
             exit 0
           fi
           if ! python3 -c "import fastapi, sys; sys.exit(0 if tuple(map(int, fastapi.__version__.split('.')[:2])) >= (0, 100) else 1)"; then
-            echo "fastapi $(python3 -c 'import fastapi; print(fastapi.__version__)') predates 0.100; the panel needs pip here. Skipping."
+            echo "fastapi $(python3 -c 'import fastapi; print(fastapi.__version__)') predates 0.100; the console runs on a copy of its own packages here (noust web install). Skipping."
             exit 0
           fi
           python3 -c "import fastapi, pydantic; print('fastapi', fastapi.__version__, '/ pydantic', pydantic.VERSION)"

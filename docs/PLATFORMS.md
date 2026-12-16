@@ -142,19 +142,44 @@ distribution gives (`SUPPORT_END`, or Noust's own table) is best-effort from tha
 
 ### Debian 12 and Ubuntu 22.04
 
-**The console of 4.3.0 does not work on these two releases when Noust is installed from the package**, which is what
-the installer does by default. It needs a newer FastAPI and pydantic than they carry: on Debian 12 the console opens but
-every call it makes is answered with a 422, so you never reach the sign-in, and on Ubuntu 22.04 the `noust-web` service
-does not start. The command line works on both.
+The console needs a newer FastAPI and pydantic than these two releases package: on Debian 12 (FastAPI 0.92) the
+console opens but every call it makes is answered with a 422, so you never reach the sign-in, and on Ubuntu 22.04
+(pydantic 1.8) the `noust-web` service fails to start. The command line works on both. Noust 4.3.0 installed from
+the package left the console in that state; 4.4 does not.
 
-On a new server, install with pip instead. It puts Noust and its dependencies in `/opt/noust`, and the console works:
+One decision, read by the installer, `noust web install`, `noust web enable`, the service and `noust setup doctor`:
+the console runs on the web packages of the system when each is at least **FastAPI 0.101, Starlette 0.31.1,
+pydantic 1.10, uvicorn 0.27 and psutil 5.9**, and otherwise on a copy of its own. The copy is a directory under
+`/opt/noust/web-env` (about 60 MB) made with pip by `noust web install`, which the installer runs; the console
+puts it in front of the system's packages when it starts and the service's `ExecStart` does not change.
+The system's Python is never written to (no `--break-system-packages`), nothing is downloaded by the package's own
+scripts, and the copy is made once: the next update of Noust leaves it alone.
 
-```bash
-apt install -y python3-venv
-curl -fsSL https://noust.dev/install.sh | sh -s -- --method pip
-```
+| Release | Web packages of the system | The console runs on |
+|---|---|---|
+| Debian 12 | FastAPI 0.92, Starlette 0.26 | its own copy |
+| Ubuntu 22.04 | FastAPI 0.63, pydantic 1.8 | its own copy |
+| Ubuntu 24.04 | FastAPI 0.101, Starlette 0.31.1, pydantic 1.10 | the system's |
+| Debian 13 | FastAPI 0.115, pydantic 2.10 | the system's |
+| Ubuntu 26.04 (FastAPI 0.118) | meets every minimum | the system's |
+| Fedora 42, 43 and 44 (FastAPI 0.115 to 0.136) | meets every minimum | the system's |
+| openSUSE Leap 16.0 (FastAPI 0.115) and Tumbleweed | meets every minimum | the system's |
+| openSUSE Leap 15.6 (FastAPI 0.109, pydantic 1.10) | no uvicorn package exists in its repositories | its own copy |
 
-Debian 13, Ubuntu 24.04 and Ubuntu 26.04 need none of this.
+The packages of each release in this table were read from its own repositories on 16 December 2026.
+
+Making the copy needs the network (PyPI) and pip (`python3-pip`; `python311-pip` on Leap 15.6), which the deb
+depends on and the rpm recommends. It does not need `python3-venv`. Without pip `noust web install` says why and
+the command that mends it, and the console is not left half made. `noust web install --remove-environment` removes the copy (and `apt purge noust` does too, but only a
+directory that carries Noust's marker). `noust setup doctor` says which packages the console runs on.
+
+The copy is made once and `apt upgrade` does not renew it, because it is not a package: its versions are the
+newest PyPI had when it was made. To renew it, run `noust web install --remove-environment`, then
+`noust web install`, and restart the console.
+
+`install.sh --method pip` is no longer needed on these two releases. It still exists, and where the system cannot
+make a virtual environment with pip in it (a minimal Debian or Ubuntu without `python3-venv`) it now installs the
+two packages it needs instead of failing with "ensurepip is not available".
 
 `Packages from` is the directory of the repository (`https://download.opensuse.org/repositories/home:/Perkybeet/<directory>/`).
 openSUSE Leap's directories are `15.6` and `16.0`, which is what OBS calls them; the longer

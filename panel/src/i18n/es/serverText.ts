@@ -1232,6 +1232,14 @@ export const serverText: Catalog<typeof en> = {
         text: "El almacén de Noust está en {store}, fuera de {state}, el directorio de estado de este servidor: lo que mira solo ahí (una copia de ese directorio, una actualización del paquete) no lo encuentra",
       },
     },
+    web_stack: {
+      own_copy: {
+        text: "La consola se ejecuta con la copia propia de Noust de sus paquetes, en {path}: los de este sistema son demasiado antiguos ({found})",
+      },
+      unneeded: {
+        text: "La copia propia de Noust de los paquetes de la consola, en {path}, no se usa: los de este sistema ya bastan",
+      },
+    },
     web: {
       none: {
         text: "Servidor web: no instalado",
@@ -5983,6 +5991,54 @@ export const serverText: Catalog<typeof en> = {
     },
     container_oom: {
       text: "Se quedó sin memoria: su contenedor {container} se paró y no ha vuelto a arrancar",
+    },
+  },
+  web_stack: {
+    cannot_run: {
+      text: "Los paquetes de la consola de este sistema no bastan para ejecutarla: {found}",
+      hint: "Noust guarda una copia propia de ellos para un sistema así, aparte del Python del sistema. Como root, ejecuta 'noust web install': necesita red y tarda alrededor de un minuto.",
+    },
+    not_ours: {
+      text: "{path} existe y no lo hizo Noust",
+      hint: "Muévelo, o bórralo tú si nada lo necesita, y vuelve a ejecutar 'noust web install'.",
+    },
+    unsafe: {
+      text: "{path} podría cambiarlo alguien que no es root: {reason}",
+      hint: "La consola se ejecuta como root e importa lo que hay dentro, así que no se usa. Quítala con 'noust web install --remove-environment' y vuelve a crearla con 'noust web install'.",
+    },
+    no_pip: {
+      text: "pip no está disponible para {python}, y los paquetes de la consola se instalan con él",
+      hint: "Instálalo con: {command}. Después vuelve a ejecutar 'noust web install'.",
+    },
+    build_failed: {
+      text: "No se pudieron instalar los paquetes propios de la consola para {python}",
+      hint: "No se ha cambiado nada: la copia que hubiera sigue como estaba. pip necesita red (PyPI) y los paquetes compilados para este sistema. Debajo está lo que dijo pip; vuelve a ejecutar 'noust web install' cuando lo arregles.",
+    },
+    build_incomplete: {
+      text: "pip terminó, pero lo que dejó no basta: {found}",
+      hint: "No se ha cambiado nada. Vuelve a ejecutar 'noust web install'; si se repite, ejecútalo con -v para ver qué hace pip.",
+    },
+    stale: {
+      text: "La copia propia de Noust de los paquetes de la consola no se puede usar: {detail}",
+      hint: "Créala de nuevo con 'noust web install'.",
+    },
+    not_answering_status: {
+      text: "{unit} escucha en su puerto, pero una petición de la sesión de acceso se responde con {status}",
+      hint: "Una consola en un sistema cuyos paquetes web son demasiado antiguos hace esto: está en marcha y no responde a nada. Como root, ejecuta 'noust web install' para darle los suyos y después 'noust web enable' otra vez. Más: journalctl -u {unit} -n 100",
+    },
+    not_answering_silent: {
+      text: "{unit} escucha en su puerto, pero no responde a una petición de la sesión de acceso",
+      hint: "Si solo va lento, espera y vuelve a probar. Si se repite, el diario dice por qué: journalctl -u {unit} -n 100. Una consola en un sistema cuyos paquetes web son demasiado antiguos también hace esto: ejecuta 'noust web install' como root y después 'noust web enable' otra vez.",
+    },
+    not_answering_refused: {
+      text: "{unit} ocupa su puerto, pero rechaza la conexión de una petición de la sesión de acceso",
+      hint: "Puede que escuche otra cosa ahí, o que la consola se haya parado ahora mismo. El diario lo dice: journalctl -u {unit} -n 100. Después ejecuta 'noust web enable' otra vez.",
+    },
+  },
+  web: {
+    token_file_failed: {
+      text: "La clave de acceso no se pudo escribir en {path}: {reason}",
+      hint: "La consola está en marcha con esa clave y nadie la tiene. Vuelve a ejecutar 'noust web enable --token-file {path}' cuando se pueda escribir en la ruta: emite una clave nueva.",
     },
   },
 };

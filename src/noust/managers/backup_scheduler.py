@@ -23,6 +23,7 @@ change nothing.
 from __future__ import annotations
 
 import functools
+import hashlib
 import logging
 import re
 import sqlite3
@@ -69,7 +70,12 @@ from noust.managers.backup_timer_options import TimerOptions, TimerOptionsStore,
 from noust.managers.database.scope import ALL_DATABASES, timer_label
 from noust.managers.supervision import keeps_alive_with_docker
 from noust.validators.domain import validate_domain
-from noust.validators.names import resolve_within, validate_app_name, validate_service_name
+from noust.validators.names import (
+    MAX_SERVICE_NAME_LENGTH,
+    resolve_within,
+    validate_app_name,
+    validate_service_name,
+)
 
 #: Deadline for a systemctl verb. Nothing here talks to the network.
 _SYSTEMCTL_TIMEOUT = 60
@@ -901,16 +907,29 @@ class BackupScheduler:
         """
         Name the timer unit of a database's backup policy.
 
+        A unit name may be 64 characters and a database 63, so a long database is cut and given
+        a short hash of the engine and the whole name: the same database is always the same unit,
+        and two that share a long start are two. A name that fits is never changed, because the
+        timers already installed carry it. The dot before the hash is a character no database
+        name has, so a cut name cannot be another database's.
+
         Args:
             engine: Canonical engine name.
             database: The database.
 
         Returns:
             The unit name without its suffix: ``noust-backup-db-<engine>-<database>``,
-            or ``noust-backup-db-<engine>--all`` for the policy that covers all of
-            an engine's databases.
+            ``noust-backup-db-<engine>--all`` for the policy that covers all of an engine's
+            databases, or ``noust-backup-db-<engine>-<start of the database>.<hash>`` for a
+            database whose name does not fit.
         """
-        return f"{paths.BACKUP_UNIT_PREFIX}db-{engine}-{timer_label(database)}"
+        head = f"{paths.BACKUP_UNIT_PREFIX}db-{engine}-"
+        label = timer_label(database)
+        if len(head) + len(label) <= MAX_SERVICE_NAME_LENGTH:
+            return f"{head}{label}"
+        digest = hashlib.sha256(f"{engine}\0{database}".encode()).hexdigest()[:10]
+        room = max(MAX_SERVICE_NAME_LENGTH - len(head) - len(digest) - 1, 0)
+        return f"{head}{label[:room]}.{digest}"
 
     def _database_unit_paths(self, engine: str, database: str) -> tuple[str, Path, Path]:
         """

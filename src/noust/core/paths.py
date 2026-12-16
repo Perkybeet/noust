@@ -143,6 +143,12 @@ BUILD_CACHE_DIR = Path("/var/cache/noust/build")
 #: repository says is ever written into it.
 RUNTIMES_DIR = (DATA_DIR / "runtimes") if DATA_DIR is not None else Path("/opt/noust/runtimes")
 
+#: Noust's own copy of the packages the console runs on, for a system whose own are too old
+#: (Debian 12, Ubuntu 22.04): ``<dir>/<python tag>``, made by ``noust web install`` and read by
+#: :mod:`noust.core.web_stack`. Beside the runtimes for the same reason: root owns it, nobody
+#: else can write it, and nothing a repository says is ever put in it.
+WEB_ENV_DIR = (DATA_DIR / "web-env") if DATA_DIR is not None else Path("/opt/noust/web-env")
+
 #: The repositories ``git push`` deploys from (``noust push enable``), and the home of the
 #: unprivileged account that receives the pushes. Outside the state directory on purpose:
 #: that one holds the store and is root's alone, and the account has to be able to reach its

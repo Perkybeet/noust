@@ -65,6 +65,8 @@ Suggests:       python3-fastapi
 Suggests:       python3-starlette
 Suggests:       python3-pydantic
 Suggests:       python3-uvicorn
+# Noust's own copy of these, for a release whose packages are missing or too old, is made with it.
+Recommends:     python3-pip
 # The monitor, which records the charts' history and which the package enables
 # by default ('noust monitor autoenable'), cannot run without it.
 Recommends:     python3-psutil
@@ -100,6 +102,7 @@ Suggests:       python%{python3_pkgversion}-fastapi
 Suggests:       python%{python3_pkgversion}-starlette
 Suggests:       python%{python3_pkgversion}-pydantic
 Suggests:       python%{python3_pkgversion}-uvicorn
+Recommends:     python%{python3_pkgversion}-pip
 Recommends:     python%{python3_pkgversion}-psutil
 Suggests:       python%{python3_pkgversion}-httpx
 Suggests:       python%{python3_pkgversion}-websockets
@@ -282,6 +285,15 @@ if [ $1 -eq 0 ]; then
     # -d), not as a unit; stop it while its binary still exists.
     if [ -x /usr/bin/noust ]; then
         /usr/bin/noust web stop --reason "package removal" >/dev/null 2>&1 || :
+    fi
+
+    # Where the system's web packages are too old the console runs on a copy of its own, made
+    # when the operator asked for it; rpm never shipped it. It goes only when it carries the marker Noust writes,
+    # and never through a link.
+    web_env=/opt/noust/web-env
+    if [ -d "$web_env" ] && [ ! -L "$web_env" ] && [ -f "$web_env/environment.json" ]; then
+        rm -rf "$web_env"
+        rmdir /opt/noust >/dev/null 2>&1 || :
     fi
 fi
 
