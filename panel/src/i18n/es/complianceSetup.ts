@@ -158,7 +158,7 @@ export const complianceSetup: Catalog<typeof en> = {
     operator: "El certificado de la organización",
     allowed: "Permitido",
     refused: "Rechazado",
-    break_glass: "Acceso de emergencia",
+    break_glass: "Solo emergencias",
     recovery: "Solo recuperar cuentas",
   },
   control: {
@@ -200,8 +200,8 @@ export const complianceSetup: Catalog<typeof en> = {
       summary: "Pasa a ser obligatoria una caducidad, como mucho de esta duración.",
     },
     master_token: {
-      title: "Token maestro",
-      summary: "Qué puede hacer el token maestro cuando ya existen cuentas.",
+      title: "Token de acceso",
+      summary: "Qué puede hacer el token de acceso cuando ya existen cuentas.",
     },
     sudo_password: {
       title: "Contraseña para el modo sudo",

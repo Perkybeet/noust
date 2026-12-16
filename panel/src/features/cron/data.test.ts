@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { loadCatalog } from "../../i18n";
 import type { CronJob } from "./data";
-import { calendarWords, filterJobs, isFiltered, runStatus, runTimes, validateCronSearch } from "./data";
+import { calendarWords, filterJobs, isCustomCalendar, isFiltered, runStatus, runTimes, validateCronSearch } from "./data";
 
 function job(name: string, command: string): CronJob {
   return {
@@ -79,6 +79,29 @@ describe("calendarWords", () => {
     // Nothing to read: the preset it was made from says it.
     expect(calendarWords("weekly", "")).toBe("Every Monday at 02:00");
     expect(calendarWords("custom", "*-01,07-01 00:00:00")).toBe("Custom schedule");
+  });
+});
+
+describe("isCustomCalendar", () => {
+  it("is true exactly where the words give up, so a calendar is shown only when it is all there is to read", () => {
+    const calendars: [string, string][] = [
+      ["daily", "*-*-* 02:00:00"],
+      ["custom", "*-*-* 3:05"],
+      ["hourly", "*-*-* *:00:00"],
+      ["custom", "*-*-* *:00/15:00"],
+      ["weekly", "Mon *-*-* 02:00:00"],
+      ["custom", "Mon..Fri *-*-* 09:00:00"],
+      ["monthly", "*-*-01 02:00:00"],
+      ["weekly", ""],
+      ["custom", "Sat,Sun *-*-* 04:00:00"],
+      ["custom", "*-01,07-01 00:00:00"],
+      ["custom", ""],
+    ];
+    for (const [schedule, calendar] of calendars) {
+      expect(isCustomCalendar(schedule, calendar), `${schedule} ${calendar}`).toBe(calendarWords(schedule, calendar) === "Custom schedule");
+    }
+    expect(isCustomCalendar("daily", "*-*-* 02:00:00")).toBe(false);
+    expect(isCustomCalendar("custom", "Sat,Sun *-*-* 04:00:00")).toBe(true);
   });
 });
 

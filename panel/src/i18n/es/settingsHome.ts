@@ -27,7 +27,6 @@ export const settingsHome: Catalog<typeof en> = {
     tokens: "Claves para scripts e integración continua.",
     api: "Todas las llamadas que acepta la API.",
     mcp: "Conectar programas externos mediante MCP.",
-    servers: "Añadir, enlazar o quitar servidores.",
     central: "Cómo se guarda y se sella esta central.",
     general: "Lo que Noust decide por defecto: versiones, certificados, copias y despliegues.",
     variables: "Variables que puede usar cualquier app del servidor.",

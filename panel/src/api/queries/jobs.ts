@@ -1,4 +1,5 @@
 import { queryOptions, replaceEqualDeep, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { request } from "../client";
@@ -41,6 +42,24 @@ const FINISHED = new Set(["completed", "failed", "cancelled"]);
 /** Whether a job has ended, one way or another: nothing about it changes after this. */
 export function isJobFinished(job: Pick<Job, "status">): boolean {
   return FINISHED.has(job.status);
+}
+
+/**
+ * Puts a job that whoever follows it knows is running into the list of the active ones, under the domain it works on, when the
+ * list read a moment ago does not hold it (yet) as running on that domain. The list is a read of the server at one instant and
+ * the page that follows the job goes on from what the cache holds: a page that opens in the time between the two draws the
+ * application as if nothing were being done to it, and a moment later as being deployed. The next read of the server, or the
+ * next event, says what is true.
+ */
+export function holdActiveJob(queryClient: QueryClient, job: Job, domain: string): void {
+  if (isJobFinished(job)) return;
+  queryClient.setQueryData<ResponseOf<"/api/jobs/active", "get">>(jobKeys.active, (current) => {
+    const jobs = current?.jobs ?? [];
+    const known = jobs.find((entry) => entry.id === job.id);
+    if (known !== undefined && known.metadata?.["domain"] === domain && !isJobFinished(known)) return current;
+    const rest = jobs.filter((entry) => entry.id !== job.id);
+    return { jobs: [{ ...job, metadata: { ...job.metadata, domain } }, ...rest], total: rest.length + 1, active: rest.length + 1 };
+  });
 }
 
 /** How often a job that has not ended is read again, whatever the events say. */

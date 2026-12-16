@@ -123,6 +123,30 @@ describe("the services tab", () => {
     expect(await screen.findByText("shop-example-com")).toBeInTheDocument();
   });
 
+  // The column that names the application is filled from the list of applications, read apart: drawn with the units before it, its
+  // cells changed width when it came and the whole table moved sideways.
+  it("draws the units once the applications that name them have come, not before", async () => {
+    let release: (response: Response) => void = () => undefined;
+    const apps = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    fakeBackend({
+      ...signedInRoutes(),
+      ...serverRoutes(),
+      "GET /api/services": () => json(200, { services: SERVICES, total: SERVICES.length }),
+      "GET /api/apps": () => apps,
+    });
+    renderConsole("/server/services");
+    await screen.findByRole("heading", { level: 1, name: "Services" });
+    expect(screen.queryByText("shop-example-com")).not.toBeInTheDocument();
+
+    await act(async () => {
+      release(json(200, { total: 0, apps: [] }));
+      await apps;
+    });
+    expect(await screen.findByText("shop-example-com")).toBeInTheDocument();
+  });
+
   it("names the application a unit runs", async () => {
     const { table } = await servicesAt("/server/services", {
       "GET /api/apps": () => json(200, { total: 1, apps: [{ domain: "shop.example.com", name: "shop", status: "running", active: true, enabled: true, layout: "inplace", keep_releases: 5, webhook_enabled: false, zero_downtime: false, unit: "shop-example-com.service" }] }),

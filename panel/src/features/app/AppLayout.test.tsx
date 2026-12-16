@@ -573,6 +573,26 @@ describe("while the app is read", () => {
     expect(await screen.findByRole("navigation", { name: "Application sections" })).toBeInTheDocument();
     expect(screen.queryByText(`Loading ${DOMAIN}`)).not.toBeInTheDocument();
   });
+
+  // What is read of the application waits for its answer only when the list the console keeps says it is not there (the page of
+  // a first deploy that failed, in FirstDeployFailed.test.tsx). Here the list holds it, so what is not applied is asked beside the
+  // application, as it always was, and not after it.
+  it("asks for what is its own beside the application when the console's list already holds it", async () => {
+    const { backend } = await appAt({ [`GET /api/apps/${DOMAIN}`]: () => new Promise<Response>(() => undefined) });
+
+    await waitFor(() => {
+      expect(backend.callsTo(`GET /api/apps/${DOMAIN}/pending`)).toHaveLength(1);
+    });
+  });
+
+  // A page opened from outside knows nothing yet: it asks as it always did, so it is ready in one round trip and not in two.
+  it("asks for what is its own beside the application when the console does not know its list yet", async () => {
+    const { backend } = await appAt({ "GET /api/apps": () => new Promise<Response>(() => undefined), [`GET /api/apps/${DOMAIN}`]: () => new Promise<Response>(() => undefined) });
+
+    await waitFor(() => {
+      expect(backend.callsTo(`GET /api/apps/${DOMAIN}/pending`)).toHaveLength(1);
+    });
+  });
 });
 
 describe("an app whose last deploy failed", () => {

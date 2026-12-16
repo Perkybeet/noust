@@ -723,6 +723,9 @@ export const serverText = {
       port_silent: {
         text: "The process is running but not listening on port {port}.",
       },
+      docker_down: {
+        text: "Docker says {domain} is not running: its containers are not serving.",
+      },
       unit_failed: {
         text: "The unit failed to start (Result={result}, exit status {status}); see the last journal lines below.",
       },
@@ -951,6 +954,11 @@ export const serverText = {
         text: "Static site: served directly by the web server, no backend port to check",
       },
     },
+    docker: {
+      not_asked: {
+        text: "Docker keeps this application alive here and judges its containers, which answer from their own network and not from this machine: there is nothing here to ask",
+      },
+    },
     unit: {
       active: {
         text: "{unit_file} is active (running)",
@@ -960,6 +968,12 @@ export const serverText = {
       },
       failed: {
         text: "{unit_file} failed (Result={result})",
+      },
+      docker_down: {
+        text: "Docker says {domain} is not running",
+      },
+      docker_ok: {
+        text: "Docker keeps {domain} alive here, and says it is running",
       },
       failed_unmanaged: {
         text: "{unit_file} failed (not managed by Noust) (Result={result})",

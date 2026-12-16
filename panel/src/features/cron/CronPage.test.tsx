@@ -322,8 +322,9 @@ describe("the cron jobs list", () => {
     const time = within(dialog).getByLabelText("At");
     await user.clear(time);
     await user.type(time, "18:05");
-    // The preview reads what the console wrote: the server says what it means.
-    expect(await within(dialog).findByText("Fri *-*-* 18:05:00", {}, { timeout: 2000 })).toBeInTheDocument();
+    // The preview reads what the console wrote, in words: the expression is systemd's own text, which the words already say.
+    expect(await within(dialog).findByText("Every Friday at 18:05", {}, { timeout: 2000 })).toBeInTheDocument();
+    expect(within(dialog).queryByText("Fri *-*-* 18:05:00")).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Create task" }));
     await waitFor(() => expect(backend.callsTo("POST /api/cron")).toHaveLength(1));
     expect(backend.callsTo("POST /api/cron")[0]?.body).toMatchObject({ schedule: "Fri *-*-* 18:05:00" });
@@ -509,8 +510,9 @@ describe("the new job dialog's schedule preview", () => {
     await user.click(screen.getByRole("button", { name: "New task" }));
     const dialog = await screen.findByRole("dialog", { name: "New scheduled task" });
 
-    // Daily is the dialog's default preset.
-    expect(await within(dialog).findByText("*-*-* 02:00:00", {}, { timeout: 2000 })).toBeInTheDocument();
+    // Daily is the dialog's default preset: said in words, and systemd's expression is not drawn beneath what already says it.
+    expect(await within(dialog).findByText("Every day at 02:00", {}, { timeout: 2000 })).toBeInTheDocument();
+    expect(within(dialog).queryByText("*-*-* 02:00:00")).not.toBeInTheDocument();
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
 
     await user.click(within(dialog).getByRole("combobox", { name: "Repeats" }));
@@ -518,7 +520,7 @@ describe("the new job dialog's schedule preview", () => {
 
     await waitFor(
       () => {
-        expect(within(dialog).getByText("*-*-* *:00:00")).toBeInTheDocument();
+        expect(within(dialog).getByText("Every hour, on the hour")).toBeInTheDocument();
       },
       { timeout: 2000 },
     );
@@ -554,7 +556,7 @@ describe("the new job dialog's schedule preview", () => {
 
     await waitFor(
       () => {
-        expect(within(dialog).getByText("*-*-* 03:00:00")).toBeInTheDocument();
+        expect(within(dialog).getByText("Every day at 03:00")).toBeInTheDocument();
       },
       { timeout: 2000 },
     );
@@ -566,7 +568,7 @@ describe("the new job dialog's schedule preview", () => {
     await within(table).findByText("nightly-backup");
     await user.click(screen.getByRole("button", { name: "New task" }));
     const dialog = await screen.findByRole("dialog", { name: "New scheduled task" });
-    await within(dialog).findByText("*-*-* 02:00:00", {}, { timeout: 2000 });
+    await within(dialog).findByText("Every day at 02:00", {}, { timeout: 2000 });
     await expectNoAxeViolations(dialog);
   });
 });

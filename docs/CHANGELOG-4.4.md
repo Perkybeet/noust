@@ -103,6 +103,9 @@ both (items 206 and 210).
   or a container application, `noust app diagnose` read the memory events of the unit that starts the stack, which
   holds no process. It asks Docker how each container ended and reads the container's own counters; for a stack
   the cause names the compose file, since its limits are written there.
+- **On a central that runs in a container, an application is judged by what Docker says**, as the list of
+  applications does. The diagnosis said "Down" of an application the list showed as running, because it looked for a
+  systemd unit that a container host does not have.
 - **"Degraded" is only said with the cause that explains it.** A certificate past the day it should have been
   renewed, a unit left over or an idle copy of a blue/green pair, and a unit in a state that is neither running
   nor stopped make an application degraded, each with its sentence as the cause. A warning with nothing to do
@@ -125,6 +128,20 @@ both (items 206 and 210).
   at its application's next deployment; one the operator wrote is never touched.
 - **Publishing the console says which second factor is missing** (item 211): the account, by its name, or the
   access token, and the exact command that gives it, also when `noust 2fa enroll` was run and never confirmed.
+
+## The console
+
+- **A page no longer moves while it is being read.** What goes under something that loads waits until what is above
+  has its height, on every page and in both languages: the server firewall, the listening ports, the updates, the
+  alert rules, a deployment, and in Spanish the access security settings, which drew the bare names of their
+  controls for an instant.
+- **A new application's page arrives drawn.** The first deployment could arrive as "Stopped" and turn into
+  "Deploying" a moment later, and a first deployment that failed asked for an application that was no longer there.
+- **A fix the console can do is a link to its page**, not a command to copy: the monitor, the usage of the containers,
+  and the note of the 286 recipes that said to run `noust env show`, which leads to the application's Variables.
+- **The access token has one name** in the sign-in, Settings, Activity, the audit trail and Approvals; it had three.
+- **A copy nothing schedules says so.** It was "Up to date", in green, beside a column that said "Not scheduled": it is
+  "By hand only" and counts among what needs attention.
 
 ## Where an application answers
 

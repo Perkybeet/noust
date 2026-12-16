@@ -16,9 +16,13 @@ import { VERB_ICONS } from "../../components/ui/objectIcons";
  * What an application is set to that it does not run with yet. Read with the app, so a deploy
  * or a restart that applies it (a job on the app) refreshes it with the rest. The header says it
  * as a chip on the state's line (`NotAppliedChip`), on every tab, whatever else the page says.
+ *
+ * Asked of an application that exists: `enabled` is false while the application itself is still being read, so a domain
+ * with nothing (the first deploy that failed took its application with it) is one 404 and not one for each read that came
+ * with it.
  */
-export function usePendingChanges(domain: string) {
-  return useQuery(pendingQuery(domain));
+export function usePendingChanges(domain: string, enabled = true) {
+  return useQuery({ ...pendingQuery(domain), enabled });
 }
 
 function areaWords(t: T, area: string): string {

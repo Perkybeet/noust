@@ -75,7 +75,7 @@ export const activity: Catalog<typeof en> = {
   },
 
   actor: {
-    masterToken: "El token maestro",
+    masterToken: "El token de acceso",
     anonymous: "Anónimo",
     webhookDelivery: "Una entrega de webhook",
     apiToken: "Un token de API",

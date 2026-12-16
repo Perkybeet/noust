@@ -1,5 +1,4 @@
 import type { MetricsCollector, MetricsRead } from "../../api/queries/metrics";
-import { CommandHint } from "../../components/page/CommandHint";
 import { truthLine } from "../../components/ui/Chart";
 import { resolutionWords } from "../../components/ui/chart/time";
 import { Notice } from "../../components/ui/Notice";
@@ -7,6 +6,7 @@ import { SystemOutput } from "../../components/ui/SystemOutput";
 import { useT } from "../../i18n";
 import type { PlainKey, T } from "../../i18n";
 import { formatDateTime } from "../../lib/format";
+import { FixWay } from "./FixWay";
 import { rangeSpec } from "./ranges";
 import type { MetricRange } from "./ranges";
 
@@ -59,7 +59,7 @@ export function CollectorNotice({ collector }: { collector: MetricsCollector | u
             {reason ? collectorReasonText(t, reason) : null}
             {last !== null ? ` ${t("overview.history.lastReading", { time: formatDateTime(new Date(last * 1000), t.locale) })}` : ""}
           </p>
-          {reason?.fix ? <CommandHint label={t("overview.history.fixLead")} command={reason.fix} reason="salida-del-sistema" /> : null}
+          {reason?.fix ? <FixWay label={t("overview.history.fixLead")} command={reason.fix} /> : null}
           {reason?.evidence ? <SystemOutput label={t("appPages.metrics.evidenceLabel")}>{reason.evidence}</SystemOutput> : null}
         </div>
       </Notice>
@@ -71,7 +71,7 @@ export function CollectorNotice({ collector }: { collector: MetricsCollector | u
     <Notice title={t("overview.history.consoleOnlyTitle")}>
       <div className="flex flex-col items-start gap-2">
         <p>{t("overview.history.consoleOnly")}</p>
-        {advice.fix ? <CommandHint command={advice.fix} reason="salida-del-sistema" /> : null}
+        {advice.fix ? <FixWay command={advice.fix} /> : null}
       </div>
     </Notice>
   );

@@ -20,7 +20,7 @@ import { StatusPill } from "../../components/ui/StatusPill";
 import { useT } from "../../i18n";
 import type { T } from "../../i18n";
 import { useContainerHost } from "../central/features";
-import { calendarWords } from "../cron/data";
+import { calendarWords, isCustomCalendar } from "../cron/data";
 import { BackupsListPage } from "./BackupsListPage";
 import { CentralSchedule } from "./CentralSchedule";
 import { ScheduleDialog } from "./ScheduleDialog";
@@ -91,9 +91,12 @@ export function SchedulesPage() {
       cell: (row) => (
         <span className="inline-flex min-w-0 flex-col align-top">
           <span>{calendarWords(row.schedule, row.on_calendar, t.locale)}</span>
-          <Mono tone="faint" truncate className="text-12 max-sm:hidden">
-            {row.on_calendar}
-          </Mono>
+          {/* The expression as written only where the words cannot say it: beneath "Every day at 02:00" it is systemd's text, repeated. */}
+          {isCustomCalendar(row.schedule, row.on_calendar) ? (
+            <Mono tone="faint" truncate className="text-12 max-sm:hidden">
+              {row.on_calendar}
+            </Mono>
+          ) : null}
         </span>
       ),
     },

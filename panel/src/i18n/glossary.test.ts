@@ -288,10 +288,13 @@ describe("what the retired values catch", () => {
     "en:health-check": { yes: ["Change health check", "Health checks"], no: ["Startup check"] },
     "en:unit-label": { yes: ["Unit", "Systemd unit", "Unit security"], no: ["The systemd unit the site is in front of.", "Unit of the time a preview lives and ends"] },
     "en:emergency-access": { yes: ["Emergency access"], no: ["Access token"] },
+    "en:master-token": { yes: ["The master token", "Master access token", "What the master token may do"], no: ["Access token", "The access token", "Master the basics"] },
+    "en:break-glass": { yes: ["Break-glass", "Break-glass access"], no: ["Emergencies only", "Access token used"] },
     "en:deliveries": { yes: ["Deliveries", "Recent Deliveries"], no: ["Pushes received"] },
     "en:open-capitalised": { yes: ["Open Approvals", "Open Activity"], no: ["Open approvals", "Open Terminal"] },
     "en:learn-more": { yes: ["Learn more", "Learn more about it"], no: ["Open alerts"] },
     "en:old-names": { yes: ["Domains and certificates", "Log shipping"], no: ["Domains", "Logs and metrics export"] },
+    "es:token-maestro": { yes: ["El token maestro", "Token de acceso maestro", "Qué puede hacer el token maestro"], no: ["El token de acceso", "Token de acceso", "Un token de API"] },
     "es:borrar": { yes: ["Borrar", "Borrar fila", "Borrarla de aquí", "para borrarse"], no: ["Borrador", "Eliminar"] },
     "es:leyendo": { yes: ["Leyendo los procesos", "Leyendo: {range}…"], no: ["Leyendo esto cuesta una petición."] },
     "es:reconocer-alerta": { yes: ["Reconocer", "Reconocida por {who}"], no: ["Marcar como vista", "Vista por {who}", "Reconoce el framework de la carpeta"] },
@@ -330,8 +333,11 @@ describe("what the retired values catch", () => {
     expect(counts(rule, "nav.screens.logs.keywords", "Log shipping")).toBe(false);
     expect(counts(rule, "nav.renamed.logShipping", "Log shipping")).toBe(false);
     expect(counts(rule, "settings.title", "Log shipping")).toBe(true);
-    expect(counts(emergency, "auditEvents.action.auth_break_glass", "Emergency access used")).toBe(false);
     expect(counts(emergency, "auth.emergency.title", "Emergency access")).toBe(true);
+    const master = RETIRED.find((entry) => entry.id === "master-token");
+    if (master === undefined) throw new Error("rule missing");
+    expect(counts(master, "nav.settingsTabs.accessSecurity.keywords", "second factor master token sign in")).toBe(false);
+    expect(counts(master, "activity.actor.masterToken", "The master token")).toBe(true);
   });
 });
 

@@ -29,7 +29,6 @@ export const settingsHome = {
     tokens: "Keys for scripts and CI.",
     api: "Every call the API accepts.",
     mcp: "Connect outside programs through MCP.",
-    servers: "Add, link or remove servers.",
     central: "How this central is kept and sealed.",
     general: "What Noust decides by default: versions, certificates, backups and deployments.",
     variables: "Variables every app on the server can use.",

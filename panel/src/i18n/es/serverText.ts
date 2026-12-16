@@ -712,6 +712,9 @@ export const serverText: Catalog<typeof en> = {
       port_silent: {
         text: "El proceso está en marcha, pero no escucha en el puerto {port}.",
       },
+      docker_down: {
+        text: "Docker dice que {domain} no está en marcha: sus contenedores no están sirviendo.",
+      },
       unit_failed: {
         text: "La unidad no pudo arrancar (Result={result}, estado de salida {status}); mira las últimas líneas del diario más abajo.",
       },
@@ -940,6 +943,11 @@ export const serverText: Catalog<typeof en> = {
         text: "Sitio estático: lo sirve directamente el servidor web; no hay puerto que comprobar",
       },
     },
+    docker: {
+      not_asked: {
+        text: "Docker mantiene viva esta aplicación aquí y juzga sus contenedores, que responden desde su propia red y no desde esta máquina: no hay nada que preguntar aquí",
+      },
+    },
     unit: {
       active: {
         text: "{unit_file} está activa (en marcha)",
@@ -949,6 +957,12 @@ export const serverText: Catalog<typeof en> = {
       },
       failed: {
         text: "{unit_file} ha fallado (Result={result})",
+      },
+      docker_down: {
+        text: "Docker dice que {domain} no está en marcha",
+      },
+      docker_ok: {
+        text: "Docker mantiene viva {domain} aquí y dice que está en marcha",
       },
       failed_unmanaged: {
         text: "{unit_file} ha fallado (no la gestiona Noust) (Result={result})",

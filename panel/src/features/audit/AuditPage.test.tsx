@@ -132,7 +132,7 @@ describe("Settings > Audit log", () => {
     });
   });
 
-  it("names the master token as Activity does, and says how it holds the console in words (item 152)", { timeout: 20_000 }, async () => {
+  it("names the access token as Activity does, and says how it holds the console in words (item 152)", { timeout: 20_000 }, async () => {
     const event = {
       timestamp: "2026-09-30T09:20:00+00:00",
       action: "app.delete",
@@ -152,17 +152,17 @@ describe("Settings > Audit log", () => {
     const { user } = renderConsole("/settings/audit");
     const table = await findLoadedRegion("Audit events");
     const row = within(within(table).getByText(/deleted|Application deleted|app\.delete/i).closest("tr") as HTMLElement);
-    // The same credential Activity calls "The master token", and its grant said as what it is.
-    expect(row.getByText("The master token")).toBeInTheDocument();
-    expect(row.getByText("Break-glass access")).toBeInTheDocument();
+    // The same credential Activity calls "The access token", and its grant said as what it is.
+    expect(row.getByText("The access token")).toBeInTheDocument();
+    expect(row.getByText("Emergencies only")).toBeInTheDocument();
     expect(row.queryByText("master")).not.toBeInTheDocument();
     expect(row.queryByText("break_glass")).not.toBeInTheDocument();
 
     // The drawer keeps the exact value the server recorded, for whoever has to quote it.
-    await user.click(row.getByText("The master token"));
+    await user.click(row.getByText("The access token"));
     const drawer = await screen.findByRole("dialog");
-    expect(within(drawer).getByText("The master token")).toBeInTheDocument();
-    expect(within(drawer).getByText("Break-glass access")).toBeInTheDocument();
+    expect(within(drawer).getByText("The access token")).toBeInTheDocument();
+    expect(within(drawer).getByText("Emergencies only")).toBeInTheDocument();
     expect(within(drawer).getByText("master")).toBeInTheDocument();
     expect(within(drawer).queryByText("break_glass")).not.toBeInTheDocument();
   });

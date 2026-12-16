@@ -25,7 +25,7 @@
 
 import type { Page } from "@playwright/test";
 
-import { expect, expectNoA11yViolations, settle, signIn, startConsoleServer, test, toasts } from "./fixtures";
+import { closeToastsAsTheyCome, expect, expectNoA11yViolations, settle, signIn, startConsoleServer, test, toasts } from "./fixtures";
 import type { ConsoleServer, RunningServer } from "./fixtures";
 import { confirmItsYou } from "./settings.helpers";
 
@@ -67,7 +67,16 @@ interface FleetWorkerFixtures {
  * the pair stays good for every test scheduled after it on the same worker. The node going
  * down is its own, separate pair (below), never this shared one.
  */
-const withFleet = test.extend<object, FleetWorkerFixtures>({
+const withFleet = test.extend<{ lateToasts: true }, FleetWorkerFixtures>({
+  // The central gives a server that joined the fleet's settings once it has run for 30 seconds, as a job of its own, and says so in a
+  // toast when it ends: a test that is somewhere in a dialog then has it over the button it presses next. None of these tests reads one.
+  lateToasts: [
+    async ({ page }, use) => {
+      await closeToastsAsTheyCome(page);
+      await use(true);
+    },
+    { auto: true },
+  ],
   node: [
     // eslint-disable-next-line no-empty-pattern -- Playwright requires the destructuring form
     async ({}, use) => {

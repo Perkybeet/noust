@@ -1435,6 +1435,12 @@ CATALOG: dict[str, str] = {
     ),
     "diagnose.unit.failed": "{unit_file} failed (Result={result})",
     "diagnose.unit.failed_unmanaged": "{unit_file} failed (not managed by Noust) (Result={result})",
+    "diagnose.unit.docker_ok": "Docker keeps {domain} alive here, and says it is running",
+    "diagnose.unit.docker_down": "Docker says {domain} is not running",
+    "diagnose.docker.not_asked": (
+        "Docker keeps this application alive here and judges its containers, which answer "
+        "from their own network and not from this machine: there is nothing here to ask"
+    ),
     "diagnose.unit.state": "{unit_file} is {active_state}/{sub_state}",
     "diagnose.unit.state_unmanaged": (
         "{unit_file} is {active_state}/{sub_state} (not managed by Noust)"
@@ -1595,6 +1601,9 @@ CATALOG: dict[str, str] = {
     ),
     "diagnose.cause.crash_loop": (
         "The process exits with status {status} at start; see the last journal lines below."
+    ),
+    "diagnose.cause.docker_down": (
+        "Docker says {domain} is not running: its containers are not serving."
     ),
     "diagnose.cause.unit_failed": (
         "The unit failed to start (Result={result}, exit status {status}); "

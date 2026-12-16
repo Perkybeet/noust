@@ -156,6 +156,33 @@ describe("Alerts", () => {
     await expectNoAxeViolations(container);
   });
 
+  it("draws the rules once what Noust watches has its height, not before: they answer sooner and would be pushed off the screen", { timeout: 20_000 }, async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const backend = alertsBackend(undefined, {
+      "GET /api/alerts/watching": async () => {
+        await held;
+        return problem(404, "not_found", "Not Found");
+      },
+    });
+    renderConsole("/alerts");
+
+    // The rules were asked at once and have answered; they are not drawn while the section above them is a card of five lines.
+    await waitFor(() => {
+      expect(backend.callsTo("GET /api/alerts/rules")).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(backend.callsTo("GET /api/alerts/watching")).toHaveLength(1);
+    });
+    expect(screen.queryByRole("list", { name: "Alert rules" })).not.toBeInTheDocument();
+
+    release();
+    expect(await screen.findByRole("list", { name: "Alert rules" })).toBeInTheDocument();
+    expect(backend.callsTo("GET /api/alerts/rules")).toHaveLength(1);
+  });
+
   it("acknowledges a firing alert, shows who has it and when, and reopens it", { timeout: 30_000 }, async () => {
     const backend = alertsBackend();
     const { user } = renderConsole("/alerts");

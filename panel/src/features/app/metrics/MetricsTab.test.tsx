@@ -392,7 +392,32 @@ describe("the metrics tab", () => {
       read: (metrics) => ({ ...(metricsReadFixture(metrics, { now: NOW, cells: 60, recordedFrom: 60 }) as object), collector: stopped }),
     });
     expect(await screen.findByRole("heading", { name: "Metrics history is not being recorded" })).toBeInTheDocument();
-    expect(screen.getByText("noust monitor enable")).toBeInTheDocument();
+    // The console turns the monitor on in its own page, so that page is the fix and the command is not shown.
+    expect(screen.getByRole("link", { name: "Open the monitor" })).toHaveAttribute("href", "/server/monitor");
+    expect(screen.queryByText("noust monitor enable")).not.toBeInTheDocument();
+  });
+
+  it("leads to the containers of the Docker page where the fix is to read their usage from Docker, not to `docker stats`", async () => {
+    await metricsAt({
+      appStatus: status({
+        sampled: false,
+        reason: { code: "compose_cgroup_unreadable", message: "The cgroups of the containers are not where Docker puts them.", fix: "Use 'docker stats' for their usage.", evidence: null, params: {} },
+      }),
+    });
+    expect(await screen.findByText("The containers' readings could not be found")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open the containers" })).toHaveAttribute("href", "/server/docker/containers");
+    expect(screen.queryByText("docker stats")).not.toBeInTheDocument();
+  });
+
+  it("keeps a command the console cannot do as a command, copyable", async () => {
+    await metricsAt({
+      appStatus: status({
+        sampled: false,
+        reason: { code: "accounting_off", message: "systemd is not counting memory.", fix: "Turn accounting on.", evidence: null, params: { unit: "shop-example-com" } },
+      }),
+    });
+    expect(await screen.findByText("systemctl edit shop-example-com")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Open the (monitor|containers)$/ })).not.toBeInTheDocument();
   });
 
   it("finds the command in the backend's fix, wherever it is", () => {

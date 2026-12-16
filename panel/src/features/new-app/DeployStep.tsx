@@ -2,7 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import type { FollowedJob } from "../../api/queries/jobs";
+import { holdActiveJob, jobKeys } from "../../api/queries/jobs";
+import type { FollowedJob, Job } from "../../api/queries/jobs";
 import type { KeyValueItem } from "../../components/page/KeyValueList";
 import { KeyValueList } from "../../components/page/KeyValueList";
 import { JobProgress } from "../../components/page/JobProgress";
@@ -220,6 +221,7 @@ function Landing({ target, followedJob, onGone }: { target: LandingTarget; follo
   const queryClient = useQueryClient();
   const landing = useDeploymentLanding(target, followedJob);
   const domain = target.domain;
+  const jobId = target.jobId;
   const deploymentId = landing?.kind === "deployment" ? landing.id : null;
   const toApp = landing?.kind === "app";
 
@@ -236,13 +238,19 @@ function Landing({ target, followedJob, onGone }: { target: LandingTarget; follo
     const reads = [readAppPage(queryClient, domain), router.preloadRoute(to)];
     void Promise.allSettled(reads).then(() => {
       if (!live) return;
+      // The list of the active jobs is the server's answer at one instant, and the page that opens goes on from it: one opened in
+      // the time between that answer and the job being listed drew the application as stopped, and a moment later as deployed. What
+      // the cache holds of the job when the wizard leaves (events write it there as they arrive, before any render) is the newest
+      // thing there is, so the page starts from it; the next answer or event of the server says what is true.
+      const job = queryClient.getQueryData<Job>(jobKeys.detail(jobId));
+      if (job !== undefined) holdActiveJob(queryClient, job, domain);
       onGone();
       void navigate(to);
     });
     return () => {
       live = false;
     };
-  }, [deploymentId, toApp, domain, queryClient, router, navigate, onGone]);
+  }, [deploymentId, toApp, domain, jobId, queryClient, router, navigate, onGone]);
 
   if (landing?.kind === "failed") {
     const job = followedJob.job;

@@ -11,7 +11,6 @@ import type {
   MetricsReason,
 } from "../../../api/queries/metrics";
 import { useDocumentTitle } from "../../../app/documentTitle";
-import { CommandHint } from "../../../components/page/CommandHint";
 import { LoadingRegion } from "../../../components/page/LoadingRegion";
 import { ErrorBlock } from "../../../components/page/QueryState";
 import { Section } from "../../../components/page/Section";
@@ -41,6 +40,7 @@ import {
   parseTimestamp,
 } from "../../../lib/format";
 import { appLimits } from "../../apps/data";
+import { FixWay } from "../../overview/FixWay";
 import {
   CollectorNotice,
   TruthLine,
@@ -185,11 +185,7 @@ function ReasonDetail({ t, reason }: { t: T; reason: MetricsReason }) {
   return (
     <div className="flex min-w-0 flex-col items-start gap-2 text-left">
       {command !== null ? (
-        <CommandHint
-          reason="salida-del-sistema"
-          {...(lead !== null ? { label: lead } : {})}
-          command={command}
-        />
+        <FixWay {...(lead !== null ? { label: lead } : {})} command={command} />
       ) : lead !== null ? (
         <p className="max-w-measure text-13 text-pretty text-fg-muted">
           {lead}

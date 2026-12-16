@@ -10,7 +10,7 @@
 import type { Page } from "@playwright/test";
 
 import { spanish } from "./catalog";
-import { CLS_LIMIT, CLS_TAIL_MS, cumulativeLayoutShift, describeShifts, observeLayoutShifts } from "./cls";
+import { CLS_LIMIT, CLS_TAIL_MS, cumulativeLayoutShift, describeShifts, observeLayoutShifts, reportShifts } from "./cls";
 import { expect, expectNoA11yViolations, settle, test } from "./fixtures";
 import { ROUTES, routePath } from "./routes";
 import { expectNoEnglishLeftovers, signInSpanish, useSpanish } from "./spanish";
@@ -25,7 +25,7 @@ async function expectSpanishPage(page: Page, label: string): Promise<void> {
 }
 
 for (const route of ROUTES) {
-  test(`${route.name} in Spanish`, async ({ page, consoleServer }) => {
+  test(`${route.name} in Spanish`, async ({ page, consoleServer }, testInfo) => {
     await page.setViewportSize(DESKTOP);
     await useSpanish(page);
     await signInSpanish(page, consoleServer);
@@ -39,6 +39,7 @@ for (const route of ROUTES) {
     await page.waitForTimeout(CLS_TAIL_MS);
     const shifts = await page.evaluate(() => window.__noustShifts ?? []);
     const score = cumulativeLayoutShift(shifts);
+    reportShifts(route.name, testInfo.project.name, "es", score, shifts);
     expect(score, `layout shift of ${target} in Spanish is ${score.toFixed(4)}:\n${describeShifts(shifts)}`).toBeLessThanOrEqual(CLS_LIMIT);
 
     await expectSpanishPage(page, route.name);

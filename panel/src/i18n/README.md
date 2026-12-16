@@ -211,7 +211,7 @@ Spanish docs and of most developer tools): "Comprueba la conexión", not "Compru
 | sudo mode, "Confirm it's you" | modo sudo, "Confirma que eres tú" | |
 | account, role | cuenta, rol | "security officer" is "responsable de seguridad" |
 | passkey | llave de acceso | the name Apple, Google and Microsoft use in Spanish |
-| access token (the installer's token) | token de acceso | Not "Emergency access": that was the name of the door and is retired (4.1). The recovery notice is one line of help. Using it is still recorded as break-glass use in the audit trail |
+| access token (the installer's token) | token de acceso | The one name wherever a person reads it: sign-in, Settings, Activity, the audit trail and Approvals. Never "master token" (token maestro), and never "Break-glass" or "Emergency access" (acceso de emergencia) as its name (the second retired in 4.1, the others in 4.4). How it is kept once accounts exist is its own line, "Emergencies only" (Solo emergencias) or "Account recovery only" (Solo recuperar cuentas); using it is recorded as "Access token used" (Token de acceso usado) |
 | approval, four-eyes | aprobación, cuatro ojos | "request" is "solicitud" |
 | audit log | registro de auditoría | the settings entry is "Auditoría" |
 | terms of use (the usage notice) | condiciones de uso | |
@@ -341,7 +341,8 @@ label, "propietario" (not "dueño"), "tarea" (not "trabajo") and "registro" (not
   and no full stop at the end of a title.
 - Jargon: "Unit" and "Systemd unit" as a label become "Service"; "health check" becomes "Startup check";
   "Deliveries" becomes what it holds (above); the table of DESIGN 7 grows with these rows.
-- "Emergency access" is no longer the name of the token's door (4.1); the recovery notice is a line of help.
+- "Emergency access" is no longer the name of the token's door (4.1); the recovery notice is a line of help. Neither are "master token" and
+  "break-glass" (4.4): the token is the access token, and what a person reads of how it is kept is "Emergencies only" or "Account recovery only".
 
 ### How it is enforced
 

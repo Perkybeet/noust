@@ -457,6 +457,11 @@ export const newApp: Catalog<typeof en> = {
     tasks: "Procesos",
     tasksDescription: "Procesos e hilos. Al menos 16.",
   },
+  /** Lo que dice la consola donde una nota de una receta manda ejecutar una orden para lo que enseña una página de la consola. */
+  notes: {
+    seeIn: "míralo en {page}",
+    secretsHidden: "los secretos están ocultos allí hasta que los muestres",
+  },
   deploy: {
     heading: "Desplegar",
     intro: "Todavía no ha cambiado nada en este servidor. Al desplegar se vuelve a descargar el origen y se compila.",

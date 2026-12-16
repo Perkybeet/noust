@@ -118,6 +118,19 @@ function backupRow(drawer: HTMLElement, id: string): HTMLElement {
 }
 
 describe("the Backups tab", () => {
+  // The list said "Up to date", in green, of an application beside a schedule column that said "Not scheduled": a recent copy that
+  // nothing is going to follow is by hand only, and amber, so the two columns say the same thing.
+  it("does not say up to date of a recent copy that nothing schedules: it is by hand only, beside \"Not scheduled\"", { timeout: 20_000 }, async () => {
+    fakeBackend(backupsRoutes([backup({ backup_id: "admin-1", domain: "admin.example.com", timestamp: ago(3 * HOUR) })], {}, []));
+    renderConsole("/backups");
+    await screen.findByRole("heading", { level: 1, name: "Backups" });
+
+    const admin = await appRow("admin.example.com");
+    expect(within(admin).getByText("By hand only")).toBeInTheDocument();
+    expect(within(admin).getByText("Not scheduled")).toBeInTheDocument();
+    expect(within(admin).queryByText("Up to date")).not.toBeInTheDocument();
+  });
+
   it("answers whether each application is protected: up to date, out of date, or never backed up", { timeout: 20_000 }, async () => {
     fakeBackend(
       backupsRoutes(
@@ -447,7 +460,7 @@ describe("the Backups tab", () => {
   });
 
   it("filters by name and by what needs a backup, through the URL", async () => {
-    fakeBackend(backupsRoutes([backup({ domain: "shop.example.com" })]));
+    fakeBackend(backupsRoutes([backup({ domain: "shop.example.com" })], {}, [schedule("shop.example.com")]));
     const { user, location } = renderConsole("/backups");
     await appRow("shop.example.com");
 
@@ -528,7 +541,7 @@ describe("the Backups tab", () => {
 
   it("keeps each row's actions in view on a phone", async () => {
     screenWidth(false);
-    fakeBackend(backupsRoutes([backup()]));
+    fakeBackend(backupsRoutes([backup()], {}, [schedule("shop.example.com")]));
     renderConsole("/backups");
     const list = await screen.findByRole("list", { name: "Applications and their backups" });
     const card = (await within(list).findByRole("button", { name: "shop.example.com" })).closest("li");
@@ -540,7 +553,7 @@ describe("the Backups tab", () => {
 
 describe("the Backups tab in Spanish", () => {
   it("reads in Spanish, the drawer and its row actions included, with no accessibility violations", async () => {
-    fakeBackend(backupsRoutes([backup({ backup_id: "b-es", verified_ok: true, last_verified_at: ago(HOUR) })]));
+    fakeBackend(backupsRoutes([backup({ backup_id: "b-es", verified_ok: true, last_verified_at: ago(HOUR) })], {}, [schedule("shop.example.com")]));
     await act(() => setLocale("es"));
     const { container, user } = renderConsole("/backups");
     await screen.findByRole("heading", { level: 1, name: "Copias de seguridad" });

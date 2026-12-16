@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { expectNoAxeViolations } from "../../../test/axe";
@@ -27,6 +27,31 @@ async function backupsAt(extra: Record<string, RouteHandler> = {}) {
 }
 
 describe("a database's backups", () => {
+  // A policy that is not set is a shorter card than the one that waits for it, so the dumps drawn under the cards while the policy was
+  // still being read moved up the page when it came: they are drawn once the cards have their height.
+  it("draws the dumps once the policy cards have their height, not under them while the policy is still being read", async () => {
+    let release: (response: Response) => void = () => undefined;
+    const policy = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    screenWidth(1440);
+    fakeBackend(
+      databaseRoutes({
+        "GET /api/backup-destinations": () => json(200, { destinations: [] }),
+        "GET /api/databases/backup-policies/postgresql/example_production": () => policy,
+      }),
+    );
+    renderConsole("/databases/postgresql/example_production/backups");
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("region", { name: "Dumps of example_production" })).not.toBeInTheDocument();
+
+    await act(async () => {
+      release(json(404, { error: "no policy" }));
+      await policy;
+    });
+    expect(await screen.findByRole("region", { name: "Dumps of example_production" })).toBeInTheDocument();
+  });
+
   it("says the schedule in plain words, what it keeps and where it sends, then every dump with its check", async () => {
     await backupsAt();
     expect(await screen.findByText("Every day at 02:00")).toBeInTheDocument();

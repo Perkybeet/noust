@@ -740,6 +740,24 @@ describe("the way to a fleet from a server on its own (item 160)", () => {
     await expectNoAxeViolations(screen.getByRole("main"));
   });
 
+  // The invitation is the last thing of the page: drawn under the list of what is not well while that list is still arriving, it was
+  // pushed down the page by the list's height when the list came.
+  it("draws the invitation once the list of what is not well has come, not before", async () => {
+    let release: (response: Response) => void = () => undefined;
+    const attention = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    server("/server", { ...alone, "GET /api/attention": () => attention });
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("heading", { name: "More than one server?" })).not.toBeInTheDocument();
+
+    await act(async () => {
+      release(json(200, { items: [], total: 0 }));
+      await attention;
+    });
+    expect(await screen.findByRole("heading", { name: "More than one server?" })).toBeInTheDocument();
+  });
+
   it("says it in Spanish", async () => {
     server("/server", alone);
     await screen.findByRole("heading", { name: "More than one server?" });

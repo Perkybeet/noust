@@ -457,6 +457,11 @@ export const newApp = {
     tasks: "Processes",
     tasksDescription: "Processes and threads. At least 16.",
   },
+  /** What the console says where a recipe's note says to run a command for what a page of the console shows. */
+  notes: {
+    seeIn: "see it in {page}",
+    secretsHidden: "secrets are hidden there until you show them",
+  },
   deploy: {
     heading: "Deploy",
     intro: "Nothing on this server has changed yet. Deploying fetches the source again and builds it.",

@@ -13,6 +13,7 @@ import { appsQuery } from "../../../api/queries/apps";
 import { overviewQuery } from "../../../api/queries/overview";
 import type { OverviewAttentionItem } from "../../../api/queries/overview";
 import { machineQuery } from "../../../api/queries/system";
+import { HoldUntil } from "../../../components/page/HoldUntil";
 import { LoadingRegion } from "../../../components/page/LoadingRegion";
 import { SurfaceSection } from "../../../components/page/SurfaceSection";
 import { AddServerCard } from "./AddServerCard";
@@ -212,8 +213,10 @@ function OverviewLayout({ summary }: { summary: ServerSummary | undefined }) {
         {hasProcesses ? <TopProcesses /> : null}
         <NotWell items={items} total={attention.total} loading={loading} />
       </div>
-      {/* The invitation is the last thing of the page and is drawn once what is above it has its height: drawn before, the list of what is not well pushed it down the page as it arrived. */}
-      {loading ? null : <AddServerCard />}
+      {/* The last thing of the page, drawn once what is above it has its height: drawn before, the list of what is not well pushed it down as it arrived. */}
+      <HoldUntil ready={!loading}>
+        <AddServerCard />
+      </HoldUntil>
     </div>
   );
 }

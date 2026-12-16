@@ -1,0 +1,1 @@
+import{Jo as e,bo as t}from"./routes-4fzJBz5B.js";var n={server:[`deploy-keys`,`server`]},r=()=>e({queryKey:n.server,queryFn:({signal:e})=>t(`get`,`/api/deploy-keys/server`,{signal:e}),staleTime:3e4});function i(){return t(`post`,`/api/deploy-keys/server`)}export{n,r,i as t};

@@ -1435,6 +1435,12 @@ beside Try again, after the system's words ("View output"); `JobProgress` passes
 "Could not load ...", right in English and wrong where the article or the order changes) or, for a new
 screen, `sentences`: the three said whole in the screen's own catalog.
 
+**`HoldUntil`** (`ready`, `fallback`; `/__design`, "Components (4.4)"). What goes under something that loads: drawn once what is above it
+has its height, and not before (ST-4). A piece drawn while the one above is a skeleton, or still waiting for its answer, is pushed down the
+page when the answer comes; not drawing it is the whole fix, so a page does not write the condition by hand. It draws in the commit that is
+told it is ready and, once drawn, stays: a refresh of what is above does not make it blink out and back. The piece above keeps its own
+skeleton (a `QueryState`, `LoadingRegion` or `SkeletonSection`); `fallback` is for the rare piece whose place is worth keeping.
+
 **`DangerZone`**, **`DangerAction`**. Irreversible actions, last, each saying what it destroys.
 
 **`SaveBar`** (`changes`, `onDiscard`, `onSave` or `form`, `saving`, `busy`, `saveLabel`,
@@ -1745,6 +1751,11 @@ never printed. An empty cell is `EmptyCell`.
 - **ST-3** A refresh that fails keeps the last answer on screen with a compact error above it; an
   optional dependency that fails says so in its own block and disables nothing. *Enforced by:*
   `QueryState.test.tsx`; `e2e/late-answers.spec.ts`.
+- **ST-4** Whatever is drawn under something that loads waits for it (`HoldUntil`): the invitation under the list of what is not well, the
+  dumps under the policy cards. A page that draws it at once moves it down by the height of the answer, and the layout shift of both
+  languages is the measure (`e2e/layout-shift.spec.ts`, `e2e/spanish.spec.ts`, 0.05 at most, and the pages that go over 0.03 are fixed
+  by this piece or by a skeleton that measures what the content will). *Enforced by:* `components/page/HoldUntil.test.tsx`; the two
+  end-to-end sweeps.
 
 ### 6.7 Forms and the save bar
 
@@ -2032,6 +2043,12 @@ each held by the test it names:
   `CommandHint.test.tsx`; ratchet `command-hint-reason` (the commands with no reason, which may only go down; the four pages
   of K1 owe none); `features/terminalHints.test.ts` holds the areas of applications, data and network to the list of the
   commands that stay, each with its reason, and to no command in a first-use empty state.
+  What the system's own output names that the console does with a page is that page, not the command: `FixWay`
+  (`features/overview/FixWay.tsx`) draws the link for `noust monitor enable` (the monitor's page) and `docker stats` (the
+  Docker zone's containers), and the command with its `salida-del-sistema` reason for the rest. A recipe's note that says to
+  run `noust env show <domain>` (`--unmask` for the secrets) leads to the application's Variables page where `NoteText` draws it,
+  and every note of every recipe is held to it (`scripts/recipe-notes.test.mjs`). *Enforced by:* `MetricsTab.test.tsx`,
+  `NoteText.test.tsx`, `scripts/recipe-notes.test.mjs`.
 - **HD-1** A header is as wide as its content: the title and its actions end where the content does, and never at the edge of
   the window (`DetailPage measure="settings"` for a settings section and the account). The master switch of what a page
   governs is on the title's line, right after it (`PageHeader master`, `SettingsMasterSwitch`). *Enforced by:*

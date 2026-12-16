@@ -11,6 +11,10 @@
  * A backup that has not reached a destination it was made for (item 201) is a state of the row, ahead of "up to date": the age of
  * the newest copy is not the whole of whether it protects, and a row that said "up to date" beside a copy that waits to be sent
  * told the opposite of what the row's own panel said.
+ *
+ * The same holds for what makes the next copy: a recent backup of an application nothing schedules is "by hand only", not "up to
+ * date", because the schedule's column beside it says there is none and the two read as a contradiction. It protects today, and
+ * in a week it will not (`UNSCHEDULED_STALE_AFTER`), which is what the state says.
  */
 
 import type { AppList } from "../../api/queries/apps";
@@ -22,7 +26,7 @@ import type { PendingSend } from "../../lib/pendingSends";
 export type BackupRow = BackupList["backups"][number];
 type AppRow = AppList["apps"][number];
 
-export type Coverage = "current" | "pending" | "stale" | "never";
+export type Coverage = "current" | "manual" | "pending" | "stale" | "never";
 
 export interface CoverageRow {
   domain: string;
@@ -70,7 +74,8 @@ function time(backup: BackupRow): number {
 export function coverageOf(latest: BackupRow | null, schedule: BackupSchedule | null, now: number, owed: readonly PendingSend[] = []): Coverage {
   if (latest === null) return "never";
   if (now - time(latest) > staleAfter(schedule)) return "stale";
-  return owed.length > 0 ? "pending" : "current";
+  if (owed.length > 0) return "pending";
+  return schedule === null ? "manual" : "current";
 }
 
 export interface CoverageInput {
@@ -151,5 +156,5 @@ export function filterCoverage(rows: readonly CoverageRow[], search: CoverageSea
   );
 }
 
-/** Worst first, for sorting by the state column: never backed up, then out of date, then not yet where it was meant to be. */
-export const COVERAGE_RANK: Readonly<Record<Coverage, number>> = { never: 0, stale: 1, pending: 2, current: 3 };
+/** Worst first, for sorting by the state column: never backed up, then out of date, then not yet where it was meant to be, then with nothing to make the next. */
+export const COVERAGE_RANK: Readonly<Record<Coverage, number>> = { never: 0, stale: 1, pending: 2, manual: 3, current: 4 };

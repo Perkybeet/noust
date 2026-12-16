@@ -74,10 +74,10 @@ export const audit = {
     correlation: "Correlation id",
     seq: "Position in the chain",
   },
-  /** How the master token holds the console, said as what it means (what `who.role` carries for its events). */
+  /** How the access token holds the console, said as what it means (what `who.role` carries for its events). */
   grant: {
     compat: "Whole console, no accounts yet",
-    break_glass: "Break-glass access",
+    break_glass: "Emergencies only",
     recovery: "Account recovery only",
   },
   drawer: {

@@ -16,6 +16,7 @@ import { hasFiles } from "../../features/apps/data";
 import { RECENT_APP_DEPLOYS } from "../../features/app/AppBanner";
 import { appViewOf } from "../../features/app/appView";
 import { usePendingChanges } from "../../features/app/PendingChanges";
+import { useAppExists } from "../../features/app/useAppExists";
 import { useAppJob } from "../../features/app/useAppJob";
 import { AppTypeMark } from "../../features/apps/AppTypeMark";
 import { answers, useEngineOf } from "../../features/databases/engineOf";
@@ -57,7 +58,8 @@ export function AppColumn({ domain }: { domain: string }) {
   const apps = useQuery({ ...appsQuery(), select: (data) => data.apps });
   // What its sections count, as its tabs did: the deployments building or waiting, and the environment's settings not applied yet.
   const deploys = useQuery(deploymentsQuery({ domain, limit: RECENT_APP_DEPLOYS }));
-  const pending = usePendingChanges(domain);
+  const exists = useAppExists(domain, app.data !== undefined);
+  const pending = usePendingChanges(domain, exists);
   const building = (deploys.data?.items ?? []).filter((item) => item.status === "running" || item.status === "queued").length;
   const unapplied = (pending.data?.items ?? []).filter((item) => item.area === "environment").length;
   const counts = { ...(building > 0 ? { "/apps/$domain/deployments": building } : {}), ...(unapplied > 0 ? { "/apps/$domain/environment": unapplied } : {}) };

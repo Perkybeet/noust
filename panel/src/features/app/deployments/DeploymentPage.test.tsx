@@ -104,6 +104,59 @@ describe("a deployment's page", { timeout: 20_000 }, () => {
     expect(screen.getAllByRole("link", { name: "Deployments" }).map((link) => link.getAttribute("href"))).toContain(`/apps/${TAB_DOMAIN}/deployments`);
   });
 
+  // The block that says where a failed deploy went wrong is read out of its log, which comes after the page: what is under it was
+  // drawn first and the block arrived over it, pushing the facts and the log down by its height.
+  it("holds the facts and the log of a failed deploy until the log is in, and draws them with the failure", async () => {
+    let release: (response: Response) => void = () => undefined;
+    const log = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    await pageAt(20, { [`GET /api/deployments/${String(FAILED.id)}/log`]: () => log });
+
+    expect(await screen.findByRole("heading", { level: 2, name: "Deployment 20" })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Deploy phases" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Build log")).not.toBeInTheDocument();
+
+    await act(async () => {
+      release(json(200, { content: FAILED_LOG, truncated: false, missing_reason: null }));
+      await log;
+    });
+    expect(await screen.findByText("The deploy failed while building")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Deploy phases" })).toBeInTheDocument();
+    expect(screen.getByText("Build log")).toBeInTheDocument();
+  });
+
+  // Which version is live decides whether the page opens with the way to the application; it is read from the history, which was not
+  // waited for, so the row arrived under the heading and pushed the facts and the log down.
+  it("waits for the history, which decides whether it opens with the way to the application, before it draws the deploy", async () => {
+    let release: (response: Response) => void = () => undefined;
+    const history = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    screenWidth(1440);
+    fakeBackend(
+      appRoutes(
+        {},
+        {
+          "GET /api/deployments": () => history,
+          [`GET /api/deployments/${String(FAILED.id)}`]: () => json(200, SERVED),
+          [`GET /api/deployments/${String(FAILED.id)}/log`]: () => json(200, { content: FAILED_LOG, truncated: false, missing_reason: null }),
+          "GET /api/jobs": () => json(200, { jobs: [], total: 0, active: 0 }),
+        },
+      ),
+    );
+    renderConsole(`/apps/${TAB_DOMAIN}/deployments/${String(FAILED.id)}`);
+    await screen.findByRole("heading", { level: 1, name: TAB_DOMAIN });
+    expect(screen.getByText(/Loading the deployment/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: "Deployment 20" })).not.toBeInTheDocument();
+
+    await act(async () => {
+      release(json(200, { items: [SERVED], total: 1, next_before_id: null }));
+      await history;
+    });
+    expect(await screen.findByRole("heading", { level: 2, name: "Deployment 20" })).toBeInTheDocument();
+  });
+
   it("says who started it by the name of their account, and what started it when no person did", async () => {
     const started = { ...FAILED, triggered_by: "panel", started_by: "Marta Ruiz" };
     await pageAt(20, { [`GET /api/deployments/${String(FAILED.id)}`]: () => json(200, started) });

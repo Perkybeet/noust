@@ -108,6 +108,17 @@ export function calendarWords(schedule: string, onCalendar: string, locale: Loca
   return translate(locale, "cron.words.custom");
 }
 
+/**
+ * Whether the words cannot say a schedule, so that the expression itself is what there is to read (the one place a systemd
+ * calendar is shown to a person: beside "Custom schedule", never beneath "Every day at 02:00", which it only repeats).
+ */
+export function isCustomCalendar(schedule: string, onCalendar: string): boolean {
+  const calendar = onCalendar.trim().replace(/\s+/g, " ");
+  if ([EVERY_HOUR, EVERY_MINUTES, EVERY_DAY, WORKDAYS, ONE_DAY, MONTHLY].some((shape) => shape.test(calendar))) return false;
+  const preset = schedule.trim().toLowerCase();
+  return !(calendar === "" && preset !== "custom" && SCHEDULE_VALUES.includes(preset as Schedule));
+}
+
 export interface CronSearch {
   /** Free text matched against the job name and command. */
   q?: string;

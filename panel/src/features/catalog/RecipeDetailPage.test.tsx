@@ -73,7 +73,9 @@ describe("a recipe's page", () => {
     // The notes as they will read, with the address still to come.
     const notes = screen.getByRole("region", { name: "After you install it" });
     expect(within(notes).getByText("Open https://<domain> and create your account now: anybody who reaches it can create one.")).toBeInTheDocument();
-    expect(within(notes).getByText(/noust env show <domain> --unmask/)).toBeInTheDocument();
+    // The command that prints the variables is the console's own page: named, not a link, for an application that is not there yet.
+    expect(within(notes).getByText(/see it in/)).toBeInTheDocument();
+    expect(within(notes).queryByText(/noust env show|--unmask/)).not.toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "What each version changed" })).getByText("Pinned to the 1.37.4 image.")).toBeInTheDocument();
 
     expect(screen.getByRole("button", { name: "Use Vaultwarden" })).toBeEnabled();

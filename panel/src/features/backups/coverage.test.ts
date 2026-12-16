@@ -60,10 +60,22 @@ describe("staleAfter", () => {
 describe("coverageOf", () => {
   it("is never without a backup, current while young enough, stale after", () => {
     expect(coverageOf(null, null, NOW)).toBe("never");
-    expect(coverageOf(backup("a", 6 * DAY), null, NOW)).toBe("current");
     expect(coverageOf(backup("a", 8 * DAY), null, NOW)).toBe("stale");
     expect(coverageOf(backup("a", 30 * HOUR), schedule("a", "daily"), NOW)).toBe("current");
     expect(coverageOf(backup("a", 3 * DAY), schedule("a", "daily"), NOW)).toBe("stale");
+  });
+
+  // "Up to date" was said, in green, of an application nothing schedules, beside a schedule column that said "Not scheduled": a
+  // recent copy that has nothing to make the next one protects today and not in a week, and that is its own state.
+  it("is by hand only for a recent copy of an application nothing schedules, never for one that is missing or old", () => {
+    expect(coverageOf(backup("a", 6 * DAY), null, NOW)).toBe("manual");
+    expect(coverageOf(backup("a", HOUR), null, NOW)).toBe("manual");
+    expect(coverageOf(backup("a", 8 * DAY), null, NOW)).toBe("stale");
+    expect(coverageOf(null, null, NOW)).toBe("never");
+    // What is owed to a destination is said first, and a schedule makes it current again.
+    const pending = [{ destination: "office-nas", reason: "", attempts: 0, since: null, nextAttemptAt: null, permanent: false }];
+    expect(coverageOf(backup("a", HOUR), null, NOW, pending)).toBe("pending");
+    expect(coverageOf(backup("a", HOUR), schedule("a", "weekly"), NOW)).toBe("current");
   });
 });
 
@@ -100,13 +112,14 @@ describe("a backup that has not reached a destination", () => {
     const rows = coverageRows({
       apps: [{ domain: "shop.example.com" }, { domain: "blog.example.com" }],
       backups: [waiting("shop.example.com", HOUR), backup("blog.example.com", HOUR)],
-      schedules: [],
+      schedules: [schedule("shop.example.com", "daily"), schedule("blog.example.com", "daily")],
       now: NOW,
     });
     expect(filterCoverage(rows, { show: "attention" }).map((row) => row.domain)).toEqual(["shop.example.com"]);
     expect(COVERAGE_RANK.never).toBeLessThan(COVERAGE_RANK.stale);
     expect(COVERAGE_RANK.stale).toBeLessThan(COVERAGE_RANK.pending);
-    expect(COVERAGE_RANK.pending).toBeLessThan(COVERAGE_RANK.current);
+    expect(COVERAGE_RANK.pending).toBeLessThan(COVERAGE_RANK.manual);
+    expect(COVERAGE_RANK.manual).toBeLessThan(COVERAGE_RANK.current);
   });
 });
 
@@ -146,7 +159,7 @@ describe("the Backups tab's search", () => {
     const rows = coverageRows({
       apps: [{ domain: "shop.example.com" }, { domain: "blog.example.com" }],
       backups: [backup("shop.example.com", HOUR)],
-      schedules: [],
+      schedules: [schedule("shop.example.com", "daily")],
       now: NOW,
     });
     expect(filterCoverage(rows, { q: "SHOP" }).map((row) => row.domain)).toEqual(["shop.example.com"]);

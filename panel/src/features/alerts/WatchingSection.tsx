@@ -204,6 +204,16 @@ export function WatchingView({ data, busy, onTurnOn }: WatchingViewProps) {
 }
 
 /**
+ * Whether the section of the server on screen has what it will say, or will not say anything (a server before 4.3): what goes
+ * under it waits for that, because the section is a card of five lines while it loads and a page of its own when it has come.
+ */
+export function useWatchingSettled(): boolean {
+  const capability = useNodeCapability(WATCHING_CAPABILITY);
+  const watching = useQuery({ ...watchingQuery(), enabled: capability.status !== "missing" });
+  return capability.status === "missing" || !watching.isPending;
+}
+
+/**
  * The section of the server on screen: its own answer, read again after a switch is turned on. A server before 4.3 has no such
  * route, and says so instead of a failure.
  */

@@ -13,6 +13,7 @@ import { ArrowRightLeft, Plus, Power } from "lucide-react";
 import { useState } from "react";
 
 import { request } from "../../api/client";
+import { HoldUntil } from "../../components/page/HoldUntil";
 import { GuardedButton, ReadOnlyLine, useCan } from "../../components/page/permissions";
 import { RowMenu } from "../../components/page/RowMenu";
 import { SurfaceSection } from "../../components/page/SurfaceSection";
@@ -27,7 +28,7 @@ import { MenuItem } from "../../components/ui/Menu";
 import { Mono } from "../../components/ui/Mono";
 import { Notice } from "../../components/ui/Notice";
 import { OBJECT_ICONS, VERB_ICONS } from "../../components/ui/objectIcons";
-import { SkeletonSection } from "../../components/ui/Skeleton";
+import { Skeleton, SkeletonSection } from "../../components/ui/Skeleton";
 import { StatusPill } from "../../components/ui/StatusPill";
 import { SystemOutput } from "../../components/ui/SystemOutput";
 import { TextLink } from "../../components/ui/TextLink";
@@ -210,10 +211,13 @@ export function FirewallPage() {
   const bypass = (data?.ports ?? []).filter((port) => port.verdict === "docker_bypass");
   const exposed = (data?.ports ?? []).filter((port) => port.verdict !== "docker_bypass" && port.risky !== "" && port.reachable);
 
+  // The line under the title keeps its place while the firewall is read: it comes with the answer, and a title that grows by a line then
+  // pushes the whole page down by it.
+  const description = line ?? (query.isPending ? <Skeleton className="h-5 w-96 max-w-full" /> : undefined);
   return (
     <MachinePage
       title={t("network.firewall.title")}
-      {...(line !== undefined ? { description: line } : {})}
+      {...(description !== undefined ? { description } : {})}
       header={{
         ...(state !== undefined && state.backend !== "none"
           ? { status: <StatusPill state={state.active ? "running" : "stopped"} label={state.active ? t("network.firewall.on") : t("network.firewall.off")} size="sm" /> }
@@ -233,48 +237,53 @@ export function FirewallPage() {
       <NodeCapabilityGate capability={SERVER_CAPABILITY}>
         <ServerQueryState query={query} label={t("server.firewall.label")} skeleton={<SkeletonSection rows={4} />}>
           {(firewall) => (
-            <div className="flex min-w-0 flex-col gap-6">
-              <ReadOnlyLine permission="server.host_access" />
-              {/* No firewall at all is a piece the server lacks, said where every other missing piece is said: with its install. */}
-              {firewall.firewall.backend === "none" ? (
-                <MissingSoftware
-                  component="firewall"
-                  onInstalled={() => void queryClient.invalidateQueries({ queryKey: firewallQuery().queryKey })}
-                  fallback={<p className="text-14 text-fg-muted">{t("server.firewall.none")}</p>}
-                />
-              ) : null}
-              {firewall.firewall.error !== "" ? <ServerErrorBlock compact error={{ detail: firewall.firewall.error }} title={t("server.firewall.readFailed")} /> : null}
-              {bypass.length > 0 ? (
-                <Notice tone="error" title={t("server.firewall.dockerTitle", { count: bypass.length })}>
-                  <div className="flex flex-col gap-1.5">
-                    <p>{t("server.firewall.dockerDescription")}</p>
-                    <p>
-                      <Mono>{bypass.map(portText).join(", ")}</Mono>
-                    </p>
-                  </div>
-                </Notice>
-              ) : null}
-              {exposed.length > 0 ? (
-                <Notice tone="error" title={t("server.firewall.exposedTitle", { count: exposed.length })}>
-                  <div className="flex flex-col gap-1.5">
-                    <p>{t("server.firewall.exposedDescription")}</p>
-                    <p>
-                      <Mono>{exposed.map((port) => `${port.risky} ${portText(port)}`).join(", ")}</Mono>
-                    </p>
-                  </div>
-                </Notice>
-              ) : null}
-              {firewall.firewall.warnings.length + firewall.firewall.others.length > 0 ? (
-                // What the firewall tool itself said is shown as it said it, not as a third banner.
-                <SystemOutput label={t("server.firewall.toolSaid")}>{[...firewall.firewall.warnings, ...firewall.firewall.others].join("\n")}</SystemOutput>
-              ) : null}
-              {firewall.firewall.backend !== "none" ? (
-                <SurfaceSection title={t("server.firewall.rules.title")} icon={OBJECT_ICONS.firewall} description={t("network.firewall.rulesLine")} flush>
-                  <Rules firewall={firewall} rows={rows} onDelete={(rule) => setOpened({ kind: "delete", rule })} onMove={(rule) => setOpened({ kind: "source", rule })} />
-                </SurfaceSection>
-              ) : null}
-              <ThreeFirewalls />
-            </div>
+            // What holds each port, in a rule's first column, is the registry's reading, and a column's width follows what is in it: a table
+            // drawn before the registry answers is laid out again when it does. The page is drawn once both are read; a reading that fails is
+            // an answer too, and the table stands without it.
+            <HoldUntil ready={!ports.isPending} fallback={<SkeletonSection rows={4} />}>
+              <div className="flex min-w-0 flex-col gap-6">
+                <ReadOnlyLine permission="server.host_access" />
+                {/* No firewall at all is a piece the server lacks, said where every other missing piece is said: with its install. */}
+                {firewall.firewall.backend === "none" ? (
+                  <MissingSoftware
+                    component="firewall"
+                    onInstalled={() => void queryClient.invalidateQueries({ queryKey: firewallQuery().queryKey })}
+                    fallback={<p className="text-14 text-fg-muted">{t("server.firewall.none")}</p>}
+                  />
+                ) : null}
+                {firewall.firewall.error !== "" ? <ServerErrorBlock compact error={{ detail: firewall.firewall.error }} title={t("server.firewall.readFailed")} /> : null}
+                {bypass.length > 0 ? (
+                  <Notice tone="error" title={t("server.firewall.dockerTitle", { count: bypass.length })}>
+                    <div className="flex flex-col gap-1.5">
+                      <p>{t("server.firewall.dockerDescription")}</p>
+                      <p>
+                        <Mono>{bypass.map(portText).join(", ")}</Mono>
+                      </p>
+                    </div>
+                  </Notice>
+                ) : null}
+                {exposed.length > 0 ? (
+                  <Notice tone="error" title={t("server.firewall.exposedTitle", { count: exposed.length })}>
+                    <div className="flex flex-col gap-1.5">
+                      <p>{t("server.firewall.exposedDescription")}</p>
+                      <p>
+                        <Mono>{exposed.map((port) => `${port.risky} ${portText(port)}`).join(", ")}</Mono>
+                      </p>
+                    </div>
+                  </Notice>
+                ) : null}
+                {firewall.firewall.warnings.length + firewall.firewall.others.length > 0 ? (
+                  // What the firewall tool itself said is shown as it said it, not as a third banner.
+                  <SystemOutput label={t("server.firewall.toolSaid")}>{[...firewall.firewall.warnings, ...firewall.firewall.others].join("\n")}</SystemOutput>
+                ) : null}
+                {firewall.firewall.backend !== "none" ? (
+                  <SurfaceSection title={t("server.firewall.rules.title")} icon={OBJECT_ICONS.firewall} description={t("network.firewall.rulesLine")} flush>
+                    <Rules firewall={firewall} rows={rows} onDelete={(rule) => setOpened({ kind: "delete", rule })} onMove={(rule) => setOpened({ kind: "source", rule })} />
+                  </SurfaceSection>
+                ) : null}
+                <ThreeFirewalls />
+              </div>
+            </HoldUntil>
           )}
         </ServerQueryState>
       </NodeCapabilityGate>

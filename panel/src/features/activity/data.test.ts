@@ -127,8 +127,8 @@ describe("auditResultStatus", () => {
 });
 
 describe("describeActor", () => {
-  it("names the master token", () => {
-    expect(describeActor(t, "master")).toEqual({ label: "The master token", raw: "master" });
+  it("names the access token", () => {
+    expect(describeActor(t, "master")).toEqual({ label: "The access token", raw: "master" });
   });
 
   it("names an API token by its own name, keeping the raw value", () => {
@@ -174,7 +174,7 @@ describe("actorWords / rowActor", () => {
   it("reads a job row's actor", () => {
     const row = only(mergeActivity({ jobs: [job({ actor: "master" })], jobsComplete: true, entries: [], auditComplete: true }).rows);
     expect(rowActor(row)).toBe("master");
-    expect(actorWords(t, row).label).toBe("The master token");
+    expect(actorWords(t, row).label).toBe("The access token");
   });
 
   it("says a job with no recorded actor is not recorded, rather than guessing", () => {

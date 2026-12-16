@@ -132,27 +132,57 @@ export function recipeBody(recipe: Pick<Recipe, "name">, form: RecipeForm): Crea
   };
 }
 
-export type NotePart = { kind: "text"; text: string } | { kind: "link"; href: string };
+export type NotePart =
+  | { kind: "text"; text: string }
+  | { kind: "link"; href: string }
+  /** `noust env show <domain>`, which the console does with the application's Variables page. */
+  | { kind: "variables"; domain: string }
+  /** "secrets are masked there, and --unmask shows them": the flag is the terminal's, and the console shows them from the page. */
+  | { kind: "secretsHidden" };
 
 /** An http(s) URL inside a sentence, up to the first space; trailing punctuation is the sentence's. */
 const URL_IN_TEXT = /https?:\/\/[^\s<>"'`]+/g;
 
 /**
- * A recipe's note as text and links: every http(s) URL in it becomes a link, everything else
- * stays text. The note is the server's; nothing in it is ever read as markup.
+ * The two phrases of a recipe's notes that send the operator to the terminal for what the console does: the command that
+ * prints the variables (with the domain after it, and `--unmask` when it asks for the secrets in clear), and the sentence
+ * that says what its flag does. A note is the recipe's own text, written once for the command line and the console, so
+ * the console says its own way where it has one.
+ */
+const CONSOLE_WAYS = /noust env show ([^\s)]*[^\s).,;:])(?: --unmask)?|secrets are masked there, and --unmask shows them/g;
+
+function withConsoleWays(text: string): NotePart[] {
+  const parts: NotePart[] = [];
+  let last = 0;
+  for (const match of text.matchAll(CONSOLE_WAYS)) {
+    if (match.index > last) parts.push({ kind: "text", text: text.slice(last, match.index) });
+    parts.push(match[1] === undefined ? { kind: "secretsHidden" } : { kind: "variables", domain: match[1] });
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) parts.push({ kind: "text", text: text.slice(last) });
+  return parts;
+}
+
+/**
+ * A recipe's note as text and links: every http(s) URL in it becomes a link, the command that prints the application's
+ * variables becomes the console's way to them, and everything else stays text. The note is the server's; nothing in it is
+ * ever read as markup.
  */
 export function noteParts(note: string): NotePart[] {
   const parts: NotePart[] = [];
+  const text = (from: number, to: number): void => {
+    if (to > from) parts.push(...withConsoleWays(note.slice(from, to)));
+  };
   let last = 0;
   for (const match of note.matchAll(URL_IN_TEXT)) {
     let href = match[0];
     // "Open https://x.example.com/setup." ends the sentence, not the address.
     while (/[.,;:!?)\]]$/.test(href)) href = href.slice(0, -1);
     if (href.length <= "https://".length) continue;
-    if (match.index > last) parts.push({ kind: "text", text: note.slice(last, match.index) });
+    text(last, match.index);
     parts.push({ kind: "link", href });
     last = match.index + href.length;
   }
-  if (last < note.length) parts.push({ kind: "text", text: note.slice(last) });
+  text(last, note.length);
   return parts;
 }

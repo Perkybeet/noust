@@ -68,6 +68,8 @@ export const overview = {
     notRecordingTitle: "Metrics history is not being recorded",
     lastReading: "The last reading is from {time}.",
     fixLead: "To record it again:",
+    openMonitor: "Open the monitor",
+    openContainers: "Open the containers",
     consoleOnlyTitle: "History is recorded only while the console runs",
     consoleOnly: "Readings stop when the console stops, which leaves holes in the charts. The monitor service records them all the time.",
     reason: {

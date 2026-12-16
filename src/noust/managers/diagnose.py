@@ -81,6 +81,7 @@ from noust.deployers.helpers.health_gate import HealthCheck
 from noust.managers.cert_manager import CertManager
 from noust.managers.nginx_manager import NginxManager
 from noust.managers.service_manager import ServiceManager
+from noust.managers.supervision import keeps_alive_with_docker, service_control
 from noust.monitor.plan import CGROUP_MOUNT, is_cgroup_v2
 
 log = logging.getLogger(__name__)
@@ -1361,6 +1362,77 @@ _PROBES: tuple[tuple[str, Probe], ...] = (
 )
 
 
+# -- A container host ---------------------------------------------------------
+
+#: The probes that ask systemd, this machine's sockets or the web server of Noust's: what a server answers and a container
+#: host does not, because Docker keeps what it deploys alive and the containers answer from their own network.
+_SERVER_ONLY_PROBES = frozenset(
+    {"unit", "port", "http_direct", "http_nginx", "journal", "nginx_log", "certificate", "oom"}
+)
+
+
+def _check_docker_unit(ctx: _Context) -> ProbeResult:
+    """
+    Say what Docker says of the application, in the place of its unit.
+
+    On a container host the list of applications reads the state of a deployment through the engine
+    that keeps it alive (:func:`~noust.managers.supervision.service_control`) and decides it with
+    :func:`~noust.core.app_state.resolve_state_with_status`. The diagnosis reads the same, so the two
+    cannot say different things of one application; it asked ``systemctl`` instead, found no unit and
+    called the application down while the list said it ran.
+
+    Args:
+        ctx: The diagnosis context.
+
+    Returns:
+        The check named ``unit``, and the facts the verdict reads.
+    """
+    from noust.core.app_state import resolve_state_with_status
+
+    if ctx.app is None:
+        return _check("unit", "skip", say("diagnose.docker.not_asked")), {}
+    state, status = resolve_state_with_status(
+        ctx.app, service_control(ServiceManager, runner=ctx.runner), probe=True
+    )
+    facts: dict[str, Any] = {
+        "exists": True,
+        "managed": True,
+        "engine": "docker",
+        "healthy": state.healthy,
+        "state": state.label,
+        "active_state": str(status.get("active_state", "")),
+        "sub_state": str(status.get("sub_state", "")),
+    }
+    if state.healthy:
+        return _check("unit", "ok", say("diagnose.unit.docker_ok", domain=ctx.domain)), facts
+    return (
+        _check(
+            "unit",
+            "fail",
+            say("diagnose.unit.docker_down", domain=ctx.domain),
+            f"{state.label}: {state.detail}" if state.detail else state.label,
+        ),
+        facts,
+    )
+
+
+def _docker_judges(name: str) -> Probe:
+    """
+    Make the probe of a check that only a server can answer, for a container host.
+
+    Args:
+        name: The check's name, kept so that the diagnosis lists the same checks everywhere.
+
+    Returns:
+        A probe that says the check is not asked here, and why.
+    """
+
+    def probe(_ctx: _Context) -> ProbeResult:
+        return _check(name, "skip", say("diagnose.docker.not_asked")), {}
+
+    return probe
+
+
 # -- Verdict ----------------------------------------------------------------
 
 #: The warnings that make a diagnosis "degraded", as ``(check, the fact that says this warning is the one)``.
@@ -1413,6 +1485,10 @@ def _decide(
         return "degraded", say(
             "diagnose.cause.descriptors", domain=ctx.domain, command="noust web restart"
         )
+
+    if unit.get("engine") == "docker" and not unit.get("healthy"):
+        # Docker keeps it alive here and decided it is not running: that is the cause, in Docker's own state.
+        return "down", say("diagnose.cause.docker_down", domain=ctx.domain)
 
     active_state = unit.get("active_state", "")
     sub_state = unit.get("sub_state", "")
@@ -1610,6 +1686,15 @@ def diagnose(
     from noust.deployers.helpers.php_fpm import is_php_fpm
 
     probes = _PROBES
+    if app is not None and not app.is_static and keeps_alive_with_docker():
+        # Docker keeps it alive and judges it: the unit is what Docker says, and the checks that ask this machine's
+        # systemd, sockets and web server are not asked, as the list of applications does not ask them.
+        probes = tuple(
+            (name, _check_docker_unit if name == "unit" else _docker_judges(name))
+            if name in _SERVER_ONLY_PROBES
+            else (name, probe)
+            for name, probe in probes
+        )
     if app is not None and app.zero_downtime:
         # Only then: which instance serves comes before everything else.
         probes = (("blue_green", _check_blue_green), *_PROBES)

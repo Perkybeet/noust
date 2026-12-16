@@ -76,10 +76,10 @@ export const audit: Catalog<typeof en> = {
     correlation: "Id de correlación",
     seq: "Posición en la cadena",
   },
-  /** Cómo tiene el token maestro la consola, dicho como lo que significa (lo que lleva `who.role` en sus eventos). */
+  /** Cómo tiene el token de acceso la consola, dicho como lo que significa (lo que lleva `who.role` en sus eventos). */
   grant: {
     compat: "Toda la consola, aún sin cuentas",
-    break_glass: "Acceso de emergencia",
+    break_glass: "Solo emergencias",
     recovery: "Solo para recuperar cuentas",
   },
   drawer: {

@@ -22,7 +22,7 @@ import { useT } from "../../i18n";
 import { useNodeCapability } from "../../nodes/capability";
 import type { CronOnceRun } from "../../api/queries/cron";
 import type { CronJob } from "./data";
-import { SYSTEMD_DAYS, calendarWords, runTimes, weekdayName } from "./data";
+import { SYSTEMD_DAYS, calendarWords, isCustomCalendar, runTimes, weekdayName } from "./data";
 import { choiceOf, dateProblem, onceAtOf, onceFieldsOf, scheduleOf, timeProblem, tomorrow } from "./schedule";
 import type { Frequency, Mode, ScheduleChoice, Weekday } from "./schedule";
 import type { CreateCronJobBody } from "./useCronActions";
@@ -121,9 +121,12 @@ function SchedulePreview({ schedule, onceAt = null }: { schedule: string; onceAt
     <div className="flex flex-col gap-2.5 rounded-control border border-border bg-bg-sunken p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <p className="text-13 font-medium text-fg">{onceAt === null ? calendarWords(schedule, preview.data.calendar, t.locale) : t("cron.once.previewWords")}</p>
-        <Mono tone="muted" className="text-12">
-          {preview.data.calendar}
-        </Mono>
+        {/* The calendar as systemd normalised it, only where the words above cannot say it. */}
+        {onceAt === null && isCustomCalendar(schedule, preview.data.calendar) ? (
+          <Mono tone="muted" className="text-12">
+            {preview.data.calendar}
+          </Mono>
+        ) : null}
       </div>
       {runs.length === 0 ? (
         <p className="text-13 text-fg-muted">{t("cron.dialog.noFutureRun")}</p>

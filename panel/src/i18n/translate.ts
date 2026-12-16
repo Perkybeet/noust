@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 
 import { catalogFor, hasNamespace, isNamespace, missNamespace } from "./catalogs";
 import { namespaceOf } from "./catalogStore";
+import { LOCALES } from "./types";
 import type { Locale, MessageKey, Namespace, ParamName, ParamValue, PluralForms, TranslateArgs } from "./types";
 
 interface Tree {
@@ -60,6 +61,11 @@ function reportUnloaded(locale: Locale, namespace: string, key: string): void {
 
 function isPlural(value: Tree | string | undefined): value is Tree & PluralForms {
   return typeof value === "object" && typeof value["other"] === "string";
+}
+
+/** Whether what a key walks to is a message: a text, or the forms of a plural. */
+function isMessage(value: Tree | string | undefined): boolean {
+  return typeof value === "string" || isPlural(value);
 }
 
 /**
@@ -120,17 +126,21 @@ function template(locale: Locale, key: string, count: unknown): string {
  * audit event, a compliance control) knows it has been translated at all, and falls back to the
  * server's own word when it has not. English is the standard: Spanish has exactly its keys.
  *
- * The namespace may be on its way; then the answer is no for now, the namespace is requested, and
- * the component that asked is drawn again when it arrives.
+ * English's namespace may be on its way. A language the page is drawn in has its own namespaces from the
+ * route, and every key of a language is a key of English (the catalogs are held to it), so a key found
+ * in one that is here is a message at once. Otherwise the answer is no for now, the namespace is
+ * requested, and the component that asked is drawn again when it arrives: a label built from data that
+ * waited for English drew its bare id in the first picture of a page in Spanish, and its words a moment
+ * later, with every line under it pushed down.
  */
 export function hasMessage(key: string): boolean {
   const namespace = namespaceOf(key);
   if (isNamespace(namespace) && !hasNamespace("en", namespace)) {
+    if (LOCALES.some((locale) => locale !== "en" && hasNamespace(locale, namespace) && isMessage(lookup(locale, key)))) return true;
     askFor("en", namespace, key);
     return false;
   }
-  const value = lookup("en", key);
-  return typeof value === "string" || isPlural(value);
+  return isMessage(lookup("en", key));
 }
 
 /**

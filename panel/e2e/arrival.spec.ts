@@ -250,13 +250,17 @@ test.describe("finding what the first round did not find (item 160)", () => {
     await settle(page);
     const search = async (query: string): Promise<Locator> => {
       await page.keyboard.press("Control+k");
+      const dialog = page.getByRole("dialog", { name: "Search the console" });
+      await expect(dialog).toBeVisible();
       await page.getByRole("combobox", { name: SEARCH }).fill(query);
-      return page.getByRole("dialog", { name: "Search the console" });
+      return dialog;
     };
     // Inside an application the shell of the application is among what is found, by what a person calls it.
     let results = await search("migrate");
     await expect(results.getByRole("option", { name: new RegExp(`Terminal.*${APP.slice(6)}`) }).first()).toBeVisible();
     await page.keyboard.press("Escape");
+    // The first search leaves before the second opens: a chord pressed while the dialog is still leaving closes it, and "upload" is typed into nothing.
+    await expect(page.getByRole("dialog", { name: "Search the console" })).toBeHidden();
     results = await search("upload");
     await expect(results.getByRole("option", { name: /Sites|Domains/ }).first()).toBeVisible();
   });

@@ -73,6 +73,7 @@ export const backups: Catalog<typeof en> = {
     },
     state: {
       current: "Al día",
+      manual: "Solo a mano",
       stale: "Desactualizada",
       never: "Sin copias",
     },

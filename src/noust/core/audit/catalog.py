@@ -142,7 +142,7 @@ EVENTS: dict[str, EventSpec] = {
         CRITICAL,
         {
             "auth.lockout": "Too many failed attempts locked an address or account out.",
-            "auth.break_glass": "The emergency master token was used.",
+            "auth.break_glass": "The access token was used.",
             "auth.passkey.clone": "A passkey's signature counter went back: it may be cloned.",
         },
     ),

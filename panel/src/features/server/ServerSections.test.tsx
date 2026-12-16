@@ -3,7 +3,7 @@
  * the applications keep between deployments, the server's SSH key and Noust's own update.
  */
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { expectNoAxeViolations } from "../../test/axe";
@@ -276,6 +276,25 @@ describe("Noust's own update, beside the system's", () => {
 
     expect(noust.className).not.toEqual(everything.className);
     expect(noust.className).toEqual(security.className);
+  });
+
+  // The sections above the packages are as tall as what they say (the automatic update off is a third of one that is on), and the
+  // packages drawn under them were pushed up and down the page as each answer came.
+  it("draws the system's packages under them once Noust's version has come, not before", async () => {
+    let release: (response: Response) => void = () => undefined;
+    const version = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    system({ "GET /api/system/version": () => version, "GET /api/system/update": () => json(200, METHOD) });
+
+    expect(await screen.findByRole("button", { name: /^Install all/ })).toBeInTheDocument();
+    expect(screen.queryByText("From the system")).not.toBeInTheDocument();
+
+    await act(async () => {
+      release(json(200, VERSION));
+      await version;
+    });
+    expect(await screen.findByText("From the system")).toBeInTheDocument();
   });
 
   it("says Noust is up to date, with no button", async () => {

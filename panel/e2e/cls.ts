@@ -3,6 +3,9 @@
  * the Spanish sweep, so a page is held to the same limit in every language.
  */
 
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
 /** Above this a page fails: half of what the metric itself calls "good". */
 export const CLS_LIMIT = 0.05;
 
@@ -79,4 +82,15 @@ export function describeShifts(shifts: readonly ShiftRecord[]): string {
     .slice(0, 6)
     .map((shift) => `  ${shift.value.toFixed(4)} at ${String(Math.round(shift.time))}ms\n    ${shift.sources.join("\n    ")}`)
     .join("\n");
+}
+
+/**
+ * With NOUST_CLS_REPORT set to a directory, writes one page's score there as JSON, for a before-and-after table. The file is
+ * named by the page, the theme and the language, so the two sweeps never overwrite each other.
+ */
+export function reportShifts(route: string, theme: string, language: "en" | "es", score: number, shifts: readonly ShiftRecord[]): void {
+  const report = process.env.NOUST_CLS_REPORT;
+  if (!report) return;
+  mkdirSync(report, { recursive: true });
+  writeFileSync(path.join(report, `${route}-${theme}-${language}.json`), JSON.stringify({ route, theme, language, cls: score, shifts }, null, 2));
 }

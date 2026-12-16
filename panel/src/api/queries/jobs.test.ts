@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { createQueryClient } from "../../app/App";
 import { applyServerEvent } from "../../realtime/events";
 import { fakeBackend, json } from "../../test/fakes";
-import { JOB_FOLLOW_POLL_MS, isJobFinished, jobFollowInterval, jobKeys, jobQuery, keepFinishedJob, useFollowedJob } from "./jobs";
+import { JOB_FOLLOW_POLL_MS, holdActiveJob, isJobFinished, jobFollowInterval, jobKeys, jobQuery, keepFinishedJob, useFollowedJob } from "./jobs";
 import type { Job } from "./jobs";
 
 const RUNNING: Job = {
@@ -51,6 +51,48 @@ describe("keepFinishedJob", () => {
     const log = { content: "a" };
     expect(keepFinishedJob(log, { content: "a" })).toBe(log);
     expect(keepFinishedJob(undefined, COMPLETED)).toEqual(COMPLETED);
+  });
+});
+
+describe("holdActiveJob", () => {
+  const OTHER: Job = { ...RUNNING, id: "j2", metadata: { domain: "other.example.com" } };
+
+  function activeIds(client: ReturnType<typeof createQueryClient>): string[] | undefined {
+    return client.getQueryData<{ jobs: Job[] }>(jobKeys.active)?.jobs.map((job) => job.id);
+  }
+
+  it("adds a running job the list read a moment ago does not hold, with its count, and keeps the others", () => {
+    const client = createQueryClient();
+    client.setQueryData(jobKeys.active, { jobs: [OTHER], total: 1, active: 1 });
+    holdActiveJob(client, RUNNING, "shop.example.com");
+    expect(activeIds(client)).toEqual(["j1", "j2"]);
+    expect(client.getQueryData<{ total: number; active: number }>(jobKeys.active)).toMatchObject({ total: 2, active: 2 });
+  });
+
+  it("makes a list nobody has read yet out of the one job", () => {
+    const client = createQueryClient();
+    holdActiveJob(client, RUNNING, "shop.example.com");
+    expect(activeIds(client)).toEqual(["j1"]);
+  });
+
+  it("puts the domain it works on under the job, whatever the snapshot it was queued with said", () => {
+    const client = createQueryClient();
+    holdActiveJob(client, { ...RUNNING, metadata: {} }, "shop.example.com");
+    expect(client.getQueryData<{ jobs: Job[] }>(jobKeys.active)?.jobs[0]?.metadata?.["domain"]).toBe("shop.example.com");
+  });
+
+  it("leaves a list that already holds the job under its domain exactly as it is", () => {
+    const client = createQueryClient();
+    const list = { jobs: [RUNNING], total: 1, active: 1 };
+    client.setQueryData(jobKeys.active, list);
+    holdActiveJob(client, RUNNING, "shop.example.com");
+    expect(client.getQueryData(jobKeys.active)).toBe(list);
+  });
+
+  it("holds nothing of a job that has ended: the list of the server is right about that", () => {
+    const client = createQueryClient();
+    holdActiveJob(client, COMPLETED, "shop.example.com");
+    expect(activeIds(client)).toBeUndefined();
   });
 });
 

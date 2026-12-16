@@ -27,6 +27,8 @@ test("a lone server's page is its name and thirteen sections, each titled by its
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, consoleServer, "/server");
+  // The column is drawn a moment after the page: its links are read once every section is there, never from what is drawn so far.
+  await expect(column(page).getByRole("link")).toHaveCount(SECTIONS.length);
   const links = await column(page).getByRole("link").allTextContents();
   // A count rides after a name that has one ("System and updates8"): the names are what is held.
   expect(links.map((text) => SECTIONS.find((name) => text.startsWith(name)))).toEqual([...SECTIONS]);

@@ -73,7 +73,7 @@ export const activity = {
   },
 
   actor: {
-    masterToken: "The master token",
+    masterToken: "The access token",
     anonymous: "Anonymous",
     webhookDelivery: "A webhook delivery",
     apiToken: "An API token",

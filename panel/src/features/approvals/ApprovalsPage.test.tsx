@@ -116,6 +116,20 @@ describe("the approvals inbox", () => {
     expect(within(table).queryByText("A change to who may do what")).not.toBeInTheDocument();
   });
 
+  it("names the installer's token as Activity and the audit trail do, not as the server recorded it", { timeout: 20_000 }, async () => {
+    fakeBackend({
+      ...signedInRoutes(DECIDER),
+      "GET /api/approvals/policy": () => json(200, { enabled: true, approvers: ["security"], request_hours: 24, execute_minutes: 30, reason_required: true, rules: [] }),
+      "GET /api/approvals": () => json(200, { approvals: [request(9, { requester: { kind: "master", id: "master", name: "master", role: "break_glass" } })], pending: 1 }),
+    });
+    renderConsole("/settings/approvals");
+    const table = await findLoadedRegion("Approval requests");
+
+    // One credential, one name: "The access token", and how it holds the console in the words of the setting, not `master (break_glass)`.
+    expect(await within(table).findByText("The access token (Emergencies only)")).toBeInTheDocument();
+    expect(within(table).queryByText(/master|break_glass|break-glass/i)).not.toBeInTheDocument();
+  });
+
   it("lets the requester run an approved call from here, sent exactly as it was", { timeout: 20_000 }, async () => {
     const backend = fakeBackend({
       ...signedInRoutes(DECIDER),

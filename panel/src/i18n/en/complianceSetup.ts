@@ -156,7 +156,7 @@ export const complianceSetup = {
     operator: "The organisation's certificate",
     allowed: "Allowed",
     refused: "Refused",
-    break_glass: "Break-glass",
+    break_glass: "Emergencies only",
     recovery: "Account recovery only",
   },
   control: {
@@ -198,8 +198,8 @@ export const complianceSetup = {
       summary: "An expiry becomes mandatory, at most this long.",
     },
     master_token: {
-      title: "Master token",
-      summary: "What the master token may do once accounts exist.",
+      title: "Access token",
+      summary: "What the access token may do once accounts exist.",
     },
     sudo_password: {
       title: "Password for sudo mode",

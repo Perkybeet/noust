@@ -1,7 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { alertRulesQuery } from "../../../api/queries/alerts";
 import { useDocumentTitle } from "../../../app/documentTitle";
+import { HoldUntil } from "../../../components/page/HoldUntil";
 import { Sections } from "../../../components/page/Section";
 import { useT } from "../../../i18n";
-import { Watching } from "../../alerts/WatchingSection";
+import { Watching, useWatchingSettled } from "../../alerts/WatchingSection";
 import { FleetBlock } from "../fleet/FleetBlock";
 import { FleetStrip } from "../fleet/FollowLine";
 import { RuleList } from "./RuleList";
@@ -15,13 +19,20 @@ import { RuleList } from "./RuleList";
 export function AlertSettings() {
   const t = useT();
   useDocumentTitle(t("alerts.documentTitle"), 1);
+  // What watching says is a page of its own when it has come, and the rules answer sooner: drawn under it from the start, they
+  // were pushed out of the screen when it arrived.
+  const watchingSettled = useWatchingSettled();
+  // Asked now, drawn after: held, the list would be asked only when it is drawn, one round trip later.
+  useQuery(alertRulesQuery());
   return (
     <Sections>
       <FleetStrip />
       <Watching />
-      <RuleList />
-      {/* The rules the central carries to every server, with the servers that follow each one. */}
-      <FleetBlock resource="alert_rule" />
+      <HoldUntil ready={watchingSettled}>
+        <RuleList />
+        {/* The rules the central carries to every server, with the servers that follow each one. */}
+        <FleetBlock resource="alert_rule" />
+      </HoldUntil>
     </Sections>
   );
 }

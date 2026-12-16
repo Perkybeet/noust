@@ -1,0 +1,1 @@
+import{t as e}from"./ConfigPage-DozMpNbP.js";import{Ir as t,bt as n}from"./routes-work-CHT2QNi9.js";var r=t();function i(){let{domain:t}=n.useParams();return(0,r.jsx)(e,{page:`code`,domain:t})}export{i as component};

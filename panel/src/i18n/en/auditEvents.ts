@@ -55,7 +55,7 @@ export const auditEvents = {
     auth_2fa_confirm: "Two-factor authentication confirmed",
     auth_2fa_disable: "Two-factor authentication turned off",
     auth_2fa_enroll: "Two-factor authentication started",
-    auth_break_glass: "Emergency access used",
+    auth_break_glass: "Access token used",
     auth_credential: "Credential checked",
     auth_csrf: "Request without a valid form token refused",
     auth_elevate: "Sudo mode confirmed",

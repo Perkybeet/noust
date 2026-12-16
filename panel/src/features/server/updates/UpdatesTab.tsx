@@ -41,7 +41,11 @@ import { SERVER_CAPABILITY, restartPlanQuery, updateRunsQuery, updatesQuery } fr
 import type { UpdatePackage, UpdateRun, UpdateScope, Updates } from "../queries";
 import { useServerJob } from "../serverJob";
 import { HeaderActions } from "../headerSlot";
+import { autoUpdateQuery } from "../../../api/queries/autoUpdate";
+import { versionQuery } from "../../../api/queries/system";
+import { HoldUntil } from "../../../components/page/HoldUntil";
 import { AutoUpdateSection } from "../../settings/AutoUpdateSection";
+import { selfUpdateQuery } from "../../settings/GeneralSettings.model";
 import { NoustSection } from "../system/NoustUpdate";
 import { ApplyDialog, Names } from "./ApplyDialog";
 import { OBJECT_ICONS } from "../../../components/ui/objectIcons";
@@ -476,6 +480,11 @@ function UpdatesBody({ data }: { data: Updates }) {
   });
 
   const busy = jobs.busy;
+  // The three reads the sections above the packages make for themselves, asked here too (one request each, shared) to know when they have their height.
+  const version = useQuery(versionQuery());
+  const selfUpdate = useQuery(selfUpdateQuery());
+  const autoUpdate = useQuery(autoUpdateQuery());
+  const settled = !version.isPending && !selfUpdate.isPending && !autoUpdate.isPending;
   // What the page does, at the right of its title: the security ones first when there are some, and the whole list.
   const actions =
     !data.supported || data.pending === 0 ? null : (
@@ -521,9 +530,13 @@ function UpdatesBody({ data }: { data: Updates }) {
       </div>
       {/* Noust's own automatic update: a thing of this machine, so it is with the machine's updates (item 166). */}
       <AutoUpdateSection />
-      {data.supported ? <SystemPackages updates={data} busy={busy} /> : null}
-      <StaleServices updates={data} />
-      <RecentRuns />
+      {/* What is under the sections that load on their own waits for them: Noust's version and the automatic update are as tall as what they say
+          (a card that is off is a third of one that is on), and the packages drawn under them were pushed up and down the page as each arrived. */}
+      <HoldUntil ready={settled}>
+        {data.supported ? <SystemPackages updates={data} busy={busy} /> : null}
+        <StaleServices updates={data} />
+        <RecentRuns />
+      </HoldUntil>
       {applying !== null ? <ApplyDialog scope={applying} keptBack={data.kept_back} onClose={() => setApplying(null)} /> : null}
     </div>
   );

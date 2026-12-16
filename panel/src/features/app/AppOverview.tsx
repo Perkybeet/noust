@@ -59,17 +59,13 @@ import { PublishOutside } from "./PublishOutside";
 import { useAppJob } from "./useAppJob";
 import { isAdopted } from "./adopted";
 import { RECENT_APP_DEPLOYS } from "./AppBanner";
+import { OVERVIEW_HISTORY, OVERVIEW_LOG_LINES } from "./overviewReads";
 import { deploymentStatusWord, shortCommit } from "./deployments/words";
 import { keptServing, servingDeployment } from "./rollback";
 import { findCertificate } from "./lookups";
 import { useAppAnswer } from "./useAppAnswer";
 import { OBJECT_ICONS } from "../../components/ui/objectIcons";
 
-/** How many of the last lines the application printed the overview shows. */
-const RECENT_LOG_LINES = 8;
-
-/** The deployments the overview reads: the store keeps twenty, and the live one may be older than the newest five. */
-const HISTORY = 20;
 
 // ---------------------------------------------------------------------------------------
 // Live now and the last deployments
@@ -157,7 +153,7 @@ function DeploymentLine({
 /** The last few deploys, from the history the page reads once; what serves now is the first of the highlights. */
 function Deploys({ app, t }: { app: App; t: T }) {
   const domain = app.domain;
-  const history = useQuery(deploymentsQuery({ domain, limit: HISTORY }));
+  const history = useQuery(deploymentsQuery({ domain, limit: OVERVIEW_HISTORY }));
   if (history.isError && history.data === undefined) {
     return (
       <ErrorBlock
@@ -213,7 +209,7 @@ function Deploys({ app, t }: { app: App; t: T }) {
  */
 function Highlights({ app, t }: { app: App; t: T }) {
   const domain = app.domain;
-  const history = useQuery(deploymentsQuery({ domain, limit: HISTORY }));
+  const history = useQuery(deploymentsQuery({ domain, limit: OVERVIEW_HISTORY }));
   const { reading, limits, missing } = useReadings(app, t);
   const staticSite = appStatus(app.status).state === "static";
   const down = ["failed", "stopped"].includes(appStatus(app.status).state);
@@ -666,7 +662,7 @@ function Reach({ app, t }: { app: App; t: T }) {
 
 /** The last lines the application printed, verbatim, with the way to all of them. */
 function RecentLogs({ domain, t }: { domain: string; t: T }) {
-  const logs = useQuery({ ...appLogsQuery(domain, { lines: RECENT_LOG_LINES }), retry: false });
+  const logs = useQuery({ ...appLogsQuery(domain, { lines: OVERVIEW_LOG_LINES }), retry: false });
   const text = (logs.data?.logs ?? "").trim();
   return (
     <Section

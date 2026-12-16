@@ -1,0 +1,1 @@
+import{t as e}from"./searchNavigation-DqleCHUE.js";import{t}from"./ActivityPage-CgCWPDnl.js";import{Rn as n}from"./routes-4fzJBz5B.js";import{Ir as r}from"./routes-work-CHT2QNi9.js";var i=r();function a(){let r=n.useSearch(),a=n.useNavigate();return(0,i.jsx)(t,{scope:`fleet`,search:r,onSearchChange:(t,n)=>void a({search:t,...e(n)})})}export{a as component};

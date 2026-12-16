@@ -14,10 +14,7 @@
  * for a before-and-after table.
  */
 
-import { mkdirSync, writeFileSync } from "node:fs";
-import path from "node:path";
-
-import { CLS_LIMIT, CLS_TAIL_MS, cumulativeLayoutShift, describeShifts, observeLayoutShifts } from "./cls";
+import { CLS_LIMIT, CLS_TAIL_MS, cumulativeLayoutShift, describeShifts, observeLayoutShifts, reportShifts } from "./cls";
 import { expect, settle, signIn, test } from "./fixtures";
 import { ROUTES, routePath } from "./routes";
 
@@ -39,14 +36,7 @@ for (const route of ROUTES) {
     const shifts = await page.evaluate(() => window.__noustShifts ?? []);
     const score = cumulativeLayoutShift(shifts);
 
-    const report = process.env.NOUST_CLS_REPORT;
-    if (report) {
-      mkdirSync(report, { recursive: true });
-      writeFileSync(
-        path.join(report, `${route.name}-${testInfo.project.name}.json`),
-        JSON.stringify({ route: route.name, theme: testInfo.project.name, cls: score, shifts }, null, 2),
-      );
-    }
+    reportShifts(route.name, testInfo.project.name, "en", score, shifts);
 
     const culprits = describeShifts(shifts);
     expect(score, `layout shift of ${target} is ${score.toFixed(4)}:\n${culprits}`).toBeLessThanOrEqual(CLS_LIMIT);

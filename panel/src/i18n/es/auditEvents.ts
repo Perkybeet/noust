@@ -54,7 +54,7 @@ export const auditEvents: Catalog<typeof en> = {
     auth_2fa_confirm: "Verificación en dos pasos confirmada",
     auth_2fa_disable: "Verificación en dos pasos desactivada",
     auth_2fa_enroll: "Verificación en dos pasos iniciada",
-    auth_break_glass: "Acceso de emergencia usado",
+    auth_break_glass: "Token de acceso usado",
     auth_credential: "Credencial comprobada",
     auth_csrf: "Solicitud sin token de formulario válido rechazada",
     auth_elevate: "Modo sudo confirmado",

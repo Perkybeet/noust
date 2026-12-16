@@ -17,6 +17,7 @@ import { appDomainsQuery } from "../../../api/queries/domains";
 import { rolloutQuery } from "../../../api/queries/rollout";
 import { useDocumentTitle } from "../../../app/documentTitle";
 import { DeployStatePill } from "../../../components/page/AppStatePill";
+import { HoldUntil } from "../../../components/page/HoldUntil";
 import { appStatus } from "../../../components/page/status";
 import { useNow } from "../../../components/page/clock";
 import { LoadingRegion } from "../../../components/page/LoadingRegion";
@@ -723,6 +724,9 @@ function Deploy({
     history.data === undefined ? null : servingDeployment(history.data.items);
   const live =
     !running && !failed && !cancelled && serving?.id === deployment.id;
+  // What a failed deploy says first (where it went wrong) is read out of its log, which comes after the page: what is under it waits
+  // for the log, or the failure's block arrives under the facts and the log and pushes both down the page.
+  const settled = !failed || !log.isPending;
 
   return (
     <div className="flex flex-col gap-4">
@@ -757,58 +761,62 @@ function Deploy({
           />
         ) : null}
         {live ? <ArrivalRow domain={domain} deploymentId={deployment.id} next={first} /> : null}
-        <Card padding="none">
-          <div className="px-4 py-3.5">
-            <Facts deployment={deployment} t={t} />
-          </div>
-          <div className="border-t border-border px-3 py-5 sm:px-6">
-            <PhaseTimeline phases={phases} outcome={outcome} />
-            {staticSite ? (
-              <p className="mt-4 border-t border-border pt-3 text-center text-12 text-pretty text-fg-muted">
-                {t("appPages.deployments.page.staticHealthNote")}
-              </p>
-            ) : null}
-          </div>
-        </Card>
-        {cancelled ? (
-          <Notice title={t("queue.cancel.deploymentCancelledTitle")}>
-            {deployment.cancelled_by
-              ? t("queue.cancel.deploymentCancelled", {
-                  who: namedActor(t, deployment.cancelled_by),
-                })
-              : t("queue.cancel.deploymentCancelledAnonymous")}
-          </Notice>
-        ) : null}
-        {deployment.warnings && !failed && !cancelled ? (
-          <Notice
-            tone="warning"
-            title={t("appPages.deployments.hooks.warningsTitle")}
-          >
-            <div className="flex flex-col gap-2">
-              <p>{t("appPages.deployments.hooks.warningsBody")}</p>
-              <SystemOutput
-                label={t("appPages.deployments.hooks.warningsLabel")}
-              >
-                {deployment.warnings}
-              </SystemOutput>
+        <HoldUntil key={deployment.id} ready={settled}>
+          <Card padding="none">
+            <div className="px-4 py-3.5">
+              <Facts deployment={deployment} t={t} />
             </div>
-          </Notice>
-        ) : null}
+            <div className="border-t border-border px-3 py-5 sm:px-6">
+              <PhaseTimeline phases={phases} outcome={outcome} />
+              {staticSite ? (
+                <p className="mt-4 border-t border-border pt-3 text-center text-12 text-pretty text-fg-muted">
+                  {t("appPages.deployments.page.staticHealthNote")}
+                </p>
+              ) : null}
+            </div>
+          </Card>
+          {cancelled ? (
+            <Notice title={t("queue.cancel.deploymentCancelledTitle")}>
+              {deployment.cancelled_by
+                ? t("queue.cancel.deploymentCancelled", {
+                    who: namedActor(t, deployment.cancelled_by),
+                  })
+                : t("queue.cancel.deploymentCancelledAnonymous")}
+            </Notice>
+          ) : null}
+          {deployment.warnings && !failed && !cancelled ? (
+            <Notice
+              tone="warning"
+              title={t("appPages.deployments.hooks.warningsTitle")}
+            >
+              <div className="flex flex-col gap-2">
+                <p>{t("appPages.deployments.hooks.warningsBody")}</p>
+                <SystemOutput
+                  label={t("appPages.deployments.hooks.warningsLabel")}
+                >
+                  {deployment.warnings}
+                </SystemOutput>
+              </div>
+            </Notice>
+          ) : null}
+        </HoldUntil>
       </Section>
 
-      <HooksSection deployment={deployment} t={t} />
-      <LogSection
-        domain={domain}
-        deployment={deployment}
-        lines={lines}
-        log={log}
-        fallback={fallback}
-        wholeLog={() => {
-          setTail(WHOLE_LOG);
-        }}
-        highlightId={excerpt?.firstError?.id}
-        t={t}
-      />
+      <HoldUntil key={deployment.id} ready={settled}>
+        <HooksSection deployment={deployment} t={t} />
+        <LogSection
+          domain={domain}
+          deployment={deployment}
+          lines={lines}
+          log={log}
+          fallback={fallback}
+          wholeLog={() => {
+            setTail(WHOLE_LOG);
+          }}
+          highlightId={excerpt?.firstError?.id}
+          t={t}
+        />
+      </HoldUntil>
       {actions.dialogs}
     </div>
   );
@@ -838,6 +846,9 @@ export function DeploymentPage({ domain, id }: { domain: string; id: string }) {
   // sits under it, so the page waits for the answer (the header's own read, usually in already)
   // instead of drawing the timeline and then rearranging it under the log.
   const app = useQuery(appQuery(domain));
+  // Which version is live decides whether the page opens with the way to the application (`ArrivalRow`), and that is read from the
+  // history: waited for with the rest, or the row arrives under the heading and pushes the facts and the log down.
+  const history = useQuery(deploymentsQuery({ domain, limit: HISTORY_WINDOW }));
 
   const missing =
     numeric === null ||
@@ -889,5 +900,11 @@ export function DeploymentPage({ domain, id }: { domain: string; id: string }) {
       />
     );
   }
-  return <Deploy domain={domain} deployment={deployment.data} t={t} />;
+  // The history decides whether the page opens with the way to the application: the page waits for its first answer, once (a history that
+  // keeps failing is asked again and goes back to pending, which must not take the page away each time).
+  return (
+    <HoldUntil key={deployment.data.id} ready={!history.isPending} fallback={<PageSkeleton t={t} />}>
+      <Deploy domain={domain} deployment={deployment.data} t={t} />
+    </HoldUntil>
+  );
 }

@@ -19,8 +19,8 @@ export const accessSecurity: Catalog<typeof en> = {
     openCount: { one: "{count} sesión", other: "{count} sesiones" },
   },
   master: {
-    title: "Token de acceso maestro",
+    title: "Token de acceso",
     description: "Para cuando nada más funciona: entra sin cuenta. Guárdalo fuera de este servidor.",
-    help: "El token que imprimió el instalador entra sin cuenta y sin el segundo factor de una persona. Con «Acceso de emergencia» sigue siendo una forma de entrar; con «Solo recuperar cuentas» sirve únicamente para recuperar una cuenta, y para nada más.",
+    help: "El token que imprimió el instalador entra sin cuenta y sin el segundo factor de una persona. Con «Solo emergencias» sigue siendo una forma de entrar; con «Solo recuperar cuentas» sirve únicamente para recuperar una cuenta, y para nada más.",
   },
 };

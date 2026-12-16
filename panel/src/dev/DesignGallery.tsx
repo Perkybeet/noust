@@ -10,6 +10,7 @@ import { Kit32 } from "./Kit32";
 import { Kit40 } from "./Kit40";
 import { Kit42 } from "./Kit42";
 import { Kit43 } from "./Kit43";
+import { Kit44 } from "./Kit44";
 import { KitAssistant } from "./KitAssistant";
 import { KitDocker } from "./KitDocker";
 import { PageKit } from "./PageKit";
@@ -124,6 +125,10 @@ const NAV: { title: string; links: [string, string][] }[] = [
       ["kd-menu", "Object menu"],
       ["kd-diff", "Diff lines"],
     ],
+  },
+  {
+    title: "Components (4.4)",
+    links: [["k44-hold", "What goes under something that loads"]],
   },
   {
     title: "The assistant and who calls (4.3)",
@@ -257,6 +262,7 @@ export function DesignGallery() {
           <Kit40 />
           <Kit42 />
           <Kit43 />
+          <Kit44 />
           <KitAssistant />
           <KitDocker />
           <Components />

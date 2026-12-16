@@ -74,6 +74,7 @@ export const backups = {
     },
     state: {
       current: "Up to date",
+      manual: "By hand only",
       stale: "Out of date",
       never: "No backups",
     },

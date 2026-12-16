@@ -3,10 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { expectNoAxeViolations } from "../../test/axe";
 import { renderConsole } from "../../test/console";
-import { SESSION, fakeBackend, json, onNode, signedInRoutes } from "../../test/fakes";
+import { SESSION, fakeBackend, json, onNode, problem, signedInRoutes } from "../../test/fakes";
 import type { RouteHandler } from "../../test/fakes";
 import { fleetRoutes, WEB2, DB1 } from "../fleet/testFixtures";
 import { FIREWALL, PORT_CLAIMS, onDesktop, serverRoutes } from "../server/testing";
+import { serverKeys } from "../server/queries";
 import type { Firewall, FirewallRule, PortClaim } from "../server/queries";
 
 beforeEach(onDesktop);
@@ -70,6 +71,35 @@ describe("Listening ports, the one table of who listens", () => {
     const row = within(table).getAllByRole("row").find((entry) => entry.textContent.startsWith("51820UDP"));
     expect(row?.textContent).toContain("wg-quick");
     expect(row?.textContent).toContain("Not one of Noust's");
+  });
+
+  // The table is the registry's rows and the kernel's: a port only the kernel reports is one more row. Drawn on the registry alone it
+  // had rows pushed down by that one when the firewall answered, which a cold load in Spanish measured above the limit of the gate.
+  it("draws the table once the firewall has answered too, with every row it will have, and never a row under a table already drawn", async () => {
+    const wireguard: Firewall["ports"][number] = { proto: "udp", port: 51820, address: "0.0.0.0", process: "wg-quick", verdict: "open", sources: [], risky: "", baseline: false, reachable: true };
+    let answer: (response: Response) => void = () => undefined;
+    const { queryClient } = network("/network/listening", {
+      "GET /api/server/security/firewall": () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    // What the registry says is in; what the kernel says is not, and the table is not drawn on half of it.
+    await waitFor(() => {
+      expect(queryClient.getQueryData(serverKeys.ports)).toBeDefined();
+    });
+    expect(screen.queryByRole("table", { name: "Ports and what uses them" })).not.toBeInTheDocument();
+
+    answer(json(200, firewallWith([wireguard])));
+    const table = await screen.findByRole("table", { name: "Ports and what uses them" });
+    // In the commit that draws it, not a moment after: no waiting for the row.
+    expect(within(table).getAllByRole("row").some((row) => row.textContent.startsWith("51820UDP"))).toBe(true);
+  });
+
+  it("draws the table without the firewall's reading when the firewall cannot be read: that is an answer too", async () => {
+    network("/network/listening", { "GET /api/server/security/firewall": () => problem(500, "internal_error", "ufw is broken") });
+    const table = await screen.findByRole("table", { name: "Ports and what uses them" });
+    expect(within(table).getAllByRole("row").some((row) => row.textContent.startsWith("22TCP"))).toBe(true);
   });
 
   it("answers who uses a port when its number is typed, and says it is free when nothing does", async () => {
@@ -399,6 +429,39 @@ describe("the server's firewall, named apart from the other two", () => {
     expect(rows[1]?.textContent).toContain("10.0.0.0/24");
     expect(within(at(rows, 2)).getByRole("link", { name: "Published ports" })).toHaveAttribute("href", "/network");
     expect(rows[3]?.textContent).toContain("office vpn");
+  });
+
+  // The rules say what holds each port from the registry's reading, and a title's line says what the firewall is: drawn on the firewall
+  // alone the table is laid out again when the registry answers, and the line under the title pushes the page down when it arrives. The
+  // line has its place from the first picture and the page is drawn once both are read.
+  it("is drawn once the firewall and the registry of ports are both read, with the line under its title kept in its place meanwhile", async () => {
+    const shop: FirewallRule = { id: "5", backend: "ufw", action: "allow", ports: [[3000, 3000]], proto: "tcp", source: "any", spec: "3000/tcp ALLOW IN Anywhere", comment: "", noust: false, known: true, service: null, source_changeable: false };
+    let answer: (response: Response) => void = () => undefined;
+    const { queryClient } = network("/network/firewall", {
+      "GET /api/server/security/firewall": () => json(200, { ...FIREWALL, firewall: { ...FIREWALL.firewall, rules: [shop] } }),
+      "GET /api/server/ports": () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    await waitFor(() => {
+      expect(queryClient.getQueryData(serverKeys.firewall)).toBeDefined();
+    });
+    // The firewall is in and the registry is not: the title's line is already its words, and no table is drawn on half of what it says.
+    expect(await screen.findByText("ufw. Everything that comes in is refused except what is on this list.")).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "Firewall rules" })).not.toBeInTheDocument();
+
+    answer(json(200, { claims: PORT_CLAIMS }));
+    const table = await screen.findByRole("table", { name: "Firewall rules" });
+    // In the commit that draws the table: what holds the port is already in its first row.
+    expect(at(within(table).getAllByRole("row"), 1).textContent).toContain("shop.example.net");
+  });
+
+  it("keeps a place for the line under its title while the firewall is read, and draws it when it comes", async () => {
+    network("/network/firewall", { "GET /api/server/security/firewall": () => new Promise<Response>(() => undefined) });
+    const title = await screen.findByRole("heading", { level: 1, name: "Server firewall" });
+    const header = title.closest("header");
+    expect(header?.querySelector('[data-slot="skeleton"]')).not.toBeNull();
   });
 
   it("names the three firewalls apart: this machine's, the web's and the provider's", async () => {

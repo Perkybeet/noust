@@ -22,10 +22,11 @@ import { OBJECT_ICONS, VERB_ICONS } from "../../components/ui/objectIcons";
 
 // A copy that waits to be sent has the shape and the colour of work in progress, as everywhere else it is said (PendingSends): it is
 // safe on this server and is tried again by itself, so it is neither a success nor a failure.
-const STATE: Readonly<Record<Coverage, Status>> = { current: "running", pending: "deploying", stale: "warning", never: "warning" };
+const STATE: Readonly<Record<Coverage, Status>> = { current: "running", manual: "warning", pending: "deploying", stale: "warning", never: "warning" };
 
 function coverageLabel(coverage: Coverage, t: T): string {
   if (coverage === "current") return t("backups.coverage.state.current");
+  if (coverage === "manual") return t("backups.coverage.state.manual");
   if (coverage === "stale") return t("backups.coverage.state.stale");
   return t("backups.coverage.state.never");
 }

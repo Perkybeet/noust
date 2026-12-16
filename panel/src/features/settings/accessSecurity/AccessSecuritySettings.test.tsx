@@ -62,7 +62,7 @@ const main = () => screen.getByRole("main");
 describe("Settings > Access security", () => {
   it("is three things, each a slab: the door, the sessions and the token for when nothing else works", { timeout: 30_000 }, async () => {
     await pageAt();
-    for (const name of ["At the door", "Sessions", "Master access token"]) expect(await screen.findByRole("heading", { level: 2, name })).toBeInTheDocument();
+    for (const name of ["At the door", "Sessions", "Access token"]) expect(await screen.findByRole("heading", { level: 2, name })).toBeInTheDocument();
     const door = within(screen.getByRole("region", { name: "At the door" }));
     expect(door.getByRole("switch", { name: "Second factor required" })).not.toBeChecked();
     expect(door.getByText("Shortest password")).toBeInTheDocument();
@@ -73,8 +73,8 @@ describe("Settings > Access security", () => {
     expect(sessions.getByText("Session idle time")).toBeInTheDocument();
     expect(await sessions.findByText("3 sessions")).toBeInTheDocument();
     expect(sessions.getByRole("link", { name: "Your sessions" })).toHaveAttribute("href", "/account/security");
-    const master = within(screen.getByRole("region", { name: "Master access token" }));
-    expect(master.getByText("Break-glass")).toBeInTheDocument();
+    const master = within(screen.getByRole("region", { name: "Access token" }));
+    expect(master.getByText("Emergencies only")).toBeInTheDocument();
     await expectNoAxeViolations(main());
   });
 
@@ -134,7 +134,7 @@ describe("Settings > Access security", () => {
     await act(() => setLocale("es"));
     await pageAt(stateWith(), {}, "Seguridad del acceso");
     expect(await screen.findByRole("heading", { level: 2, name: "En la puerta" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Token de acceso maestro" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Token de acceso" })).toBeInTheDocument();
     expect(screen.getByText("Cualquier dirección")).toBeInTheDocument();
     await expectNoAxeViolations(main());
   });

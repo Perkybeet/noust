@@ -36,6 +36,7 @@ import { AppBanner, useAppCondition } from "./AppBanner";
 import { FirstDeployFailed } from "./FirstDeployFailed";
 import { HoldChip, NotAppliedChip } from "./HeaderChips";
 import { usePendingChanges } from "./PendingChanges";
+import { useAppExists } from "./useAppExists";
 import { RollbackHost } from "./RollbackHost";
 import { ViewJobLog } from "./ViewJobLog";
 import { appViewOf } from "./appView";
@@ -237,11 +238,14 @@ function AppPage({ domain, app, job }: { domain: string; app: UseQueryResult<App
   const containerHost = useContainerHost();
   const hasNames = useFeature("domains");
   const hasCertificates = useFeature("certificates");
+  // What is read of the application itself (its names, where it answers, what is not applied) waits until the application is
+  // known to exist: a domain with nothing is the first deploy that failed, and asking for each of these there was a 404 apiece.
+  const exists = useAppExists(domain, app.data !== undefined);
   const certs = useQuery({ ...certsQuery(), enabled: hasCertificates });
-  const names = useQuery({ ...appDomainsQuery(domain), enabled: hasNames });
-  const machineAddress = useQuery({ ...appAddressQuery(domain), enabled: containerHost });
+  const names = useQuery({ ...appDomainsQuery(domain), enabled: hasNames && exists });
+  const machineAddress = useQuery({ ...appAddressQuery(domain), enabled: containerHost && exists });
   const condition = useAppCondition(domain, app.data);
-  const pending = usePendingChanges(domain);
+  const pending = usePendingChanges(domain, exists);
   const matchRoute = useMatchRoute();
   const onDiagnose = matchRoute({ to: "/apps/$domain/diagnose", params: { domain } }) !== false;
   // On the page of a deployment the trail goes through the list it belongs to, and the page does not draw a way back of its own.

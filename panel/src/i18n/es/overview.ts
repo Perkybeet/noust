@@ -70,6 +70,8 @@ export const overview: Catalog<typeof en> = {
     notRecordingTitle: "No se está registrando el historial de métricas",
     lastReading: "La última lectura es de {time}.",
     fixLead: "Para volver a registrarlo:",
+    openMonitor: "Abrir el monitor",
+    openContainers: "Abrir los contenedores",
     consoleOnlyTitle: "El historial solo se registra mientras la consola está en marcha",
     consoleOnly:
       "Las lecturas se detienen cuando se detiene la consola, y eso deja huecos en las gráficas. El servicio monitor las registra siempre.",

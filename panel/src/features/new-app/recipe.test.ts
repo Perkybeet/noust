@@ -193,4 +193,30 @@ describe("a recipe's notes", () => {
     // Markup is text: nothing in a note is ever read as HTML.
     expect(noteParts("<b>bold</b> javascript:alert(1)")).toEqual([{ kind: "text", text: "<b>bold</b> javascript:alert(1)" }]);
   });
+
+  it("turn the command that prints the variables, and the sentence about its flag, into the console's own ways", () => {
+    expect(noteParts("Sign in as admin with the password in ADMIN_PASSWORD (noust env show shop.example.com --unmask). Then change it.")).toEqual([
+      { kind: "text", text: "Sign in as admin with the password in ADMIN_PASSWORD (" },
+      { kind: "variables", domain: "shop.example.com" },
+      { kind: "text", text: "). Then change it." },
+    ]);
+    expect(noteParts("Settings that Noust generated are in this application's environment (noust env show shop.example.com); secrets are masked there, and --unmask shows them.")).toEqual([
+      { kind: "text", text: "Settings that Noust generated are in this application's environment (" },
+      { kind: "variables", domain: "shop.example.com" },
+      { kind: "text", text: "); " },
+      { kind: "secretsHidden" },
+      { kind: "text", text: "." },
+    ]);
+    // Before the application exists the domain is a placeholder, and a sentence's own full stop is not part of a name.
+    expect(noteParts("Keep it: noust env show <domain> --unmask: without it the credential is lost.")).toEqual([
+      { kind: "text", text: "Keep it: " },
+      { kind: "variables", domain: "<domain>" },
+      { kind: "text", text: ": without it the credential is lost." },
+    ]);
+    expect(noteParts("Run noust env show shop.example.com.")).toEqual([
+      { kind: "text", text: "Run " },
+      { kind: "variables", domain: "shop.example.com" },
+      { kind: "text", text: "." },
+    ]);
+  });
 });

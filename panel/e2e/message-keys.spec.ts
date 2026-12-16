@@ -44,11 +44,21 @@ const KEYS = messageKeys();
  */
 const NAMESPACES = Object.keys(english);
 
+/**
+ * The names the audit trail records its events under, as the catalog writes them (`apps_env_marks` for `apps.env.marks`). Activity and
+ * the audit trail draw the name as it was recorded, in mono, under the words that say it (the exact string a filter or a support
+ * request needs), and a recorded name has the shape of a key (`apps.env.marks`: a namespace and two more words), which it is not. The
+ * sweep once failed on one because an earlier test of the same worker had marked a variable as secret, so the page held that row:
+ * the data it draws is the machine's, and what the machine did before the page was opened is not a text of the console's.
+ */
+const RECORDED_ACTIONS = Object.keys(english.auditEvents.action);
+
 /** The message keys drawn on the page as text or as an accessible name. */
 async function drawnKeys(page: Page): Promise<string[]> {
-  return page.evaluate(({ keys, namespaces }) => {
+  return page.evaluate(({ keys, namespaces, actions }) => {
     const known = new Set(keys);
     const spaces = new Set(namespaces);
+    const recorded = new Set(actions);
     const found = new Set<string>();
     const missing = /^([a-z][A-Za-z0-9]*)(?:\.[A-Za-z0-9_-]+){2,}$/;
     // A host name starts like a key when its first label is a namespace (`server.example.com`): the top-level names are not the last word of a key.
@@ -57,6 +67,7 @@ async function drawnKeys(page: Page): Promise<string[]> {
       const value = text?.trim();
       if (value === undefined) return;
       if (known.has(value)) found.add(value);
+      else if (recorded.has(value.replaceAll(".", "_"))) return;
       else if (!host.test(value) && spaces.has(missing.exec(value)?.[1] ?? "")) found.add(value);
     };
     check(document.title);
@@ -66,7 +77,7 @@ async function drawnKeys(page: Page): Promise<string[]> {
       for (const name of ["aria-label", "title", "placeholder", "alt"]) check(element.getAttribute(name));
     }
     return [...found].sort();
-  }, { keys: KEYS, namespaces: NAMESPACES });
+  }, { keys: KEYS, namespaces: NAMESPACES, actions: RECORDED_ACTIONS });
 }
 
 for (const language of ["en", "es"] as const) {
@@ -92,6 +103,12 @@ for (const language of ["en", "es"] as const) {
 test("the sweep finds a key where one is drawn", async ({ page }) => {
   await page.setContent(`<main><p>${KEYS[0] ?? ""}</p><button aria-label="${KEYS[1] ?? ""}">x</button><p>Applications</p></main>`);
   expect(await drawnKeys(page)).toEqual([KEYS[0], KEYS[1]].sort());
+});
+
+test("the sweep leaves alone the name an audit event was recorded under, and still finds a key beside it", async ({ page }) => {
+  // `apps.env.marks` is what the audit trail recorded and Activity draws in mono under "Secret variables changed"; `apps.env.nothing` is not an event.
+  await page.setContent(`<main><p>Secret variables changed</p><code>apps.env.marks</code><code>auth.token.denied</code><p>apps.env.nothing</p></main>`);
+  expect(await drawnKeys(page)).toEqual(["apps.env.nothing"]);
 });
 
 test("the sweep finds a key the catalog does not have, which is how a text that was never written is drawn", async ({ page }) => {

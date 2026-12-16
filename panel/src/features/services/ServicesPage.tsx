@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { appsQuery } from "../../api/queries/apps";
 import { servicesQuery } from "../../api/queries/services";
 import { FilterBar } from "../../components/page/FilterBar";
+import { useReadyOnce } from "../../components/page/HoldUntil";
 import { GuardedButton, ReadOnlyLine } from "../../components/page/permissions";
 import { QueryState } from "../../components/page/QueryState";
 import { SegmentedControl } from "../../components/page/SegmentedControl";
@@ -49,6 +50,10 @@ export function ServicesPage({ search, onSearchChange }: ServicesPageProps) {
   const tagNames = useMemo(() => [...new Set(fetched.flatMap((service) => service.tags ?? []))].sort(), [fetched]);
   const appList = apps.data?.apps ?? [];
   const appOf = (service: ServiceInfo): string | null => appOfUnit(appList, service.name)?.domain ?? null;
+  // The column that names the application a unit runs comes from the list of applications, read apart: the table waits for it (a
+  // list that fails does not hold it), or the column changes width when it comes and every cell moves sideways.
+  const appsAnswered = useReadyOnce(!apps.isPending);
+  const waitingForApps = services.data !== undefined && !appsAnswered;
 
   const set = (patch: SearchPatch, replace = false): void => {
     const next: SearchPatch = { ...search, ...patch };
@@ -129,7 +134,7 @@ export function ServicesPage({ search, onSearchChange }: ServicesPageProps) {
         />
       ) : null}
       <QueryState
-        query={services}
+        query={waitingForApps ? { data: undefined, error: null, isPending: true, isError: false } : services}
         label={t("services.page.what")}
         skeleton={<ServicesTable services={[]} caption={t("services.page.tableCaption")} loading appOf={appOf} />}
         isEmpty={() => fetched.length === 0 && !showAll}

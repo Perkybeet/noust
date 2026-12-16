@@ -256,9 +256,9 @@ test("a schedule copies to both destinations, each with its own retention", asyn
   const row = schedules.getByRole("row").filter({ has: page.getByRole("cell", { name: "shop.example.net", exact: true }) });
   await expect(row.getByText("The last 7 backups")).toBeVisible();
   await expect(row.getByText(`${SFTP}, ${ENCRYPTED}`, { exact: true })).toBeVisible();
-  // The schedule in words, over its calendar expression as written.
+  // The schedule in words; systemd's expression beneath them only repeats them, so it is not drawn.
   await expect(row.getByText("Every day at 02:00", { exact: true })).toBeVisible();
-  await expect(row.getByText("*-*-* 02:00:00", { exact: true })).toBeVisible();
+  await expect(row.getByText("*-*-* 02:00:00", { exact: true })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Actions for shop.example.net" }).click();
   await page.getByRole("menuitem", { name: "Edit" }).click();

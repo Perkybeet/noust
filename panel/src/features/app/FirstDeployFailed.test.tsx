@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { appsQuery } from "../../api/queries/apps";
 import { setLocale } from "../../app/locale";
 import { expectNoAxeViolations } from "../../test/axe";
 import { renderConsole } from "../../test/console";
@@ -25,17 +26,29 @@ const FAILED = {
   finished_at: "2026-11-10T10:05:00+00:00",
 };
 
-async function missingAt(extra: Record<string, RouteHandler> = {}, items: unknown[] = [FAILED]) {
+/**
+ * The page of the domain, reached directly or, with `from`, from another page of the console once its list of applications has been read:
+ * the way in from Home, from the wizard and from the applications' list, which is when the console knows there is nothing to ask for.
+ */
+async function missingAt(extra: Record<string, RouteHandler> = {}, items: unknown[] = [FAILED], from?: string) {
   screenWidth(1440);
   const backend = fakeBackend({
     ...signedInRoutes(),
     [`GET /api/apps/${DOMAIN}`]: () => problem(404, "not_found", `Application not found: ${DOMAIN}`),
+    // The list the console keeps does not hold it either: that is how a page knows, before its own read answers, that there is nothing to ask for.
+    "GET /api/apps": () => json(200, { apps: [], total: 0 }),
     "GET /api/first-deploys": () => json(200, { items }),
     "GET /api/deployments": () => json(200, { items: [], total: 0, next_before_id: null }),
     "GET /api/jobs/active": () => json(200, { jobs: [], total: 0, active: 0 }),
     ...extra,
   });
-  const harness = renderConsole(`/apps/${DOMAIN}`);
+  const harness = renderConsole(from ?? `/apps/${DOMAIN}`);
+  if (from !== undefined) {
+    await waitFor(() => {
+      expect(harness.queryClient.getQueryData(appsQuery().queryKey)).toBeDefined();
+    });
+    await harness.router.navigate({ to: "/apps/$domain", params: { domain: DOMAIN } });
+  }
   await screen.findByRole("heading", { level: 1, name: DOMAIN });
   return { ...harness, backend };
 }
@@ -58,6 +71,15 @@ describe("the page of a domain whose first deploy failed", () => {
     expect(screen.getByText(/Nothing was created/)).toBeInTheDocument();
     expect(screen.getByText("First deploy failed")).toBeInTheDocument();
     expect(backend.calls.some((call) => call.method === "GET" && call.path === "/api/first-deploys" && call.search.get("domain") === DOMAIN)).toBe(true);
+  });
+
+  it("asks nothing of the application it is about, which does not exist: one 404 says so, not one for each section that was going to be drawn", async () => {
+    const { backend } = await missingAt({}, [FAILED], "/apps");
+
+    expect(await screen.findByText("The first deploy of shop.example.com failed")).toBeInTheDocument();
+    expect(backend.callsTo(`GET /api/apps/${DOMAIN}`)).toHaveLength(1);
+    // What the page of an application reads of it (its domains, what is not applied, its sections' counts) is read once it is known to exist.
+    expect(backend.calls.filter((call) => call.path.startsWith(`/api/apps/${DOMAIN}/`)).map((call) => `${call.method} ${call.path}`)).toEqual([]);
   });
 
   it("says it in Spanish", async () => {

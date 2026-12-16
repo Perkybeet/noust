@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { jobKeys } from "../../api/queries/jobs";
 import { expectNoAxeViolations } from "../../test/axe";
 import { renderConsole } from "../../test/console";
-import { fakeBackend, json, problem, signedInRoutes } from "../../test/fakes";
+import { APPS, fakeBackend, json, problem, signedInRoutes } from "../../test/fakes";
 import type { RouteHandler } from "../../test/fakes";
 import type { Inspection } from "./wizard";
 
@@ -224,6 +225,93 @@ describe("the new-app wizard", () => {
     release();
     await waitFor(() => {
       expect(harness.location().pathname).toBe("/apps/storefront.example.com");
+    });
+  });
+
+  describe("the first picture of the page it goes to, whichever way the race between the deploy and the hand-over goes", () => {
+    const DOMAIN = "storefront.example.com";
+
+    /** What was drawn each time the page changed after the press of Deploy: the title, what the page says and the regions that load. */
+    function recordPictures() {
+      const pictures: { title: string; text: string; loading: string[] }[] = [];
+      const observer = new MutationObserver(() => {
+        pictures.push({
+          title: document.querySelector("h1")?.textContent ?? "",
+          text: document.querySelector("main")?.textContent ?? "",
+          loading: [...document.querySelectorAll('[aria-busy="true"]')].map((region) => region.textContent.trim()).filter((text) => text.startsWith("Loading")),
+        });
+      });
+      observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+      return { pictures, stop: () => observer.disconnect() };
+    }
+
+    /**
+     * Presses Deploy with the application's own read held, so the order is the test's and not the clock's: while the wizard waits for
+     * the page's reads, `settle` says what became of the deploy, and then the read is released and the page opens.
+     */
+    async function deployWith(ended: boolean, settle: (queryClient: ReturnType<typeof renderConsole>["queryClient"]) => void) {
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const { backend, harness } = wizard({
+        [`GET /api/apps/${DOMAIN}`]: async () => {
+          await held;
+          return json(200, { ...APPS[0], domain: DOMAIN, name: "storefront", status: "stopped", port: 3001 });
+        },
+        // What the server says of the deploy once the page reads it: ended (its row says so and no list holds it), or the list read a
+        // moment too early, which does not hold a deploy that is running.
+        "GET /api/deployments": () =>
+          json(200, {
+            items: [{ id: 7, domain: DOMAIN, status: ended ? "success" : "running", triggered_by: "panel", has_log: true, job_id: JOB.id }],
+            total: 1,
+            next_before_id: null,
+          }),
+        "GET /api/jobs/active": () => json(200, { jobs: [], total: 0, active: 0 }),
+        [`GET /api/apps/${DOMAIN}/pending`]: () => json(200, { pending: false, items: [] }),
+        [`GET /api/apps/${DOMAIN}/runs`]: () => json(200, { domain: DOMAIN, form: "server", image: null }),
+        [`GET /api/apps/${DOMAIN}/logs`]: () => json(200, { logs: "listening on 3000", services: [] }),
+      });
+      const { user } = harness;
+      await inspect(user);
+      await toVariables(user, DOMAIN);
+      await fillRequired(user);
+      await user.click(screen.getByRole("button", { name: "Continue" }));
+      await screen.findByRole("heading", { level: 2, name: "Deploy" });
+      await user.click(screen.getByRole("button", { name: `Deploy ${DOMAIN}` }));
+      await waitFor(() => {
+        expect(backend.callsTo(`GET /api/apps/${DOMAIN}`)).toHaveLength(1);
+      });
+      expect(harness.location().pathname).toBe("/apps/new");
+
+      const recording = recordPictures();
+      // What an event would have written to the cache while the wizard waited: the wizard hands over what the cache holds when it leaves.
+      act(() => {
+        settle(harness.queryClient);
+      });
+      release();
+      await screen.findByRole("heading", { level: 1, name: DOMAIN });
+      recording.stop();
+      const first = recording.pictures.find((picture) => picture.title === DOMAIN);
+      if (first === undefined) throw new Error("the page was never drawn");
+      return { first, pictures: recording.pictures };
+    }
+
+    it("draws the overview of an application that has run, history and last lines included, when the deploy ended before the page opened", { timeout: 30_000 }, async () => {
+      const { first, pictures } = await deployWith(true, (queryClient) => {
+        // The deploy ended while the wizard was reading the page: its job is what the console holds of it, as an event would have written it.
+        queryClient.setQueryData(jobKeys.detail(JOB.id), { ...JOB, status: "completed", progress: 100, deployment_id: 7 });
+      });
+      expect(first.loading, "what loaded in the first picture of the page").toEqual([]);
+      expect(first.text).not.toContain("Deploying");
+      // Nothing was drawn in between: the wizard, then the page.
+      expect(pictures.filter((picture) => picture.title !== "New application" && picture.title !== DOMAIN)).toEqual([]);
+    });
+
+    it("draws a page that is being deployed when the list the server answered does not hold the deploy the wizard follows", { timeout: 30_000 }, async () => {
+      const { first } = await deployWith(false, () => undefined);
+      expect(first.loading, "what loaded in the first picture of the page").toEqual([]);
+      expect(first.text).toContain("Deploying");
     });
   });
 

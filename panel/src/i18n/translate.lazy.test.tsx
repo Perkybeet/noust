@@ -6,7 +6,7 @@ import { goCold } from "../test/coldCatalog";
 import { CHROME, catalogsIdle, dropNamespaces, hasNamespace, loadCatalog, loadNamespaces } from "./catalogs";
 import * as en from "./en";
 import * as es from "./es";
-import { translate } from "./translate";
+import { hasMessage, translate } from "./translate";
 import { useT } from "./useT";
 
 /**
@@ -61,6 +61,30 @@ describe("a namespace that is not here yet", () => {
     await catalogsIdle();
     expect(translate("es", "backups.area")).toBe(es.backups.area);
     expect(translate("en", "backups.area")).toBe(en.backups.area);
+  });
+
+  // A label built from data (a compliance control, an audit event) asks whether the key is a message before it asks for the text. English
+  // is the standard it answers by, but a page in Spanish has Spanish's namespaces from its route and English's only when a text is
+  // missing: waiting for English drew the label as its bare id in the first picture and its words a moment later, with every line under it
+  // pushed down (Settings > Access security measured the shift in Spanish).
+  it("answers that a key is a message from the language the page is in, without waiting for English's namespace", async () => {
+    const { misses } = cold();
+    await loadNamespaces("es", ["backups"]);
+    expect(hasNamespace("en", "backups")).toBe(false);
+    expect(hasMessage("backups.area")).toBe(true);
+    expect(hasNamespace("en", "backups")).toBe(false);
+    expect(misses).toEqual([]);
+  });
+
+  it("still asks for English's namespace for a key the page's language does not hold, and answers no until it is here", async () => {
+    const { misses } = cold();
+    await loadNamespaces("es", ["backups"]);
+    expect(hasMessage("backups.nowhere")).toBe(false);
+    expect(misses).toEqual(["en:backups"]);
+
+    await catalogsIdle();
+    expect(hasMessage("backups.nowhere")).toBe(false);
+    expect(hasMessage("backups.area")).toBe(true);
   });
 
   it("reports a key that exists nowhere only once its namespace is here: that is a missing text, not a missing chunk", async () => {

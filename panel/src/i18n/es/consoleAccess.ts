@@ -8,7 +8,7 @@ export const consoleAccess: Catalog<typeof en> = {
   state: {
     title: "Nombre público",
     on: "Publicada",
-    onBody: "La consola responde en {url} por HTTPS. El token de acceso de emergencia sigue entrando ahí: guárdalo fuera de línea.",
+    onBody: "La consola responde en {url} por HTTPS. El token de acceso sigue entrando ahí: guárdalo fuera de línea.",
     off: "Privada",
     offBody:
       "La consola escucha solo en este servidor, y se llega a ella por un túnel SSH. Publicarla le da un nombre y un certificado, y un navegador la abre sin túnel.",

@@ -9,6 +9,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { FilterBar } from "../../components/page/FilterBar";
+import { useReadyOnce } from "../../components/page/HoldUntil";
 import { ReadOnlyLine, useCan } from "../../components/page/permissions";
 import { Button } from "../../components/ui/Button";
 import { DataTable } from "../../components/ui/DataTable";
@@ -55,11 +56,15 @@ function Listening({ query, onQueryChange }: ListeningPageProps) {
   const mayChange = useCan("server.host_access");
   const open = useOpenPort();
   const claims = useQuery(portsQuery());
-  // What the firewall says of each listening port is read beside it; the table stands without it.
+  // What the firewall says of each listening port is read beside it, and a port only the kernel reports is a row of its own: the
+  // table is drawn once the firewall has answered, never on the registry alone and then pushed down by the rows it adds. A reading
+  // that fails is an answer too, and the table stands without it.
   const firewall = useQuery(firewallQuery());
+  const read = useReadyOnce(!firewall.isPending);
   return (
     <ServerQueryState query={claims} label={t("serverPorts.label")} skeleton={<SkeletonSection rows={5} />}>
       {(data) => {
+        if (!read) return <SkeletonSection rows={5} />;
         const rows = portRows(data.claims, firewall.data?.ports ?? []);
         const shown = matchRows(rows, query);
         const asked = askedPort(query);

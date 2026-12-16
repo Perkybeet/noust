@@ -11,7 +11,7 @@ export const consoleAccess = {
   state: {
     title: "Public name",
     on: "Published",
-    onBody: "The console answers at {url} over HTTPS. The break-glass access token still signs in there: keep it offline.",
+    onBody: "The console answers at {url} over HTTPS. The access token still signs in there: keep it offline.",
     off: "Private",
     offBody: "The console listens on this server only, and you reach it through an SSH tunnel. Publishing gives it a name and a certificate, so a browser opens it without one.",
     problem: "Published, with a problem",

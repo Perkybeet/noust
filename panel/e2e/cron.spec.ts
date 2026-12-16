@@ -53,13 +53,14 @@ test("previews the schedule live before saving: normalised calendar, next runs, 
   const dialog = page.getByRole("dialog", { name: "New scheduled task" });
 
   // Daily is the default preset; the preview fires without anything else being filled in.
-  await expect(dialog.getByText("*-*-* 02:00:00", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Every day at 02:00", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("*-*-* 02:00:00", { exact: true })).toHaveCount(0);
   await expect(dialog.getByRole("listitem")).toHaveCount(5);
   await expectNoA11yViolations(page, "the new task dialog with a schedule preview");
 
   await dialog.getByRole("combobox", { name: "Repeats" }).click();
   await page.getByRole("option", { name: "Every hour" }).click();
-  await expect(dialog.getByText("*-*-* *:00:00", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Every hour, on the hour", { exact: true })).toBeVisible();
 
   await dialog.getByRole("combobox", { name: "Repeats" }).click();
   await page.getByRole("option", { name: "Custom" }).click();

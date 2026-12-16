@@ -28,6 +28,7 @@ import { Textarea } from "../../components/ui/Textarea";
 import { toast } from "../../components/ui/toast";
 import { useT } from "../../i18n";
 import type { T } from "../../i18n";
+import { accessTokenWords } from "../audit/actors";
 import { roleLabel } from "../settings/accounts/roles";
 import { attentionKeys } from "../../api/queries/attention";
 import { approvalKeys, approvalPolicyQuery, approvalsQuery, approve, reject } from "./api";
@@ -44,6 +45,8 @@ import { OBJECT_ICONS } from "../../components/ui/objectIcons";
 
 function who(t: T, actor: Approval["requester"] | null | undefined): string {
   if (actor === null || actor === undefined) return "";
+  // The installer's token is "The access token" here as in Activity and the audit trail, not the word it was recorded under.
+  if (actor.kind === "master") return accessTokenWords(t, actor.role);
   return actor.role ? t("approvals.fields.actorWithRole", { name: actor.name, role: roleLabel(t, actor.role) }) : actor.name;
 }
 

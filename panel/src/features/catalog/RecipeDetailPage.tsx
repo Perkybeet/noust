@@ -26,6 +26,7 @@ import { useT } from "../../i18n";
 import type { T } from "../../i18n";
 import { useNode } from "../../nodes/useNode";
 import { formatDate } from "../../lib/format";
+import { NoteText } from "../new-app/NoteText";
 import { joinList } from "../new-app/wizard";
 import { ORIGIN_LABELS, dayOf, previewNote, versionLabel } from "./model";
 import { RecipeLogo } from "./RecipeLogo";
@@ -338,7 +339,9 @@ export function RecipeDetailPage({ name }: { name: string }) {
           <Section title={t("catalog.detail.notes")} description={t("catalog.detail.notesDescription")}>
             <ol className="flex list-decimal flex-col gap-2 pl-5 text-13 text-pretty text-fg marker:text-fg-muted">
               {recipe.notes.map((note) => (
-                <li key={note}>{previewNote(note)}</li>
+                <li key={note}>
+                  <NoteText note={previewNote(note)} />
+                </li>
               ))}
             </ol>
           </Section>
