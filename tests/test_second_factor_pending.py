@@ -40,7 +40,7 @@ from noust.core.console_exposure_store import (
     console_published,
 )
 from noust.core.store import NoustStore
-from noust.managers.console_exposure import second_factor_blockers
+from noust.managers.console_exposure import second_factor_refusal
 from tests.support.web_accounts import (  # noqa: F401 - fixtures used by name
     PASSWORD,
     build,
@@ -176,9 +176,9 @@ def test_the_guard_of_noust_console_expose_does_not_depend_on_the_flag(
     build(sandbox)
     make_account("maria", "admin", mfa=False)
 
-    (blocker,) = second_factor_blockers()
+    said = second_factor_refusal()
 
-    assert "maria" in blocker and "password alone" in blocker
+    assert said is not None and said.params["name"] == "maria"
 
 
 def test_the_guard_is_quiet_once_every_account_has_a_second_factor(
@@ -187,7 +187,7 @@ def test_the_guard_is_quiet_once_every_account_has_a_second_factor(
     build(sandbox)
     make_account("maria", "admin")
 
-    assert second_factor_blockers() == []
+    assert second_factor_refusal() is None
 
 
 def make_owner(username: str, *, mfa: bool = True) -> None:
@@ -205,11 +205,11 @@ def test_the_only_owner_is_not_told_to_be_disabled(sandbox: Path, store: NoustSt
     build(sandbox)
     make_owner("maria", mfa=False)
 
-    (blocker,) = second_factor_blockers()
+    said = second_factor_refusal()
 
-    assert "maria" in blocker and "password alone" in blocker
-    assert "noust user disable" not in blocker
-    assert "authenticator or a passkey" in blocker
+    assert said is not None and said.params == {"name": "maria"}
+    assert "noust user disable" not in (said.hint or "")
+    assert "authenticator or a passkey" in (said.hint or "")
     with pytest.raises(AccessError):
         AccountManager().disable("maria")
 
@@ -221,11 +221,11 @@ def test_an_account_that_can_be_disabled_is_told_how_and_the_command_works(
     make_owner("maria")
     make_account("bob", "operator", mfa=False)
 
-    (blocker,) = second_factor_blockers()
+    said = second_factor_refusal()
 
-    assert "noust user disable bob" in blocker
+    assert said is not None and "noust user disable bob" in (said.hint or "")
     AccountManager().disable("bob")
-    assert second_factor_blockers() == []
+    assert second_factor_refusal() is None
 
 
 def test_an_owner_among_other_owners_is_told_how_to_be_disabled(
@@ -236,8 +236,8 @@ def test_an_owner_among_other_owners_is_told_how_to_be_disabled(
     make_owner("maria")
     make_owner("jorge", mfa=False)
 
-    (blocker,) = second_factor_blockers()
+    said = second_factor_refusal()
 
-    assert "noust user disable jorge" in blocker
+    assert said is not None and "noust user disable jorge" in (said.hint or "")
     AccountManager().disable("jorge")
-    assert second_factor_blockers() == []
+    assert second_factor_refusal() is None

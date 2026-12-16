@@ -12,6 +12,12 @@ from noust.deployers.helpers.nginx_config import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _answers_for_the_web_server(runner):
+    """Rendering a site asks the nginx here which version it is, so a runner answers."""
+    return runner
+
+
 @pytest.fixture
 def builder():
     """Create a NginxConfigBuilder instance."""

@@ -44,7 +44,7 @@ from noust.managers.nginx_manager import NginxManager
 from noust.managers.server_provision import ServerProvisioner
 from noust.managers.site_policy import AUTH_DIR_NAME
 from noust.managers.siteconf.translate import Finding, Translation, kind_of, translate
-from noust.managers.webserver import INTERNAL_SITES, WebServerManager
+from noust.managers.webserver import HASH_ANCHOR_SITE, INTERNAL_SITES, WebServerManager
 
 _log = logging.getLogger(__name__)
 
@@ -388,6 +388,7 @@ class _Planner:
             source=kind_of(self.source),
             target=kind_of(self.target),
             domain=domain,
+            http2_directive=target.http2_as_directive(),
         )
         body = self._repointed(translation.text) if translation.text else ""
         return self._plan(
@@ -496,7 +497,9 @@ class _Planner:
             if not entry.enabled or entry.domain in moving:
                 continue
             names.append(entry.domain)
-        for internal in sorted(INTERNAL_SITES):
+        # The table size every nginx has since the setup is a setting and serves nothing: leaving it
+        # would refuse every move to Apache over a file that has no counterpart there.
+        for internal in sorted(INTERNAL_SITES - {HASH_ANCHOR_SITE}):
             link = source.sites_enabled / f"{internal}{suffix}"
             if link.exists() or link.is_symlink():
                 names.append(internal)

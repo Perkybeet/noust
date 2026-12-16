@@ -35,14 +35,12 @@ server {
 }
 
 server {
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
+{% include "_listen_tls.j2" %}
     server_name {{ server.names }};
     server_tokens off;
 {% else %}
     # The policy does not force HTTPS: one server answers on both ports.
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
+{% include "_listen_tls.j2" %}
 {% endif %}
 
     # SSL Configuration

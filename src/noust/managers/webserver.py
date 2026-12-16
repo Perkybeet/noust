@@ -70,6 +70,7 @@ from noust.core.exceptions import (
     ValidationError,
 )
 from noust.core.fs import DryRunFileSystem, FileSystem, get_fs, is_rehearsal
+from noust.core.nginx_versions import http2_is_a_directive, parse_version
 from noust.core.preview_store import PreviewStore
 from noust.core.runner import CommandRunner
 from noust.core.store import DomainKind, NoustStore, Site, WebServer, get_store, runs_as_instances
@@ -413,8 +414,14 @@ QUIC_ANCHOR_SITE = "00-noust-quic"
 #: The one-line site that loads the WAF's rules at the http level (:mod:`noust.managers.waf`).
 WAF_ANCHOR_SITE = "00-noust-waf"
 
+#: The one-line site that gives nginx's table of server names room
+#: (:mod:`noust.managers.nginx_hash_bucket`).
+HASH_ANCHOR_SITE = "00-noust-hash"
+
 #: Sites Noust writes for the server and not for an application: they are not listed as one.
-INTERNAL_SITES = frozenset({UNKNOWN_HOSTS_SITE, QUIC_ANCHOR_SITE, WAF_ANCHOR_SITE})
+INTERNAL_SITES = frozenset(
+    {UNKNOWN_HOSTS_SITE, QUIC_ANCHOR_SITE, WAF_ANCHOR_SITE, HASH_ANCHOR_SITE}
+)
 
 #: Main configuration wrapping one staged virtual host for ``nginx -t -c``,
 #: used only when the live nginx.conf cannot hold the candidate (see
@@ -643,6 +650,21 @@ class WebServerManager(BaseManager):
         # them after every refactor.
         match = self.backend.version_pattern.search(f"{result.stdout}\n{result.stderr}")
         return match.group(1) if match else None
+
+    def http2_as_directive(self) -> bool:
+        """
+        Tell whether this web server is told HTTP/2 with ``http2 on;`` and not on the ``listen`` line.
+
+        Every template, the monorepo deployer and the translation of another server's site ask
+        this one answer, which is a decision of nginx's version (:mod:`noust.core.nginx_versions`).
+
+        Returns:
+            True for an nginx from 1.25.1; False for older ones, for one whose version cannot be
+            read, and for Apache, which has no such line.
+        """
+        return self.backend.name == "nginx" and http2_is_a_directive(
+            parse_version(self.get_version())
+        )
 
     def is_running(self) -> bool:
         """
@@ -986,6 +1008,10 @@ class WebServerManager(BaseManager):
         }
         if context:
             ctx.update(context)
+        # Asked of the server once per write: a context that already carries the answer (the
+        # site is rendered again from the one that was built) keeps it.
+        if "http2_separate" not in ctx:
+            ctx["http2_separate"] = self.http2_as_directive()
 
         # ``server_names`` is what nginx is given verbatim; apache needs the
         # same list split into its ServerName and its ServerAliases, so both

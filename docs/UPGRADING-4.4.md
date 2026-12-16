@@ -124,6 +124,17 @@ name that made it longer than systemd's 64 characters was refused, so such a dat
 and nothing to rename. It now has one under a shortened name that ends in a dot and ten characters of a hash
 (`noust db backup-schedule` for it, as for any database); names that fit keep the name they had.
 
+## Room for long domain names
+
+A server that was set up before 4.4 does not have the setting that makes room for a long domain name until `sudo
+noust setup init` runs again; `noust setup doctor` says so. Only a server that will have a name longer than nginx
+takes by default needs it. Know before running it that it also installs what is missing among git, Node.js and
+certbot, and writes the web server it found to `webserver`; the rest of `config.yaml` stays as it is.
+
+On Ubuntu 22.04 a server whose certificates were ordered through nginx is left as it is, with those certificates
+named: its certbot (1.21) could not renew them with the setting in place. A certbot of 1.24 or later, such as the
+snap, lifts that ([domains.md](domains.md#a-long-domain-name)).
+
 ## Rolling back
 
 Going back to 4.3.0 needs nothing from the console's copy of its web packages: 4.3 does not read it, and it is

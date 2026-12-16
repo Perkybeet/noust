@@ -1,0 +1,13 @@
+{#
+    The two TLS listeners of a server block, and HTTP/2 on them in the way the nginx of this
+    server reads it: ``http2 on;`` from nginx 1.25.1, the ``http2`` parameter of ``listen``
+    before (where the directive is an error, and where the parameter is only a warning in the
+    newer ones). The decision is one value, ``http2_separate``, which the web server manager
+    works out from the version (noust.core.nginx_versions); a template rendered without a manager
+    gets the form every nginx accepts.
+#}
+    listen 443 ssl{{ "" if http2_separate | default(false) else " http2" }};
+    listen [::]:443 ssl{{ "" if http2_separate | default(false) else " http2" }};
+{% if http2_separate | default(false) %}
+    http2 on;
+{% endif %}

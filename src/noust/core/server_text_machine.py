@@ -114,4 +114,11 @@ SENTENCES: dict[str, str] = {
     "log_search.journal_failed": "The journal could not be searched: {reason}",
     "log_search.no_app_matches": "No application you can search matches {names}",
     "log_search.stacks_no_levels": "The containers of Docker stacks have no levels, so they are not searched when the query names a level.",
+    "doctor.web.hash_bucket": "  {directive}: not set, so a long domain name makes nginx refuse its whole configuration",
+    "hash_bucket.nginx_refused": "nginx refused {directive}, so the file that sets it was taken away again",
+    "hash_bucket.nginx_refused.hint": "{errors}",
+    "hash_bucket.not_read": "nginx does not read {path}, so {directive} is not set",
+    "hash_bucket.not_read.hint": "The main configuration of nginx does not include the sites-enabled directory, where Noust writes its sites. Set {directive} to {size} inside its http block by hand.",
+    "sites.name_does_not_fit": "nginx cannot hold the name {domain} in its table of names",
+    "sites.name_does_not_fit.hint": "The buckets of that table ({directive}) are too small for it. Noust raises them to {size} with {command}, which leaves alone a value somebody already set: raise that one instead. A name of more than {longest} characters does not fit in {size}.",
 }

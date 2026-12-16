@@ -238,6 +238,13 @@ def refresh_app_site(
             manager.delete_site(domain)
         else:
             manager.replace_site_config(domain, previous, validate=False)
+        from noust.managers.nginx_hash_bucket import explain_refusal
+
+        # The one refusal a deployment cannot fix by itself, and nginx's own words do not say
+        # which of Noust's commands makes room: they are shown below the sentence as they came.
+        explained = explain_refusal(problem, domain)
+        if explained is not None:
+            raise ValidationError.from_text(explained, output=problem)
         raise ValidationError(
             f"{manager.backend.name} rejected the new configuration of {domain}",
             details=problem,
@@ -267,10 +274,15 @@ def load_app_site(manager: WebServerManager, domain: str, logger: Logger) -> Non
     """
     problem = manager.load_configuration()
     if problem is not None:
+        from noust.managers.nginx_hash_bucket import explain_refusal
+
         logger.warning(
             f"{manager.backend.name} did not load the site of {domain}, so nothing serves it "
             f"yet:\n{problem}"
         )
+        explained = explain_refusal(problem, domain)
+        if explained is not None:
+            logger.warning(f"{explained.text}. {explained.hint}")
 
 
 def remove_app_site(

@@ -25,7 +25,6 @@ The anchor is tested by the web server before it is reloaded, and put away when 
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -33,6 +32,7 @@ from typing import Any
 from noust.central import require_server_role
 from noust.core import audit
 from noust.core.exceptions import ValidationError
+from noust.core.nginx_versions import version_in_banner
 from noust.core.server_text import ServerText, say
 from noust.managers.server.security_firewall import Firewall
 from noust.managers.server.security_probe import SecurityProbe
@@ -43,8 +43,6 @@ ANCHOR_NAME = "00-noust-quic"
 
 #: The oldest nginx with QUIC.
 MINIMUM = (1, 25, 0)
-
-_VERSION = re.compile(r"nginx/(\d+(?:\.\d+)*)")
 
 
 @dataclass(frozen=True)
@@ -104,9 +102,7 @@ def parse_nginx_v(output: str) -> tuple[tuple[int, ...], bool]:
     Returns:
         The version's numbers (empty when unreadable) and whether the HTTP/3 module is built in.
     """
-    match = _VERSION.search(output)
-    numbers = tuple(int(part) for part in match.group(1).split(".")) if match else ()
-    return numbers, "--with-http_v3_module" in output
+    return version_in_banner(output), "--with-http_v3_module" in output
 
 
 class Http3:

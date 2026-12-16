@@ -274,7 +274,7 @@ UNTRANSLATED: dict[str, int] = {
     "managers/cert_manager.py": 30,
     "managers/client_certs.py": 4,
     "managers/cloudflared_install.py": 4,
-    "managers/console_exposure.py": 15,
+    "managers/console_exposure.py": 14,
     "managers/console_service.py": 17,
     "managers/cron_manager.py": 23,
     "managers/custom_certificates.py": 13,

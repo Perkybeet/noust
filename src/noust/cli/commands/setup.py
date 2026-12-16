@@ -723,16 +723,126 @@ def _install_dependencies(
             run_command(["systemctl", "enable", unit])
             run_command(["systemctl", "start", unit])
 
-    if choices.get("install_certbot") and not command_exists("certbot"):
-        plugin = f"certbot-{webserver}"
-        packages = ["certbot"]
-        if manager.package_for(plugin):
-            packages.append(plugin)
-        failure = _install_packages(logger, manager, "Certbot", packages)
+    certbot_was_there = command_exists("certbot")
+    certbot_ready = certbot_was_there
+    if choices.get("install_certbot") and not certbot_ready:
+        failure = _install_packages(logger, manager, "Certbot", ["certbot"])
         if failure:
             failures.append(failure)
+        certbot_ready = failure is None
+
+    if certbot_ready:
+        _install_certbot_plugin(logger, manager, webserver, look=certbot_was_there)
+
+    # Nothing to ask of an nginx that is not there: not installed, or a rehearsal that skipped it.
+    if webserver == "nginx" and command_exists("nginx"):
+        _make_room_for_long_names(logger)
 
     return failures
+
+
+def _make_room_for_long_names(logger: Logger) -> None:
+    """
+    Raise nginx's table of server names, once, where nobody has.
+
+    A domain longer than the default bucket makes nginx refuse the whole configuration. The
+    setting lives in ``http``, so it is written here, once, in a file of its own that http
+    includes. What it cannot or should not do is said and goes on: it is not a failed setup.
+
+    Args:
+        logger: Logger used to report progress.
+    """
+    from noust.managers import nginx_hash_bucket as table
+
+    try:
+        outcome = table.HashBucket(table.server_manager()).ensure()
+    except (NoustError, OSError) as exc:
+        logger.warning(f"nginx: {table.DIRECTIVE} was not set, and nothing was changed")
+        # nginx's own words, as they came.
+        for line in (getattr(exc, "output", "") or str(exc)).splitlines():
+            logger.info(line)
+        return
+    where = outcome.files[0] if outcome.files else ""
+    if outcome.action == "written":
+        logger.success(f"nginx: {table.DIRECTIVE} set to {table.BUCKET_SIZE} ({where})")
+        if not outcome.reloaded:
+            logger.info("nginx reads it the next time it reloads")
+    elif outcome.action == "would_write":
+        logger.info(f"nginx: {table.DIRECTIVE} would be set to {table.BUCKET_SIZE}")
+    elif outcome.action == "already":
+        logger.info(f"nginx: {table.DIRECTIVE} is already set by Noust ({where})")
+    elif outcome.action == "set_elsewhere":
+        logger.info(f"nginx: {table.DIRECTIVE} is already set in {where}, which is left alone")
+    elif outcome.action == "operator_file":
+        logger.warning(
+            f"{where} exists and Noust did not write it, so {table.DIRECTIVE} was left alone"
+        )
+    elif outcome.action == "renewals_first":
+        names = ", ".join(Path(name).stem for name in outcome.files)
+        logger.warning(
+            f"nginx: {table.DIRECTIVE} was left alone. The certbot here renews these "
+            f"certificates through nginx and does not read that setting where Noust keeps it, so "
+            f"they would stop renewing: {names}. Domains too long for nginx wait for certbot 1.24 "
+            "or newer (its snap is); then run noust setup init again"
+        )
+    elif outcome.action == "unreadable":
+        logger.warning(
+            f"nginx: its configuration could not be read, so {table.DIRECTIVE} was left alone"
+        )
+        # nginx's own words, as they came.
+        for line in outcome.output.splitlines():
+            logger.info(line)
+
+
+def _install_certbot_plugin(
+    logger: Logger, manager: PackageManager, webserver: str, *, look: bool
+) -> None:
+    """
+    Install the certbot plugin of the web server, when certbot lacks it.
+
+    Without it certbot cannot prove a name through the web server that already answers on port
+    80, and Noust falls back to webroot with a warning at every issuance. Certbot is often there
+    before Noust (the distribution's, or installed by hand) without the plugin, so this does not
+    depend on who installed certbot. A plugin that cannot be had is not a failed setup: webroot
+    works without it, so this warns, says so, and goes on.
+
+    Args:
+        logger: Logger used to report progress.
+        manager: The detected package manager.
+        webserver: ``nginx`` or ``apache``.
+        look: Whether to ask certbot which plugins it has. False for the certbot this run has
+            just installed, which comes without any: there is nothing to ask.
+    """
+    from noust.core.certbot_versions import nginx_plugin_clashes, version_of
+    from noust.managers.cert_manager import certbot_lists_plugin
+
+    name = f"certbot-{webserver}"
+    # A rehearsal has not installed certbot, so there is no version to read in one.
+    if webserver == "nginx" and command_exists("certbot"):
+        # The step after this one writes the setting the plugin of an old certbot cannot see.
+        found = run_command(["certbot", "--version"], timeout=60)
+        version = version_of(f"{found.stdout}\n{found.stderr}")
+        if nginx_plugin_clashes(version):
+            logger.warning(
+                f"The certbot nginx plugin is not installed: certbot {version} does not see the "
+                "server_names_hash_bucket_size Noust sets for nginx and would add a second one, "
+                "which nginx refuses. Certificates are issued through webroot, which works "
+                "without it; certbot 1.24 or newer brings a plugin that reads it"
+            )
+            return
+    if look and certbot_lists_plugin(run_command(["certbot", "plugins"], timeout=60), webserver):
+        logger.substep(f"The certbot {webserver} plugin is already installed")
+        return
+    if not manager.package_for(name):
+        logger.warning(
+            f"The certbot {webserver} plugin is not packaged for {manager.program}; "
+            "certificates are issued through webroot instead, which works without it"
+        )
+        return
+    failure = _install_packages(logger, manager, f"The certbot {webserver} plugin", [name])
+    if failure:
+        # _install_packages said why; what is left to say is that nothing is lost by it.
+        logger.warning("Certificates are issued through webroot meanwhile, which works without it")
 
 
 def _install_node_environment(

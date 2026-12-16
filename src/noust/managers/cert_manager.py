@@ -64,6 +64,7 @@ from typing import Any, Literal, overload
 from noust.central import require_server_role
 from noust.core import audit, cert_life
 from noust.core.audit.context import current_actor_name
+from noust.core.certbot_versions import nginx_plugin_clashes, version_of
 from noust.core.certificate_store import (
     CHALLENGE_DNS,
     SOURCE_ACME,
@@ -499,6 +500,23 @@ def _expiry_stamp(certificate: CertificateInfo) -> str:
     return certificate.expiry_full.split(" (", 1)[0].strip() or (certificate.expiry or "")
 
 
+def certbot_lists_plugin(result: CommandResult, plugin: str) -> bool:
+    """
+    Read ``certbot plugins`` and say whether it lists a plugin.
+
+    The one reading of the question, for the issuing code and for ``noust setup init``, which
+    installs the plugin when certbot does not have it.
+
+    Args:
+        result: The outcome of ``certbot plugins``.
+        plugin: The plugin's name, ``nginx`` or ``apache``.
+
+    Returns:
+        True when the command worked and the plugin is in its list.
+    """
+    return result.success and f"* {plugin}" in result.stdout
+
+
 class CertManager(BaseManager):
     """
     Manager for SSL certificates using Certbot.
@@ -527,6 +545,7 @@ class CertManager(BaseManager):
         """
         super().__init__(verbose=verbose, runner=runner, fs=fs)
         self._plugin_available: dict[str, bool] = {}
+        self._plugin_clash: bool | None = None
         self._certificates: CertificateStore | None = None
         self._acme: AcmeSettings | None = None
 
@@ -582,8 +601,7 @@ class CertManager(BaseManager):
             The version string, or None when it cannot be determined.
         """
         result = self._exec(["certbot", "--version"])
-        match = re.search(r"certbot (\S+)", f"{result.stdout}\n{result.stderr}")
-        return match.group(1) if match else None
+        return version_of(f"{result.stdout}\n{result.stderr}")
 
     # -- How a certificate comes to be --------------------------------------
 
@@ -1096,10 +1114,34 @@ class CertManager(BaseManager):
         if plugin in self._plugin_available:
             return self._plugin_available[plugin]
 
-        result = self._exec(["certbot", "plugins"])
-        available = result.success and f"* {plugin}" in result.stdout
+        available = certbot_lists_plugin(self._exec(["certbot", "plugins"]), plugin)
         self._plugin_available[plugin] = available
         return available
+
+    def _nginx_plugin_clashes(self) -> bool:
+        """
+        Say whether the nginx plugin would add a second table size beside the one Noust set.
+
+        Certbot before 1.24 looks for ``server_names_hash_bucket_size`` only in ``nginx.conf``, so
+        beside the file ``noust setup init`` writes it adds its own for the challenge and nginx
+        refuses the configuration (Ubuntu 22.04 packages 1.21). The answer is cached with the
+        plugin's, and said once.
+
+        Returns:
+            True when the plugin must not be used, and the webroot method is.
+        """
+        if self._plugin_clash is None:
+            from noust.managers.nginx_hash_bucket import noust_set_the_table
+
+            version = self.get_version()
+            self._plugin_clash = nginx_plugin_clashes(version) and noust_set_the_table()
+            if self._plugin_clash:
+                self.logger.warning(
+                    f"certbot {version} does not see the server_names_hash_bucket_size that "
+                    "Noust set for nginx in a file it includes, and would add a second one, "
+                    "which nginx refuses. Using the webroot method; certbot 1.24 or newer reads it"
+                )
+        return self._plugin_clash
 
     # -- Issuance ----------------------------------------------------------
 
@@ -1980,6 +2022,8 @@ class CertManager(BaseManager):
         if nginx or apache:
             wanted = "nginx" if nginx else "apache"
             if self._check_certbot_plugin(wanted):
+                if wanted == "nginx" and self._nginx_plugin_clashes():
+                    return ["--webroot", "-w", str(webroot or DEFAULT_WEBROOT)]
                 return [f"--{wanted}"]
             self.logger.warning(
                 f"certbot {wanted} plugin not installed. Using the webroot method instead. "
@@ -1995,6 +2039,8 @@ class CertManager(BaseManager):
 
         if self.runner.exists("nginx"):
             if self._check_certbot_plugin("nginx"):
+                if self._nginx_plugin_clashes():
+                    return ["--webroot", "-w", str(DEFAULT_WEBROOT)]
                 return ["--nginx"]
             self.logger.warning(
                 "certbot nginx plugin not installed. Using the webroot method. "

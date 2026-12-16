@@ -519,6 +519,35 @@ def test_import_reports_nothing_to_do_on_a_clean_server(
     assert "No Apache sites found" in output
 
 
+def test_import_does_not_take_a_file_noust_wrote_for_the_server_for_an_application(
+    fake_store: _FakeStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, logged: io.StringIO
+) -> None:
+    """The file ``noust setup init`` writes is on every nginx server and is not an application."""
+    import noust.core.config as config_module
+    from noust.managers.webserver import HASH_ANCHOR_SITE
+
+    sites = tmp_path / "sites-available"
+    sites.mkdir()
+    (sites / HASH_ANCHOR_SITE).write_text("server_names_hash_bucket_size 128;\n")
+    (sites / "shop.example.com").write_text("server { proxy_pass http://127.0.0.1:3000; }\n")
+    absent = tmp_path / "absent"
+    monkeypatch.setattr(config_module, "NGINX_SITES_AVAILABLE", sites)
+    monkeypatch.setattr(config_module, "NGINX_SITES_ENABLED", absent)
+    monkeypatch.setattr(config_module, "APACHE_SITES_AVAILABLE", absent)
+    monkeypatch.setattr(config_module, "SYSTEMD_DIR", absent)
+    monkeypatch.setattr(
+        store_module, "Config", lambda: SimpleNamespace(apps_directory=tmp_path / "apps")
+    )
+    created: list[str] = []
+    fake_store.get_site = lambda domain: None  # type: ignore[attr-defined]
+    fake_store.get_app = lambda domain: None  # type: ignore[attr-defined]
+    fake_store.create_site = lambda site: created.append(site.domain)  # type: ignore[attr-defined]
+
+    assert store_module._store_import(verbose=False) == 0
+
+    assert created == ["shop.example.com"]
+
+
 # ---------------------------------------------------------------------------
 # Project detection
 # ---------------------------------------------------------------------------

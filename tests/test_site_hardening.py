@@ -134,12 +134,12 @@ def test_every_apache_site_file_hides_the_version(config_file: Path, template: s
 
 
 def test_the_monorepo_template_hides_the_version_and_can_send_hsts() -> None:
-    from jinja2 import Template
+    from noust.core.templates import text_environment
 
-    text = (TEMPLATES / "nginx" / "monorepo.conf.j2").read_text()
+    template = text_environment("templates/nginx").get_template("monorepo.conf.j2")
     workspaces = [type("W", (), {"subdomain": "api"})(), type("W", (), {"subdomain": "web"})()]
 
-    rendered = Template(text).render(
+    rendered = template.render(
         domain="example.com",
         workspaces=workspaces,
         ssl=True,

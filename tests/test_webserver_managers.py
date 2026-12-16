@@ -328,6 +328,9 @@ def test_enable_module_is_answered_honestly_by_both_backends(
 def test_nginx_enables_a_site_with_a_symlink(nginx: NginxManager, runner: FakeRunner) -> None:
     """nginx has no a2ensite; the link is written directly."""
     nginx.create_site("example.com", context={"port": 8080})
+    # Writing the site asked the nginx here which version it is (how it is told HTTP/2); enabling
+    # it is the part that must run nothing.
+    runner.calls.clear()
     nginx.enable_site("example.com")
 
     link = nginx.sites_enabled / "example.com"

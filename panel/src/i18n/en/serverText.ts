@@ -1261,6 +1261,9 @@ export const serverText = {
       stopped: {
         text: "  {unit} service: not running",
       },
+      hash_bucket: {
+        text: "  {directive}: not set, so a long domain name makes nginx refuse its whole configuration",
+      },
     },
   },
   features: {
@@ -2510,6 +2513,10 @@ export const serverText = {
     },
   },
   sites: {
+    name_does_not_fit: {
+      text: "nginx cannot hold the name {domain} in its table of names",
+      hint: "The buckets of that table ({directive}) are too small for it. Noust raises them to {size} with {command}, which leaves alone a value somebody already set: raise that one instead. A name of more than {longest} characters does not fit in {size}.",
+    },
     config_updated: {
       text: "Configuration updated for {domain}. Reload {webserver} to apply it.",
     },
@@ -5985,6 +5992,42 @@ export const serverText = {
     },
     public_listener_some: {
       text: "These services listen on every interface and the firewall lets some addresses reach them.",
+    },
+  },
+  hash_bucket: {
+    nginx_refused: {
+      text: "nginx refused {directive}, so the file that sets it was taken away again",
+      hint: "{errors}",
+    },
+    not_read: {
+      text: "nginx does not read {path}, so {directive} is not set",
+      hint: "The main configuration of nginx does not include the sites-enabled directory, where Noust writes its sites. Set {directive} to {size} inside its http block by hand.",
+    },
+  },
+  console_exposure: {
+    second_factor_account: {
+      text: "The console is not published while {name} can sign in without a second factor",
+      hint: "Give {name} an authenticator or a passkey (Security, after signing in), or stop that account from signing in with {disable_command}. The access token's own second factor does not count while an account can sign in.",
+    },
+    second_factor_last_owner: {
+      text: "The console is not published while {name} can sign in without a second factor",
+      hint: "{name} is the last account that can use the owner role, so it cannot be disabled: give it an authenticator or a passkey (Security, after signing in). The access token's own second factor does not count while an account can sign in.",
+    },
+    second_factor_accounts: {
+      text: "The console is not published while {count} accounts can sign in without a second factor: {names}",
+      hint: "Give each an authenticator or a passkey (Security, after signing in), or stop an account from signing in, for example with {disable_command}. The access token's own second factor does not count while an account can sign in.",
+    },
+    second_factor_token: {
+      text: "The console is not published: its access token has no second factor",
+      hint: "Turn it on with {enroll_command}: it shows a secret for an authenticator, and {confirm_command} proves it with the six digits the authenticator then shows. Or create the first account with {create_command} and give it an authenticator or a passkey.",
+    },
+    second_factor_token_pending: {
+      text: "The console is not published: the access token's second factor was started and never confirmed",
+      hint: "Finish it with {confirm_command}, using the six digits your authenticator shows now. If the secret was lost, {enroll_command} gives a new one.",
+    },
+    second_factor_unreadable: {
+      text: "The console is not published: the accounts could not be read ({reason})",
+      hint: "It is not published on a guess. Check that the store is readable with {stats_command}, then try again.",
     },
   },
   attention: {

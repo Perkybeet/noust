@@ -15,7 +15,7 @@ What makes it safe enough to offer is what it refuses to do:
 
 - **Without a second factor on every account.** Whoever signs in reaches
   everything this server can do, so an account that can sign in with a password
-  alone stops the exposure (:func:`second_factor_blockers`).
+  alone stops the exposure (:func:`second_factor_refusal`).
 - **Under the ENS profile**, unless forced in so many words and then only with
   an allow-list: the profile keeps the console on loopback
   (:func:`~noust.core.ens.profile.console_exposure_allowed`).
@@ -41,7 +41,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Literal, Protocol
 
 from noust.central import require_server_role
-from noust.core import audit
+from noust.core import audit, server_text
 from noust.core.config import Config
 from noust.core.console_exposure_store import (
     STATE_ACTIVE,
@@ -59,6 +59,7 @@ from noust.core.exceptions import (
     SiteError,
 )
 from noust.core.runner import CommandRunner, get_runner
+from noust.core.server_text import ServerText
 from noust.core.store import get_store
 from noust.managers.cert_manager import CertManager
 from noust.managers.webserver import (
@@ -317,17 +318,25 @@ def parse_allow_ips(entries: Sequence[str]) -> list[str]:
     return found
 
 
-def second_factor_blockers() -> list[str]:
+#: How many accounts a refusal names; the count says how many there are.
+_NAMES_SHOWN = 5
+
+
+def second_factor_refusal() -> ServerText | None:
     """
-    List what stops the console from being published for want of a second factor.
+    Say what stops the console from being published for want of a second factor.
 
     Whoever signs in reaches what this server can do as root, and an exposed
     sign-in form is tried by the whole internet. So every account that can sign
     in must hold a second factor (an authenticator or a passkey); and before any
-    account exists, the access token's own second factor must be on.
+    account exists, the access token's own second factor must be on. The sentence
+    says which of the two lacks it, with the account's name when it is one, because
+    a person who turned on the token's own reads a refusal about "an account" as
+    one that ignores what they did (item 211).
 
     Returns:
-        One actionable sentence per blocker; empty when the console may be published.
+        The refusal as a sentence of the catalog, whose fix names the commands that
+        lift it; None when the console may be published.
     """
     from noust.core.accounts import AccountManager
 
@@ -335,40 +344,67 @@ def second_factor_blockers() -> list[str]:
     try:
         accounts = manager.list_all()
     except (NoustError, sqlite3.Error) as exc:
-        return [
-            f"The accounts could not be read ({exc}); the console is not published on a guess. "
-            "Check that the store is readable (noust store stats)."
-        ]
+        return server_text.say(
+            "console_exposure.second_factor_unreadable",
+            reason=exc.message if isinstance(exc, NoustError) else str(exc),
+            stats_command="noust store stats",
+        )
     signing_in = [account for account in accounts if account.can_sign_in()]
     if signing_in:
+        # A provider's answer is a first factor like a password: it never stands in for the
+        # account's own second factor, and neither does the token's.
         lacking = sorted(
             (account for account in signing_in if not account.has_mfa),
             key=lambda account: account.username,
         )
-        return [
-            # A provider's answer is a first factor like a password: it never
-            # stands in for the account's own second factor.
-            f"The account {account.username} signs in with "
-            f"{'a password' if account.has_password else 'its identity provider'} alone. "
-            "Its owner enrols an authenticator or a passkey (Security, after signing in)"
-            # The way out that is offered must be one that works: the last account that can use
-            # the owner role is never disabled, so for it there is only the first.
-            + (
-                f", or the account is disabled (noust user disable {account.username})"
-                if manager.can_be_disabled(account)
-                else ""
-            )
-            + "; then publish the console."
-            for account in lacking
-        ]
+        if not lacking:
+            return None
+        # The way out that is offered must be one that works: the last account that can use the
+        # owner role is never disabled, so for it there is only the first.
+        removable = [account for account in lacking if manager.can_be_disabled(account)]
+        if len(lacking) == 1:
+            name = lacking[0].username
+            if removable:
+                return server_text.say(
+                    "console_exposure.second_factor_account",
+                    name=name,
+                    disable_command=f"noust user disable {name}",
+                )
+            return server_text.say("console_exposure.second_factor_last_owner", name=name)
+        names = ", ".join(account.username for account in lacking[:_NAMES_SHOWN])
+        return server_text.say(
+            "console_exposure.second_factor_accounts",
+            count=len(lacking),
+            names=names + (", ..." if len(lacking) > _NAMES_SHOWN else ""),
+            disable_command=f"noust user disable {(removable or lacking)[0].username}",
+        )
     if _master_second_factor():
-        return []
-    return [
-        "No account exists and the console's access token has no second factor. Create the first "
-        "account (noust user create NAME --role admin) and enrol its authenticator or passkey, or "
-        "enable the token's own with 'noust 2fa enroll' and 'noust 2fa confirm CODE', then "
-        "publish the console."
-    ]
+        return None
+    if _master_enrolment_pending():
+        return server_text.say(
+            "console_exposure.second_factor_token_pending",
+            enroll_command="noust 2fa enroll",
+            confirm_command="noust 2fa confirm CODE",
+        )
+    return server_text.say(
+        "console_exposure.second_factor_token",
+        enroll_command="noust 2fa enroll",
+        confirm_command="noust 2fa confirm CODE",
+        create_command="noust user create NAME --role admin",
+    )
+
+
+def _master_token_manager() -> Any | None:
+    """
+    Returns:
+        The manager of the console's access token, or None when the console's dependencies are
+        not installed (nothing can be said of a token that cannot be used).
+    """
+    try:
+        from noust.web.auth import SecurityConfig, TokenManager, get_global_token_manager
+    except ImportError:
+        return None
+    return get_global_token_manager() or TokenManager(SecurityConfig())
 
 
 def _master_second_factor() -> bool:
@@ -378,13 +414,23 @@ def _master_second_factor() -> bool:
     Returns:
         True when the console's TOTP is enabled or the token has a passkey.
     """
-    try:
-        from noust.core.accounts.passkeys import PasskeyManager
-        from noust.web.auth import SecurityConfig, TokenManager, get_global_token_manager
-    except ImportError:
+    manager = _master_token_manager()
+    if manager is None:
         return False
-    manager = get_global_token_manager() or TokenManager(SecurityConfig())
+    from noust.core.accounts.passkeys import PasskeyManager
+
     return bool(manager.totp_enabled() or PasskeyManager().count(None) > 0)
+
+
+def _master_enrolment_pending() -> bool:
+    """
+    Report whether ``noust 2fa enroll`` was run for the access token and never confirmed.
+
+    Returns:
+        True when a secret was handed out and no code has proved it yet.
+    """
+    manager = _master_token_manager()
+    return bool(manager is not None and manager.totp_status()["pending"])
 
 
 def normalise_domain(domain: str) -> str:
@@ -430,8 +476,8 @@ class ConsoleExposure:
         config: The configuration; the process-wide one by default.
         dns_check: Tells whether a name resolves to this machine (tests); the
             domains module's by default.
-        second_factor: Lists what stops the exposure for want of a second
-            factor (tests); :func:`second_factor_blockers` by default.
+        second_factor: Says what stops the exposure for want of a second
+            factor, or None (tests); :func:`second_factor_refusal` by default.
         verbose: Verbose logging on managers built here.
     """
 
@@ -444,7 +490,7 @@ class ConsoleExposure:
         certs: CertManager | None = None,
         config: Config | None = None,
         dns_check: Callable[[str], Any] | None = None,
-        second_factor: Callable[[], list[str]] | None = None,
+        second_factor: Callable[[], ServerText | None] | None = None,
         verbose: bool = False,
     ) -> None:
         self._console = console or SystemConsole(verbose=verbose)
@@ -453,7 +499,7 @@ class ConsoleExposure:
         self._certs = certs
         self._config = config
         self._dns_check = dns_check
-        self._second_factor = second_factor or second_factor_blockers
+        self._second_factor = second_factor or second_factor_refusal
         self._verbose = verbose
 
     @property
@@ -726,12 +772,9 @@ class ConsoleExposure:
         name = normalise_domain(domain)
         networks = parse_allow_ips(allow_ips)
         self._guard_profile(networks, force_ens)
-        blockers = self._second_factor()
-        if blockers:
-            raise SecurityError(
-                "The console is not published while an account can sign in without a second factor",
-                details="\n".join(blockers),
-            )
+        refusal = self._second_factor()
+        if refusal is not None:
+            raise SecurityError.from_text(refusal)
         if not self._console.is_service():
             raise ServiceError(
                 "The console is not running as a service",

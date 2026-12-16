@@ -409,6 +409,34 @@ https, and never to an internal address.
 
 API: `registration` on every name of `GET /api/apps/{domain}/domains`; reading it asks nobody.
 
+## A long domain name
+
+nginx keeps the names of every site in one table, and refuses the whole configuration with
+`could not build server_names_hash` when a name does not fit in a bucket of it. The bucket is 32 or
+64 bytes unless `server_names_hash_bucket_size` raises it, and that setting lives in `http`, not in
+a site. `noust setup init` sets it to 128 once, in a file of its own (`00-noust-hash`, linked in
+`sites-enabled`) that nginx reads like every site, without editing `nginx.conf`: it does nothing when
+a file of `nginx -T` sets it already (a second setting is an error of nginx's, and the certbot plugin
+adds the same value when it finds none), tests the configuration before reloading, and takes the file
+away again if nginx objects. 128 holds a name of up to 110 characters.
+
+The certbot plugin of nginx finds a setting in a file that `http` includes only from certbot 1.24
+(Ubuntu 22.04 packages 1.21): an older one adds a second setting while it proves a name, and nginx
+refuses to reload. So with a certbot older than that, Noust proves names through webroot, which
+needs nothing from nginx's configuration, and `noust setup init` does not install the plugin; a
+certbot of 1.24 or later (the snap, or pip) uses it as before.
+
+Certbot renews each certificate the way it was ordered, from its own timer. Where one was ordered
+through nginx by a certbot older than 1.24, the setting would make every renewal fail, so `noust setup
+init` leaves nginx as it is and names those certificates. Domains too long for nginx then wait for a
+certbot of 1.24 or later; run `sudo noust setup init` again once it is there.
+
+A server that was set up before this never ran it again: `noust setup doctor` says so under Web
+Server, and a deployment that nginx refuses for this reason says so and gives the command, with
+nginx's own words below it. Run `sudo noust setup init` (it asks what to install unless given `--yes`; it
+installs what is missing among git, Node.js and certbot, writes the web server it found to `webserver`
+and leaves `ssl.email` and everything else in `config.yaml` as it is).
+
 ## Limitations
 
 - **Which applications have other names.** Applications built by Noust's deployers (Node, Python,

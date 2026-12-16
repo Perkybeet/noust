@@ -209,6 +209,7 @@ def _store_import(verbose: bool) -> int:
     )
     from noust.core.store import App, AppStatus, Service, Site, get_store
     from noust.core.utils import domain_to_app_name
+    from noust.managers.webserver import INTERNAL_SITES
 
     store = get_store()
     config = Config()
@@ -223,7 +224,12 @@ def _store_import(verbose: bool) -> int:
     if NGINX_SITES_AVAILABLE.exists():
         logger.step(1, 3, "Scanning Nginx sites")
         for config_file in NGINX_SITES_AVAILABLE.iterdir():
-            if config_file.is_file() and config_file.name != "default":
+            # The files Noust writes for the server itself are not applications.
+            if (
+                config_file.is_file()
+                and config_file.name != "default"
+                and config_file.name not in INTERNAL_SITES
+            ):
                 domain = config_file.name
                 site_exists = store.get_site(domain) is not None
 

@@ -67,7 +67,9 @@ def _canonical_log(target: Kind, domain: str) -> dict[str, str]:
         return {}
 
 
-def translate(text: str, *, source: Kind, target: Kind, domain: str) -> Translation:
+def translate(
+    text: str, *, source: Kind, target: Kind, domain: str, http2_directive: bool = False
+) -> Translation:
     """
     Translate a site.
 
@@ -76,6 +78,8 @@ def translate(text: str, *, source: Kind, target: Kind, domain: str) -> Translat
         source: Its dialect, ``nginx`` or ``apache``.
         target: The dialect to write; not the same as ``source``.
         domain: The site's domain, which names its log format.
+        http2_directive: For an nginx target, whether that nginx is told HTTP/2 with ``http2 on;``
+            and not on the ``listen`` line (:mod:`noust.core.nginx_versions`).
 
     Returns:
         The new site and everything that did not come across. When the old file does not parse the
@@ -106,7 +110,9 @@ def translate(text: str, *, source: Kind, target: Kind, domain: str) -> Translat
         names = apache.names
     else:
         model = ApacheReader(tree, findings, domain).read()
-        nginx = NginxWriter(model, findings, domain, lambda name: log.get(name))
+        nginx = NginxWriter(
+            model, findings, domain, lambda name: log.get(name), http2_directive=http2_directive
+        )
         body = nginx.write()
         names = nginx.names
     header = _HEADER.format(

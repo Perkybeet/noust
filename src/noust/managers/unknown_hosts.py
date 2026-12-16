@@ -39,7 +39,6 @@ site it switched off.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -48,10 +47,12 @@ from typing import Any
 from noust.central import require_server_role
 from noust.core import audit
 from noust.core.exceptions import ValidationError
+from noust.core.nginx_versions import parse_version
 from noust.managers.apache_manager import ApacheManager
 from noust.managers.nginx_manager import NginxManager
 from noust.managers.site_routes import redirect_target
 from noust.managers.siteconf import ParseError, parse
+from noust.managers.siteconf.dump import sections as dump_sections
 from noust.managers.siteconf.model import structure
 from noust.managers.webserver import UNKNOWN_HOSTS_SITE, WebServerManager
 
@@ -68,7 +69,6 @@ PORTS = (80, 443)
 REJECT_HANDSHAKE_SINCE = (1, 19, 4)
 
 _HEADER = "# Noust unknown hosts: "
-_DUMP_SECTION = re.compile(r"^# configuration file (.+):$", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -143,18 +143,6 @@ class UnknownHostsStatus:
         }
 
 
-def _version(text: str | None) -> tuple[int, ...]:
-    """
-    Args:
-        text: A version such as ``1.24.0``.
-
-    Returns:
-        Its numbers; empty when it cannot be read.
-    """
-    match = re.match(r"(\d+(?:\.\d+)*)", text or "")
-    return tuple(int(part) for part in match.group(1).split(".")) if match else ()
-
-
 def defaults_in(dump: str, *, skip: str = "") -> list[DefaultHolder]:
     """
     Find the servers of a configuration that are the default for port 80 or 443.
@@ -168,10 +156,8 @@ def defaults_in(dump: str, *, skip: str = "") -> list[DefaultHolder]:
         One entry per file and port, in the order the files were read. A file that does
         not parse is left out: the web server would have refused it before this.
     """
-    parts = _DUMP_SECTION.split(dump)
     found: list[DefaultHolder] = []
-    for index in range(1, len(parts) - 1, 2):
-        name, text = parts[index], parts[index + 1]
+    for name, text in dump_sections(dump):
         if skip and Path(name).name == skip:
             continue
         try:
@@ -296,7 +282,7 @@ class UnknownHosts:
         """
         return (
             self._web.backend.name == "nginx"
-            and _version(self._web.get_version()) >= REJECT_HANDSHAKE_SINCE
+            and parse_version(self._web.get_version()) >= REJECT_HANDSHAKE_SINCE
         )
 
     def status(self) -> UnknownHostsStatus:

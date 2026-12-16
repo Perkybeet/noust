@@ -71,6 +71,9 @@ class NginxWriter:
         findings: Where what cannot be written is recorded.
         domain: The site's domain.
         canonical_log: The definition of the log format Noust's templates write for the site.
+        http2_directive: Whether the nginx that will read the site is told HTTP/2 with
+            ``http2 on;`` (from 1.25.1, :mod:`noust.core.nginx_versions`) and not on the ``listen``
+            line, which is the form every release accepts.
     """
 
     def __init__(
@@ -79,11 +82,14 @@ class NginxWriter:
         findings: Findings,
         domain: str,
         canonical_log: CanonicalLog | None = None,
+        *,
+        http2_directive: bool = False,
     ) -> None:
         self.model = model
         self.findings = findings
         self.domain = domain
         self.canonical_log = canonical_log or (lambda name: None)
+        self.http2_directive = http2_directive
         self.names: list[str] = []
         self._formats: dict[str, str] = {}
 
@@ -127,6 +133,10 @@ class NginxWriter:
         body: list[str] = []
         for listener in vhost.listeners or [Listener(80)]:
             body.append(self._listen(listener))
+        if self.http2_directive and any(
+            listener.http2 and listener.ssl for listener in vhost.listeners
+        ):
+            body.append("http2 on;")
         if vhost.names:
             body.append("server_name " + " ".join(vhost.names) + ";")
         if vhost.tokens_off:
@@ -152,8 +162,7 @@ class NginxWriter:
         out.append("}")
         return out
 
-    @staticmethod
-    def _listen(listener: Listener) -> str:
+    def _listen(self, listener: Listener) -> str:
         if listener.ipv6:
             spec = f"[::]:{listener.port}"
         elif listener.address is None:
@@ -162,7 +171,9 @@ class NginxWriter:
             spec = f"[{listener.address}]:{listener.port}"
         else:
             spec = f"{listener.address}:{listener.port}"
-        flags = (" ssl" if listener.ssl else "") + (" http2" if listener.http2 else "")
+        flags = (" ssl" if listener.ssl else "") + (
+            " http2" if listener.http2 and not self.http2_directive else ""
+        )
         return f"listen {spec}{flags};"
 
     def _tls(self, vhost: Vhost) -> list[str]:

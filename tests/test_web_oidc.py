@@ -563,7 +563,7 @@ class TestProvisioning:
     def test_the_console_is_not_published_while_an_sso_account_has_no_second_factor(
         self, app: Any, idp: FakeIdP
     ) -> None:
-        from noust.managers.console_exposure import second_factor_blockers
+        from noust.managers.console_exposure import second_factor_refusal
 
         make_account("root-admin", "admin")
         configure(idp, provisioning="auto")
@@ -571,9 +571,9 @@ class TestProvisioning:
         ticket = ticket_of(through_the_provider(client, idp))
         client.post("/api/auth/oidc/complete", json={"ticket": ticket})
 
-        blockers = second_factor_blockers()
+        said = second_factor_refusal()
 
-        assert any("maria" in line and "identity provider" in line for line in blockers)
+        assert said is not None and said.params["name"] == "maria"
 
 
 class TestSudoMode:

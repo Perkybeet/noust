@@ -201,7 +201,7 @@ def test_a_static_build_is_served_through_current(
     site = machine.web.sites[DOMAIN]
     assert site["template"] == "static"
     assert site["context"]["static_dir"] == str(root / "current" / "dist")
-    rendered = NginxManager().render_config(DOMAIN, "static", site["context"])
+    rendered = NginxManager(runner=machine.runner).render_config(DOMAIN, "static", site["context"])
     assert f"root {root}/current/dist;" in rendered
     assert (root / "current" / "dist" / "index.html").is_file()
     # The row says what nginx serves, because a rollback asks the gate whether that has a page.

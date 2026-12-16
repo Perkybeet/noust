@@ -108,6 +108,24 @@ both (items 206 and 210).
   nor stopped make an application degraded, each with its sentence as the cause. A warning with nothing to do
   about it (a log with no date, a disk between 90 and 95 %) is listed and does not change the verdict.
 
+## The web server and its certificates
+
+- **nginx has room for a long domain name** (item 203). A name that does not fit in nginx's table of names makes
+  it refuse the whole configuration. `noust setup init` sets `server_names_hash_bucket_size` to 128, which holds
+  110 characters, in a file of its own and only when no other file sets it; nothing in `nginx.conf` is edited.
+  `noust setup doctor` says when it is missing, and a deployment nginx refuses for it gives the command. On a
+  server where a certbot older than 1.24 (Ubuntu 22.04) renews certificates through nginx it writes nothing and
+  names them: that certbot would add the setting a second time and every renewal would fail
+  ([domains.md](domains.md#a-long-domain-name)).
+- **The certbot plugin of the web server is installed beside certbot** (item 204), also when certbot was already
+  there, so ordering a certificate no longer warns that it is missing. Without it certificates are still ordered
+  through webroot.
+- **HTTP/2 is turned on the way the nginx of the server reads it** (item 205): `http2 on;` from nginx 1.25.1, and
+  the `listen` line before. A new nginx stops warning at every reload. A site already written takes the new form
+  at its application's next deployment; one the operator wrote is never touched.
+- **Publishing the console says which second factor is missing** (item 211): the account, by its name, or the
+  access token, and the exact command that gives it, also when `noust 2fa enroll` was run and never confirmed.
+
 ## Where an application answers
 
 - **`NOUST_URL`, `{{app.URL}}` and the address a code host shows are where the application answers on that

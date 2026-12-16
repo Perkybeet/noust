@@ -657,6 +657,9 @@ def collect(env: DoctorEnvironment | None = None) -> DoctorReport:
     if exists("nginx"):
         web.append(present("nginx", "-v"))
         web.append(_unit_item(env, "nginx"))
+        hash_bucket = hash_bucket_item(env)
+        if hash_bucket is not None:
+            web.append(hash_bucket)
     elif exists("apache2") or exists("httpd"):
         unit = "apache2" if exists("apache2") else "httpd"
         web.append(item("ok", "doctor.program.installed", command=unit))
@@ -1024,6 +1027,40 @@ def stapling_section(sites_dir: Path | None = None) -> DoctorSection | None:
         "Sites with OCSP stapling",
         tuple(item("info", "doctor.stapling.site", site=name) for name in found),
         key="stapling",
+    )
+
+
+def hash_bucket_item(env: DoctorEnvironment) -> DoctorItem | None:
+    """
+    Say when nginx has no room set for a long domain name.
+
+    A site Noust writes cannot carry ``server_names_hash_bucket_size``, which lives in ``http``:
+    ``noust setup init`` sets it once. A server upgraded from before that never ran it again, and
+    the first long name takes the whole configuration down.
+
+    Args:
+        env: What to ask of the machine.
+
+    Returns:
+        A warning with the command that sets it, when nginx's configuration was read and no file
+        sets it; None when one does, when nginx is not the web server here, or when it could not
+        be read (the checks around it say why).
+    """
+    from noust.managers import nginx_hash_bucket
+
+    if not env.command_exists("nginx"):
+        return None
+    if nginx_hash_bucket.is_missing(env.run) is not True:
+        return None
+    # The setup would leave it as it is, so a warning that sends there would never go away. A name
+    # that does not fit is refused by nginx when it is deployed, and the setup says what it waits for.
+    if nginx_hash_bucket.renewals_it_would_break(env.run):
+        return None
+    return item(
+        "warn",
+        "doctor.web.hash_bucket",
+        fix=nginx_hash_bucket.COMMAND,
+        directive=nginx_hash_bucket.DIRECTIVE,
     )
 
 

@@ -195,6 +195,9 @@ class NginxReader:
         proxy_defaults = _Proxy()
         tls = Tls()
         has_tls = False
+        # ``http2 on;`` (nginx 1.25.1 on) may stand before or after the ``listen`` lines it applies to,
+        # so it is applied when all of them have been read.
+        http2_on = False
         for child in _statements(node.children):
             name = _name(child)
             words = _words(child)
@@ -280,8 +283,10 @@ class NginxReader:
                 self._proxy_setting(proxy_defaults, name, words, child)
             elif name == "proxy_buffering":
                 self._proxy_setting(proxy_defaults, name, words, child)
-            elif name in ("http2", "http3", "quic_retry", "quic_gso", "quic_bpf"):
-                self._http3_or_http2(vhost, name, words, child)
+            elif name == "http2":
+                http2_on = bool(words) and words[0] == "on"
+            elif name in ("http3", "quic_retry", "quic_gso", "quic_bpf"):
+                self.findings.unsupported(name, child.line)
             elif name == "include":
                 self.findings.included(name, child.line, words[0] if words else "")
             elif name in _PROTECTIONS:
@@ -296,6 +301,9 @@ class NginxReader:
             else:
                 self.findings.unsupported(name, child.line)
 
+        if http2_on:
+            for listener in vhost.listeners:
+                listener.http2 = listener.http2 or listener.ssl
         if has_tls or any(listener.ssl for listener in vhost.listeners):
             vhost.tls = tls
         vhost.preserve_host = any(route.preserve_host for route in vhost.routes)
@@ -344,13 +352,6 @@ class NginxReader:
                 default="default_server" in options or "default" in options,
             )
         )
-
-    def _http3_or_http2(self, vhost: Vhost, name: str, words: list[str], node: Statement) -> None:
-        if name == "http2":
-            for listener in vhost.listeners:
-                listener.http2 = listener.http2 or (bool(words) and words[0] == "on")
-            return
-        self.findings.unsupported(name, node.line)
 
     def _access_log(self, vhost: Vhost, words: list[str], node: Statement) -> None:
         if not words or words[0] == "off":

@@ -845,6 +845,11 @@ class _NginxBuilder(_Builder):
             self.server_directive(server, child)
         if any(listen.http2 for listen in server.listens):
             server.http2 = True
+        elif server.http2:
+            # ``http2 on;`` (nginx 1.25.1 on) puts every TLS listener of the server on HTTP/2, the
+            # same fact the ``http2`` parameter of ``listen`` states for one of them.
+            for listen in server.listens:
+                listen.http2 = listen.ssl
         has_tls = any(listen.ssl for listen in server.listens) or _first(plain, "ssl_certificate")
         if has_tls:
             server.tls = Tls(

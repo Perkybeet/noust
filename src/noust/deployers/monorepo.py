@@ -2156,8 +2156,7 @@ class MonorepoDeployer(AppDeployer):
                 lines.extend(
                     [
                         "server {",
-                        "    listen 443 ssl http2;",
-                        "    listen [::]:443 ssl http2;",
+                        *self._tls_listeners(manager),
                         f"    server_name {ws.subdomain}.{self.domain};",
                         "",
                         f"    ssl_certificate /etc/letsencrypt/live/{self.domain}/fullchain.pem;",
@@ -2210,6 +2209,24 @@ class MonorepoDeployer(AppDeployer):
         for ws in self.workspaces:
             self._register_site_in_store(ws, with_ssl)
         return outcome
+
+    @staticmethod
+    def _tls_listeners(manager: NginxManager) -> list[str]:
+        """
+        Write the TLS listeners of one server block the way this server's nginx reads HTTP/2.
+
+        Through the template every site is written with, so that the form is spelled once.
+
+        Args:
+            manager: The nginx manager, which knows the version.
+
+        Returns:
+            The lines: the two listeners, and ``http2 on;`` after them from nginx 1.25.1.
+        """
+        text = manager.jinja_env.get_template("_listen_tls.j2").render(
+            http2_separate=manager.http2_as_directive()
+        )
+        return text.splitlines()
 
     def _install_nginx_site(self, config_content: str) -> WriteOutcome:
         """

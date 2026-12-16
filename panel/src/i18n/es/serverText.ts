@@ -1250,6 +1250,9 @@ export const serverText: Catalog<typeof en> = {
       stopped: {
         text: "  Servicio {unit}: parado",
       },
+      hash_bucket: {
+        text: "  {directive}: sin definir, así que un nombre de dominio largo hace que nginx rechace toda su configuración",
+      },
     },
   },
   features: {
@@ -2499,6 +2502,10 @@ export const serverText: Catalog<typeof en> = {
     },
   },
   sites: {
+    name_does_not_fit: {
+      text: "nginx no puede guardar el nombre {domain} en su tabla de nombres",
+      hint: "Los cubos de esa tabla ({directive}) son demasiado pequeños para él. Noust los sube a {size} con {command}, que respeta un valor que alguien ya haya puesto: sube ese en su lugar. Un nombre de más de {longest} caracteres no cabe en {size}.",
+    },
     config_updated: {
       text: "Configuración actualizada de {domain}. Recarga {webserver} para aplicarla.",
     },
@@ -5974,6 +5981,42 @@ export const serverText: Catalog<typeof en> = {
     },
     public_listener_some: {
       text: "Estos servicios escuchan en todas las interfaces y el cortafuegos deja que lleguen a ellos algunas direcciones.",
+    },
+  },
+  hash_bucket: {
+    nginx_refused: {
+      text: "nginx rechazó {directive}, así que el archivo que lo define se ha vuelto a quitar",
+      hint: "{errors}",
+    },
+    not_read: {
+      text: "nginx no lee {path}, así que {directive} no está definido",
+      hint: "La configuración principal de nginx no incluye el directorio sites-enabled, donde Noust escribe sus sitios. Define {directive} con el valor {size} dentro de su bloque http, a mano.",
+    },
+  },
+  console_exposure: {
+    second_factor_account: {
+      text: "La consola no se publica mientras {name} pueda iniciar sesión sin segundo factor",
+      hint: "Dale a {name} un autenticador o una llave de acceso (Seguridad, tras iniciar sesión), o impide que esa cuenta inicie sesión con {disable_command}. El segundo factor del token de acceso no cuenta mientras una cuenta pueda iniciar sesión.",
+    },
+    second_factor_last_owner: {
+      text: "La consola no se publica mientras {name} pueda iniciar sesión sin segundo factor",
+      hint: "{name} es la última cuenta que puede usar el rol de propietario, así que no se puede desactivar: dale un autenticador o una llave de acceso (Seguridad, tras iniciar sesión). El segundo factor del token de acceso no cuenta mientras una cuenta pueda iniciar sesión.",
+    },
+    second_factor_accounts: {
+      text: "La consola no se publica mientras {count} cuentas puedan iniciar sesión sin segundo factor: {names}",
+      hint: "Dale a cada una un autenticador o una llave de acceso (Seguridad, tras iniciar sesión), o impide que alguna inicie sesión, por ejemplo con {disable_command}. El segundo factor del token de acceso no cuenta mientras una cuenta pueda iniciar sesión.",
+    },
+    second_factor_token: {
+      text: "La consola no se publica: su token de acceso no tiene segundo factor",
+      hint: "Actívalo con {enroll_command}, que muestra un secreto para un autenticador, y con {confirm_command} compruébalo con los seis dígitos que muestre el autenticador. O crea la primera cuenta con {create_command} y dale un autenticador o una llave de acceso.",
+    },
+    second_factor_token_pending: {
+      text: "La consola no se publica: el segundo factor del token de acceso se empezó y nunca se confirmó",
+      hint: "Termínalo con {confirm_command}, con los seis dígitos que muestre ahora tu autenticador. Si perdiste el secreto, {enroll_command} da uno nuevo.",
+    },
+    second_factor_unreadable: {
+      text: "La consola no se publica: no se han podido leer las cuentas ({reason})",
+      hint: "No se publica a ciegas. Comprueba que el almacén se puede leer con {stats_command} y vuelve a intentarlo.",
     },
   },
   attention: {

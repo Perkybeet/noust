@@ -243,7 +243,7 @@ class TokenManager:
         # Held at the enrolment only where somebody besides this machine's operator can reach
         # the sign-in form, or where a framework asks for it; elsewhere it is a step the person
         # takes now or later. `noust console expose` refuses to publish with an account lacking
-        # one in any case (managers.console_exposure.second_factor_blockers).
+        # one in any case (managers.console_exposure.second_factor_refusal).
         mfa_required = policy.requires("second_factor") or console_published()
         return {
             "account_id": account.id,

@@ -39,6 +39,7 @@ from noust.core.exceptions import (
     SiteError,
 )
 from noust.core.runner import FakeRunner
+from noust.core.server_text import say
 from noust.core.store import NoustStore
 from noust.managers import console_exposure
 from noust.managers.console_exposure import (
@@ -46,7 +47,7 @@ from noust.managers.console_exposure import (
     ConsoleExposure,
     SystemConsole,
     parse_allow_ips,
-    second_factor_blockers,
+    second_factor_refusal,
 )
 from noust.managers.webserver import NGINX_BACKEND, WebServerManager
 from tests.support.console_exposure import DOMAIN, FakeCerts
@@ -151,7 +152,7 @@ def exposure(
         certs=certs,  # type: ignore[arg-type]
         config=Config(),
         dns_check=points_here,
-        second_factor=list,
+        second_factor=lambda: None,
     )
 
 
@@ -304,7 +305,7 @@ def test_a_certificate_that_was_already_there_is_left_alone(
         certs=certs,  # type: ignore[arg-type]
         config=Config(),
         dns_check=points_here,
-        second_factor=list,
+        second_factor=lambda: None,
     )
     exposure.expose(DOMAIN)
 
@@ -476,14 +477,21 @@ def test_an_account_without_a_second_factor_stops_it_before_anything_is_written(
         certs=certs,  # type: ignore[arg-type]
         config=Config(),
         dns_check=points_here,
-        second_factor=lambda: ["The account maria signs in with a password alone."],
+        second_factor=lambda: say(
+            "console_exposure.second_factor_account",
+            name="maria",
+            disable_command="noust user disable maria",
+        ),
     )
 
     with pytest.raises(SecurityError) as raised:
         exposure.expose(DOMAIN)
 
-    assert "second factor" in raised.value.message
-    assert "maria" in (raised.value.details or "")
+    # The sentence travels with its code, so the console says it in its own language.
+    assert raised.value.coded is not None
+    assert raised.value.coded.code == "console_exposure.second_factor_account"
+    assert "maria" in raised.value.message and "second factor" in raised.value.message
+    assert "noust user disable maria" in (raised.value.details or "")
     assert not nginx.site_exists(DOMAIN)
     assert certs.obtained == []
     assert ConsoleExposureStore(store).get() is None
@@ -611,7 +619,7 @@ def test_a_name_that_does_not_point_here_is_refused_with_what_it_resolves_to(
         certs=certs,  # type: ignore[arg-type]
         config=Config(),
         dns_check=elsewhere,
-        second_factor=list,
+        second_factor=lambda: None,
     )
 
     with pytest.raises(DomainError) as raised:
@@ -707,7 +715,7 @@ def account(
     name: str, *, mfa: bool, signs_in: bool = True, password: bool = True
 ) -> SimpleNamespace:
     # No owner among them: whether the last owner can be disabled is the accounts' rule, tested
-    # with real accounts in test_second_factor_pending.py.
+    # with real accounts in test_console_exposure_second_factor.py.
     return SimpleNamespace(
         username=name,
         has_mfa=mfa,
@@ -733,14 +741,13 @@ def test_every_account_that_can_sign_in_must_hold_a_second_factor(
         ],
     )
 
-    blockers = second_factor_blockers()
+    said = second_factor_refusal()
 
-    assert [b.split()[2] for b in blockers] == ["bob", "zoe"]
-    assert all("password alone" in b for b in blockers)
-    assert not any("old" in b for b in blockers)
+    assert said is not None and said.code == "console_exposure.second_factor_accounts"
+    assert said.params["names"] == "bob, zoe" and said.params["count"] == 2
 
 
-def test_an_account_that_signs_in_through_its_provider_alone_is_named_as_such(
+def test_an_account_that_signs_in_through_its_provider_alone_is_named_too(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from noust.core import accounts
@@ -751,9 +758,9 @@ def test_an_account_that_signs_in_through_its_provider_alone_is_named_as_such(
         lambda self: [account("sso", mfa=False, password=False)],
     )
 
-    (blocker,) = second_factor_blockers()
+    said = second_factor_refusal()
 
-    assert "its identity provider alone" in blocker and "password" not in blocker
+    assert said is not None and said.params["name"] == "sso"
 
 
 def test_accounts_all_with_a_second_factor_leave_nothing_in_the_way(
@@ -765,7 +772,7 @@ def test_accounts_all_with_a_second_factor_leave_nothing_in_the_way(
         accounts.AccountManager, "list_all", lambda self: [account("ana", mfa=True)]
     )
 
-    assert second_factor_blockers() == []
+    assert second_factor_refusal() is None
 
 
 def test_before_any_account_the_access_tokens_own_second_factor_is_what_counts(
@@ -774,12 +781,13 @@ def test_before_any_account_the_access_tokens_own_second_factor_is_what_counts(
     from noust.core import accounts
 
     monkeypatch.setattr(accounts.AccountManager, "list_all", lambda self: [])
+    monkeypatch.setattr(console_exposure, "_master_enrolment_pending", lambda: False)
     monkeypatch.setattr(console_exposure, "_master_second_factor", lambda: False)
-    blockers = second_factor_blockers()
-    assert len(blockers) == 1 and "No account exists" in blockers[0]
+    said = second_factor_refusal()
+    assert said is not None and said.code == "console_exposure.second_factor_token"
 
     monkeypatch.setattr(console_exposure, "_master_second_factor", lambda: True)
-    assert second_factor_blockers() == []
+    assert second_factor_refusal() is None
 
 
 # ---------------------------------------------------------------------------
