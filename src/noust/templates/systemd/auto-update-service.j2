@@ -10,4 +10,4 @@ Type=oneshot
 Nice=10
 # It follows the installation to the end: the longest an update may take, and a little more.
 TimeoutStartSec=3000
-ExecStart={{ esc.line(noust) }} self-update run --scheduled --reason "Scheduled automatic update"
+ExecStart={{ esc.exec(noust) }} self-update run --scheduled --reason "Scheduled automatic update"

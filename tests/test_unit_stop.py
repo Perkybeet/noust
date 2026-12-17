@@ -21,11 +21,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from jinja2 import Environment, PackageLoader
 
 from noust.core import app_rollout_store
 from noust.core.exceptions import DeploymentError, ServiceError, ValidationError
 from noust.core.store import App, NoustStore, Service
+from noust.core.templates import text_environment
 from noust.deployers import lifecycle
 from noust.managers import unit_stop
 from noust.managers.service_manager import ServiceManager
@@ -39,9 +39,7 @@ from tests.support.service_manager import (  # noqa: F401  (pytest resolves fixt
 def render(template: str, *stop: str) -> str:
     """Render an application unit template the way the service manager does."""
     return (
-        Environment(  # noqa: S701 - unit files, escaped by their own macros
-            loader=PackageLoader("noust", "templates/systemd"), trim_blocks=True, lstrip_blocks=True
-        )
+        text_environment("templates/systemd")
         .get_template(template)
         .render(
             name="shop-example-com",

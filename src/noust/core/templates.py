@@ -17,6 +17,8 @@ from __future__ import annotations
 
 from jinja2 import Environment, PackageLoader, Undefined, select_autoescape
 
+from noust.validators.environment import unit_command
+
 __all__ = ["text_environment"]
 
 #: The kinds of template that are markup. ``.j2`` is the suffix of every template Noust ships, so
@@ -42,7 +44,7 @@ def text_environment(package_path: str, *, undefined: type[Undefined] = Undefine
         ValueError: The folder is not in the package (it was installed without its data files).
         ImportError: The package cannot be imported.
     """
-    return Environment(
+    environment = Environment(
         loader=PackageLoader("noust", package_path),
         trim_blocks=True,
         lstrip_blocks=True,
@@ -52,3 +54,6 @@ def text_environment(package_path: str, *, undefined: type[Undefined] = Undefine
             enabled_extensions=_MARKUP, default=False, default_for_string=False
         ),
     )
+    # What ``_escape.j2`` writes the command of a systemd unit with.
+    environment.filters["unit_command"] = unit_command
+    return environment

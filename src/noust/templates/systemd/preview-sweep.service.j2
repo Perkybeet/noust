@@ -7,4 +7,4 @@ Description=Noust removal of expired pull request previews
 
 [Service]
 Type=oneshot
-ExecStart={{ esc.line(noust) }} preview sweep
+ExecStart={{ esc.exec(noust) }} preview sweep

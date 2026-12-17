@@ -4128,6 +4128,20 @@ export const serverText: Catalog<typeof en> = {
       hint: "Una release solo se puede promover a una aplicación que compila releases.",
     },
   },
+  unit_command: {
+    program: {
+      text: "{directive} tiene que empezar por un programa: {command}",
+      hint: "Pon primero el programa, por su nombre (node) o por su ruta (./bin/server). systemd lee un signo delante, como + o @, como una instrucción para él y no como parte de la orden.",
+    },
+    several: {
+      text: "{directive} ejecuta una sola orden, y aquí hay más de una: {command}",
+      hint: "Pon las órdenes en un script y ejecútalo (./scripts/run.sh), o entrecomilla el punto y coma si es un argumento del programa.",
+    },
+    unfinished: {
+      text: "{directive} termina dentro de unas comillas o después de una barra invertida: {command}",
+      hint: "Cierra todas las comillas y quita la última barra invertida.",
+    },
+  },
   deployments_api: {
     deployment_record_id: {
       text: "El registro del despliegue no tiene id",

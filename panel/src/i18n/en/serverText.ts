@@ -4139,6 +4139,20 @@ export const serverText = {
       hint: "A release can only be promoted into an application that builds releases.",
     },
   },
+  unit_command: {
+    program: {
+      text: "{directive} has to start with a program: {command}",
+      hint: "Name the program first, by its name (node) or by its path (./bin/server). systemd reads a sign in front of it, such as + or @, as an instruction to itself and not as part of the command.",
+    },
+    several: {
+      text: "{directive} runs one command, and this is more than one: {command}",
+      hint: "Put the commands in a script and run that (./scripts/run.sh), or quote the semicolon when it is an argument of the program.",
+    },
+    unfinished: {
+      text: "{directive} ends inside a quote or after a backslash: {command}",
+      hint: "Close every quote and take the last backslash away.",
+    },
+  },
   deployments_api: {
     deployment_record_id: {
       text: "Deployment record has no id",

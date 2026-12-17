@@ -23,12 +23,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from jinja2 import Environment, PackageLoader
 
 from noust.core import unit_tuning_store as tuning_store
 from noust.core.exceptions import DeploymentError, ServiceError, ValidationError
 from noust.core.runner import FakeRunner
 from noust.core.store import App, NoustStore
+from noust.core.templates import text_environment
 from noust.deployers import hardening as hardening_engine
 from noust.deployers import unit_tuning as engine
 from noust.managers import unit_hardening, unit_tuning
@@ -46,9 +46,7 @@ ROOT = Path("/var/www/apps/shop-example-com")
 def render(tuning: list[str] | None = None, hardening: list[str] | None = None) -> str:
     """Render the application unit template the way the service manager does."""
     return (
-        Environment(  # noqa: S701 - unit files, escaped by their own macros
-            loader=PackageLoader("noust", "templates/systemd"), trim_blocks=True, lstrip_blocks=True
-        )
+        text_environment("templates/systemd")
         .get_template("app.service.j2")
         .render(
             name="shop-example-com",
@@ -327,9 +325,7 @@ def test_a_unit_without_a_service_section_is_refused() -> None:
 
 
 def test_the_blue_green_and_copy_templates_carry_the_block_too() -> None:
-    env = Environment(  # noqa: S701 - unit files, escaped by their own macros
-        loader=PackageLoader("noust", "templates/systemd"), trim_blocks=True, lstrip_blocks=True
-    )
+    env = text_environment("templates/systemd")
     for template, extra in (
         ("app@.service.j2", {"colors_directory": "/x/colors"}),
         ("replica@.service.j2", {"base": "shop-replica"}),

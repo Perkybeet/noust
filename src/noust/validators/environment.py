@@ -55,6 +55,7 @@ import re
 from collections.abc import Mapping
 
 from noust.core.exceptions import ValidationError
+from noust.core.server_text import say
 
 #: POSIX environment variable name: a C identifier.
 #: ``\A``/``\Z`` rather than ``^``/``$``: ``$`` also matches before a trailing
@@ -74,6 +75,16 @@ _FORBIDDEN_MULTILINE_CHARS = re.compile(r"[\x00-\x09\x0b-\x1f\x7f-\x9f\u2028\u20
 #: The longest comment kept above a variable in a ``.env``, and how many lines it may have.
 MAX_COMMENT_CHARS = 500
 MAX_COMMENT_LINES = 8
+
+#: What systemd reads in front of the program of a command as an instruction to itself: to run it
+#: without the unit's account (``+``, ``!``), to ignore how it ended (``-``), to name it otherwise
+#: (``@``), to expand no variable (``:``), to hand it to the account's shell (``|``). It reads them
+#: after taking the quotes and the escapes away, so a backslash there can stand for any of them.
+UNIT_COMMAND_PREFIXES = frozenset("+!-@:|\\")
+
+#: Runs a program found when it starts: by its name on the unit's ``PATH``, or by its path from the
+#: unit's ``WorkingDirectory``.
+_ENV_PROGRAM = "/usr/bin/env"
 
 #: Scalars the HTTP layer may hand over as JSON values and that map cleanly to
 #: an environment variable.
@@ -271,9 +282,16 @@ def validate_unit_value(value: str, *, field: str) -> str:
         The value unchanged.
 
     Raises:
-        EnvironmentValidationError: When the value contains a control character.
+        EnvironmentValidationError: When the value contains a control character, or ends in the
+            backslash that makes systemd read the next line of the unit as part of this one. A
+            command may hold one, as the last word of it or of an argument: :func:`unit_command`
+            judges the whole line.
     """
     text = str(value)
+    if text.endswith("\\") and not field.startswith("Exec"):
+        raise EnvironmentValidationError.from_text(
+            say("unit_command.unfinished", directive=field, command=text)
+        )
     match = _FORBIDDEN_VALUE_CHARS.search(text)
     if match:
         raise EnvironmentValidationError(
@@ -285,6 +303,64 @@ def validate_unit_value(value: str, *, field: str) -> str:
             ),
         )
     return text
+
+
+def unit_command(value: str, *, field: str = "ExecStart") -> str:
+    """
+    Make a command line the value of an ``Exec*=`` directive: one command, its program absolute.
+
+    The last thing every command goes through on its way into a unit (the ``exec`` macro of the
+    templates, and whoever writes the directive itself), whoever wrote the command. What a program
+    runs as is the unit's own ``User=`` and sandbox, so nothing in the command may tell systemd
+    otherwise: the text is read the way systemd reads it and its program has to be a path. One named
+    otherwise (``node server.js``, ``./bin/server``, a program installed later) is started through
+    ``env``, which finds it when the unit starts, by the unit's ``PATH`` or from its directory.
+    Variables and specifiers stay: ``${PORT}`` is how an application is told its port, and ``%i``
+    is the instance of a template.
+
+    Args:
+        value: The command line, quoted as systemd reads it. Empty for a unit that has none.
+        field: The directive, for the message.
+
+    Returns:
+        The value to write.
+
+    Raises:
+        EnvironmentValidationError: A control character, something other than a program at the
+            front, a second command, or a quote or a backslash left open (systemd would go on
+            reading the next line of the unit as the same one).
+    """
+    command = validate_unit_value(value, field=field).strip(" ")
+    if not command:
+        return command
+    quote = ""
+    escaped = False
+    starts_word = True
+    for position, char in enumerate(command):
+        if escaped:
+            escaped = starts_word = False
+        elif char == "\\":
+            escaped = True
+        elif quote:
+            quote = "" if char == quote else quote
+        elif char in "\"'":
+            quote, starts_word = char, False
+        elif char == ";" and starts_word and command[position + 1 : position + 2] in ("", " "):
+            raise EnvironmentValidationError.from_text(
+                say("unit_command.several", directive=field, command=command)
+            )
+        else:
+            starts_word = char == " "
+    if quote or escaped:
+        raise EnvironmentValidationError.from_text(
+            say("unit_command.unfinished", directive=field, command=command)
+        )
+    program = command.lstrip("\"'")
+    if not program or program[0] in UNIT_COMMAND_PREFIXES:
+        raise EnvironmentValidationError.from_text(
+            say("unit_command.program", directive=field, command=command)
+        )
+    return command if program.startswith("/") else f"{_ENV_PROGRAM} {command}"
 
 
 def escape_systemd_value(value: str) -> str:

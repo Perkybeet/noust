@@ -10,7 +10,7 @@ Requires={{ esc.line(unit) }}.socket {{ esc.line(engine_unit) }}
 After={{ esc.line(unit) }}.socket {{ esc.line(engine_unit) }}
 
 [Service]
-ExecStart={{ esc.line(proxy) }} --connections-max={{ connections_max }} {{ esc.line(target) }}
+ExecStart={{ esc.exec(proxy) }} --connections-max={{ connections_max }} {{ esc.line(target) }}
 DynamicUser=yes
 NoNewPrivileges=yes
 PrivateTmp=yes

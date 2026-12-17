@@ -821,11 +821,9 @@ def test_the_logs_command_addresses_the_recorded_project(
 
 
 def test_the_unit_template_passes_no_project_unless_given() -> None:
-    from jinja2 import Environment, PackageLoader
+    from noust.core.templates import text_environment
 
-    jinja = Environment(  # noqa: S701 - unit files are not markup
-        loader=PackageLoader("noust", "templates/systemd"), trim_blocks=True, lstrip_blocks=True
-    )
+    jinja = text_environment("templates/systemd")
     template = jinja.get_template("docker-compose.service.j2")
     base = {"name": UNIT, "description": "d", "working_directory": "/opt/p", "environment": {}}
 

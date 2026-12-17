@@ -9,4 +9,4 @@ Description=Noust scheduled storage cleanup
 Type=oneshot
 Nice=10
 IOSchedulingClass=idle
-ExecStart={{ esc.line(noust) }} server cleanup-schedule run --scheduled --reason "Scheduled storage cleanup"
+ExecStart={{ esc.exec(noust) }} server cleanup-schedule run --scheduled --reason "Scheduled storage cleanup"

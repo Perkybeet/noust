@@ -35,7 +35,7 @@ EnvironmentFile=-{{ esc.path(colors_directory) }}/%i/{{ release_environment_name
 EnvironmentFile={{ esc.path(colors_directory) }}/%i.env
 
 # Command
-ExecStart={{ esc.line(command) }}
+ExecStart={{ esc.exec(command) }}
 
 # Restart policy
 Restart=always

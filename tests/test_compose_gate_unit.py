@@ -21,12 +21,13 @@ from typing import Any
 
 import pytest
 from click.testing import CliRunner
-from jinja2 import Environment, PackageLoader
+from jinja2 import Environment
 
 from noust.core import compose_acceptance
 from noust.core.exceptions import ServiceError
 from noust.core.runner import CommandResult, FakeRunner, set_runner
 from noust.core.store import App, AppStatus, AppType, NoustStore
+from noust.core.templates import text_environment
 from noust.deployers import compose_gate
 from noust.deployers.container import ContainerDeployer
 from noust.deployers.docker_compose import DockerComposeDeployer
@@ -40,9 +41,7 @@ UNIT = "stack-example-com"
 
 @pytest.fixture
 def jinja() -> Environment:
-    return Environment(  # noqa: S701 - a unit file is not HTML
-        loader=PackageLoader("noust", "templates/systemd"), trim_blocks=True, lstrip_blocks=True
-    )
+    return text_environment("templates/systemd")
 
 
 def lines(unit: str, directive: str) -> list[str]:
