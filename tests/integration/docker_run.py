@@ -673,11 +673,12 @@ class Harness:
         """
         Make the copy of the image's installer fetch other Docker programs, each fixed by a sum read from what
         its own release publishes (the ``checksums.txt`` of Compose and of buildx) or from the file as downloaded
-        (Docker publishes none for its static packages), for both processors the image is built for.
+        (a candidate is being judged, so Docker's own ``.sha256`` is not yet the pin), for both processors the
+        image is built for.
 
         Args:
             installer: The copy of ``install_docker_client.py`` in the build context.
-            pair: ``<docker>:<compose>`` or ``<docker>:<compose>:<buildx>``, as ``29.9.3:5.7.1:0.39.0``; the
+            pair: ``<docker>:<compose>`` or ``<docker>:<compose>:<buildx>``, as ``29.10.2:5.8.1:0.39.1``; the
                 buildx the installer already names when it is left out.
 
         Raises:
@@ -1216,7 +1217,7 @@ def main(argv: list[str] | None = None) -> int:
         "--client-pair",
         metavar="DOCKER:COMPOSE",
         help="Build the central's image with this pair of Docker programs instead of the pinned one "
-        "(for judging a candidate pair, as 29.9.3:5.7.1); the sums are read from what the releases publish.",
+        "(for judging a candidate pair, as 29.10.2:5.8.1); the sums are read from what the releases publish.",
     )
     parser.add_argument(
         "--purge-images", action="store_true", help="Also remove the images the harness built."

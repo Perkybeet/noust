@@ -51,7 +51,7 @@ class HostProfile:
     disks: tuple[tuple[str, str, str, int, int], ...] | None = None
 
 
-#: What python:3.12-slim-bookworm plus the central image's apt-get has on its path: the image's own
+#: What python:3.15-slim-bookworm plus the central image's apt-get has on its path: the image's own
 #: programs, and the shell and coreutils every Debian has.
 _CONTAINER_PROGRAMS = (
     # What the Dockerfile installs and Noust calls.

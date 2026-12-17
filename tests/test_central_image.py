@@ -58,3 +58,17 @@ def test_the_image_does_not_run_as_root_and_says_whether_it_is_well(
 
     assert users and users[-1] != "USER root"
     assert any(line.startswith("HEALTHCHECK ") for line in instructions)
+
+
+def test_the_stage_that_downloads_and_the_image_that_runs_build_on_the_same_python(
+    instructions: list[str],
+) -> None:
+    """
+    The stage that fetches Docker's programs only needs a Python of any age, but a base that moves in one
+    stage and not in the other is how the image ends up carrying advisories of a Python nobody chose.
+    """
+    bases = [line.split()[1] for line in instructions if line.startswith("FROM ")]
+
+    assert len(bases) == 2
+    assert bases[0] == bases[1]
+    assert re.fullmatch(r"python:3\.\d+-slim-bookworm", bases[0])

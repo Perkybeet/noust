@@ -105,7 +105,7 @@ services:
     stop_grace_period: 20s
 ```
 
-The image carries Docker's command line (29.9.3), Compose (5.7.1) and buildx (0.39.0), each fixed by the sum of its
+The image carries Docker's command line (29.10.2), Compose (5.8.1) and buildx (0.39.1), each fixed by the sum of its
 file in the build (`packaging/container/install_docker_client.py` says why these three), so nothing is installed on the
 NAS: the image is the same one whether it deploys here or not, and without the socket and the setting they do nothing.
 They talk to the engine of a Synology (Docker 24.0.2), to Debian's 20.10 and to the 29.x of a UGREEN alike: the client
@@ -151,7 +151,7 @@ that deploys here:
   same file to another hash than the one the NAS's own (Synology's Container Manager, the Compose you use at its
   shell) did, so every container of the stack looks changed to it and starting the stack would recreate it. It is
   refused with the versions of both ("These containers were made by Docker Compose 2.19.1 and this is Compose
-  5.7.1"), and nothing is touched. Bring the stack up once with the central's own Compose, which recreates its
+  5.8.1"), and nothing is touched. Bring the stack up once with the central's own Compose, which recreates its
   containers, or bring it with `--accept-recreate` knowing they restart; after that the two agree.
 - **No unit is written, and no site is looked for.** What keeps the stack alive after the NAS restarts is
   Docker, by the restart policy of its containers, and what reaches it is the port its own file publishes.

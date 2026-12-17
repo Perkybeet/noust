@@ -104,11 +104,15 @@ jobs:
         # 3.14 is what Ubuntu 26.04 LTS ships, and it is where tarfile
         # tightened addfile(); testing it here is how that surfaced.
         #
-        # A push to a working branch tests the oldest and the newest Python
-        # only, the two ends where the language actually differs; main and a
+        # 3.15 is the interpreter of the central's container image
+        # (packaging/container/Dockerfile): no distribution ships it yet, and
+        # without it here the image would run on a Python nothing else tests.
+        #
+        # A push to a working branch tests the oldest Python and the two
+        # newest, the ends where the language actually differs; main and a
         # pull request into it test every version in between as well (a tag
         # is verified again by release.yml before anything is published).
-        python-version: ${{ fromJSON(github.event_name == 'push' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') && '["3.10", "3.14"]' || '["3.10", "3.11", "3.12", "3.13", "3.14"]') }}
+        python-version: ${{ fromJSON(github.event_name == 'push' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') && '["3.10", "3.14", "3.15"]' || '["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]') }}
         shard: [1, 2, 3, 4, 5, 6]
 
     steps:

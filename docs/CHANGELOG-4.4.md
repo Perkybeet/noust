@@ -193,6 +193,18 @@ both (items 206 and 210).
   The lines about what a restart of the machine would leave down (a container stopped, or whose restart policy
   does not bring it back) are sentences too.
 
+## What the central's image and the examples carry
+
+- **The central's container image carries newer Docker programs**: Docker's command line 29.10.2, Compose 5.8.1 and
+  buildx 0.39.1 (4.3 had 29.9.3, 5.7.1 and 0.39.0). Docker's has no known advisory. Compose and buildx still carry
+  eight of high severity each, in the Go they were built with and in libraries they link, and no release of
+  either closes them yet; the next one that does is the one the image takes. A stack that the 4.3 image started is
+  not recreated by the change: the two versions of Compose read a service the same, and its containers stay.
+- **The image runs on Python 3.15**, and the checks of every change run the tests on it too.
+- **The Nuxt, Remix, Astro and Next.js examples** lock versions past their advisories, each built and served again.
+  The Nuxt one asks for newer `tar` and `minimatch` than its dependencies do.
+- **The Terraform and OpenTofu provider** builds with `golang.org/x/net` 0.64.0.
+
 ## Fixes
 
 - **`noust web status` says when the console started as a date** (item 210), in the server's time zone, and

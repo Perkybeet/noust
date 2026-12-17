@@ -150,6 +150,65 @@ def test_a_framework_pins_what_it_uses_and_carries_its_lock_file_and_node(folder
     assert package["private"] is True
 
 
+#: What a lock file may not hold below: the lowest version of each line of a package that the advisories
+#: the repository scan reported on 2026-12-16 name as fixed (``package -> {major: lowest fixed version}``; for
+#: Vite, whose fixes are one per minor release, that of the newest line of each major). A copy of a major
+#: that is above every fixed line is newer than the fix; one of a major below the lowest fixed line, or
+#: between two, is a version nobody has fixed. Trivy reads every copy in the tree
+#: (``node_modules/a/node_modules/tar`` too), so this reads them all, and leaves out what only a development
+#: dependency reaches (``"dev": true``), which a scan of a lock file does not count either.
+FIXED_LINES: dict[str, dict[int, tuple[int, int, int]]] = {
+    "tar": {8: (8, 0, 2)},
+    "cross-spawn": {6: (6, 0, 8), 7: (7, 1, 1)},
+    "minimatch": {11: (11, 0, 7)},
+    "ws": {5: (5, 2, 8), 6: (6, 2, 7), 7: (7, 5, 14), 8: (8, 23, 0)},
+    "react-router": {7: (7, 18, 5), 8: (8, 5, 1)},
+    "vite": {6: (6, 4, 6), 7: (7, 3, 8), 8: (8, 3, 7)},
+}
+
+
+def version_tuple(text: str) -> tuple[int, int, int]:
+    found = re.match(r"(\d+)\.(\d+)\.(\d+)", text)
+    assert found, f"{text} is not a version"
+    return int(found[1]), int(found[2]), int(found[3])
+
+
+def copies_in(lock: dict[str, object], name: str) -> list[tuple[str, str]]:
+    """Every copy of ``name`` a lock file installs for running: its place in the tree and its version."""
+    packages = lock["packages"]
+    assert isinstance(packages, dict)
+    return [
+        (place, entry["version"])
+        for place, entry in packages.items()
+        if (place == f"node_modules/{name}" or place.endswith(f"/node_modules/{name}"))
+        and not entry.get("dev")
+    ]
+
+
+def is_past_its_advisory(name: str, version: str) -> bool:
+    lines = FIXED_LINES[name]
+    found = version_tuple(version)
+    if found[0] > max(lines):
+        return True
+    return found[0] in lines and found >= lines[found[0]]
+
+
+@pytest.mark.parametrize("folder", FRAMEWORKS)
+def test_no_lock_file_of_an_example_holds_a_version_below_the_fix_of_an_advisory(
+    folder: str,
+) -> None:
+    lock = json.loads((EXAMPLES / folder / "package-lock.json").read_text(encoding="utf-8"))
+
+    behind = [
+        f"{place} {version}"
+        for name in FIXED_LINES
+        for place, version in copies_in(lock, name)
+        if not is_past_its_advisory(name, version)
+    ]
+
+    assert behind == [], f"{folder} installs what an advisory names: {behind}"
+
+
 def test_a_server_with_no_dependencies_still_carries_a_lock_file() -> None:
     """Noust installs a Node.js project with ``npm ci``, which refuses to run without one."""
     package = json.loads((EXAMPLES / "nodejs" / "package.json").read_text(encoding="utf-8"))

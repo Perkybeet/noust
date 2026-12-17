@@ -74,6 +74,19 @@ class TestTheProviderInTheRepository:
         )
         assert '"registry.terraform.io/perkybeet/noust"' in (PROVIDER / "main.go").read_text()
 
+    def test_golang_x_net_is_the_release_that_closes_the_advisories_of_december_2026(self) -> None:
+        """
+        CVE-2026-97044 and CVE-2026-97047 are closed in golang.org/x/net 0.64.0. The provider reaches the
+        module only through Terraform's plugin libraries, so a ``go get`` of another module can pull it back
+        down to the release they ask for; the scan of ``go.mod`` would then report it again.
+        """
+        found = re.search(
+            r"^\s*golang\.org/x/net v(\d+)\.(\d+)\.(\d+)", (PROVIDER / "go.mod").read_text(), re.M
+        )
+
+        assert found, "go.mod no longer names golang.org/x/net"
+        assert tuple(int(part) for part in found.groups()) >= (0, 64, 0)
+
     def test_it_declares_protocol_6_for_the_registry(self) -> None:
         manifest = (PROVIDER / "terraform-registry-manifest.json").read_text(encoding="utf-8")
 

@@ -397,7 +397,7 @@ def as_json(proc: subprocess.CompletedProcess[str], *, what: str) -> Any:
 # ---------------------------------------------------------------------------
 # HTTP to the central's API, through Python's own urllib (never a shell, and
 # never curl): the packaged central image (packaging/container/Dockerfile) is
-# python:3.12-slim-bookworm with no curl binary, and every container this
+# python:3.15-slim-bookworm with no curl binary, and every container this
 # harness drives has the python3 that runs Noust itself, so urllib is the one
 # HTTP client guaranteed present everywhere the helper runs. The token and
 # request body still never appear in any process's argv: they travel to this
@@ -2188,7 +2188,7 @@ def scenario_central_image(env: FleetEnv) -> None:
         # answered something" (403 counts), never specifically 200.
         run_central2(allow_ip="203.0.113.0/24")
         # The packaged central image has no curl (packaging/container/Dockerfile
-        # is python:3.12-slim-bookworm), so the readiness probe from its own
+        # is python:3.15-slim-bookworm), so the readiness probe from its own
         # loopback uses urllib, the same client its own HEALTHCHECK uses.
         loopback_probe_script = (
             "python3 -c '\n"

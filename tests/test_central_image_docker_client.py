@@ -93,6 +93,23 @@ class TestThePins:
             f"v{pins.BUILDX_VERSION}/buildx-v{pins.BUILDX_VERSION}.linux-arm64"
         )
 
+    def test_the_programs_are_not_older_than_the_ones_measured_without_the_advisories_that_a_release_closes(
+        self, pins: ModuleType
+    ) -> None:
+        """
+        Trivy reads the Go version and the modules a binary was built with. On 2026-12-16 Docker's command
+        line 29.10.2 was the first of its packages built with Go 1.27.5 (the standard library's five advisories
+        of that month), and Compose 5.8.1 the first with klauspost/compress 1.20.5. Neither Compose nor buildx
+        has published a release with Go 1.27.5 or golang.org/x/net 0.64.0 yet: the newest of each is pinned and
+        the alerts that remain are said in ``install_docker_client.py``, not hidden.
+        """
+
+        def numbers(version: str) -> tuple[int, ...]:
+            return tuple(int(part) for part in version.split("."))
+
+        assert numbers(pins.DOCKER_VERSION) >= (29, 10, 2)
+        assert numbers(pins.COMPOSE_VERSION) >= (5, 8, 1)
+
     def test_a_download_that_is_not_https_is_refused_before_anything_is_asked(
         self, pins: ModuleType
     ) -> None:
