@@ -228,13 +228,22 @@ def make_app(
     return app
 
 
-def build_world(tmp_path: Path, monkeypatch: Any) -> World:
+def build_world(
+    tmp_path: Path,
+    monkeypatch: Any,
+    *,
+    teams: tuple[str, ...] = ("acme", "globex"),
+    people: bool = True,
+) -> World:
     """
     Build the console with two teams, their resources and their people.
 
     Args:
         tmp_path: Per-test directory.
         monkeypatch: Patching helper, to keep scrypt cheap.
+        teams: The teams besides the default one. Without them the server is one nobody organised,
+            with an administrator and nothing in it.
+        people: Make the accounts; without them the server has none.
 
     Returns:
         The world.
@@ -243,16 +252,21 @@ def build_world(tmp_path: Path, monkeypatch: Any) -> World:
     monkeypatch.setattr(passwords, "_dummy_hash", None)
     NoustStore.reset_instance()
     store = NoustStore(tmp_path / "noust.db")
-    teams = TeamStore(store)
+    team_store = TeamStore(store)
     config = SecurityConfig(
         state_dir=tmp_path / "state", rate_limit_requests=100_000, auth_policy=AuthPolicy()
     )
     client = TestClient(create_app(config), client=("testclient", 50000))
-    world = World(client=client, store=store, teams=teams)
+    world = World(client=client, store=store, teams=team_store)
+    world.master = {"Authorization": f"Bearer {get_token_manager().generate_master_token()}"}
 
-    for slug in ("acme", "globex"):
-        teams.create_team(slug.title(), slug=slug)
-        world.targets[slug] = teams.resolve_target(Scope.everything(), team=slug)
+    for slug in teams:
+        team_store.create_team(slug.title(), slug=slug)
+        world.targets[slug] = team_store.resolve_target(Scope.everything(), team=slug)
+    if people:
+        world.people["admin"] = make_person(team_store, "root-admin", "admin")
+    if not teams:
+        return world
 
     make_app(
         store, "shop.acme.example", world.targets["acme"], tmp_path, deployments=world.deployments
@@ -265,14 +279,18 @@ def build_world(tmp_path: Path, monkeypatch: Any) -> World:
         deployments=world.deployments,
     )
 
-    world.people["admin"] = make_person(teams, "root-admin", "admin")
-    world.people["alice"] = make_person(teams, "alice", "viewer", team="acme", team_role="admin")
-    world.people["bob"] = make_person(teams, "bob", "viewer", team="globex", team_role="admin")
-    world.people["dana"] = make_person(teams, "dana", "viewer", team="acme", team_role="viewer")
-    world.people["omar"] = make_person(teams, "omar", "operator", team="acme", team_role="operator")
+    world.people["alice"] = make_person(
+        team_store, "alice", "viewer", team="acme", team_role="admin"
+    )
+    world.people["bob"] = make_person(team_store, "bob", "viewer", team="globex", team_role="admin")
+    world.people["dana"] = make_person(
+        team_store, "dana", "viewer", team="acme", team_role="viewer"
+    )
+    world.people["omar"] = make_person(
+        team_store, "omar", "operator", team="acme", team_role="operator"
+    )
     world.people["sec"] = make_person(
         teams, "sofia", "security", permissions=["accounts.manage", "accounts.read", "apps.read"]
     )
-    world.people["aud"] = make_person(teams, "aurora", "auditor")
-    world.master = {"Authorization": f"Bearer {get_token_manager().generate_master_token()}"}
+    world.people["aud"] = make_person(team_store, "aurora", "auditor")
     return world

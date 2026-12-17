@@ -166,6 +166,7 @@ class ClientApi:
             actor=ACTOR,
             actor_scope="read",
             actor_permissions=PERMISSIONS,
+            actor_instance_permissions=PERMISSIONS,
             heartbeat=self._heartbeat,
             **kw,
         )
@@ -312,6 +313,7 @@ class LegacyApi:
             actor=ACTOR,
             actor_scope="read",
             actor_permissions=("databases.read",),
+            actor_instance_permissions=("databases.read",),
             heartbeat=self._heartbeat,
         )
         if response.status_code >= 400:
@@ -378,6 +380,7 @@ class LegacyApi:
             actor=ACTOR,
             actor_scope="admin",
             actor_permissions=LEGACY_PERMISSIONS,
+            actor_instance_permissions=LEGACY_PERMISSIONS,
             elevated=True,
             heartbeat=self._heartbeat,
         )

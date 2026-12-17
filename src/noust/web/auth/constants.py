@@ -234,6 +234,12 @@ FLEET_ROLE_PATTERN = re.compile(r"[a-z][a-z_-]{0,31}")
 #: :data:`noust.fleet.policy.NEVER_FLEET_PERMISSIONS` names; a name it does not know is dropped.
 #: A node before 4.1 ignores it and reads :data:`FLEET_ACTOR_ROLE_HEADER`.
 FLEET_ACTOR_PERMISSIONS_HEADER = "X-Noust-Actor-Permissions"
+#: What that operator may do to the server as a whole, by their role on the central and never by one
+#: in a team; empty for somebody a team is hidden from. Both lists name ``apps.manage`` for the
+#: administrator of a team a server was assigned to, and only this one says that the server itself
+#: is not theirs to change. Cut like the other one. A central that does not send it is judged by
+#: :func:`noust.web.auth.fleet.fleet_instance_permissions`.
+FLEET_ACTOR_INSTANCE_PERMISSIONS_HEADER = "X-Noust-Actor-Instance-Permissions"
 FLEET_PERMISSION_PATTERN = re.compile(r"[a-z][a-z0-9_.]{0,63}")
 #: Most permissions one header may name: the catalogue is thirty, so more is a malformed header.
 FLEET_PERMISSIONS_MAX = 64

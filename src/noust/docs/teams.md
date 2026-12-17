@@ -54,6 +54,12 @@ one. A team adds four roles, mapped onto the same permission sets and cut to wha
 `admin` of `acme` can manage `acme`'s applications and only read the rest; one that is `operator`
 on the server keeps that in every team it sees. The last owner of a team cannot leave it.
 
+What a team role holds, it holds **over that team's resources, however many teams there are**.
+Belonging to every team (the only one, on a server nobody organised) shows an account everything there
+is; what it may change of the server itself is still what its instance role says, and in each team what
+its role there does. A part of a call that needs more than the rest of it (a variable shown in clear, a
+statement that writes) is judged the same way, where the application or the database lives. Give the person who runs the server the `admin` instance role, not only a team's.
+
 ## Roles where they are needed
 
 A membership gives a role in a whole team. Often that is too wide: the contractor who deploys the
@@ -246,7 +252,7 @@ and the same application is often in more than one. Three things are made for th
   has a database the clone **must** be told what to do with it: `empty` makes one of its own and gives
   it none of the original's connection settings, `share` uses the original's (and writes into its
   data). A cron job or a backup schedule belongs to the server, not to a team, so they are copied only
-  when the person who clones sees the whole server.
+  when the instance role of the person who clones may manage applications.
 - **Move** (above) changes where an application lives without changing how it runs.
 
 ```bash
@@ -376,6 +382,11 @@ What a member does on a team's server is held twice, by the central, before the 
   holds in full *in that team* (a team administrator is an `operator` there, a team viewer a `viewer`),
   so it refuses what only its own administrators may do, creating or deleting applications included:
   an administrator of the central does that, or the server's own console.
+- **What a call may change of the server itself** goes with it
+  (`X-Noust-Actor-Instance-Permissions`: what the member's role on the central holds, not its team's), so
+  the server answers a team's member as it would answer one of its own teams'. A server before 4.4 does
+  not read it: a call that needs it is answered `403` with `"error": "node_too_old"` and the version to
+  update that server to. An administrator of the central is not affected.
 
 How the central reaches a server (its key, SSH options, bastion, inventory, monitoring pause), adding and
 removing servers, labels, placements across servers and the fleet's aggregate views stay the
@@ -384,7 +395,8 @@ a server removed from the central leaves its team with it.
 
 ## What a team member cannot reach
 
-Anything that is about the whole server is closed to an account that does not see every team, and
+Anything that is about the whole server is closed to an account that does not see every team, or whose
+instance role does not hold the permission it needs, and
 answers `403` with `"error": "instance_scope_required"`: the server's own pages (`/api/server`,
 `/api/system/processes`, `/api/services`, `/api/cron`, `/api/monitor`, `/api/metrics`, the
 overview and timeline), backups and their destinations (database dumps, data volumes and Noust's

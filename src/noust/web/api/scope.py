@@ -8,37 +8,46 @@ Holding every request to the teams of whoever makes it.
 so no route can forget it. It works out the principal's
 :class:`~noust.core.teams.scope.Scope`, makes it the ambient one (so
 :func:`noust.core.teams.scoped.scoped_store` asks the store with it from
-anywhere below), and, for a principal that does not see every team, holds the
-route to what :mod:`noust.web.permissions.scopes` says it is about:
+anywhere below), and, for a principal whose role on the server does not hold what
+the route needs, or that does not see every team, holds the route to what
+:mod:`noust.web.permissions.scopes` says it is about:
 
 - a **resource** route is answered 404 when its resource is not visible - the
   same answer as for one that does not exist, never 403 - and 403 when the
   principal sees it but does not hold the route's permission in its team;
-- an **instance** route is refused (403 ``instance_scope_required``);
+- an **instance** route is refused (403 ``instance_scope_required``): what is
+  held in a team is held over the team's resources and never over the server;
 - **open** routes are held to the permissions of the principal's instance role,
   as before teams, and **scoped** ones are left to their handler, which asks
   the scoped store;
 - a call **through the central to a server assigned to the principal's team**
   (``/api/nodes/{node}/api/...``) is held twice: the server must be the team's
   (404 otherwise), and the call it forwards is judged by this same table applied
-  to the server's own path. The server takes the central's token for an
-  instance principal, so what a team member may not do on the central
-  (anything about the machine) must be refused here, before it is forwarded.
+  to the server's own path. A server from before :data:`INSTANCE_PERMISSIONS_SINCE`
+  takes the central's token for an instance principal, so what a team member may
+  not do on the central (anything about the machine) must be refused here,
+  before it is forwarded.
 
-A principal that sees every team passes straight through: nothing here changes
-what the master token, a central, an ``admin`` or a server with one team does.
+A principal that sees every team and holds what the route needs by its role on the
+server passes straight through: nothing here changes what the master token, a
+central, an ``admin`` or a server nobody organised in teams does. **Seeing every
+team is not enough by itself**: whoever belongs to all the teams there are (the
+only one, often) sees everything, and still does in each what its role there
+says, and to the server what its role on the server says.
 """
 
 from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from fastapi import Depends, HTTPException, Request
 
 from noust.core.exceptions import ValidationError
+from noust.core.server_text import ServerText, say
+from noust.core.store import NodeRecord
 from noust.core.teams import (
     Scope,
     ScopedStore,
@@ -47,11 +56,16 @@ from noust.core.teams import (
     bind_for_request,
     current_scope,
 )
+from noust.core.versions import parse_version
 from noust.managers.database.registry import DatabaseRegistry
 from noust.web.auth import ensure_permission, require_auth
 from noust.web.permissions import PUBLIC
-from noust.web.permissions.enforce import PermissionDenied, route_template
-from noust.web.permissions.principal import scope_of
+from noust.web.permissions.enforce import (
+    PermissionDenied,
+    required_permissions,
+    route_template,
+)
+from noust.web.permissions.principal import permissions_of, scope_of
 from noust.web.permissions.registry import (
     NODE_PROXY_TEMPLATE,
     match_path,
@@ -72,15 +86,28 @@ from noust.web.permissions.scopes import (
     QUERY,
     RESOURCE,
     SCOPED,
+    SERVER_PARTS,
     TEAM,
     Ref,
     Rule,
     rule_for,
 )
-from noust.web.permissions.team_roles import instance_permissions_of, permissions_at
+from noust.web.permissions.team_roles import (
+    instance_permissions_of,
+    permissions_at,
+    settle_at,
+)
 from noust.web.permissions.websockets import node_stream_permission
 
 logger = logging.getLogger(__name__)
+
+#: The first release whose API is told by its central what a person may do to the server as a whole
+#: (``X-Noust-Actor-Instance-Permissions``). A central holds the calls a server from before it cannot
+#: judge: see :func:`hold_to_node_version`.
+INSTANCE_PERMISSIONS_SINCE = "4.4.0"
+
+#: Where a resource of no team lives: what is held there is what the role on the server holds.
+_NO_TEAM = Target(0, 0, 0)
 
 #: What is said of a resource that is not there, or not there for the caller.
 _NOT_FOUND: Mapping[str, str] = {
@@ -236,14 +263,20 @@ async def placements_of(
     return found
 
 
-def _refuse_instance(permission: str) -> PermissionDenied:
+def _refuse_instance(permission: str, scope: Scope) -> PermissionDenied:
     """
     Args:
         permission: What the route needs.
+        scope: Whose call it is.
 
     Returns:
-        The refusal of a server-wide route to a principal that sees one team.
+        The refusal of something about the whole server to a principal whose role on the server does
+        not hold it.
     """
+    if scope.sees_all:
+        return PermissionDenied.from_text(
+            "instance_scope_required", permission, say("scope.server_role", permission=permission)
+        )
     return PermissionDenied(
         "instance_scope_required",
         permission,
@@ -256,6 +289,10 @@ def require_instance_scope(permission: str) -> None:
     """
     Refuse, inside a handler, a part of a route that is about the whole server.
 
+    The route is named in :data:`~noust.web.permissions.scopes.SERVER_PARTS` with the same
+    permission: a central reads there which calls a server from before
+    :data:`INSTANCE_PERMISSIONS_SINCE` would not refuse by itself.
+
     For a route whose body can ask for something the server owns (a flag that
     installs a package as root, say) while the rest of it is a team's own: the
     route's rule cannot be "instance" for every call, so the handler says it for
@@ -263,14 +300,48 @@ def require_instance_scope(permission: str) -> None:
     :func:`enforce_scope` gives an instance route, from the same scope.
 
     Args:
-        permission: What the route needs, for the refusal's record.
+        permission: What that part needs, held by the caller's role on the server.
 
     Raises:
         PermissionDenied: 403 ``instance_scope_required`` when the caller does
-            not see every team.
+            not see every team, or holds the permission in a team and not on the server.
     """
-    if current_scope().restricted:
-        raise _refuse_instance(permission)
+    scope = current_scope()
+    if not scope.holds_on_server(permission):
+        raise _refuse_instance(permission, scope)
+
+
+def holds_instance_scope(permission: str) -> bool:
+    """
+    Ask what :func:`require_instance_scope` asks, where the answer changes what is done.
+
+    Args:
+        permission: What the server's part of the call needs.
+
+    Returns:
+        Whether the caller's role on the server holds it. The route is in
+        :data:`~noust.web.permissions.scopes.SERVER_PARTS` all the same.
+    """
+    return current_scope().holds_on_server(permission)
+
+
+async def _held_by_server_role(request: Request, session: Mapping[str, Any]) -> bool:
+    """
+    Whether the caller's role on the server holds everything a request needs.
+
+    Args:
+        request: The request, after routing.
+        session: The authenticated payload.
+
+    Returns:
+        True when no team of the caller's is what allows the call: always for the master token, a
+        central and an account whose teams add nothing to its role.
+    """
+    own = instance_permissions_of(session)
+    if permissions_of(session) <= own:
+        return True
+    needed = await required_permissions(request)
+    return needed is not None and frozenset(needed) - {PUBLIC} <= own
 
 
 async def enforce_scope(request: Request, session: dict[str, Any] = Depends(require_auth)) -> None:
@@ -293,7 +364,10 @@ async def enforce_scope(request: Request, session: dict[str, Any] = Depends(requ
     scope = scope_of(session)
     bind_for_request(scope)
     request.state.scope = scope
-    if scope.sees_all:
+    if not session.get("fleet") and (
+        scope.sees_all and permissions_of(session) <= instance_permissions_of(session)
+    ):
+        # No team adds anything to what this principal holds: there is no place to look for.
         return
 
     template = route_template(request)
@@ -304,7 +378,16 @@ async def enforce_scope(request: Request, session: dict[str, Any] = Depends(requ
     if permission is None or permission == PUBLIC:
         return
     rule = rule_for(method, template)
+    if session.get("fleet"):
+        # A central's teams are its own business: what it says of the person is what they hold over
+        # this server, which is what a route of the server's is about.
+        if rule is not None and rule.scoping == INSTANCE:
+            settle_at(session, scope.instance_permissions)
+        return
+    by_role = scope.sees_all and await _held_by_server_role(request, session)
     if rule is None:
+        if by_role:
+            return
         logger.error("No scope rule for %s %s; refusing it to a team member", method, template)
         raise PermissionDenied(
             "scope_undeclared",
@@ -313,14 +396,24 @@ async def enforce_scope(request: Request, session: dict[str, Any] = Depends(requ
             "This is a defect in Noust: every route must be classified in "
             "noust.web.permissions.scopes. Report it; the route is refused until then.",
         )
-    await _hold(request, session, scope, rule, permission)
+    await _hold(request, session, scope, rule, permission, by_role=by_role)
 
 
 async def _hold(
-    request: Request, session: dict[str, Any], scope: Scope, rule: Rule, permission: str
+    request: Request,
+    session: dict[str, Any],
+    scope: Scope,
+    rule: Rule,
+    permission: str,
+    *,
+    by_role: bool,
 ) -> None:
     """
-    Apply one rule to a principal that does not see every team.
+    Apply one rule to a principal that a team may be what allows the route.
+
+    The payload is left holding what the principal holds where the route's resource lives
+    (:func:`~noust.web.permissions.team_roles.settle_at`), so what the handler asks for besides the
+    route's permission is answered for that place too.
 
     Args:
         request: The request.
@@ -328,15 +421,19 @@ async def _hold(
         scope: The principal's scope.
         rule: The rule that governs the route.
         permission: What the route needs.
+        by_role: The principal's role on the server holds all of it, so nothing is refused here.
     """
     if rule.scoping == INSTANCE:
-        raise _refuse_instance(permission)
+        if not by_role:
+            raise _refuse_instance(permission, scope)
+        settle_at(session, permissions_at(session, None))
+        return
     if rule.scoping in (OPEN, SCOPED):
         # Outside any team the principal holds what its instance role holds: a
         # permission only its team roles add is not valid on a route that is
         # about the server. A SCOPED route is held to the ceiling (the
         # handler narrows to the team it acts in).
-        if rule.scoping == OPEN:
+        if rule.scoping == OPEN and not by_role:
             ensure_permission(
                 request,
                 replace_permissions(session, instance_permissions_of(session)),
@@ -347,15 +444,61 @@ async def _hold(
         raise ValueError(f"Unknown scoping {rule.scoping!r}")  # a typo in the table
     body = await _json_object(request) if any(ref.where == BODY for ref in rule.refs) else None
     scoped = ScopedStore(scope)
+    everywhere: list[frozenset[str]] = []
     for ref in rule.refs:
-        values = _values(ref, request, body)
+        try:
+            values = _values(ref, request, body)
+        except ValidationError:
+            if not by_role:
+                raise
+            # What is missing is the handler's to say to somebody nothing is refused to here.
+            everywhere.append(permissions_at(session, None))
+            continue
         placed = _resolve(ref, values, scoped)
         if placed is None:
-            raise not_found(ref.kind, "/".join(values))
-        ensure_permission_at(request, session, placed, permission)
+            if scope.restricted:
+                raise not_found(ref.kind, "/".join(values))
+            # Nothing is hidden from this principal: it is a resource of no team (a site file
+            # Noust never recorded, a server nobody took), or none at all, which the handler says.
+            placed = _NO_TEAM
+        everywhere.append(permissions_at(session, *_place(placed)))
+        if not by_role:
+            ensure_permission_at(request, session, placed, permission)
         if ref.kind == NODE and route_template(request) == NODE_PROXY_TEMPLATE:
             inner = proxied_path(str(request.scope.get("path", "")))
-            hold_node_call(request, session, placed, request.method.upper(), inner)
+            if not by_role:
+                hold_node_call(request, session, placed, request.method.upper(), inner)
+            if _is_the_servers(request.method.upper(), inner):
+                # What is the server's is asked of it with what is held over servers, whatever the
+                # team it was given to adds: it is what the server is told of the caller.
+                everywhere.append(permissions_at(session, None))
+    if everywhere:
+        settle_at(session, frozenset.intersection(*everywhere))
+
+
+def _is_the_servers(method: str, inner: str | None) -> bool:
+    """
+    Args:
+        method: The HTTP method.
+        inner: A server's own path, from ``/api`` on, or None.
+
+    Returns:
+        Whether the route is about that server as a whole.
+    """
+    matched = match_path(method, inner) if inner is not None else None
+    rule = rule_for(method, matched[0]) if matched is not None else None
+    return rule is not None and rule.scoping == INSTANCE
+
+
+def _place(placed: Target) -> tuple[int | None, int | None, int | None]:
+    """
+    Args:
+        placed: Where a resource lives; 0 for what it does not have.
+
+    Returns:
+        Its team, project and environment as :func:`permissions_at` takes them.
+    """
+    return placed.team_id or None, placed.project_id or None, placed.environment_id or None
 
 
 def hold_node_call(
@@ -364,13 +507,13 @@ def hold_node_call(
     """
     Hold a call forwarded to a server of the principal's team to what a team may do.
 
-    The server answers to the central's token as it would to the instance, so
-    the table that holds a team member on the central is applied here to the
-    server's own path, with the resource being the team's whole server: a route
-    that is about the machine is refused, one that is about the team's own
-    resources needs the permission *in the server's team*, and a path this
-    central does not know (a server newer than it) is refused, because nothing
-    says what it reaches.
+    A server from before :data:`INSTANCE_PERMISSIONS_SINCE` answers to the
+    central's token as it would to the instance, so the table that holds a team
+    member on the central is applied here to the server's own path, with the
+    resource being the team's whole server: a route that is about the machine is
+    refused, one that is about the team's own resources needs the permission *in
+    the server's team*, and a path this central does not know (a server newer than
+    it) is refused, because nothing says what it reaches.
 
     Args:
         request: The request, for the audit record of a refusal.
@@ -393,7 +536,10 @@ def hold_node_call(
     if rule is None:
         raise node_path_unknown(method, inner)
     if rule.scoping == INSTANCE:
-        raise _refuse_instance(permission)
+        scope = scope_of(session)
+        if not scope.holds_on_server(permission):
+            raise _refuse_instance(permission, scope)
+        return
     if rule.scoping == OPEN:
         # About nobody's resources: what the instance role holds, as on the central.
         ensure_permission(
@@ -403,6 +549,71 @@ def hold_node_call(
         )
         return
     ensure_permission_at(request, session, placed, permission)
+
+
+def hold_to_node_version(
+    session: dict[str, Any],
+    forwarded: Iterable[str] | None,
+    node: NodeRecord,
+    method: str,
+    inner: str,
+) -> None:
+    """
+    Hold back a call whose body may reach the server itself, when that server could not tell.
+
+    A route of a team's whose body can ask for something of the server's refuses that part by what
+    the caller may do to the server (:func:`require_instance_scope`), which this central says in a
+    header. A server from before :data:`INSTANCE_PERMISSIONS_SINCE` does not read it and would
+    take everybody for an administrator of its own, so the whole route waits until it is updated:
+    the body is the server's to judge, and this central does not read it twice.
+
+    Args:
+        session: The authenticated payload.
+        forwarded: The permissions the server is told the caller holds, or None for a credential
+            that is no person (the master token), which is the server's own.
+        node: The server.
+        method: The HTTP method.
+        inner: The server's own path, from ``/api`` on.
+
+    Raises:
+        PermissionDenied: 403 ``node_too_old`` when the server's version is older, or not known,
+            and the caller does not hold the permission by its role on this central.
+    """
+    matched = match_path(method, inner)
+    needed = SERVER_PARTS.get((method.upper(), matched[0])) if matched is not None else None
+    if needed is None or forwarded is None or scope_of(session).holds_on_server(needed):
+        return
+    if needed not in frozenset(forwarded):
+        # The server is told the caller does not hold it, and refuses it in any release.
+        return
+    running = parse_version(node.version) if node.version else None
+    since = parse_version(INSTANCE_PERMISSIONS_SINCE)
+    if running is not None and since is not None and running >= since:
+        return
+    raise PermissionDenied.from_text("node_too_old", needed, _update_first(node))
+
+
+def _update_first(node: NodeRecord) -> ServerText:
+    """
+    Args:
+        node: A server older than :data:`INSTANCE_PERMISSIONS_SINCE`, or of a version not known.
+
+    Returns:
+        Why a call waits for its update, and how it is lifted.
+    """
+    if node.version:
+        return say(
+            "scope.node_too_old",
+            node=node.name,
+            version=node.version,
+            since=INSTANCE_PERMISSIONS_SINCE,
+        )
+    return say(
+        "scope.node_version_unknown",
+        node=node.name,
+        since=INSTANCE_PERMISSIONS_SINCE,
+        command=f"noust node test {node.name}",
+    )
 
 
 def node_path_unknown(method: str, inner: str | None) -> PermissionDenied:
@@ -442,9 +653,7 @@ def stream_refusal(session: dict[str, Any], placed: Target, inner_stream: str) -
     needed = node_stream_permission(inner_stream)
     if needed is None:
         return "This central does not know that stream of the server"
-    held = permissions_at(
-        session, placed.team_id or None, placed.project_id or None, placed.environment_id or None
-    )
+    held = permissions_at(session, *_place(placed))
     if needed not in held:
         return f"This needs the '{needed}' permission in the server's team"
     return None
@@ -513,9 +722,7 @@ def ensure_permission_at(
     """
     if "team_roles" not in session:
         return
-    held = permissions_at(
-        session, placed.team_id or None, placed.project_id or None, placed.environment_id or None
-    )
+    held = permissions_at(session, *_place(placed))
     ensure_permission(request, replace_permissions(session, held), permission)
 
 
@@ -551,10 +758,13 @@ def replace_permissions(session: dict[str, Any], permissions: frozenset[str]) ->
 
 
 __all__ = [
+    "INSTANCE_PERMISSIONS_SINCE",
     "enforce_scope",
     "ensure_permission_at",
     "ensure_permission_in_team",
     "hold_node_call",
+    "hold_to_node_version",
+    "holds_instance_scope",
     "not_found",
     "replace_permissions",
     "require_instance_scope",

@@ -36,6 +36,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from noust.core.permission_catalog import Permission
 from noust.core.teams.scoped import ScopedStore
 
 if TYPE_CHECKING:
@@ -280,7 +281,8 @@ class MachineMapBuilder:
                 edges.append(MapEdge(f"app:{owner.domain}", node_id, "uses"))
 
         visible = {app.domain for app in apps}
-        see_server_wide = scoped.scope.sees_all
+        # A task of no application is the server's own, whoever sees every team.
+        see_server_wide = scoped.scope.holds_on_server(Permission.APPS_READ)
         for job in sorted(self._cron_jobs(), key=lambda j: str(j.get("name", ""))):
             domain = job.get("app_domain")
             if domain is not None and domain not in visible:

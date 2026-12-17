@@ -187,6 +187,7 @@ def asker_for(session: Mapping[str, Any]) -> Asker:
         role=identity["actor_role"],
         elevated=bool(identity["elevated"]),
         permissions=identity["actor_permissions"],
+        instance_permissions=identity["actor_instance_permissions"],
     )
 
 

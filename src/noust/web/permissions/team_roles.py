@@ -58,7 +58,7 @@ from noust.core.teams.model import (
 from noust.web.permissions import Permission
 from noust.web.permissions.access import GrantSet, custom_permissions, resolve_grants
 from noust.web.permissions.principal import permissions_of
-from noust.web.permissions.roles import ADMIN, OPERATOR, VIEWER
+from noust.web.permissions.roles import ADMIN, OPERATOR, VIEWER, legacy_scope
 
 logger = logging.getLogger(__name__)
 
@@ -109,6 +109,10 @@ TEAM_PAYLOAD_KEYS: tuple[str, ...] = (
     "instance_permissions",
     "scope_permissions",
 )
+
+#: What :func:`settle_at` keeps of a payload it narrowed: everything the credential holds anywhere,
+#: which is what a question about another place is still answered from.
+HELD_ANYWHERE = "permissions_anywhere"
 
 #: The scopes an API token can be bound to (I-34).
 BOUND_KINDS: tuple[str, ...] = (SCOPE_TEAM, SCOPE_PROJECT, SCOPE_ENVIRONMENT)
@@ -178,6 +182,37 @@ def _held_at(mapping: Mapping[Any, Any] | None, key: int | None) -> frozenset[st
     return frozenset(found) if found is not None else _NOTHING
 
 
+def permissions_anywhere(payload: Mapping[str, Any]) -> frozenset[str]:
+    """
+    Args:
+        payload: An authenticated payload, narrowed to a place or not.
+
+    Returns:
+        Everything the credential holds in any of its places: the ceiling of what it holds in one.
+    """
+    kept = payload.get(HELD_ANYWHERE)
+    return permissions_of(payload) if kept is None else frozenset(kept)
+
+
+def settle_at(payload: dict[str, Any], held: frozenset[str]) -> None:
+    """
+    Make a payload answer for the place its request is about, from here on.
+
+    A route declares one permission, and some handlers ask for another one for a part of what they do
+    (:func:`~noust.web.permissions.enforce.check_permission`,
+    :func:`~noust.web.auth.scopes.ensure_scope`). Once the place is known, every one of those questions is
+    about it: what the credential holds elsewhere does not answer them. A handler that acts on a second
+    place asks with :func:`permissions_at`, which still knows everything.
+
+    Args:
+        payload: The request's own payload, changed in place: the handler reads the same one.
+        held: What it holds where the resource lives (:func:`permissions_at`).
+    """
+    payload[HELD_ANYWHERE] = permissions_anywhere(payload)
+    payload["permissions"] = held
+    payload["scope"] = legacy_scope(held)
+
+
 def permissions_at(
     payload: Mapping[str, Any],
     team_id: int | None,
@@ -199,7 +234,7 @@ def permissions_at(
         project and environment, never more than the credential holds (an API
         token narrowed below its owner stays narrow).
     """
-    held = permissions_of(payload)
+    held = permissions_anywhere(payload)
     if "team_roles" not in payload:
         return held
     granted = payload.get("scope_permissions")

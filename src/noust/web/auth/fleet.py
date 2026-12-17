@@ -22,6 +22,7 @@ from noust.web.auth.connection import get_client_ip
 from noust.web.auth.constants import (
     API_TOKEN_SCOPES,
     FLEET_ACTOR_HEADER,
+    FLEET_ACTOR_INSTANCE_PERMISSIONS_HEADER,
     FLEET_ACTOR_PATTERN,
     FLEET_ACTOR_PERMISSIONS_HEADER,
     FLEET_ACTOR_ROLE_HEADER,
@@ -183,6 +184,9 @@ def admit_fleet(payload: dict[str, Any], connection: HTTPConnection | None) -> d
         payload["fleet_claimed"] = claimed
     permits = fleet_ceiling()
     permissions = frozenset(permission for permission in base if permits(permission))
+    payload["fleet_instance_permissions"] = fleet_instance_permissions(
+        connection.headers.get(FLEET_ACTOR_INSTANCE_PERMISSIONS_HEADER), claimed, permissions
+    )
 
     payload["fleet"] = True
     payload["role"] = role
@@ -234,19 +238,67 @@ def fleet_claimed_permissions(header: str | None) -> frozenset[str] | None:
     """
     if header is None:
         return None
+    # Its own credential is never a thing a ceiling withholds: a central that names nothing still
+    # checks and revokes its token (the same "self" every fleet principal holds).
+    return _named_permissions(FLEET_ACTOR_PERMISSIONS_HEADER, header) | {Permission.SELF}
+
+
+def _named_permissions(name: str, header: str) -> frozenset[str]:
+    """
+    Read a header that lists permissions.
+
+    Args:
+        name: The header, for the refusal.
+        header: Its value.
+
+    Returns:
+        The permissions this release knows among those named.
+
+    Raises:
+        FleetCredentialRefused: 400 when it is not a list of permission names.
+    """
     names = [item.strip() for item in header.split(",") if item.strip()]
     if len(names) > FLEET_PERMISSIONS_MAX or not all(
-        FLEET_PERMISSION_PATTERN.fullmatch(name) for name in names
+        FLEET_PERMISSION_PATTERN.fullmatch(item) for item in names
     ):
         raise FleetCredentialRefused(
             400,
             "validation_error",
-            f"{FLEET_ACTOR_PERMISSIONS_HEADER} must list permission names separated by commas.",
+            f"{name} must list permission names separated by commas.",
             "The central sends its operator's permissions; check the central's version.",
         )
-    # Its own credential is never a thing a ceiling withholds: a central that names nothing still
-    # checks and revokes its token (the same "self" every fleet principal holds).
-    return (frozenset(names) & ALL_PERMISSIONS) | {Permission.SELF}
+    return frozenset(names) & ALL_PERMISSIONS
+
+
+def fleet_instance_permissions(
+    header: str | None, claimed: frozenset[str] | None, granted: frozenset[str]
+) -> frozenset[str]:
+    """
+    Say what the person behind a central's call may do to this server as a whole.
+
+    This server knows nothing of the central's teams, so it is told. A central that names the
+    person's permissions and does not say this one (4.1 to 4.3) cannot tell the administrator of a
+    team this server was assigned to from somebody who runs the server, so only a person who claims
+    ``server.manage``, which no role of a team holds, is taken for the second. A central that names
+    no permissions at all speaks for itself, or is from before servers were assigned to teams: what
+    it was granted is its own.
+
+    Args:
+        header: The value of ``X-Noust-Actor-Instance-Permissions``, or None when it was not sent.
+        claimed: The permissions the central says the person holds, or None when it says none.
+        granted: What this server granted the call, its ceiling for centrals applied.
+
+    Returns:
+        The permissions over the server as a whole, never more than ``granted``.
+
+    Raises:
+        FleetCredentialRefused: 400 when the header is not a list of permission names.
+    """
+    if header is not None:
+        return _named_permissions(FLEET_ACTOR_INSTANCE_PERMISSIONS_HEADER, header) & granted
+    if claimed is None or Permission.SERVER_MANAGE in claimed:
+        return granted
+    return frozenset()
 
 
 def fleet_ceiling() -> Callable[[str], bool]:

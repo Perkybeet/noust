@@ -16,9 +16,11 @@ the node's SSH tunnel, to the node's own API:
 - ``/ws/nodes/{node}/{path}`` is the node's ``/ws/{path}`` (logs, jobs).
 
 What the proxy adds is authority, never content. The node sees its fleet token
-and three headers: who is acting on the central (``X-Noust-Actor``), with
+and who it is used for: who is acting on the central (``X-Noust-Actor``), with
 what scope (``X-Noust-Actor-Scope``, so a read-only credential here reads
-the node as a read-only credential there), and whether the central confirmed
+the node as a read-only credential there), what they may do (``X-Noust-Actor-Permissions``) and
+which of it over the server itself and not through a team
+(``X-Noust-Actor-Instance-Permissions``), and whether the central confirmed
 that operator's sudo mode (``X-Noust-Elevated``). The node's schema marks
 what needs sudo mode (``x-noust-requires-elevation``); the central asks for
 its own operator's confirmation before forwarding such a call, and the node
@@ -59,7 +61,7 @@ from noust.fleet.client import load_httpx
 from noust.web.api import nodes as nodes_api
 from noust.web.api.deps import NoustErrorRoute, elevation_satisfied, ensure_elevated
 from noust.web.api.openapi import ELEVATION_EXTENSION
-from noust.web.api.scope import stream_refusal
+from noust.web.api.scope import hold_to_node_version, stream_refusal
 from noust.web.auth import (
     SAFE_METHODS,
     SCOPE_RANK,
@@ -76,8 +78,8 @@ from noust.web.auth import (
 from noust.web.events import CREDENTIAL_RECHECK_SECONDS, HEARTBEAT_SECONDS, shutting_down
 from noust.web.permissions import ALL_PERMISSIONS
 from noust.web.permissions.principal import permissions_of, scope_of
-from noust.web.permissions.roles import role_within
-from noust.web.permissions.team_roles import permissions_at
+from noust.web.permissions.roles import legacy_scope, role_within
+from noust.web.permissions.team_roles import instance_permissions_of, permissions_at
 from noust.web.versioning import API_PREFIX, canonical_api_path
 
 if TYPE_CHECKING:
@@ -233,8 +235,12 @@ def forwarded_identity(session: dict[str, Any], node: str | None = None) -> dict
             its role on the central is.
 
     Returns:
-        ``actor``, ``actor_scope``, ``actor_role`` and ``elevated``: the
-        keyword arguments of :meth:`noust.fleet.client.NodeClient.auth_headers`.
+        ``actor``, ``actor_scope``, ``actor_role``, ``elevated``, ``actor_permissions`` and
+        ``actor_instance_permissions``: the keyword arguments of
+        :meth:`noust.fleet.client.NodeClient.auth_headers`. The last one says which of the
+        permissions are held over a server as a whole, by the role on this central and not through
+        a team: a node reads there that the administrator of a team it was assigned to is not
+        its own.
     """
     from noust.fleet.client import actor_label as fleet_actor
 
@@ -249,12 +255,19 @@ def forwarded_identity(session: dict[str, Any], node: str | None = None) -> dict
     person = role is not None
     held = permissions_of(session) if person else frozenset()
     member = scope_of(session)
-    if node is not None and member.restricted:
+    # Whoever belongs to every team sees every server, and does in each what its role in that
+    # server's team says: the same reading as for one that does not see them all.
+    through_teams = member.restricted or (person and not held <= instance_permissions_of(session))
+    if node is not None and through_teams:
         placed = ScopedStore(member).placement_of_node(node)
         held = (
-            permissions_at(session, placed.team_id or None) if placed is not None else frozenset()
+            permissions_at(session, placed.team_id if placed is not None else None)
+            if placed is not None or not member.restricted
+            else frozenset()
         )
         person = True
+        # The scope says what the permissions amount to, so it is the same place's.
+        scope = legacy_scope(held)
     forwarded = role_within(str(role), held) if person else None
     return {
         "actor": fleet_actor(actor_label(session)),
@@ -262,6 +275,9 @@ def forwarded_identity(session: dict[str, Any], node: str | None = None) -> dict
         "actor_role": forwarded,
         "elevated": central_elevated(session),
         "actor_permissions": sorted(held & ALL_PERMISSIONS) if person else None,
+        "actor_instance_permissions": (
+            sorted(held & member.instance_permissions) if person else None
+        ),
     }
 
 
@@ -873,6 +889,8 @@ async def proxy_api(
     target = node_path("/api/", path)
     _refuse_path(method, target)
     record, upstream = await _prepare(node, session)
+    forwarded = await run_in_threadpool(forwarded_identity, session, record.name)
+    hold_to_node_version(session, forwarded["actor_permissions"], record, method, target)
 
     client = _new_client(upstream)
     sent = False

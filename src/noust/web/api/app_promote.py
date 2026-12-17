@@ -24,7 +24,7 @@ from noust.core.appdir.layout import app_root
 from noust.core.appdir.releases import ReleaseManager
 from noust.core.audit import record as audit_record
 from noust.core.server_text import say
-from noust.core.teams import TeamStore, current_scope, scoped_store
+from noust.core.teams import TeamStore, scoped_store
 from noust.deployers.app_clone import (
     ClonePlan,
     apply_clone,
@@ -39,7 +39,7 @@ from noust.web.api.apps import DEFAULT_PORT
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import JobAcceptedResponse, NoustErrorRoute, require_elevated, strict_domain
 from noust.web.api.local_source import require_local_source_privilege
-from noust.web.api.scope import resolve_target_for
+from noust.web.api.scope import holds_instance_scope, resolve_target_for
 from noust.web.auth import actor_label
 from noust.web.jobs import JobContext, JobType, get_job_manager, promote_app_job
 from noust.web.permissions import Permission
@@ -311,7 +311,7 @@ def clone_app(
         new,
         database=body.database,
         source=body.source,
-        server_parts=not current_scope().restricted,
+        server_parts=holds_instance_scope(Permission.APPS_MANAGE),
     )
     if plan.plan.create.port is None:
         port = PortClaims().choose(preferred=DEFAULT_PORT)

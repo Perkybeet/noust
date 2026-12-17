@@ -6152,6 +6152,20 @@ export const serverText = {
       hint: "Something else may be listening there, or the console stopped just now. The journal says which: journalctl -u {unit} -n 100. Then run 'noust web enable' again.",
     },
   },
+  scope: {
+    node_too_old: {
+      text: "This call can change {node} itself and not only your team's applications, and Noust {version}, which it runs, cannot tell the two apart",
+      hint: "Update Noust on {node} to {since} or later. Until then, an administrator of this central can make the call.",
+    },
+    node_version_unknown: {
+      text: "This call can change {node} itself and not only your team's applications, and this central does not know whether the Noust it runs can tell the two apart",
+      hint: "It can from {since} on. An administrator of this central can read the version with '{command}', or make the call.",
+    },
+    server_role: {
+      text: "This is about the whole server, and your role on it does not hold the '{permission}' permission",
+      hint: "What you hold in a team covers that team's applications and databases. Ask an administrator of this server.",
+    },
+  },
   web: {
     token_file_failed: {
       text: "The access key could not be written to {path}: {reason}",
