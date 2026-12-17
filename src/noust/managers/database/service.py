@@ -66,6 +66,7 @@ from noust.deployers.helpers.databases import (
     SUPPORTED_ENGINES,
     _owner_secret,
     _password_secret,
+    claim_database,
     database_identifiers,
     provision_database,
 )
@@ -2860,12 +2861,20 @@ class DatabaseService:
             db_name = name or f"{base}_db"
             user = f"{base}_user"
             created = not manager.database_exists(db_name)
+            claim_database(
+                engine_name,
+                name=db_name,
+                user=user,
+                domain=domain,
+                store=self.store,
+                secret_store=self.secrets,
+                manager=manager,
+            )
             if created:
                 manager.create_database(db_name)
             if not manager.user_exists(user):
                 _info, password = manager.create_user(user, database=db_name)
                 self.secrets.write(_password_secret(engine_name, user), password)
-                self.secrets.write(_owner_secret(engine_name, user), domain)
                 manager.apply_profile(user, db_name, "owner")
             if app is not None:
                 self._own(app, manager, db_name, user)
