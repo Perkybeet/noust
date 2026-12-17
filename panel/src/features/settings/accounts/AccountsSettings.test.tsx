@@ -195,6 +195,24 @@ describe("Settings > Accounts", () => {
     expect(backend.callsTo("POST /api/auth/invitations").at(-1)?.body).toEqual({ username: "lucia.ferrer", expires_hours: 24, role: "operator", email: "Lucia.Ferrer@example.com" });
   });
 
+  it("says that the roles could not be read and asks for them again, instead of waiting for ever", { timeout: 20_000 }, async () => {
+    let broken = true;
+    accountsBackend({
+      "GET /api/roles": () =>
+        broken ? problem(500, "internal_error", "The roles could not be read") : json(200, { roles: SERVER_ROLES, permissions: {}, owners: 1, duties_apart: false }),
+    });
+    const { user } = renderConsole("/settings/accounts");
+    await screen.findByText("ana");
+    await user.click(screen.getByRole("button", { name: "Invite a person" }));
+    const dialog = await screen.findByRole("dialog", { name: "Invite a person" });
+
+    expect(await within(dialog).findByText("Could not load the roles")).toBeInTheDocument();
+    broken = false;
+    await user.click(within(dialog).getByRole("button", { name: "Try again" }));
+
+    expect(await within(dialog).findByRole("radio", { name: /^Operator/ })).toBeInTheDocument();
+  });
+
   it("offers the role that only looks until somebody chooses another: the least a person can be given is what is there by default", { timeout: 20_000 }, async () => {
     const backend = accountsBackend({
       "POST /api/auth/invitations": (call) =>

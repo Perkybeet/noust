@@ -113,6 +113,28 @@ describe("Settings > Access security", () => {
     expect(door.queryByText("Any address")).toBeNull();
   });
 
+  it("says when the allowed addresses cannot be read, and reads them again, instead of waiting for ever", { timeout: 30_000 }, async () => {
+    let attempts = 0;
+    const { user } = await pageAt(stateWith(), {
+      "GET /api/config": () =>
+        ++attempts === 1
+          ? json(500, { error: "internal_error", detail: "Permission denied: /etc/noust/config.yaml" })
+          : json(200, { config: { web: { ip_whitelist: ["203.0.113.0/24"] } }, path: "/etc/noust/config.yaml", writable: true }),
+    });
+    const door = within(await screen.findByRole("region", { name: "At the door" }));
+    // The rest of the door is there, and this one line says what is wrong with it, in the server's own words, with a way to try again.
+    expect(await door.findByText("Could not read the allowed addresses")).toBeInTheDocument();
+    expect(door.getByText("Permission denied: /etc/noust/config.yaml")).toBeInTheDocument();
+    expect(door.getByText("Shortest password")).toBeInTheDocument();
+    // Nothing is left breathing: a placeholder with no end is what this page showed.
+    expect(door.queryByRole("status")).toBeNull();
+    expect(document.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(0);
+    await expectNoAxeViolations(main());
+    await user.click(door.getByRole("button", { name: /Try again/ }));
+    expect(await door.findByText("203.0.113.0/24")).toBeInTheDocument();
+    expect(door.queryByText("Could not read the allowed addresses")).toBeNull();
+  });
+
   it("says once that it can only be read, and keeps every switch off, for a role that may not change security", { timeout: 30_000 }, async () => {
     const reader = { ...SESSION, permissions: (SESSION.permissions ?? []).filter((permission) => permission !== "security.manage") };
     await pageAt(stateWith(), { ...signedInRoutes(reader) });

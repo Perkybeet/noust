@@ -1,5 +1,6 @@
 import { Toast } from "@base-ui/react/toast";
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
+import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import { useT } from "../../i18n";
@@ -8,6 +9,7 @@ import { buttonClassName } from "./Button";
 import { SystemOutput } from "./SystemOutput";
 import type { ToastData, ToastKind } from "./toast";
 import { isUrgent, toastManager } from "./toast";
+import { useToastDocking } from "./toastDock";
 
 const ICONS: Record<ToastKind, ReactNode> = {
   success: <CircleCheck className="text-ok" />,
@@ -85,6 +87,9 @@ function ToastList({ urgent }: { urgent: boolean }) {
 /** Renders the toast queue. Mount once, at the app root, around everything. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const t = useT();
+  const viewport = useRef<HTMLDivElement>(null);
+  // While a dialog or a drawer is open the stack is drawn over the strip it keeps for it, never over its buttons.
+  const docked = useToastDocking(viewport);
   return (
     <Toast.Provider toastManager={toastManager} limit={3}>
       {children}
@@ -94,8 +99,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             it appears; failures interrupt (assertive), the rest wait their turn (polite). A
             toast updated in place is read again with its new words; one dismissed says
             nothing. The toasts are absolutely positioned against the viewport, so the regions
-            add nothing to the layout. */}
-        <Toast.Viewport aria-live="off" aria-label={t("common.toast.region")} className="toast-viewport fixed right-4 z-toast w-[min(380px,calc(100vw-2rem))] outline-none">
+            add nothing to the layout. Docked, the viewport only moves: the regions stay where they were. */}
+        <Toast.Viewport
+          ref={viewport}
+          aria-live="off"
+          aria-label={t("common.toast.region")}
+          {...(docked ? { "data-docked": "" } : {})}
+          className="toast-viewport fixed right-4 z-toast w-[min(380px,calc(100vw-2rem))] outline-none"
+        >
           <div aria-live="polite" aria-atomic="false" aria-relevant="additions text" data-toast-region="polite">
             <ToastList urgent={false} />
           </div>

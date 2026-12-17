@@ -25,7 +25,7 @@ from noust.core.exceptions import ValidationError
 from noust.core.server_text import say
 from noust.fleet.settings.reach import node_value
 
-__all__ = ["PushTarget", "find", "push"]
+__all__ = ["CONSOLE_URL_PATH", "POLICY_PATH", "PushTarget", "find", "listing_paths", "push"]
 
 
 class PushTarget(Protocol):
@@ -83,6 +83,18 @@ CONSOLE_URL_PATH = "/api/notifications/console-url"
 
 #: The route a node's policy is read and written by.
 POLICY_PATH = "/api/config/policy"
+
+
+def listing_paths() -> dict[str, str]:
+    """
+    Returns:
+        Each kind to the route :func:`find` asks a node to know whether it has one: what a view
+        of what the servers hold asks too, so there is one list of them.
+    """
+    paths = {resource: path for resource, (path, _key) in _LISTS.items()}
+    paths["console_link"] = CONSOLE_URL_PATH
+    paths["policy"] = POLICY_PATH
+    return paths
 
 
 def find(node: PushTarget, resource: str, name: str) -> dict[str, Any] | None:

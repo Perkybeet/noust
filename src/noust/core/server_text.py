@@ -652,7 +652,14 @@ CATALOG: dict[str, str] = {
         "The {kind} {name} already exists on this server and is not the fleet's"
     ),
     "fleet_settings.item_conflict.hint": (
-        "Apply again letting the fleet take it over, or give the fleet's setting another name."
+        "Apply again choosing to replace it, or give the fleet's setting another name."
+    ),
+    "fleet_settings.item_refused": (
+        "This server did not accept the fleet's {kind} {name}, and will not while its value is the same"
+    ),
+    "fleet_settings.item_refused.hint": (
+        "What it answered is beside the setting. Change the fleet's value, or what the server does "
+        "not accept, and apply again."
     ),
     "fleet_settings.item_unsupported": (
         "This server cannot take a {kind} from the fleet: it does not offer {operation}"

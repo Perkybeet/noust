@@ -67,6 +67,14 @@ describe("the face of a server's cell: one word at a time", () => {
     expect(faceOf(cell({ origin: "none", sync: "not_applicable" }))).toBe("none");
   });
 
+  it("is a conflict where applying it does not change it, and says nothing is waiting by itself", () => {
+    const held = cell({ sync: "pending", applied_version: null, waiting: true });
+    expect(faceOf(held)).toBe("pending");
+    const stuck = cell({ sync: "conflict", applied_version: null, waiting: true, conflict: { why: "held", message: "m", hint: null } });
+    expect(faceOf(stuck)).toBe("conflict");
+    expect(faceOf({ ...stuck, origin: "central_exception" })).toBe("conflict");
+  });
+
   it("is unknown when the server could not be read for another reason", () => {
     expect(faceOf(cell({ sync: "unknown" }))).toBe("unknown");
   });
@@ -95,6 +103,11 @@ describe("the line under a setting", () => {
       ["web-04", "exception"],
     ]);
   });
+
+  it("marks a server where applying cannot help, because the person has to decide", () => {
+    const row = setting("slack", [cell({ node: "web-01", sync: "conflict", applied_version: null, waiting: true, conflict: { why: "held", message: "m", hint: null } })]);
+    expect(marksOf(row).map((mark) => [mark.node, mark.face])).toEqual([["web-01", "conflict"]]);
+  });
 });
 
 describe("what saving a value does on each server, said before it is saved", () => {
@@ -120,6 +133,19 @@ describe("what saving a value does on each server, said before it is saved", () 
     ]);
     expect(plan.now).toBe(1);
     expect(plan.later).toBe(1);
+  });
+
+  it("says a server that holds one of its own is left as it is, and one that refused is tried with the new value", () => {
+    const row = setting("slack", [
+      cell({ node: "web-01", sync: "conflict", applied_version: null, waiting: true, conflict: { why: "held", message: "m", hint: null } }),
+      cell({ node: "web-02", sync: "conflict", applied_version: null, waiting: true, conflict: { why: "rejected", message: "m", hint: null, said: "No" } }),
+    ]);
+    const plan = savePlan(row);
+    expect(plan.rows.map((entry) => [entry.node, entry.does])).toEqual([
+      ["web-01", "holds"],
+      ["web-02", "applies"],
+    ]);
+    expect(plan.now).toBe(1);
   });
 });
 
@@ -157,7 +183,12 @@ describe("a server's file over the settings of the fleet", () => {
   ];
 
   it("counts what it follows, what it holds by itself and what waits to arrive", () => {
-    expect(serverSummary("web-02", rows)).toEqual({ total: 4, follows: 2, exceptions: 1, changedHere: 1, waiting: 1 });
+    expect(serverSummary("web-02", rows)).toEqual({ total: 4, follows: 2, exceptions: 1, changedHere: 1, conflicts: 0, waiting: 1 });
+  });
+
+  it("does not count a conflict as followed or as waiting: nothing is going to arrive by itself", () => {
+    const stuck = setting("e", [cell({ node: "web-02", sync: "conflict", applied_version: null, waiting: true, conflict: { why: "held", message: "m", hint: null } })]);
+    expect(serverSummary("web-02", [...rows, stuck])).toEqual({ total: 5, follows: 2, exceptions: 1, changedHere: 1, conflicts: 1, waiting: 1 });
   });
 
   it("says what an independent server gets back when it follows again, from the versions it still reports", () => {

@@ -23,6 +23,7 @@ __all__ = [
     "MANAGED_LIST",
     "MANAGED_OPERATIONS",
     "MANAGED_PREFIX",
+    "SELF_PATH",
     "matches_sync_route",
     "sync_operations",
 ]
@@ -31,6 +32,9 @@ __all__ = [
 MANAGED_PREFIX = "/api/managed-settings"
 MANAGED_LIST = ("GET", MANAGED_PREFIX)
 MANAGED_ITEM = MANAGED_PREFIX + "/{resource}/{name}"
+
+#: Where a node says which central is asking, and the ceiling it gives it (:mod:`noust.web.api.fleet_self`).
+SELF_PATH = "/api/auth/fleet/self"
 
 #: What the central needs of a node to record and let go of what it applied.
 MANAGED_OPERATIONS: tuple[tuple[str, str], ...] = (

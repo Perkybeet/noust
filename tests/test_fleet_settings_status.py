@@ -94,6 +94,7 @@ class TestWhereEachServerStands:
             "sync": "in_sync",
             "waiting": False,
             "if_followed": None,
+            "conflict": None,
             "wanted_version": wanted.version,
             "applied_version": wanted.version,
             "state": "managed",

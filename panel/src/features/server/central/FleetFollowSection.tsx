@@ -96,7 +96,7 @@ export function FleetFollowSection({ node }: { node: string }) {
   const summary = serverSummary(node, rows);
   const back = returnPlan(node, rows);
   const changed = way !== saved;
-  const names = (face: "exception" | "changedHere" | "waiting"): string[] =>
+  const names = (face: "exception" | "changedHere" | "conflict" | "waiting"): string[] =>
     rows
       .filter((row) => {
         const cell = row.servers.find((candidate) => candidate.node === node);
@@ -106,6 +106,7 @@ export function FleetFollowSection({ node }: { node: string }) {
       .map((row) => row.name);
   const exceptions = saved === "independent" ? [] : names("exception");
   const changedHere = saved === "independent" ? [] : names("changedHere");
+  const conflicts = saved === "independent" ? [] : names("conflict");
   const waiting = saved === "independent" ? [] : names("waiting");
   const up = server.outcome === "ok";
   const detail = (items: string[]) => <ul className="flex list-disc flex-col gap-1 pl-4 text-13 text-fg-muted">{items.map((item) => <li key={item}>{item}</li>)}</ul>;
@@ -203,7 +204,7 @@ export function FleetFollowSection({ node }: { node: string }) {
           icon={OBJECT_ICONS.server}
           description={t("fleetSettings.ficha.holdsHelp")}
           actions={
-            canManage && (waiting.length > 0 || changedHere.length > 0) ? (
+            canManage && (waiting.length > 0 || changedHere.length > 0 || conflicts.length > 0) ? (
               <Button size="sm" variant="secondary" disabled={!up} onClick={() => setApplying(true)}>
                 {t("fleetSettings.panel.applyNow")}
               </Button>
@@ -215,6 +216,7 @@ export function FleetFollowSection({ node }: { node: string }) {
               { label: t("fleetSettings.ficha.followsOf"), value: t("fleetSettings.ficha.followsCount", { follows: summary.follows, total: summary.total }), mono: false, copy: false },
               ...(exceptions.length > 0 ? [{ label: t("fleetSettings.ficha.exceptions"), value: <Names names={exceptions} />, mono: false, copy: false as const }] : []),
               ...(changedHere.length > 0 ? [{ label: t("fleetSettings.face.changedHere"), value: <Names names={changedHere} />, mono: false, copy: false as const }] : []),
+              ...(conflicts.length > 0 ? [{ label: t("fleetSettings.face.conflict"), value: <Names names={conflicts} />, mono: false, copy: false as const }] : []),
               ...(waiting.length > 0 ? [{ label: t("fleetSettings.ficha.waiting"), value: <Names names={waiting} />, mono: false, copy: false as const }] : []),
               ...(onlyHere.length > 0 ? [{ label: t("fleetSettings.ficha.onlyHere"), value: <OnlyNames rows={onlyHere} />, mono: false, copy: false as const }] : []),
             ]}

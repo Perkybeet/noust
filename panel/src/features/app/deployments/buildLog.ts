@@ -206,13 +206,62 @@ export function failureExcerpt(lines: readonly BuildLogLine[], phase: PhaseKey |
   return { firstError, tail: scope.slice(-max) };
 }
 
+/** The least stretch of lines a recorded error and the end of the phase must share for the stretch to be taken out of the error. */
+const SHARED_STRETCH = 2;
+
 /**
- * The excerpt as text for a box that is not the log viewer: what the deployment recorded as its
- * error (else the first error line) and the end of the phase, as a person would copy them from a
- * terminal. The viewer turns a tool's colour codes into colour; a box has none, so it gets the
- * same parse without them (`lib/ansi.ts`) and never `?[31m`.
+ * The longest stretch of `error` (one line after another, in the same order) that `tail` holds as a stretch too.
+ *
+ * @param error - The lines of the recorded error, margins already taken off.
+ * @param tail - The lines of the end of the phase, margins already taken off.
+ * @returns Where the stretch starts in `error` and how many lines it has; none when there is no line in common.
+ */
+function sharedStretch(error: readonly string[], tail: readonly string[]): { start: number; length: number } {
+  let best = { start: 0, length: 0 };
+  // reach[j] is how long the stretch that ends at error[i] and tail[j] is.
+  let reach: number[] = new Array<number>(tail.length + 1).fill(0);
+  for (let i = 0; i < error.length; i += 1) {
+    const next: number[] = new Array<number>(tail.length + 1).fill(0);
+    for (let j = 0; j < tail.length; j += 1) {
+      if (error[i] !== tail[j]) continue;
+      const length = (reach[j] ?? 0) + 1;
+      next[j + 1] = length;
+      if (length > best.length) best = { start: i - length + 1, length };
+    }
+    reach = next;
+  }
+  return best;
+}
+
+/**
+ * The excerpt as the text of the boxes that are not the log viewer: what the deployment recorded as its error (else the first
+ * error line) and the end of the phase, as a person would copy them from a terminal. The viewer turns a tool's colour codes into
+ * colour; a box has none, so it gets the same parse without them (`lib/ansi.ts`) and never `?[31m`.
+ *
+ * A line is said once. The error a deploy records is very often the last lines of its own log (an `npm ERR!` report), which the end
+ * of the phase has as well: when the recorded error is all a stretch of the end of the phase, the end of the phase is the one box,
+ * with those lines in the place where they were printed; when only part of it is, that part is taken out of the error and the
+ * rest stays above. Only a stretch, in the same order, is taken out, never lines that merely read the same somewhere else, and
+ * a line out of the error is always one of the end of the phase, so no line of the log is lost to the person reading.
+ *
+ * @param excerpt - What `failureExcerpt` read.
+ * @param recorded - The error the deployment recorded.
+ * @returns The two boxes' text; `output` is empty when `detail` holds everything.
  */
 export function excerptText(excerpt: FailureExcerpt, recorded: string | null | undefined): { detail: string | null; output: string } {
-  const detail = recorded !== null && recorded !== undefined && recorded !== "" ? recorded : (excerpt.firstError?.text ?? null);
-  return { detail: detail === null ? null : stripAnsi(detail), output: excerpt.tail.map((line) => stripAnsi(line.text)).join("\n") };
+  const said = recorded !== null && recorded !== undefined && recorded !== "" ? recorded : (excerpt.firstError?.text ?? null);
+  const detail = said === null ? null : stripAnsi(said);
+  const output = excerpt.tail.map((line) => stripAnsi(line.text)).join("\n");
+  if (detail === null || output === "") return { detail, output };
+  const lines = detail.split("\n").filter((line) => line.trim() !== "");
+  const stretch = sharedStretch(
+    lines.map((line) => line.trim()),
+    output
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line !== ""),
+  );
+  if (stretch.length === lines.length && stretch.length > 0) return { detail: output, output: "" };
+  if (stretch.length < SHARED_STRETCH) return { detail, output };
+  return { detail: [...lines.slice(0, stretch.start), ...lines.slice(stretch.start + stretch.length)].join("\n"), output };
 }

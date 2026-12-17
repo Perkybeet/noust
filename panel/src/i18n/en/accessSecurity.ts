@@ -10,6 +10,7 @@ export const accessSecurity = {
     description: "What is asked of whoever signs in, and what stops a stranger who guesses.",
     addresses: "Only from these addresses",
     addressesHelp: "Set in the configuration (web.ip_whitelist), not here.",
+    addressesFailed: "Could not read the allowed addresses",
     anyAddress: "Any address",
   },
   sessions: {

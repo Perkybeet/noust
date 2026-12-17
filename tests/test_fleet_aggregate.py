@@ -492,3 +492,24 @@ def test_decode_answer_reads_the_contract():
         )
     assert (caught.value.kind, caught.value.code, caught.value.hint) == ("error", "boom", "Fix it")
     assert "It broke" in caught.value.message
+
+
+@pytest.mark.parametrize("status", [400, 403, 409, 422, 500, 503])
+def test_a_failure_says_which_status_the_node_answered(status: int) -> None:
+    from noust.fleet.aggregate import decode_answer
+
+    request = httpx.Request("PUT", "http://node/api/x")
+    with pytest.raises(Failure) as caught:
+        decode_answer("web-2", "PUT", "/api/x", httpx.Response(status, json={}, request=request))
+
+    assert caught.value.status == status
+
+
+def test_a_failure_that_is_not_an_answer_has_no_status() -> None:
+    from noust.fleet.aggregate import decode_answer
+
+    request = httpx.Request("GET", "http://node/api/x")
+    with pytest.raises(Failure) as caught:
+        decode_answer("web-2", "GET", "/api/x", httpx.Response(404, json={}, request=request))
+
+    assert caught.value.status is None

@@ -59,7 +59,7 @@ const SINGLE: ReadonlySet<string> = new Set(["console_link", "policy"]);
 
 type Dialog =
   | { kind: "share"; row: FleetRow | null; node: string | null }
-  | { kind: "apply"; only: string[]; nodes?: string[] }
+  | { kind: "apply"; only: string[]; nodes?: string[]; adopt?: boolean }
   | { kind: "remove"; row: FleetRow; scope: string }
   | null;
 
@@ -103,6 +103,10 @@ export function FleetKindSection({ resource, title, icon, description, valueLabe
     },
     apply: (node) => {
       setDialog({ kind: "apply", only: [key(row)], ...(node !== undefined ? { nodes: [node] } : {}) });
+      setOpen(null);
+    },
+    takeOver: (node) => {
+      setDialog({ kind: "apply", only: [key(row)], nodes: [node], adopt: true });
       setOpen(null);
     },
   });
@@ -230,7 +234,7 @@ export function FleetKindSection({ resource, title, icon, description, valueLabe
           onClose={() => setDialog(null)}
         />
       ) : null}
-      {dialog?.kind === "apply" ? <ApplyDialog only={dialog.only} {...(dialog.nodes !== undefined ? { nodes: dialog.nodes } : {})} onClose={() => setDialog(null)} /> : null}
+      {dialog?.kind === "apply" ? <ApplyDialog only={dialog.only} {...(dialog.nodes !== undefined ? { nodes: dialog.nodes } : {})} {...(dialog.adopt === true ? { adopt: true } : {})} onClose={() => setDialog(null)} /> : null}
       {dialog?.kind === "remove" ? (
         <ConfirmDialog
           friction="simple"

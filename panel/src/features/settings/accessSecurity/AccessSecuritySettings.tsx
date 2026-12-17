@@ -44,6 +44,8 @@ export function AccessSecuritySettings() {
   const state = query.data;
   const editing = useControlEditing(state, canManage);
   const allowed = config.data !== undefined ? readLockoutPolicy(config.data.config).ipAllowlist : null;
+  // Nothing to show and the read failed: a refresh that fails keeps the last list, which is the better answer.
+  const addressesUnread = allowed === null && config.isError;
 
   return (
     <Sections surfaces>
@@ -66,7 +68,8 @@ export function AccessSecuritySettings() {
                 help={t("accessSecurity.door.addressesHelp")}
                 action={
                   allowed === null ? (
-                    <Skeleton className="h-4 w-24" />
+                    // A read that failed is said below the row, with its way out: a placeholder that never fills is not an answer.
+                    addressesUnread ? null : <Skeleton className="h-4 w-24" />
                   ) : allowed.length === 0 ? (
                     <span className="text-13 text-fg">{t("accessSecurity.door.anyAddress")}</span>
                   ) : (
@@ -75,7 +78,11 @@ export function AccessSecuritySettings() {
                     </Mono>
                   )
                 }
-              />
+              >
+                {addressesUnread ? (
+                  <ErrorBlock compact error={config.error} title={t("accessSecurity.door.addressesFailed")} onRetry={() => void config.refetch()} retrying={config.isRefetching} />
+                ) : null}
+              </Setting>
             </div>
           </SurfaceSection>
           <SurfaceSection

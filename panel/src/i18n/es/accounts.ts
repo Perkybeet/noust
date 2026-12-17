@@ -97,6 +97,7 @@ export const accounts: Catalog<typeof en> = {
     submit: "Enviar invitación",
     recoverSubmit: "Enviar invitación",
     roleLegend: "Qué podrá hacer",
+    rolesLabel: "los roles",
     emailRequired: "Escribe su correo",
     accountName: "Su cuenta se llamará {name}.",
     accountNameChange: "Cambiar",

@@ -112,7 +112,10 @@ class ManagedNode:
         held: ``(kind, name)`` to the value the node holds of it.
         rows: ``(kind, name)`` to the row ``GET /api/managed-settings`` gives.
         writes: Every push it took.
-        refusals: ``(METHOD, path)`` to the body of a 400 to answer it with.
+        refusals: ``(METHOD, path)`` to the body of a 400 to answer it with (``refusal_status``
+            says another status for one).
+        refusal_status: ``(METHOD, path)`` to the status a refusal is answered with.
+        unreadable: Paths of the listings that answer 503, as a server does while it restarts.
         ceiling: The level ``GET /api/auth/fleet/self`` publishes.
     """
 
@@ -122,6 +125,8 @@ class ManagedNode:
     rows: dict[tuple[str, str], dict[str, Any]] = field(default_factory=dict)
     writes: list[Signed] = field(default_factory=list)
     refusals: dict[tuple[str, str], dict[str, Any]] = field(default_factory=dict)
+    refusal_status: dict[tuple[str, str], int] = field(default_factory=dict)
+    unreadable: set[str] = field(default_factory=set)
     ceiling: str = "admin"
     unsigned: int = 0
     kinds: list[str] = field(default_factory=lambda: list(KINDS_OF_A_4_2_NODE))
@@ -179,6 +184,9 @@ class ManagedNode:
         managed = _MANAGED.fullmatch(path)
         if managed and method in ("PUT", "DELETE"):
             return self._managed(request, managed.group(1), managed.group(2))
+        if method == "GET" and path in self.unreadable:
+            self.node.requests.append(request)
+            return httpx.Response(503, json={"error": "unavailable", "detail": "Restarting"})
         if method == "GET" and path == _CONSOLE_URL:
             self.node.requests.append(request)
             held = self.held.get(("console_link", "console"))
@@ -253,7 +261,7 @@ class ManagedNode:
             )
         refused = self.refusals.get((method, path))
         if refused is not None:
-            return httpx.Response(400, json=refused)
+            return httpx.Response(self.refusal_status.get((method, path), 400), json=refused)
         body = dict(signed.body or {})
         if name is None:
             name = str(body.pop("name"))

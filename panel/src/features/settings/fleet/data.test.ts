@@ -15,6 +15,7 @@ describe("what waits to be applied", () => {
   });
   it("counts the servers that are not what the fleet says, and not the ones that are well or out of reach", () => {
     expect(pendingCount(status(["in_sync", "pending", "diverged", "unreachable", "not_applicable"]))).toBe(2);
+    expect(pendingCount(status(["in_sync", "conflict", "pending"]))).toBe(2);
     expect(pendingCount(undefined)).toBe(0);
   });
 });

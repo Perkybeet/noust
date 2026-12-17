@@ -20,6 +20,8 @@ export type Face =
   | "changedHere"
   /** The server answers and the change is not there yet. */
   | "pending"
+  /** Applying it does not change it: the server holds another of the same name, or refused the value. */
+  | "conflict"
   /** The server does not answer. */
   | "off"
   /** The central pushes it nothing, by choice. */
@@ -53,6 +55,8 @@ export function faceOf(cell: Cell): Face {
   if (cell.sync === "unreachable") return "off";
   if (cell.reach !== null && cell.reach !== undefined && !cell.reach.reaches) return "notSent";
   if (cell.origin === "none" || cell.sync === "not_applicable") return "none";
+  // Before an exception: a value the central gave this server alone is as stuck as the fleet's, and the person has to know.
+  if (cell.sync === "conflict") return "conflict";
   if (cell.origin === "local_exception") return cell.sync === "diverged" || cell.restore_requested === true ? "changedHere" : "exception";
   if (cell.sync === "diverged") return "changedHere";
   // A value the central set for this server alone is said as that, whether it has arrived or not: the mark is its own.
@@ -93,13 +97,13 @@ export interface Mark {
 export function marksOf(row: StatusSetting): Mark[] {
   return row.servers.flatMap((cell): Mark[] => {
     const face = faceOf(cell);
-    const worth = face === "exception" || face === "changedHere" || face === "pending" || (face === "off" && isWaiting(cell));
+    const worth = face === "exception" || face === "changedHere" || face === "pending" || face === "conflict" || (face === "off" && isWaiting(cell));
     return worth ? [{ node: cell.node, face, cell }] : [];
   });
 }
 
 /** What saving a value of the fleet does on one server. */
-export type Does = "applies" | "waits" | "keepsOwn" | "skips" | "refused" | "unsupported";
+export type Does = "applies" | "waits" | "keepsOwn" | "holds" | "skips" | "refused" | "unsupported";
 
 export interface SavePlan {
   rows: { node: string; does: Does }[];
@@ -118,6 +122,9 @@ export function savePlan(row: StatusSetting): SavePlan {
         return { node: cell.node, does: "applies" };
       case "off":
         return { node: cell.node, does: "waits" };
+      // A server that refused the value is asked again with the new one; one that holds another of the name is left as it is.
+      case "conflict":
+        return { node: cell.node, does: cell.conflict?.why === "rejected" ? "applies" : "holds" };
       case "exception":
       case "changedHere":
         return { node: cell.node, does: "keepsOwn" };
@@ -160,7 +167,9 @@ export interface ServerSummary {
   exceptions: number;
   /** Values changed on the server itself. */
   changedHere: number;
-  /** Changes that have not arrived. */
+  /** Settings where applying does not settle it: a person decides. */
+  conflicts: number;
+  /** Changes that have not arrived and that the central will bring by itself. */
   waiting: number;
 }
 
@@ -175,12 +184,15 @@ export function serverSummary(node: string, rows: readonly StatusSetting[]): Ser
   const faces = cells.map(faceOf);
   const exceptions = faces.filter((face) => face === "exception").length;
   const changedHere = faces.filter((face) => face === "changedHere").length;
+  const conflicts = faces.filter((face) => face === "conflict").length;
   return {
     total: cells.length,
-    follows: cells.length - exceptions - changedHere,
+    follows: cells.length - exceptions - changedHere - conflicts,
     exceptions,
     changedHere,
-    waiting: cells.filter(isWaiting).length,
+    conflicts,
+    // A conflict is not waiting for anything: it does not arrive by itself, and saying so is what the screen got wrong.
+    waiting: cells.filter((cell) => isWaiting(cell) && faceOf(cell) !== "conflict").length,
   };
 }
 

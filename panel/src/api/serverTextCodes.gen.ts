@@ -863,6 +863,7 @@ export const SERVER_TEXT = {
   "fleet_settings.bad_scope": { text: ["scope"], hint: [], commands: [] },
   "fleet_settings.field_not_text": { text: ["field", "kind"], hint: [], commands: [] },
   "fleet_settings.item_conflict": { text: ["kind", "name"], hint: [], commands: [] },
+  "fleet_settings.item_refused": { text: ["kind", "name"], hint: [], commands: [] },
   "fleet_settings.item_unsupported": { text: ["kind", "operation"], hint: [], commands: [] },
   "fleet_settings.kind_not_yet": { text: ["kind"], hint: [], commands: [] },
   "fleet_settings.managed_missing": { text: ["kind", "name"], hint: [], commands: [] },

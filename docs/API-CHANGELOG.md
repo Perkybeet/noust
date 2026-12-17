@@ -32,6 +32,13 @@ against the schema of 4.3.0.
   again. Both need `fleet.manage`.
 - The summary of sending the copies that wait has `busy`: how many another pass was already sending.
 - `GET /api/system/health` has one more check, `Compose stacks`.
+- `GET /api/fleet/settings/status`: `sync` can now be `conflict`, for a server that is behind a setting of
+  the fleet and where applying it does not change that, and each cell carries `conflict` (`null` unless
+  `sync` is `conflict`): `why` (`held`, the server has one of that name that this central did not make, or
+  `rejected`, the server refused this value), the sentence (`message`, `hint`, `coded`) and, for `rejected`,
+  the server's own words (`said`, `code`, `output`). `if_followed` can be `conflict` too. A row another
+  central made no longer reads as this central's `in_sync`. The server's own `GET /api/auth/fleet/self`
+  says which central it takes the caller for.
 
 ### Changed, without breaking a client
 

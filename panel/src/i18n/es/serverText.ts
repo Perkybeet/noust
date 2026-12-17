@@ -1422,7 +1422,11 @@ export const serverText: Catalog<typeof en> = {
     },
     item_conflict: {
       text: "El {kind} {name} ya existe en este servidor y no es de la flota",
-      hint: "Aplica de nuevo dejando que la flota lo asuma, o ponle otro nombre al ajuste de la flota.",
+      hint: "Aplica de nuevo y elige sustituirlo, o ponle otro nombre al ajuste de la flota.",
+    },
+    item_refused: {
+      text: "Este servidor no aceptó el {kind} {name} de la flota, y no lo aceptará mientras el valor sea el mismo",
+      hint: "Lo que respondió está junto al ajuste. Cambia el valor de la flota, o lo que el servidor no acepta, y aplica de nuevo.",
     },
     item_unsupported: {
       text: "Este servidor no puede recibir un {kind} de la flota: no ofrece {operation}",

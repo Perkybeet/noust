@@ -220,6 +220,7 @@ function LocalDestinations() {
     {
       id: "encrypted",
       header: t("backups.destinations.columns.encryption"),
+      fixed: true,
       hideBelow: "sm",
       cell: (row) =>
         row.encrypted ? (
@@ -234,6 +235,8 @@ function LocalDestinations() {
     {
       id: "credentials",
       header: t("backups.destinations.credentials.column"),
+      // A state, said in words: no ellipsis could read it. The free text beside it (the kind, the folder) is what gives way.
+      fixed: true,
       hideBelow: "lg",
       card: "hidden",
       cell: (row) =>
@@ -259,7 +262,9 @@ function LocalDestinations() {
     {
       id: "updated",
       header: t("backups.destinations.columns.updated"),
-      hideBelow: "lg",
+      // The least of the columns: when the page has less than a wide window's room it goes, rather than the words of the
+      // ones that say what a destination is (its kind, whether it is encrypted, how its credentials are kept) being cut.
+      hideBelow: "2xl",
       card: "hidden",
       width: "w-32",
       cell: (row) => <RelativeTime value={row.updated_at} />,

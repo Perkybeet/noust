@@ -1857,6 +1857,43 @@ class FleetJobs:
             "nodes": [node.publishable() for node in nodes],
         }
 
+    def last_items(
+        self, action: str, *, limit: int = 200
+    ) -> dict[tuple[str, str, str], dict[str, Any]]:
+        """
+        What the latest jobs of an action recorded for each thing on each server.
+
+        Args:
+            action: The action's name.
+            limit: How many servers' records of recent jobs to read.
+
+        Returns:
+            ``(server, resource, name)`` to the newest item any job recorded for it, whatever its
+            state: a later job that did not touch a setting leaves the earlier word standing.
+        """
+        rows = (
+            self.store._get_connection()
+            .execute(
+                "SELECT n.node AS node, n.items AS items FROM fleet_job_nodes n "
+                "JOIN fleet_jobs j ON j.job_id = n.job_id "
+                "WHERE j.action = ? AND n.items != '[]' "
+                "ORDER BY j.created_at DESC, j.rowid DESC LIMIT ?",
+                (action, limit),
+            )
+            .fetchall()
+        )
+        found: dict[tuple[str, str, str], dict[str, Any]] = {}
+        for row in rows:
+            try:
+                items = json.loads(row["items"] or "[]")
+            except ValueError:
+                continue
+            for item in items:
+                if not isinstance(item, dict) or "resource" not in item or "name" not in item:
+                    continue
+                found.setdefault((row["node"], str(item["resource"]), str(item["name"])), item)
+        return found
+
     def list(self, limit: int = 50) -> list[dict[str, Any]]:
         """
         List the most recent jobs, newest first, without their servers' details.

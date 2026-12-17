@@ -417,11 +417,11 @@ async def settings_status(
         ``reach``, whether a channel's route can match anything on that server), ``released``
         (what a server still manages that the fleet no longer wants), and ``partial``.
     """
-    from noust.fleet.settings.status import read
+    from noust.web.fleet_settings_actions import read_standing
 
     settings = _settings()
     asker = asker_for(session)
-    return await run_in_threadpool(lambda: read(settings, asker=asker, refresh=refresh))
+    return await run_in_threadpool(lambda: read_standing(settings, asker=asker, refresh=refresh))
 
 
 @router.get("/settings/{resource}", response_model=FleetSettingsOut)

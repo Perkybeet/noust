@@ -15,6 +15,7 @@ import type { OverviewAttentionItem } from "../../../api/queries/overview";
 import { machineQuery } from "../../../api/queries/system";
 import { HoldUntil } from "../../../components/page/HoldUntil";
 import { LoadingRegion } from "../../../components/page/LoadingRegion";
+import { ErrorBlock } from "../../../components/page/QueryState";
 import { SurfaceSection } from "../../../components/page/SurfaceSection";
 import { AddServerCard } from "./AddServerCard";
 import { Button } from "../../../components/ui/Button";
@@ -86,13 +87,17 @@ function NotWell({ items, total, loading }: { items: readonly OverviewAttentionI
   );
 }
 
-/** One of the four readings: what it is, of how much, and a bar that says how full it is. */
-function Reading({ title, detail, label, value, children }: { title: string; detail: string | null; label: string; value: number | null; children?: ReactNode }) {
+/**
+ * One of the four readings: what it is, of how much, and a bar that says how full it is. `unread` is a reading that is not
+ * coming (the question failed, and the box above the readings says why): a dash, not a placeholder that never fills.
+ */
+function Reading({ title, detail, label, value, unread, children }: { title: string; detail: string | null; label: string; value: number | null; unread: boolean; children?: ReactNode }) {
+  const waiting = value === null && !unread;
   return (
-    <Card level={2} title={title} padding="sm" loading={value === null}>
+    <Card level={2} title={title} padding="sm" loading={waiting}>
       <div className="flex min-w-0 flex-col gap-3">
         <p className="min-h-4 text-12 text-fg-muted">{detail}</p>
-        {value === null ? <Skeleton className="h-5 w-full" /> : <Meter size="sm" label={label} value={value} />}
+        {value !== null ? <Meter size="sm" label={label} value={value} /> : waiting ? <Skeleton className="h-5 w-full" /> : <p className="title text-24 text-fg">-</p>}
         {children}
       </div>
     </Card>
@@ -109,43 +114,61 @@ function Readings({ summary }: { summary: ServerSummary }) {
   const forecast = disk !== undefined && !disk.error && disk.forecast_full_days !== null && disk.forecast_full_days !== undefined ? Math.round(disk.forecast_full_days) : null;
   const reboot = summary.reboot.required === true;
   const rebootPackages = summary.reboot.packages ?? [];
+  // What a question that failed leaves without an answer. A refresh that fails keeps the last reading, which is the better one.
+  const unread = [machine, overview].filter((query) => query.isLoadingError);
   const [diskUsed, diskTotal] = disk !== undefined && !disk.error ? formatBytesPair(disk.used, disk.total, t.locale) : ["", ""];
   return (
-    <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <Reading
-        title={t("server.status.cpu")}
-        detail={identity.data !== undefined && machine.data !== undefined ? t("server.status.cpuDetail", { count: identity.data.cpu_count }) : null}
-        label={t("server.status.inUse")}
-        value={machine.data?.cpu_percent ?? null}
-      />
-      <Reading
-        title={t("server.status.memory")}
-        detail={memory !== undefined ? t("server.status.memoryDetail", { total: formatBytesPair(memory.used, memory.total, t.locale)[1] }) : null}
-        label={t("server.status.inUse")}
-        value={memory?.percent ?? null}
-      />
-      <Reading
-        title={t("server.status.disk")}
-        detail={disk !== undefined && !disk.error ? t("server.status.diskDetail", { used: diskUsed, total: diskTotal }) : null}
-        label={t("server.status.inUse")}
-        value={disk !== undefined && !disk.error ? disk.percent : null}
-      >
-        {forecast !== null ? <p className="text-12 text-fg-muted">{t("server.status.diskForecast", { count: forecast })}</p> : null}
-      </Reading>
-      <Card level={2} title={t("server.status.uptime")} padding="sm">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <p className="min-h-4 text-12 text-fg-muted">{t("server.status.uptimeSince")}</p>
-          <p className="title text-24 text-fg">{summary.uptime_seconds != null ? formatDuration(summary.uptime_seconds, t.locale) : "-"}</p>
-          {reboot ? (
-            <p className="flex items-center gap-1.5 text-12 text-warn">
-              <StatusGlyph state="warning" size={12} />
-              <span className="text-fg-muted">
-                {rebootPackages.length > 0 ? t("server.status.needsRebootFor", { packages: rebootPackages.slice(0, 2).join(", ") }) : t("server.status.needsReboot")}
-              </span>
-            </p>
-          ) : null}
-        </div>
-      </Card>
+    <div className="flex min-w-0 flex-col gap-4">
+      {unread[0] !== undefined ? (
+        <ErrorBlock
+          compact
+          error={unread[0].error}
+          title={t("server.status.readFailed")}
+          onRetry={() => {
+            for (const query of unread) void query.refetch();
+          }}
+          retrying={unread.some((query) => query.isRefetching)}
+        />
+      ) : null}
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Reading
+          title={t("server.status.cpu")}
+          detail={identity.data !== undefined && machine.data !== undefined ? t("server.status.cpuDetail", { count: identity.data.cpu_count }) : null}
+          label={t("server.status.inUse")}
+          value={machine.data?.cpu_percent ?? null}
+          unread={machine.isLoadingError}
+        />
+        <Reading
+          title={t("server.status.memory")}
+          detail={memory !== undefined ? t("server.status.memoryDetail", { total: formatBytesPair(memory.used, memory.total, t.locale)[1] }) : null}
+          label={t("server.status.inUse")}
+          value={memory?.percent ?? null}
+          unread={machine.isLoadingError}
+        />
+        <Reading
+          title={t("server.status.disk")}
+          detail={disk !== undefined && !disk.error ? t("server.status.diskDetail", { used: diskUsed, total: diskTotal }) : disk?.error ? t("server.status.diskUnread") : null}
+          label={t("server.status.inUse")}
+          value={disk !== undefined && !disk.error ? disk.percent : null}
+          unread={overview.isLoadingError || Boolean(disk?.error)}
+        >
+          {forecast !== null ? <p className="text-12 text-fg-muted">{t("server.status.diskForecast", { count: forecast })}</p> : null}
+        </Reading>
+        <Card level={2} title={t("server.status.uptime")} padding="sm">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <p className="min-h-4 text-12 text-fg-muted">{t("server.status.uptimeSince")}</p>
+            <p className="title text-24 text-fg">{summary.uptime_seconds != null ? formatDuration(summary.uptime_seconds, t.locale) : "-"}</p>
+            {reboot ? (
+              <p className="flex items-center gap-1.5 text-12 text-warn">
+                <StatusGlyph state="warning" size={12} />
+                <span className="text-fg-muted">
+                  {rebootPackages.length > 0 ? t("server.status.needsRebootFor", { packages: rebootPackages.slice(0, 2).join(", ") }) : t("server.status.needsReboot")}
+                </span>
+              </p>
+            ) : null}
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }

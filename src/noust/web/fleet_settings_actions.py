@@ -55,7 +55,7 @@ from noust.fleet.settings.kinds import KINDS
 from noust.fleet.settings.push import find, push
 from noust.fleet.settings.reach import explain, needs_apps
 from noust.fleet.settings.reconcile import Step, plan_node
-from noust.fleet.settings.routes import MANAGED_ITEM, MANAGED_LIST, MANAGED_PREFIX
+from noust.fleet.settings.routes import MANAGED_ITEM, MANAGED_LIST, MANAGED_PREFIX, SELF_PATH
 from noust.fleet.settings.signature import SyncSignature
 from noust.web.fleet_jobs import (
     ACTIONS,
@@ -71,6 +71,7 @@ from noust.web.fleet_jobs import (
 
 if TYPE_CHECKING:
     from noust.core.store import NoustStore
+    from noust.fleet.nodes import NodeManager
     from noust.web.jobs import Job
 
 logger = logging.getLogger(__name__)
@@ -78,11 +79,11 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "ACTION",
     "ITEM_STATES",
-    "LEFT_ALONE",
     "REACH_EVERY",
     "RETRY_AFTER",
     "SettingsWatcher",
     "queue_apply",
+    "read_standing",
     "start_watcher",
 ]
 
@@ -128,68 +129,6 @@ RETRY_AFTER = 300.0
 #: so this is how a channel that waited for one reaches it.
 REACH_EVERY = 600.0
 
-
-class _LeftAlone:
-    """
-    The settings an apply found it could not give a server, and the version of the fleet's value
-    it was told so for.
-
-    A server that holds a setting of the same name that the fleet did not make, and has no row of
-    this central for it, is left as it is until its operator takes it over: the apply reports a
-    ``conflict``, which is not a failure, so the job ends well and the server is still behind. The
-    slow look must not queue it again for the same value, or the fleet's jobs fill with one that
-    changes nothing every ten minutes; a new value of the fleet is another state and is tried. It
-    lives in the process that runs the jobs, as the watcher does: a restart looks once more and
-    learns it again.
-    """
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._left: dict[tuple[str, str, str], int] = {}
-
-    def note(self, node: str, resource: str, name: str, version: int) -> None:
-        """
-        Args:
-            node: The server.
-            resource: The kind.
-            name: The setting.
-            version: The version of the fleet's value that could not be given.
-        """
-        with self._lock:
-            self._left[(node, resource, name)] = version
-
-    def forget(self, node: str, resource: str, name: str) -> None:
-        """
-        Args:
-            node: The server.
-            resource: The kind.
-            name: The setting; whatever an apply did with it other than leave it is not noted.
-        """
-        with self._lock:
-            self._left.pop((node, resource, name), None)
-
-    def holds(self, node: str, resource: str, name: str, version: Any) -> bool:
-        """
-        Args:
-            node: The server.
-            resource: The kind.
-            name: The setting.
-            version: The version of the fleet's value now.
-
-        Returns:
-            Whether an apply already left it for this very version.
-        """
-        with self._lock:
-            return version is not None and self._left.get((node, resource, name)) == version
-
-    def clear(self) -> None:
-        """Forget everything (tests)."""
-        with self._lock:
-            self._left.clear()
-
-
-#: What the applies of this process left as it was.
-LEFT_ALONE = _LeftAlone()
 
 #: The shortest secret that is worth hiding from a server's words; shorter ones are not secrets.
 _MIN_SECRET = 4
@@ -500,6 +439,9 @@ def _apply(
             hint=_scrub(exc.hint, secrets),
             code=exc.code,
             output=_scrub(exc.output, secrets),
+            status=exc.status,
+            # Which Noust said so: another one may accept the same value, and is asked again.
+            noust=run.source.manager.get(run.name).version,
         )
     except NoustError as exc:
         return _item(
@@ -556,7 +498,7 @@ def _settings_apply(run: NodeRun) -> None:
     store = FleetSettings(manager.store, manager.secrets)
     node = run.name
     run.step("Reading what it manages")
-    me = run.call("GET", "/api/auth/fleet/self")
+    me = run.call("GET", SELF_PATH)
     managed = run.call("GET", MANAGED_PREFIX)
     rows = managed.get("items") if isinstance(managed, dict) else None
     wanted = store.effective_for(node)
@@ -584,10 +526,6 @@ def _settings_apply(run: NodeRun) -> None:
         else:
             item = _apply(run, store, step, run.options)
         run.items.append(item)
-        if item["state"] == "conflict" and step.setting is not None:
-            LEFT_ALONE.note(node, step.resource, step.name, step.setting.version)
-        else:
-            LEFT_ALONE.forget(node, step.resource, step.name)
         if item["state"] == "failed":
             failures.append(
                 f"{step.resource} {step.name}: {item.get('message') or ''}".rstrip(": ")
@@ -606,7 +544,7 @@ ACTIONS[ACTION] = ActionSpec(
     ACTION,
     "Apply the fleet's settings",
     (
-        ("GET", "/api/auth/fleet/self"),
+        ("GET", SELF_PATH),
         ("GET", APPLICATIONS_PATH),
         MANAGED_LIST,
         ("PUT", MANAGED_ITEM),
@@ -726,9 +664,11 @@ class SettingsWatcher:
         A server is queued when it does not hold a setting at the fleet's version and an apply can
         give it: it answers, is not refused, independent or on a Noust that lacks the kind, holds
         no change of its own, and the setting's route can match on it. A setting that an apply
-        already left as it was for this very value (the server holds one of the same name that the
-        fleet did not make, which only its operator may take over) is not tried again until the
-        fleet's value changes (:data:`LEFT_ALONE`).
+        cannot change is not "behind": the server holds one of the same name that the fleet did
+        not make, or it refused this very value, and the status says ``conflict``. Only a person
+        settles those (taking the server's over, or changing the fleet's value), so the watcher
+        never queues them, and a job that changes nothing does not fill the history every ten
+        minutes.
 
         Returns:
             The servers a job was queued for; none before :data:`REACH_EVERY` seconds have passed
@@ -753,9 +693,7 @@ class SettingsWatcher:
                     or cell.get("reach", {}).get("reaches") is not True
                 ):
                     continue
-                node, resource, name = str(cell["node"]), str(entry["resource"]), str(entry["name"])
-                if not LEFT_ALONE.holds(node, resource, name, cell.get("wanted_version")):
-                    behind.add(node)
+                behind.add(str(cell["node"]))
         waiting = [
             node
             for node in sorted(behind)
@@ -797,6 +735,37 @@ class SettingsWatcher:
                 logger.exception("The fleet settings watcher failed")
 
 
+def read_standing(
+    settings: FleetSettings,
+    *,
+    asker: Asker,
+    manager: NodeManager | None = None,
+    refresh: bool = True,
+) -> dict[str, Any]:
+    """
+    Where each server stands on each setting of the fleet.
+
+    Args:
+        settings: What the central wants.
+        asker: Who asks.
+        manager: The node registry; the central's by default.
+        refresh: Ask even a server whose answer is a few seconds old.
+
+    Returns:
+        :func:`noust.fleet.settings.status.read`'s answer.
+    """
+    from noust.fleet.settings.status import read
+    from noust.web.fleet_jobs import FleetJobs
+
+    return read(
+        settings,
+        asker=asker,
+        manager=manager,
+        refresh=refresh,
+        attempts=FleetJobs(settings.store).last_items(ACTION),
+    )
+
+
 def _read_standing(settings: FleetSettings) -> dict[str, Any]:
     """
     Args:
@@ -805,9 +774,7 @@ def _read_standing(settings: FleetSettings) -> dict[str, Any]:
     Returns:
         Where each server stands on each setting, asked as the automatic reader.
     """
-    from noust.fleet.settings.status import read
-
-    return read(settings, asker=Asker(actor=AUTOMATIC_ACTOR, scope="read"), refresh=True)
+    return read_standing(settings, asker=Asker(actor=AUTOMATIC_ACTOR, scope="read"))
 
 
 def start_watcher() -> SettingsWatcher:

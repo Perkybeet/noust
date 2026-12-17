@@ -7,6 +7,7 @@ import { cx } from "../../lib/cx";
 import { BACKDROP } from "./Dialog";
 import { ResetPrimary } from "./demotePrimary";
 import { IconButton } from "./IconButton";
+import { ToastDock } from "./ToastDock";
 
 export interface DrawerProps {
   title: ReactNode;
@@ -104,6 +105,7 @@ export function Drawer({
               >
                 {children}
               </BaseDrawer.Content>
+              <ToastDock />
               {footer !== undefined ? (
                 <footer className="flex items-center justify-end gap-2 border-t border-border bg-bg-sunken px-5 py-3">
                   {footer}

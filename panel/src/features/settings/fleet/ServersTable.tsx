@@ -34,10 +34,10 @@ export function ServersTable({ lines, caption, valueHeader, embedded = true }: {
       width: "w-56",
       stacked: (line) => line.note !== undefined,
       cell: (line) => (
-        <span className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-col gap-0.5">
           <ServerName name={line.name} {...(line.central === true ? { central: true } : {})} />
-          {line.note !== undefined ? <span className="text-12 text-pretty text-fg-muted">{line.note}</span> : null}
-        </span>
+          {line.note !== undefined ? <div className="text-12 text-pretty text-fg-muted">{line.note}</div> : null}
+        </div>
       ),
     },
     { id: "value", header: valueHeader, card: "meta", cell: (line) => <span className="text-13 text-fg">{line.value}</span> },

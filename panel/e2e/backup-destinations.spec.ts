@@ -13,6 +13,7 @@
 import type { Page, TestInfo } from "@playwright/test";
 
 import { confirmItsYou, expect, expectNoA11yViolations, settle, signIn, test, toasts } from "./fixtures";
+import { signInSpanish, useSpanish } from "./spanish";
 
 const SFTP = "offsite-sftp";
 const ENCRYPTED = "vault-r2";
@@ -64,6 +65,46 @@ test("both seeded destinations are listed, with what is encrypted, and the page 
   await settle(page);
   await expectNoA11yViolations(page, "the destinations section");
 });
+
+/** What the cells of the columns that say what a destination is hold, and whether a cell is cut (its text wider than its box). */
+async function stateCells(page: Page): Promise<{ column: string; text: string; cut: boolean }[]> {
+  return page.evaluate(() => {
+    const table = document.querySelector("main table");
+    if (table === null) return [];
+    const heads = [...table.querySelectorAll("thead th")];
+    const found: { column: string; text: string; cut: boolean }[] = [];
+    for (const [index, head] of heads.entries()) {
+      // A column that is not drawn at this width (display: none) has nothing to be cut.
+      if (getComputedStyle(head).display === "none") continue;
+      for (const row of table.querySelectorAll("tbody tr")) {
+        const cell = row.children[index];
+        if (cell !== undefined) found.push({ column: head.textContent.trim(), text: cell.textContent.trim(), cut: cell.scrollWidth > cell.clientWidth + 1 });
+      }
+    }
+    return found;
+  });
+}
+
+for (const width of [1280, 1366, 1440] as const) {
+  for (const language of ["en", "es"] as const) {
+    test(`what a destination is reads whole at ${String(width)} px, in ${language === "en" ? "English" : "Spanish"}`, async ({ page, consoleServer }) => {
+      await page.setViewportSize({ width, height: 900 });
+      if (language === "es") {
+        await useSpanish(page);
+        await signInSpanish(page, consoleServer, "/backups/destinations");
+      } else await signIn(page, consoleServer, "/backups/destinations");
+      await expect(page.getByRole("region", { name: language === "es" ? "Destinos de copias de seguridad" : "Backup destinations" })).toBeVisible();
+      await settle(page);
+      const cells = await stateCells(page);
+      // The states (is it encrypted, how are its credentials kept) are words and are never cut; the folder and the kind are free
+      // text, which gives way with its whole value in a title, the way every table of the console does.
+      const states = cells.filter((cell) => ["Encryption", "Credentials", "Cifrado", "Credenciales"].includes(cell.column));
+      expect(states.length).toBeGreaterThan(0);
+      expect(states.filter((cell) => cell.cut)).toEqual([]);
+      expect(states.map((cell) => cell.text)).toContain(language === "es" ? "Cifradas en este disco" : "Encrypted on this disk");
+    });
+  }
+}
 
 test("testing a destination says it is reachable and what is there", async ({ page, consoleServer }) => {
   await signIn(page, consoleServer, "/backups/destinations");

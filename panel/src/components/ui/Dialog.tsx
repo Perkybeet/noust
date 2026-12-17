@@ -8,6 +8,7 @@ import { cx } from "../../lib/cx";
 import { ResetPrimary } from "./demotePrimary";
 import { IconButton } from "./IconButton";
 import { useNeedsScrollFocus } from "./scrollable";
+import { ToastDock } from "./ToastDock";
 
 export type DialogSize = "sm" | "md" | "lg" | "xl";
 
@@ -109,6 +110,7 @@ export function DialogFrame({
         {close}
       </header>
       {children !== undefined ? <DialogBody titleId={titleId}>{children}</DialogBody> : <div className="h-4 shrink-0" />}
+      <ToastDock />
       {footer !== undefined ? (
         <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-bg-sunken px-5 py-3">
           {footer}

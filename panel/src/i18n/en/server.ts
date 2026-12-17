@@ -953,6 +953,8 @@ export const server = {
     cpuDetail: { one: "Now, {count} core", other: "Now, {count} cores" },
     memoryDetail: "Of {total}",
     diskDetail: "{used} of {total}",
+    readFailed: "Could not read how loaded the server is",
+    diskUnread: "The disk could not be read",
     diskForecast: { one: "At this month's pace, it fills in about {count} day.", other: "At this month's pace, it fills in about {count} days." },
     uptimeSince: "Up for",
     needsReboot: "Asks to reboot",

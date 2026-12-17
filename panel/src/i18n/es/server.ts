@@ -970,6 +970,8 @@ export const server: Catalog<typeof en> = {
     cpuDetail: { one: "Ahora, {count} núcleo", other: "Ahora, {count} núcleos" },
     memoryDetail: "De {total}",
     diskDetail: "{used} de {total}",
+    readFailed: "No se pudo leer la carga del servidor",
+    diskUnread: "No se pudo leer el disco",
     diskForecast: { one: "Al ritmo de este mes, se llena en un día.", other: "Al ritmo de este mes, se llena en unos {count} días." },
     uptimeSince: "Desde hace",
     needsReboot: "Pide reiniciar",

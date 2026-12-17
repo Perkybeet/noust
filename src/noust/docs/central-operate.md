@@ -310,12 +310,25 @@ have, or that the fleet has no setting of (its own value or an exception) is a `
 and counts nothing itself:
 
 - **`sync`** of a server's cell: `in_sync`, `pending` (it does not have it, or has an older one),
-  `diverged` (its own operator changed it), `release_pending`, `not_applicable` (a channel's route
-  cannot match there, or the server is independent), `unreachable`, `unknown`, and two that say the
-  setting cannot be put there at all: `unsupported` (the server runs a Noust that lacks this kind,
-  which it says itself in `GET /api/managed-settings`) and `refused` (the server's published
-  ceiling does not let the central set this kind, or it will not answer the central). Neither is a
-  server that is only behind.
+  `conflict` (it is behind and applying it does not change that, see below), `diverged` (its own
+  operator changed it), `release_pending`, `not_applicable` (a channel's route cannot match there,
+  or the server is independent), `unreachable`, `unknown`, and two that say the setting cannot be
+  put there at all: `unsupported` (the server runs a Noust that lacks this kind, which it says
+  itself in `GET /api/managed-settings`) and `refused` (the server's published ceiling does not
+  let the central set this kind, or it will not answer the central). Neither is a server that is
+  only behind.
+- **`conflict`** of a cell, when `sync` is `conflict` (`null` otherwise): `why` is `held` (the
+  server has a setting of that name that this central did not make, because a central it was
+  managed by left it or another central made it, and nothing of this central is recorded for it) or
+  `rejected` (the server answered the last apply of this very value with a refusal, a `400`, `409`,
+  `413` or `422`: the same value gets the same answer). It carries the sentence (`message`, `hint`
+  and `coded`, for a client that says it in its own language) and, for `rejected`, `said`, `code`
+  and `output`, the server's own words as the apply recorded them. What the server holds is never
+  in it, because a channel's address is a credential. It is told from the server alone: the central
+  asks a server what it holds only when the server is behind a setting that nothing of this central
+  is recorded for, so a settled fleet asks nothing more, and a server whose listing cannot be read
+  stays `pending` rather than guessed. A server that failed (a `5xx`) or did not answer is not one
+  that said no, and the watcher keeps trying it.
 - **`waiting`** of a cell: the central holds a version for that server that it has not seen the
   server hold. It is a separate fact because a server that cannot be read says `unreachable` and
   that must not hide that a change is waiting for it: a server that is behind is waiting, and a
@@ -326,7 +339,7 @@ and counts nothing itself:
 - **`following` of `of`**, on each setting: how many of the servers the setting is meant for follow
   it. Following is holding the fleet's value or being behind it, and a server that cannot be reached
   without a change of its own still follows. An exception the central set, a change of the server's
-  own, independence, a refusal by the ceiling and a Noust that lacks the kind do not. The central is
+  own, independence, a refusal by the ceiling, a conflict and a Noust that lacks the kind do not. The central is
   never counted, and neither is a server a channel's route cannot match on. The central counts it
   once, in `noust.fleet.settings.status`, so a client does not count it again.
 - **`if_followed`** of the cell of an independent server: the `sync` it would have if it followed
@@ -395,11 +408,13 @@ server and goes to all of them. The central looks again when a server comes back
 minutes at the servers that are behind the fleet's settings, whatever the settings are: one that
 missed a push, or a channel that waited for an application, reaches it without anybody pressing
 apply. A server that stays behind because it holds a setting of the same name that the fleet did
-not make (a central it was managed by left it, or another central made it) is applied to once for
-each value and then left as it is: only taking it over (`adopt`, or "take over what a server
-already has under the same name" in the apply dialog) settles it, and the console says so while it
-is behind. If a server does not list its applications, nothing is sent to it and the job says so
-(`fleet_settings.reach_unknown`).
+not make (a central it was managed by left it, or another central made it), or because it refused
+the value, is a `conflict` and not "behind": the watcher never queues it, because applying it again
+changes nothing, and nothing the server has is overwritten until a person asks. Taking it over
+(`adopt`, or "replace what a server already has under the same name" in the apply dialog)
+settles the first, and a new value of the fleet, or a server that accepts it, the second; a new
+value is tried again at the next look. If a server does not list its applications, nothing is sent
+to it and the job says so (`fleet_settings.reach_unknown`).
 What a server already holds of a channel whose route stopped matching there is left exactly as it
 is: neither let go nor deleted.
 

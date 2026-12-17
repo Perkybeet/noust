@@ -180,6 +180,31 @@ describe("a deployment's page", { timeout: 20_000 }, () => {
     expect(boxes.some((box) => box.textContent.includes("Building application"))).toBe(true);
   });
 
+  it("says each line of the failure once when the deployment recorded the end of its own log", async () => {
+    const npm = ["npm ERR! code ELIFECYCLE", "npm ERR! errno 1", "npm ERR! app@1.4.2 build: `next build`", "npm ERR! Exit status 1"];
+    const printed = [
+      "[2026-09-25 18:00:00] [1/9] Fetching source...",
+      "[2026-09-25 18:00:05] [3/9] Building application...",
+      "[2026-09-25 18:00:06] Next.js 15.2.4",
+      "[2026-09-25 18:00:20] Compiled successfully in 21.4s",
+      ...npm.map((line) => `[2026-09-25 18:00:21] ${line}`),
+      "[2026-09-25 18:00:22] Deploy failed; the previous release keeps serving shop.example.com",
+      "",
+    ].join("\n");
+    await pageAt(20, {
+      [`GET /api/deployments/${String(FAILED.id)}`]: () => json(200, { ...FAILED, error: npm.join("\n") }),
+      [`GET /api/deployments/${String(FAILED.id)}/log`]: () => json(200, { content: printed, truncated: false, missing_reason: null }),
+    });
+    expect(await screen.findByText("The deploy failed while building")).toBeInTheDocument();
+    const boxes = await screen.findAllByText(/npm ERR! code ELIFECYCLE/, { selector: "pre" });
+    // One box, with the end of the phase as it was printed; the log below is the log viewer and says each line once more, on its own.
+    expect(boxes).toHaveLength(1);
+    const shown = boxes.map((box) => box.textContent).join("\n").split("\n");
+    for (const line of npm) expect(shown.filter((seen) => seen === line)).toHaveLength(1);
+    expect(shown).toContain("Compiled successfully in 21.4s");
+    expect(shown).toContain("Deploy failed; the previous release keeps serving shop.example.com");
+  });
+
   it("shows the excerpt without the tool's colour codes, as the log viewer reads them", async () => {
     const coloured = [
       "[2026-09-25 18:00:00] [1/9] Fetching source...",

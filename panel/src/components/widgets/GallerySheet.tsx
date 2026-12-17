@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useT } from "../../i18n";
 import { BACKDROP } from "../ui/Dialog";
 import { IconButton } from "../ui/IconButton";
+import { ToastDock } from "../ui/ToastDock";
 
 export interface GallerySheetProps {
   open: boolean;
@@ -32,6 +33,7 @@ export function GallerySheet({ open, onOpenChange, title, children }: GalleryShe
               <BaseDrawer.Close render={<IconButton label={t("common.dialog.close")} icon={<X />} size="sm" tooltip={false} />} />
             </div>
             <BaseDrawer.Content className="flex min-h-0 flex-1 flex-col pb-2">{children}</BaseDrawer.Content>
+            <ToastDock />
           </BaseDrawer.Popup>
         </BaseDrawer.Viewport>
       </BaseDrawer.Portal>

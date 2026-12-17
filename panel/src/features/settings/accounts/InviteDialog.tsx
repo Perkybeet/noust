@@ -6,7 +6,7 @@ import type { SyntheticEvent } from "react";
 import { rolesQuery } from "../../../api/queries/roles";
 import { TEAM_ROLES } from "../../../api/queries/teams";
 import type { TeamRole } from "../../../api/queries/teams";
-import { ErrorBlock } from "../../../components/page/QueryState";
+import { ErrorBlock, QueryState } from "../../../components/page/QueryState";
 import { Button } from "../../../components/ui/Button";
 import { ChoiceCards } from "../../../components/ui/ChoiceCards";
 import { CopyTextButton } from "../../../components/ui/CopyTextButton";
@@ -336,17 +336,19 @@ export function InviteDialog({ open, onClose, accounts, recover = null, team = n
                 value={teamRole}
                 onValueChange={setTeamRole}
               />
-            ) : roles.data === undefined ? (
-              <Skeleton className="h-40 w-full rounded-card" />
             ) : (
-              <ChoiceCards
-                legend={t("accounts.invite.roleLegend")}
-                columns={1}
-                options={offered.map((candidate) => ({ value: candidate.name, label: roleLabel(t, candidate), description: roleDescription(t, candidate), icon: iconOfRole(candidate.name) }))}
-                value={chosenRole}
-                onValueChange={setRole}
-                error={errors.fields.role ?? errors.fields.roles}
-              />
+              <QueryState query={roles} label={t("accounts.invite.rolesLabel")} skeleton={<Skeleton className="h-40 w-full rounded-card" />}>
+                {() => (
+                  <ChoiceCards
+                    legend={t("accounts.invite.roleLegend")}
+                    columns={1}
+                    options={offered.map((candidate) => ({ value: candidate.name, label: roleLabel(t, candidate), description: roleDescription(t, candidate), icon: iconOfRole(candidate.name) }))}
+                    value={chosenRole}
+                    onValueChange={setRole}
+                    error={errors.fields.role ?? errors.fields.roles}
+                  />
+                )}
+              </QueryState>
             )}
             {errors.fields.team !== undefined ? <p className="text-13 text-fail">{errors.fields.team}</p> : null}
             {errors.fields.team_role !== undefined ? <p className="text-13 text-fail">{errors.fields.team_role}</p> : null}

@@ -98,6 +98,7 @@ export const accounts = {
     submit: "Send invitation",
     recoverSubmit: "Send invitation",
     roleLegend: "What they will be able to do",
+    rolesLabel: "the roles",
     emailRequired: "Type their email",
     accountName: "Their account will be called {name}.",
     accountNameChange: "Change",

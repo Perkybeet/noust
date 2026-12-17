@@ -1435,6 +1435,10 @@ export const serverText = {
       text: "The {kind} {name} already exists on this server and is not the fleet's",
       hint: "Apply again letting the fleet take it over, or give the fleet's setting another name.",
     },
+    item_refused: {
+      text: "This server did not accept the {kind} {name} the fleet has, and will not while the value is the same",
+      hint: "Its own words are with the setting. Change the fleet's value, or what the server objects to, and apply again.",
+    },
     item_unsupported: {
       text: "This server cannot take a {kind} from the fleet: it does not offer {operation}",
       hint: "It runs an older Noust: update it first.",

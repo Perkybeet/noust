@@ -4,6 +4,7 @@ import { Badge } from "../../../components/ui/Badge";
 import { Mono } from "../../../components/ui/Mono";
 import { StatusPill } from "../../../components/ui/StatusPill";
 import type { Status } from "../../../components/ui/StatusPill";
+import { SystemOutput } from "../../../components/ui/SystemOutput";
 import { useT } from "../../../i18n";
 import type { Cell } from "./data";
 import { faceOf, isWaiting } from "./faces";
@@ -20,6 +21,8 @@ const STATE: Record<Face, Status | null> = {
   exception: null,
   changedHere: "warning",
   pending: "queued",
+  // Amber like a change made on the server: both are something a person has to decide, and neither is a failure.
+  conflict: "warning",
   off: "failed",
   independent: "stopped",
   refused: "stopped",
@@ -54,5 +57,22 @@ export function ServerName({ name, central = false }: { name: string; central?: 
 export function whyText(t: ReturnType<typeof useT>, cell: Cell): ReactNode {
   const face = faceOf(cell);
   if (face === "off") return isWaiting(cell) ? t("fleetSettings.why.offWaiting") : t("fleetSettings.why.off");
+  if (face === "conflict") {
+    const said = cell.conflict?.said;
+    // What a server answered is never paraphrased: the sentence says what it means, its own words are under it.
+    if (cell.conflict?.why === "rejected") {
+      return (
+        <>
+          {t("fleetSettings.why.conflictRejected")}
+          {said !== undefined && said !== null && said !== "" ? (
+            <SystemOutput className="mt-1" label={t("fleetSettings.why.saidLabel", { server: cell.node })}>
+              {said}
+            </SystemOutput>
+          ) : null}
+        </>
+      );
+    }
+    return t("fleetSettings.why.conflictHeld");
+  }
   return t(`fleetSettings.why.${face}`);
 }

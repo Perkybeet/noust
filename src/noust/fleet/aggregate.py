@@ -251,6 +251,8 @@ class Failure(Exception):
         output: The other side's words, verbatim.
         code: The node's own error code, when its answer carried one.
         path: The endpoint it was asked, when the failure is the node's answer to one.
+        status: The HTTP status the node answered with, when it answered: what tells a node that
+            said no (a 4xx) from one that failed (a 5xx) or did not answer.
     """
 
     def __init__(
@@ -262,6 +264,7 @@ class Failure(Exception):
         output: str | None = None,
         code: str | None = None,
         path: str | None = None,
+        status: int | None = None,
     ) -> None:
         super().__init__(message)
         self.kind = kind
@@ -270,6 +273,7 @@ class Failure(Exception):
         self.output = (output or None) and output[:MAX_VERBATIM]
         self.code = code
         self.path = path
+        self.status = status
 
 
 @dataclass(frozen=True)
@@ -497,6 +501,7 @@ def decode_answer(name: str, method: str, path: str, response: httpx.Response) -
             output=verbatim_of(text),
             code=code or "permission_denied",
             path=path,
+            status=status,
         )
     if status >= 400:
         text = _body_text(response)
@@ -508,6 +513,7 @@ def decode_answer(name: str, method: str, path: str, response: httpx.Response) -
             output=verbatim_of(text),
             code=code or "node_error",
             path=path,
+            status=status,
         )
     try:
         return response.json()

@@ -479,6 +479,12 @@ def make_runner(
                 )
                 return ok(args, "enabled\n" if enabled else "disabled\n", 0 if enabled else 1)
             if verb == "show":
+                if "-p" in args and "--" in args:
+                    # The many-units form (`show --no-pager -p A,B -- x.service y.service`) the Services page reads
+                    # its PID, memory, uptime and boot setting with: a block of the properties asked for, per unit,
+                    # in the order asked. Answered with the machine's own units, never one empty answer for all, or
+                    # every row of the page would have nothing to say for them.
+                    return ok(args, self._describe(args))
                 if "-p" in args:
                     return ok(args, "FragmentPath=\n")
                 if any(a.startswith("--property=") for a in args):
@@ -510,6 +516,25 @@ def make_runner(
                     args, 5, "", f"Failed to {verb} {targets[-1]}: Unit not found.\n"
                 )
             return ok(args)
+
+        def _describe(self, args: tuple[str, ...]) -> str:
+            """What `systemctl show -p <properties> -- <units>` answers: one block per unit, blank line between."""
+            wanted = args[args.index("-p") + 1].split(",")
+            blocks: list[str] = []
+            for argument in args[args.index("--") + 1 :]:
+                name = unit_of(argument)
+                if name == _PG_CLUSTER_UNIT:
+                    name = "postgresql"
+                unit = units.get(name)
+                known: dict[str, str] = {"Id": f"{name}.service"}
+                for line in self._show(name, unit).splitlines():
+                    key, _, value = line.partition("=")
+                    known[key] = value
+                if unit is not None:
+                    known["UnitFileState"] = "enabled" if unit.enabled else "disabled"
+                known.setdefault("ExecMainStatus", "0")
+                blocks.append("".join(f"{key}={known[key]}\n" for key in wanted if key in known))
+            return "\n".join(blocks)
 
         @staticmethod
         def _show(name: str, unit: Unit | None) -> str:

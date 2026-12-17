@@ -12,74 +12,26 @@ each server stands, whatever the settings are, and applies the fleet's settings 
 that are behind. What is pinned: a server that missed a push is brought up to date with nobody
 asking, on the real engine and fake servers; only a server that an apply can change is queued
 (never one that is refused, on an older Noust, independent, unreachable or that changed the setting
-itself); and a server that stays behind after an apply that could not change anything (it holds a
-setting of the same name that the fleet did not make, whether its row was released when a central
-went or another central's, which only the operator may take over) is not applied to again until
-the fleet's value changes, while one whose apply failed is tried again.
+itself); and a server where an apply cannot change anything (it holds a setting of the same name
+that the fleet did not make, whether its row was released when a central went or another
+central's, or it refused the value) is a conflict (item 230, ``test_fleet_settings_conflict``):
+the watcher never queues it, because applying it again changes nothing, and a new value of the
+fleet is a new question that is tried at the next look.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from noust.core.store import NoustStore
-from noust.fleet.aggregate import Asker, set_aggregator
+from noust.fleet.aggregate import set_aggregator
 from noust.fleet.settings.desired import FleetSettings
-from noust.fleet.settings.status import read
-from noust.web.fleet_settings_actions import LEFT_ALONE, REACH_EVERY, SettingsWatcher
+from noust.web.fleet_settings_actions import REACH_EVERY
 from tests.support.fleet_settings_actions_support import apply, save, states
-from tests.support.fleet_settings_node import ManagedNode
+from tests.support.fleet_settings_rig import Rig
 from tests.support.fleet_views_support import Central, build_central
-
-READER = Asker(actor="automatic", scope="read")
-
-
-class Clock:
-    def __init__(self) -> None:
-        self.now = 1000.0
-
-    def __call__(self) -> float:
-        return self.now
-
-
-class Rig:
-    """A watcher over the real status of three fake servers; a queued job runs the real engine."""
-
-    def __init__(self, central: Central) -> None:
-        self.central = central
-        self.settings = FleetSettings(central.store, central.manager.secrets)
-        self.clock = Clock()
-        self.queued: list[list[str]] = []
-        self.watcher = SettingsWatcher(
-            queue=self.queue,
-            clock=self.clock,
-            settings=lambda: self.settings,
-            read=lambda settings: read(settings, asker=READER, manager=central.manager),
-        )
-        self.nodes = {name: ManagedNode(node) for name, node in central.nodes.items()}
-
-    def queue(self, nodes: list[str], **_kw: Any) -> None:
-        self.queued.append(list(nodes))
-        apply(self.central, *nodes)
-
-    def standing(self) -> dict[str, str]:
-        view = read(self.settings, asker=READER, manager=self.central.manager)
-        return {c["node"]: c["sync"] for c in view["settings"][0]["servers"]}
-
-    def later(self, seconds: float = REACH_EVERY) -> list[str]:
-        self.clock.now += seconds
-        return self.watcher.look_behind()
-
-
-@pytest.fixture(autouse=True)
-def nothing_left_alone() -> Iterator[None]:
-    LEFT_ALONE.clear()
-    yield
-    LEFT_ALONE.clear()
 
 
 @pytest.fixture
@@ -157,24 +109,20 @@ class TestWhatAnApplyCannotChange:
                 }
 
     @pytest.mark.parametrize("how", ["row_released", "another_central"])
-    def test_a_server_that_holds_the_name_and_is_not_the_fleets_is_applied_to_once(
+    def test_a_server_that_holds_the_name_and_is_not_the_fleets_is_a_conflict_nobody_applies_to(
         self, rig: Rig, how: str
     ) -> None:
         self.hold_without_a_row(rig, how)
         save(rig.settings)
-        assert set(rig.standing().values()) == {"pending"}
+        assert set(rig.standing().values()) == {"conflict"}, "an apply cannot change this"
 
-        assert rig.later() == ["web-1", "web-2", "web-3"]
-
-        assert set(rig.standing().values()) == {"pending"}, "an apply cannot change this"
         assert rig.later() == []
         assert rig.later(50 * REACH_EVERY) == [], "not at every look, and not an hour later"
-        assert len(rig.queued) == 1
+        assert rig.queued == []
 
     def test_the_operator_taking_it_over_settles_it_and_it_stays_settled(self, rig: Rig) -> None:
         self.hold_without_a_row(rig, "row_released")
         save(rig.settings)
-        rig.later()
 
         assert states(apply(rig.central, "web-2", adopt=True), "web-2") == [
             ("channel", "ops", "updated")
@@ -193,19 +141,25 @@ class TestWhatAnApplyCannotChange:
 
         save(rig.settings, value={"type": "slack", "enabled": True, "settings": {"url": "u"}})
 
-        assert rig.later() == ["web-1", "web-2", "web-3"]
+        assert rig.later() == ["web-1", "web-3"], "web-2 still holds one that is not the fleet's"
 
-    def test_a_server_that_refused_it_is_tried_again(self, rig: Rig) -> None:
+    def test_a_server_that_failed_is_tried_again_and_one_that_refused_is_not(
+        self, rig: Rig
+    ) -> None:
         rig.nodes["web-2"].refusals[("PUT", "/api/notifications/channels/ops")] = {
             "error": "validation_error",
             "detail": "No",
         }
+        rig.nodes["web-3"].refusals[("PUT", "/api/notifications/channels/ops")] = {
+            "error": "unavailable",
+            "detail": "Busy",
+        }
+        rig.nodes["web-3"].refusal_status[("PUT", "/api/notifications/channels/ops")] = 503
         save(rig.settings)
         assert rig.later() == ["web-1", "web-2", "web-3"]
-        assert states(apply(rig.central, "web-2"), "web-2") == [("channel", "ops", "failed")]
         rig.queued.clear()
 
-        assert rig.later() == ["web-2"], "a failure may pass: only what cannot change is left"
+        assert rig.later() == ["web-3"], "a failure may pass: only what cannot change is left"
 
     @pytest.mark.parametrize("ceiling", ["read", "deploy"])
     def test_a_server_whose_ceiling_does_not_let_the_central_set_it_is_left(

@@ -97,13 +97,15 @@ function JobProgress({ t, id }: { t: T; id: string }) {
  * Every server is asked what it holds and is given what the fleet says; what a server already holds that is not
  * the fleet's, and what its operator changed, are left unless the person says to take them over or put them back.
  * From a setting's row or a server's page it is asked for those only (`only`, `nodes`): "Apply now" there is this
- * dialog with its plan, so what will happen is said before it does.
+ * dialog with its plan, so what will happen is said before it does. A conflict's "Replace it with the fleet's" opens it with
+ * the box that says so ticked (`adopt`); nothing is overwritten until the person presses the button.
  */
-export function ApplyDialog({ onClose, nodes, only }: { onClose: () => void; nodes?: readonly string[]; only?: readonly string[] }) {
+export function ApplyDialog({ onClose, nodes, only, adopt: adoptFirst = false }: { onClose: () => void; nodes?: readonly string[]; only?: readonly string[]; adopt?: boolean }) {
   const t = useT();
   const queryClient = useQueryClient();
   const formId = useId();
-  const [adopt, setAdopt] = useState(false);
+  // Asked from a conflict ("Replace it with the fleet's"), the box starts ticked: the person has chosen it, and still presses Apply.
+  const [adopt, setAdopt] = useState(adoptFirst);
   const [restoreAll, setRestoreAll] = useState(false);
   const plan = useQuery({
     queryKey: ["fleet", "settings-plan", adopt, restoreAll, nodes ?? null, only ?? null],

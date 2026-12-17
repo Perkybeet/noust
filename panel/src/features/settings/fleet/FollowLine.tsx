@@ -29,7 +29,10 @@ function sentence(t: ReturnType<typeof useT>, words: FollowWords): string {
 /** What a mark says on a row in a few words: the server is named before it, in mono. */
 function Mark({ mark, onOpen }: { mark: Mark; onOpen: (node: string) => void }) {
   const t = useT();
-  const word = t(`fleetSettings.mark.${mark.face === "exception" || mark.face === "changedHere" || mark.face === "pending" ? mark.face : "off"}`);
+  const word =
+    mark.face === "conflict"
+      ? t(mark.cell.conflict?.why === "rejected" ? "fleetSettings.mark.conflictRejected" : "fleetSettings.mark.conflictHeld")
+      : t(`fleetSettings.mark.${mark.face === "exception" || mark.face === "changedHere" || mark.face === "pending" ? mark.face : "off"}`);
   return (
     <button
       type="button"
@@ -40,7 +43,7 @@ function Mark({ mark, onOpen }: { mark: Mark; onOpen: (node: string) => void }) 
       {mark.face === "exception" ? (
         <span className="text-fg-muted">{word}</span>
       ) : (
-        <StatusPill state={mark.face === "changedHere" ? "warning" : "queued"} label={word} appearance="inline" size="sm" />
+        <StatusPill state={mark.face === "changedHere" || mark.face === "conflict" ? "warning" : "queued"} label={word} appearance="inline" size="sm" />
       )}
     </button>
   );

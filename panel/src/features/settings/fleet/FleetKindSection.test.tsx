@@ -53,6 +53,18 @@ const cell = (node: string, origin: string, sync: string, extra: Record<string, 
   ...extra,
 });
 
+/** The same status with the cells of TZ replaced: both servers answer, and the count is the one given. */
+function stuckStatus(following: number, servers: ReturnType<typeof cell>[]) {
+  const base = status();
+  const [first] = base.settings;
+  if (first === undefined) throw new Error("the status has no setting");
+  return {
+    ...base,
+    servers: base.servers.map((server) => ({ ...server, outcome: "ok" })),
+    settings: [{ ...first, following, of: 2, servers }],
+  };
+}
+
 /** A fleet of the central, web-2 (answers) and db-1 (does not): the server's own count says one of two follow TZ. */
 function status(overrides: Record<string, unknown> = {}) {
   return {
@@ -206,6 +218,79 @@ describe("the settings the central carries, in the section they belong to", () =
     // A central of 4.2 sends no count and no `waiting`: the versions it always sent say what waits.
     expect(await within(block).findByText("will get it when it is back")).toBeInTheDocument();
     expect(within(block).queryByText(/servers? follows? it/)).toBeNull();
+  });
+
+  it("says a setting that applying cannot fix is a conflict, and what to do about each kind", { timeout: 30_000 }, async () => {
+    const held = { why: "held", message: "The variable TZ already exists on this server and is not the fleet's", hint: "Apply again choosing to replace it.", coded: null, said: null, code: null, output: null };
+    const refused = { why: "rejected", message: "This server did not accept the variable TZ the fleet has", hint: null, coded: null, said: "A slack channel has no setting 'url'.", code: "validation_error", output: null };
+    const stuck = stuckStatus(0, [cell("web-2", "fleet", "conflict", { applied_version: null, waiting: true, conflict: held }), cell("db-1", "fleet", "conflict", { applied_version: null, waiting: true, conflict: refused })]);
+    const calls = backend({
+      "GET /api/fleet/settings/status": () => json(200, stuck),
+      "POST /api/fleet/settings/apply": () => json(200, { plan: { nodes: [], summary: { run: 1, skipped: 0 } }, job: null }),
+    });
+    const { container, user } = renderConsole("/settings/variables");
+    const block = await screen.findByRole("region", { name: "Variables for the whole fleet" });
+    // The row says which servers are stuck and why, in a word that is not "not applied yet".
+    expect(await within(block).findByText("holds one that is not the fleet's")).toBeInTheDocument();
+    expect(within(block).getByText("did not accept it")).toBeInTheDocument();
+    expect(within(block).queryByText("not applied yet")).toBeNull();
+    await user.click(within(block).getByRole("button", { name: "No server follows it" }));
+    const panel = await screen.findByRole("dialog", { name: "TZ" });
+    const table = within(panel).getByRole("table", { name: "Servers of TZ" });
+    const web = within(table).getByRole("row", { name: /web-2/ });
+    expect(within(web).getByText("Conflict")).toHaveAttribute("data-state", "warning");
+    expect(within(web).getByText(/already has one of this name that is not the fleet's/)).toBeInTheDocument();
+    expect(within(web).queryByText(/applies it by itself/)).toBeNull();
+    const db = within(table).getByRole("row", { name: /db-1/ });
+    expect(within(db).getByText("Conflict")).toBeInTheDocument();
+    // What the server answered is shown as it said it, in mono, with Noust's own sentence over it.
+    expect(within(db).getByText("A slack channel has no setting 'url'.")).toBeInTheDocument();
+    await expectNoAxeViolations(container);
+
+    // Held: the only way on is taking it over, which is asked in two steps (the menu, then the box, ticked).
+    await user.click(within(panel).getByRole("button", { name: "Actions for web-2" }));
+    expect(screen.queryByRole("menuitem", { name: "Apply now" })).toBeNull();
+    await user.click(await screen.findByRole("menuitem", { name: /^Replace it with the fleet's…/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Apply to the fleet" });
+    const adopt = within(dialog).getByRole("checkbox", { name: /Replace what a server already has under the same name/ });
+    expect(adopt).toBeChecked();
+    await waitFor(() => {
+      expect(calls.callsTo("POST /api/fleet/settings/apply").at(-1)?.body).toEqual({ plan: true, adopt: true, restore_all: false, nodes: ["web-2"], only: ["variable/TZ"] });
+    });
+    // Nothing is written until the person presses the button.
+    expect(calls.callsTo("POST /api/fleet/settings/apply").filter((call) => !(call.body as { plan: boolean }).plan)).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Apply to the fleet" })).toBeNull();
+    });
+  });
+
+  it("offers to try again where the server refused the value, and not to take over", { timeout: 30_000 }, async () => {
+    const refused = { why: "rejected", message: "This server did not accept the variable TZ the fleet has", hint: null, coded: null, said: "No", code: "validation_error", output: null };
+    const stuck = stuckStatus(1, [cell("web-2", "fleet", "in_sync"), cell("db-1", "fleet", "conflict", { applied_version: null, waiting: true, conflict: refused })]);
+    backend({ "GET /api/fleet/settings/status": () => json(200, stuck) });
+    const { user } = renderConsole("/settings/variables");
+    await user.click(await screen.findByRole("button", { name: /servers? follows? it/ }));
+    const panel = await screen.findByRole("dialog", { name: "TZ" });
+    await user.click(within(panel).getByRole("button", { name: "Actions for db-1" }));
+    expect(await screen.findByRole("menuitem", { name: "Apply now" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /^Replace it with the fleet's…/ })).toBeNull();
+  });
+
+  it("says a conflict in Spanish, with the same two ways out", { timeout: 30_000 }, async () => {
+    const held = { why: "held", message: "m", hint: null, coded: null, said: null, code: null, output: null };
+    const stuck = stuckStatus(1, [cell("web-2", "fleet", "conflict", { applied_version: null, waiting: true, conflict: held }), cell("db-1", "fleet", "in_sync")]);
+    backend({ "GET /api/fleet/settings/status": () => json(200, stuck) });
+    const { user } = renderConsole("/settings/variables");
+    await act(() => setLocale("es"));
+    await user.click(await screen.findByRole("button", { name: "Lo sigue 1 de 2 servidores" }));
+    const panel = await screen.findByRole("dialog", { name: "TZ" });
+    const web = within(within(panel).getByRole("table", { name: "Servidores de TZ" })).getByRole("row", { name: /web-2/ });
+    expect(within(web).getByText("En conflicto")).toHaveAttribute("data-state", "warning");
+    expect(within(web).getByText(/ya tiene uno con este nombre que no es el de la flota/)).toBeInTheDocument();
+    await user.click(within(panel).getByRole("button", { name: "Acciones de web-2" }));
+    expect(await screen.findByRole("menuitem", { name: /^Sustituirlo por el de la flota…/ })).toBeInTheDocument();
+    await act(() => setLocale("en"));
   });
 
   it("is not there on a lone server, which sees the section as it always was", { timeout: 30_000 }, async () => {

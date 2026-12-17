@@ -9,6 +9,7 @@ export const accessSecurity: Catalog<typeof en> = {
     description: "Lo que se pide a quien entra, y lo que frena a un extraño que prueba contraseñas.",
     addresses: "Solo desde estas direcciones",
     addressesHelp: "Se fija en la configuración (web.ip_whitelist), no aquí.",
+    addressesFailed: "No se pudieron leer las direcciones permitidas",
     anyAddress: "Cualquier dirección",
   },
   sessions: {

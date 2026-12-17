@@ -39,6 +39,26 @@ test("lists a seeded Noust-managed service in the Server area and opens its page
   await expectNoA11yViolations(page, "a service's logs");
 });
 
+test("a unit that runs says since when, and with what, in the list and on its own page", async ({ page, consoleServer }) => {
+  await signIn(page, consoleServer, "/server/services");
+  const table = page.getByRole("region", { name: /^Services/ });
+  await page.getByRole("searchbox", { name: "Search services" }).fill("shop-example-net");
+  const row = table.getByRole("row").filter({ has: page.getByRole("link", { name: "shop-example-net", exact: true }) });
+  // The moment it started, not a dash: a time element the cell draws as "3h ago", with the moment in its tooltip.
+  await expect(row.locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}T/);
+  await expect(row.getByRole("cell", { name: "-", exact: true })).toHaveCount(0);
+  // What the machine says of it is what the page reads: the API row carries the start, the process and the memory.
+  const listed = (await (await page.request.get("/api/services")).json()) as { services: { name: string; active: boolean; uptime: string | null; pid: number | string | null; memory: number | string | null }[] };
+  const shop = listed.services.find((service) => service.name === "shop-example-net");
+  expect(shop?.active).toBe(true);
+  expect(shop?.uptime).toBeTruthy();
+  expect(shop?.pid).toBeTruthy();
+  expect(shop?.memory).toBeTruthy();
+  await row.getByRole("link", { name: "shop-example-net", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("shop-example-net");
+  await expect(page.locator("main time").first()).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}T/);
+});
+
 test("the 3.0 addresses of the services redirect under Server", async ({ page, consoleServer }) => {
   await signIn(page, consoleServer, "/services?q=shop");
   await expect(page).toHaveURL(/\/server\/services\?q=shop$/);

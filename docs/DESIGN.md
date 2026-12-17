@@ -1906,6 +1906,12 @@ at most one action. Success is said sparingly: only when it is not evident from 
 (FM-7). A toast acknowledges what the operator just did; what failed on its own or needs a
 decision stays in the inbox until it is resolved; Activity is the history (NV-17, 6.14).
 
+While a dialog, a drawer or a sheet is open the toasts are not drawn at the foot of the screen but in a strip
+the modal keeps above its footer (`ToastDock`, `toastDock.ts`), because a toast over a button the person is about
+to press cannot be got rid of with the pointer on it (a toast under the pointer does not time out). The strip has
+no height until a toast arrives; the toasts stay in their two live regions, so they are announced exactly as
+without a modal. A new modal frame puts a `ToastDock` between its body and its footer.
+
 ### 6.13 Keyboard and real time
 
 `Ctrl/Cmd K` opens the command palette (NV-14, section 6.14), which finds anything the console

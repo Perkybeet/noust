@@ -28,6 +28,8 @@ export interface PanelActions {
   putBack: (node: string) => void;
   /** Apply what is waiting, to this server or (without one) to every one that has something waiting. */
   apply: (node?: string) => void;
+  /** Apply to this server letting the fleet take over what it holds under the setting's name: the box is ticked, the person presses the button. */
+  takeOver: (node: string) => void;
 }
 
 /** The menu of a server's row: what can be done with this setting on this server. */
@@ -36,8 +38,11 @@ function ServerMenu({ row, cell, canManage, actions }: { row: FleetRow; cell: Ce
   const navigate = useNavigate();
   const face = faceOf(cell);
   const own = row.exceptions.some((exception) => exception.node === cell.node);
-  const canOwn = canManage && (face === "follows" || face === "exception" || face === "pending");
-  const waiting = isWaiting(cell) && (face === "pending" || face === "exception" || face === "off");
+  // A server that holds one of the name is taken over or left; one that refused the value can be given another or tried again.
+  const holdsOther = face === "conflict" && cell.conflict?.why !== "rejected";
+  const refused = face === "conflict" && cell.conflict?.why === "rejected";
+  const canOwn = canManage && (face === "follows" || face === "exception" || face === "pending" || refused);
+  const waiting = isWaiting(cell) && (face === "pending" || face === "exception" || face === "off" || refused);
   return (
     <RowMenu name={cell.node}>
       {canOwn ? <MenuItem onClick={() => actions.own(cell.node)}>{own ? t("fleetSettings.panel.changeOwn") : t("fleetSettings.panel.giveOwn")}</MenuItem> : null}
@@ -45,6 +50,11 @@ function ServerMenu({ row, cell, canManage, actions }: { row: FleetRow; cell: Ce
       {canManage && face === "changedHere" ? (
         <MenuItem description={t("fleetSettings.panel.putBackHelp")} onClick={() => actions.putBack(cell.node)}>
           {t("fleetSettings.panel.putBack")}
+        </MenuItem>
+      ) : null}
+      {canManage && holdsOther ? (
+        <MenuItem description={t("fleetSettings.panel.takeOverHelp")} onClick={() => actions.takeOver(cell.node)}>
+          {t("fleetSettings.panel.takeOver")}
         </MenuItem>
       ) : null}
       {canManage && waiting ? (
@@ -97,7 +107,7 @@ export function SettingPanel({
       value:
         own !== "" ? (
           <span>{own}</span>
-        ) : face === "follows" || face === "pending" || face === "off" ? (
+        ) : face === "follows" || face === "pending" || face === "conflict" || face === "off" ? (
           <span className="text-fg-muted">{t("fleetSettings.panel.fleetsOwn")}</span>
         ) : (
           <span className="text-fg-faint">—</span>

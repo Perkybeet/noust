@@ -20,6 +20,8 @@ import { expect, expectNoA11yViolations, settle, signIn, stillness, test } from 
 const RELEASES_APP = "tienda.example.org";
 const LIVE_APP = "pedidos.example.org";
 const STATIC_APP = "bodas.example.com";
+/** An application whose seeded failed deploy recorded npm's own report as its error. */
+const NPM_APP = "clientes.example.com";
 
 interface Row {
   id: number;
@@ -160,6 +162,25 @@ test("a failed deploy says where it stopped, the fix above and the error verbati
   await expect(log.getByText("Failed to compile.")).toBeVisible();
   await settle(page);
   await expectNoA11yViolations(page, "a failed deploy");
+});
+
+test("the lines of a failure are said once, not in two boxes one after the other", async ({ page, consoleServer }) => {
+  await signIn(page, consoleServer, `/apps/${NPM_APP}/deployments`);
+  // What the deploy recorded as its error is the last lines of its own log, as npm prints them.
+  const id = await deployment(page, NPM_APP, (row) => row.status === "failed" && (row.error ?? "").includes("npm ERR! code ELIFECYCLE"));
+  await page.goto(`/apps/${NPM_APP}/deployments/${String(id)}`);
+  await expect(page.getByText("The deploy failed while building")).toBeVisible();
+  const boxes = page.locator("pre").filter({ hasText: "npm ERR! code ELIFECYCLE" });
+  await expect(boxes).toHaveCount(1);
+  // The one box has the end of the phase as it was printed, with the error's lines among the others and none left out.
+  const lines = ((await boxes.textContent()) ?? "").split("\n");
+  for (const line of ["npm ERR! code ELIFECYCLE", "npm ERR! errno 1", "npm ERR! app@1.4.2 build: `next build`", "npm ERR! Exit status 1"]) {
+    expect(lines.filter((seen) => seen === line)).toHaveLength(1);
+  }
+  expect(lines.some((line) => line.startsWith("Deploy failed;"))).toBe(true);
+  expect(lines.some((line) => line.includes("Building"))).toBe(true);
+  await settle(page);
+  await expectNoA11yViolations(page, "a failed deploy whose error is the end of its log");
 });
 
 test("a release app rolls back to an earlier version in seconds, from a row, and forward again", async ({ page, consoleServer }) => {

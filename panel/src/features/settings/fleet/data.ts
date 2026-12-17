@@ -9,6 +9,7 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { request } from "../../../api/client";
 import type { BodyOf, ResponseOf } from "../../../api/client";
+import type { CodedText } from "../../../components/ui/ServerText";
 
 export type FleetSettingsList = ResponseOf<"/api/fleet/settings", "get">;
 export type FleetSetting = FleetSettingsList["items"][number];
@@ -20,7 +21,22 @@ export type SettingBody = BodyOf<"/api/fleet/settings/{resource}/{name}", "put">
 export type Origin = "fleet" | "central_exception" | "local_exception" | "independent" | "none";
 
 /** Whether what the server holds is what is wanted. */
-export type Sync = "in_sync" | "pending" | "diverged" | "release_pending" | "not_applicable" | "unreachable" | "unsupported" | "refused" | "unknown";
+export type Sync = "in_sync" | "pending" | "conflict" | "diverged" | "release_pending" | "not_applicable" | "unreachable" | "unsupported" | "refused" | "unknown";
+
+/**
+ * Why applying does not settle a setting (item 230), as the central decided it: the server `held` one of the same name that
+ * the central did not make, or it `rejected` this very value. Never what the server holds (a webhook address is a
+ * credential); for `rejected`, `said` is the server's own answer, verbatim.
+ */
+export interface Conflict {
+  why: "held" | "rejected";
+  message: string;
+  hint?: string | null;
+  coded?: CodedText | null;
+  said?: string | null;
+  code?: string | null;
+  output?: string | null;
+}
 
 /** One server's cell for one setting. */
 export interface Cell {
@@ -46,6 +62,8 @@ export interface Cell {
   if_followed?: string | null;
   /** Whether a channel's route can match anything on this server. */
   reach?: { reaches: boolean; why?: string | null } | null;
+  /** Only when `sync` is `conflict` (4.4): why the setting stays behind however many times it is applied. */
+  conflict?: Conflict | null;
 }
 
 export interface StatusSetting {
@@ -164,7 +182,7 @@ export async function applyToFleet(options: ApplyOptions): Promise<ApplyAnswer> 
 /** How many cells are not well, for the button that applies. */
 export function pendingCount(status: FleetStatus | undefined): number {
   if (status === undefined) return 0;
-  return status.settings.reduce((total, setting) => total + setting.servers.filter((cell) => ["pending", "release_pending", "diverged"].includes(cell.sync)).length, 0);
+  return status.settings.reduce((total, setting) => total + setting.servers.filter((cell) => ["pending", "conflict", "release_pending", "diverged"].includes(cell.sync)).length, 0);
 }
 
 /** The cell of a server in a setting, if the status has one. */

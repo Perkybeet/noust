@@ -261,20 +261,6 @@ export async function dismissToasts(page: Page): Promise<void> {
   });
 }
 
-/**
- * Closes, as each comes, the toasts nobody in this test asked for. The server of a worker outlives the test that started a job, and a
- * central that has a server of its own to look after starts one by itself (a server that joined is given the fleet's settings 30
- * seconds after the central starts): its toast arrives whenever the job ends, over whatever a test is pressing. A toast is drawn above a
- * dialog, at the foot of it where the buttons are, and one under the pointer does not time out, so a click that waits for it to go waits
- * for ever. The handler runs before each action that is blocked by one, and dismisses it without a pointer (`dismissToasts`). A test that
- * reads a toast does not use it.
- */
-export async function closeToastsAsTheyCome(page: Page): Promise<void> {
-  await page.addLocatorHandler(page.locator(".toast").first(), async () => {
-    await dismissToasts(page);
-  });
-}
-
 /** Tags of the rules axe runs: WCAG 2.0, 2.1 and 2.2 at levels A and AA. */
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 

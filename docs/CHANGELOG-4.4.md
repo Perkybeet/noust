@@ -156,6 +156,12 @@ both (items 206 and 210).
   about. It was in the menu of every server of the fleet and spoke of the central's (item 213).
 - **A copy nothing schedules says so.** It was "Up to date", in green, beside a column that said "Not scheduled": it is
   "By hand only" and counts among what needs attention.
+- **A notification no longer covers the buttons of a dialog or a drawer**: while one is open they are shown above its
+  buttons.
+- **A page that could not read something says so and offers to try again**, where it used to look as if it were still
+  loading: the allowed addresses in Access security, the roles when inviting a person, and the readings of a server.
+- **A failed deployment shows each line of its error once**, and the table of backup destinations no longer cuts "Encrypted
+  on this disk".
 
 ## Where an application answers
 
@@ -191,6 +197,12 @@ both (items 206 and 210).
   a setting of the same name that the fleet did not make is applied to once for each value and left as it is, and
   the console says so instead of promising that the change arrives in a few seconds
   ([central-operate.md](central-operate.md)).
+- **A setting of the fleet that applying cannot give a server is a conflict, and says why** (item 230). A server that
+  already had one of the same name, or that refused the value, read "not applied yet, the central applies it by
+  itself" for ever. It now reads "Conflict", with what the server answered, and a button to replace the server's with
+  the fleet's. Nothing a server has is replaced until a person asks. The central no longer retries a value the server
+  refused; it does when the value changes or the server runs another version of Noust. `GET /api/fleet/settings/status`
+  carries it ([central-operate.md](central-operate.md)).
 
 ## What Noust costs when it is idle
 

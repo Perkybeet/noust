@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setLocale } from "../../app/locale";
 import { expectNoAxeViolations } from "../../test/axe";
+import { Dialog } from "./Dialog";
+import { Drawer } from "./Drawer";
 import { ToastProvider } from "./Toast";
 import { toast } from "./toast";
 
@@ -207,3 +209,97 @@ describe("Toast", () => {
     expect(screen.getByRole("button", { name: "Descartar notificación" })).toBeInTheDocument();
   });
 });
+
+/** The element the toasts are drawn in, which moves into an open modal's strip and back. */
+function toastViewport(): HTMLElement {
+  const element = document.querySelector<HTMLElement>(".toast-viewport");
+  if (!element) throw new Error("No toast viewport is rendered");
+  return element;
+}
+
+describe("Toast over a modal", () => {
+  it("stays at the foot of the screen when no modal is open", async () => {
+    render(<ToastProvider>{null}</ToastProvider>);
+    act(() => {
+      toast.success("Saved backup settings");
+    });
+    await waitFor(() => {
+      expect(visibleToast()).toHaveTextContent("Saved backup settings");
+    });
+    expect(toastViewport()).not.toHaveAttribute("data-docked");
+    expect(toastViewport().style.left).toBe("");
+  });
+
+  it("is drawn in the strip of an open dialog and announced by the same live region", async () => {
+    render(
+      <ToastProvider>
+        <Dialog open title="Remove offsite" footer={<button type="button">Remove destination</button>}>
+          Nothing more is sent to it.
+        </Dialog>
+      </ToastProvider>,
+    );
+    act(() => {
+      toast.error("Could not remove the destination", { detail: "Too many requests." });
+    });
+    await waitFor(() => {
+      expect(visibleToast()).toHaveTextContent("Could not remove the destination");
+    });
+    expect(toastViewport()).toHaveAttribute("data-docked");
+    // The strip is between the body and the footer of the dialog, and it is not the toasts' parent: they stay in the live
+    // region that was there before the toast, which is what makes a screen reader say it.
+    const dialog = screen.getByRole("dialog", { name: "Remove offsite" });
+    expect(dialog.querySelector("[data-toast-dock]")).not.toBeNull();
+    expect(dialog).not.toContainElement(visibleToast());
+    const alert = screen.getByRole("alert");
+    expect(alert).toContainElement(visibleToast());
+    expect(liveRegionsSaying("Could not remove the destination")).toEqual([alert]);
+    expect(alert.closest('[aria-hidden="true"], [inert]')).toBeNull();
+    // Found by role, so it is in the accessibility tree: the dialog does not hide what is outside it from a screen reader.
+    expect(within(alert).getByRole("button", { name: "Dismiss notification" })).toBeInTheDocument();
+  });
+
+  it("goes back to the foot of the screen when the dialog closes", async () => {
+    const { rerender } = render(
+      <ToastProvider>
+        <Dialog open title="Remove offsite" footer={<button type="button">Remove destination</button>}>
+          Nothing more is sent to it.
+        </Dialog>
+      </ToastProvider>,
+    );
+    act(() => {
+      toast.warning("Too many requests", { id: "rate" });
+    });
+    await waitFor(() => {
+      expect(toastViewport()).toHaveAttribute("data-docked");
+    });
+    rerender(
+      <ToastProvider>
+        <Dialog open={false} title="Remove offsite" footer={<button type="button">Remove destination</button>}>
+          Nothing more is sent to it.
+        </Dialog>
+      </ToastProvider>,
+    );
+    await waitFor(() => {
+      expect(toastViewport()).not.toHaveAttribute("data-docked");
+    });
+    expect(visibleToast()).toHaveTextContent("Too many requests");
+  });
+
+  it("is drawn in the strip of a drawer too", async () => {
+    render(
+      <ToastProvider>
+        <Drawer open title="Unit file" footer={<button type="button">Save</button>}>
+          [Service]
+        </Drawer>
+      </ToastProvider>,
+    );
+    act(() => {
+      toast.success("Saved the unit");
+    });
+    await waitFor(() => {
+      expect(toastViewport()).toHaveAttribute("data-docked");
+    });
+    expect(document.querySelectorAll("[data-toast-dock]")).toHaveLength(1);
+  });
+});
+

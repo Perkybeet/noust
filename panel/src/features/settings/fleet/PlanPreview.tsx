@@ -13,6 +13,7 @@ const STATE: Record<Does, Status | null> = {
   applies: null,
   waits: "queued",
   keepsOwn: null,
+  holds: "warning",
   skips: "stopped",
   refused: "stopped",
   unsupported: "stopped",
