@@ -17,10 +17,15 @@ central says about it into the call of the manager that restores it:
 - a database's dump is :meth:`~noust.managers.database.backups.DatabaseBackups.restore_file`, into
   the database the operator names (or a new one beside it);
 - an application's data is :meth:`~noust.managers.volume_backups.VolumeBackupManager.restore`, from
-  the archive and its sidecar, into the application the sidecar says;
+  the archive and its sidecar, into the application that was asked for and the sidecar says too;
 - Noust's own state is put in the folder of the server's bundles and **not restored**: a restore
   stops the console it runs on, so it is ``noust self-backup restore`` at a terminal, which this
   says (and the bundle is encrypted under its passphrase, which the central never had).
+
+What the sidecar says is worth what its signature is. One this server signed is what this server
+wrote; one that was changed restores nothing; and one nobody signed, or that another server did (the
+copy that moves), only says what the copy is: where it goes is said by who asks, and it is refused
+when the two do not agree.
 
 The file has already been checked against the digest the central sent it with (the upload's
 ``complete``), and each manager checks it again against what it records.
@@ -130,6 +135,30 @@ class BackupReturn:
             )
         return handler(request)
 
+    @staticmethod
+    def _signed_by(request: ReturnRequest, sidecar: Mapping[str, Any]) -> str:
+        """
+        Say who signed the sidecar of a copy, refusing one that was changed since.
+
+        Args:
+            request: The copy.
+            sidecar: Its sidecar, with the fields its MAC covers.
+
+        Returns:
+            What :func:`~noust.managers.backup_sidecar.sidecar_mac_state` says; never ``invalid``.
+
+        Raises:
+            BackupError: It does not match its MAC.
+        """
+        from noust.managers.backup_sidecar import sidecar_mac_state
+
+        state = sidecar_mac_state(dict(sidecar))
+        if state == "invalid":
+            raise BackupError.from_text(
+                say("backup_return.metadata_match_mac_nothing", file_name=str(request.file_name))
+            )
+        return state
+
     # ------------------------------------------------------------------- kinds
 
     def _app(self, request: ReturnRequest) -> dict[str, Any]:
@@ -152,6 +181,7 @@ class BackupReturn:
             )
         fallback: BackupMetadata | None = None
         if request.sidecar:
+            self._signed_by(request, request.sidecar)
             try:
                 fallback = BackupMetadata.from_dict(dict(request.sidecar))
             except (KeyError, TypeError, ValueError) as exc:
@@ -179,10 +209,11 @@ class BackupReturn:
             What the manager said.
 
         Raises:
+            ValidationError: Nobody said the application, and this server did not sign the sidecar
+                that does.
             BackupError: The copy has no usable sidecar, its MAC does not match, or it is not of
                 the application it is asked to go into.
         """
-        from noust.managers.backup_manager import sidecar_mac_state
         from noust.managers.volume_backups import VolumeBackupManager, VolumeBackupMetadata
 
         manager = self._volumes or VolumeBackupManager()
@@ -190,17 +221,20 @@ class BackupReturn:
             raise BackupError.from_text(say("backup_return.copy_application_data_needs"))
         known = set(VolumeBackupMetadata.__dataclass_fields__)
         signed = {key: value for key, value in request.sidecar.items() if key in known}
-        if sidecar_mac_state(signed) == "invalid":
-            raise BackupError.from_text(
-                say("backup_return.metadata_match_mac_nothing", file_name=str(request.file_name))
-            )
+        state = self._signed_by(request, signed)
         try:
             metadata = VolumeBackupMetadata.from_dict(signed)
         except (KeyError, TypeError) as exc:
             raise BackupError.from_text(
                 say("backup_return.metadata_read", exc=str(exc), file_name=str(request.file_name))
             ) from exc
-        wanted = str(request.target.get("domain") or metadata.domain)
+        wanted = str(request.target.get("domain") or request.meta.get("domain") or "")
+        if not wanted:
+            if state != "valid":
+                raise ValidationError.from_text(
+                    say("backup_return.say_application_backup_goes"), field="domain"
+                )
+            wanted = metadata.domain
         if metadata.domain != wanted:
             raise BackupError.from_text(
                 say(

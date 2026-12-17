@@ -558,6 +558,49 @@ class TestRestore:
         assert chown[:2] == ("chown", "-R")
         assert chown[2] == f"{os.getuid()}:{os.getgid()}"
 
+    @pytest.mark.parametrize(
+        "owner", [{"uid": "--reference=/etc/shadow", "gid": 0}, {"uid": -1, "gid": 0}, {}, "0:0"]
+    )
+    def test_an_owner_that_is_not_two_numbers_is_not_given_anything(
+        self, owner: Any, manager: VolumeBackupManager, runner: RcloneRunner, app_dir: Path
+    ) -> None:
+        (entry,) = manager.create(DOMAIN, targets=["path:uploads"])
+        (app_dir / "shared" / "uploads" / "a.txt").write_text("changed since")
+        entry.owner = owner
+
+        manager.restore(entry.id, archive=manager.archive_path(entry), metadata=entry)
+
+        assert (app_dir / "shared" / "uploads" / "a.txt").read_text() == "alpha"
+        assert not [c for c in runner.calls if c[0] == "chown"]
+
+    def test_a_path_only_the_backup_names_does_not_go_through_a_link_out_of_the_data(
+        self, manager: VolumeBackupManager, app_dir: Path, tmp_path: Path
+    ) -> None:
+        (entry,) = manager.create(DOMAIN, targets=["path:uploads"])
+        archive = manager.archive_path(entry)
+        outside = tmp_path / "outside"
+        (outside / "cron.d").mkdir(parents=True)
+        (outside / "cron.d" / "kept").write_text("kept")
+        (app_dir / "shared" / "link").symlink_to(outside)
+        entry.target, entry.source = "path:link/cron.d", "link/cron.d"
+
+        with pytest.raises(BackupError, match="no longer declares"):
+            manager.restore(entry.id, archive=archive, metadata=entry)
+
+        assert [p.name for p in (outside / "cron.d").iterdir()] == ["kept"]
+
+    def test_a_path_only_the_backup_names_comes_back_inside_the_data(
+        self, manager: VolumeBackupManager, app_dir: Path
+    ) -> None:
+        (app_dir / "shared" / "extra").mkdir()
+        (app_dir / "shared" / "extra" / "x.txt").write_text("was")
+        (entry,) = manager.create(DOMAIN, targets=["path:extra"], extra_paths=["extra"])
+        (app_dir / "shared" / "extra" / "x.txt").write_text("is")
+
+        manager.restore(entry.id)
+
+        assert (app_dir / "shared" / "extra" / "x.txt").read_text() == "was"
+
     def test_a_file_target_is_restored_as_a_file(
         self, manager: VolumeBackupManager, app_dir: Path
     ) -> None:
