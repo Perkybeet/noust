@@ -50,7 +50,7 @@ from noust.core.docker.errors import DockerUnavailableError
 from noust.core.exceptions import DeploymentError, NoustError
 from noust.core.server_text import say
 from noust.core.teams.scope import Scope
-from noust.deployers.helpers import compose_running, compose_verdict
+from noust.deployers.helpers import compose_running, compose_verdict, compose_writers
 from noust.deployers.helpers.compose_guard import (
     ComposeFindings,
     FindingKey,
@@ -60,6 +60,7 @@ from noust.deployers.helpers.compose_guard import (
     with_resolved,
 )
 from noust.deployers.helpers.compose_owners import Owners, declared_project
+from noust.deployers.helpers.compose_paths import followed
 from noust.deployers.helpers.compose_verdict import Heritage
 
 if TYPE_CHECKING:
@@ -206,6 +207,11 @@ def _heritage_of_what_it_was_given(deployer: DockerComposeDeployer) -> Heritage:
     accepted = compose_acceptance.get(deployer.domain, store=deployer.store)
     if accepted is None:
         return heritage_of(deployer)
+    # The containers witness what the stack already ran with, so a mount it had is warned by what they
+    # have, not by the record. The record's completeness is deliberately not softened here: an update
+    # or an edit that brings in a path inside a folder the stack writes is judged on its merits, and a
+    # stopped stack whose entry predates this check is refused on such an action until the pass that
+    # completes its entry runs (the start gate alone keeps it starting meanwhile).
     return Heritage(changed_links=None, running=_reader(deployer), keys=accepted.keys)
 
 
@@ -254,6 +260,35 @@ def _heritage(deployer: DockerComposeDeployer, accepted: Any) -> Heritage:
     if isinstance(chosen, Heritage):
         return chosen
     return Heritage(frozenset(chosen or ()))
+
+
+def _writers_now(
+    deployer: DockerComposeDeployer, findings: ComposeFindings, heritage: Heritage
+) -> tuple[compose_writers.Writer, ...]:
+    """
+    Say which folders of this server the stack's containers can write while the new ones start.
+
+    A container made from the file that served before goes on running until Compose replaces it, with what
+    that file gave it and this one may no longer say. Only a stack with a heritage that reads its
+    containers (an update or a redeploy) has any: a new stack has none, and nothing is asked of Docker.
+
+    Args:
+        deployer: The deployer of the stack.
+        findings: What the file and the model ask of the host.
+        heritage: What the stack already had, whose reading of the containers is used when it has one.
+
+    Returns:
+        The folders; none, and nothing is asked of Docker, when the stack is given no path inside its own
+        tree.
+
+    Raises:
+        DockerUnavailableError: Docker could not be asked.
+    """
+    tree = followed(deployer.app_path)
+    if tree is None or not any(compose_writers.inside(p.names, tree) for p in findings.given):
+        return ()
+    running = heritage.containers()
+    return running.writers if running is not None else ()
 
 
 @dataclass(frozen=True)
@@ -314,6 +349,7 @@ def judge(
         # leaves the application would be followed.
         if final or not verdict.stop:
             findings = with_what_compose_resolves(deployer, document, findings, final=final)
+            compose_writers.judge(findings, _writers_now(deployer, findings, heritage))
             verdict = compose_verdict.decide(findings, already=heritage, exception=exception)
     except DockerUnavailableError as exc:
         return Judgement(

@@ -43,6 +43,12 @@ they are refused with no exception that can allow it, and a bind mount of them i
 the exception as the way out. A download (a remote build context or include) is refused, and
 for a pasted document, which has no repository to vouch for it, with no exception either.
 
+**A path is followed again each time a container starts**, so it must lead then to the place it was
+judged at. What Docker mounts or reads for a build is therefore refused when it is inside a folder
+that a container of the stack writes (:mod:`noust.deployers.helpers.compose_writers`): that container
+decides what is under the name by then. A folder mounted whole, or read-only with others inside, is
+fine.
+
 **Whose each thing is** is the store's to say
 (:mod:`noust.deployers.helpers.compose_owners`): the project a stack runs as, a volume or a
 network that is ``external``, a ``container_name`` and an ``image``. What belongs to another
@@ -78,7 +84,7 @@ import yaml
 from noust.core.compose_yaml import load_compose
 from noust.core.runner import CommandRunner
 from noust.core.server_text import ServerText, say
-from noust.deployers.helpers import compose_keys, compose_owners
+from noust.deployers.helpers import compose_keys, compose_owners, compose_writers
 from noust.deployers.helpers.compose_host import items, judge_settings
 from noust.deployers.helpers.compose_owners import Owners
 from noust.deployers.helpers.compose_paths import (
@@ -139,6 +145,8 @@ class ComposeFindings:
             of them: Compose folds what those files hold into the model it prints, so where the
             variable led is only seen in a path it keeps (``config --no-env-resolution``), and a
             service whose path it did not keep is refused (:func:`with_resolved`).
+        given: Every path of this server that Docker follows for the stack, with whether a container can
+            write it: what :func:`~noust.deployers.helpers.compose_writers.judge` compares.
     """
 
     refused: list[str] = field(default_factory=list)
@@ -148,6 +156,7 @@ class ComposeFindings:
     said: dict[str, ServerText] = field(default_factory=dict, repr=False, compare=False)
     links: dict[str, tuple[str, ...]] = field(default_factory=dict, repr=False, compare=False)
     doors: dict[str, list[str]] = field(default_factory=dict, repr=False, compare=False)
+    given: list[compose_writers.Given] = field(default_factory=list, repr=False, compare=False)
 
     def __bool__(self) -> bool:
         """True when anything was found."""
@@ -183,6 +192,20 @@ class ComposeFindings:
         if hard and refused:
             self.hard.add(text)
         (self.refused if refused else self.warned).append(text)
+
+    def drop(self, sentence: str) -> None:
+        """
+        Take a finding out, for one that says the same thing better.
+
+        Args:
+            sentence: The finding as it was said.
+        """
+        for said in (self.refused, self.warned):
+            if sentence in said:
+                said.remove(sentence)
+        self.hard.discard(sentence)
+        for held in (self.keys, self.said, self.links):
+            held.pop(sentence, None)
 
 
 @dataclass(frozen=True)
@@ -357,6 +380,32 @@ def _exposure(reached: Reached, context: GuardContext) -> tuple[str, str] | None
     return None
 
 
+def _note_given(
+    findings: ComposeFindings,
+    who: str,
+    source: str,
+    context: GuardContext,
+    *,
+    writes: bool = False,
+) -> None:
+    """
+    Keep a path that Docker will follow, to be compared with what the stack's containers write.
+
+    Args:
+        findings: Where it is kept.
+        who: ``service web`` or ``volume data``.
+        source: The path as written; one made of variables is judged in the model Compose resolves.
+        context: What the guard knows of the application.
+        writes: A container has it mounted and can write it.
+    """
+    if not source or "$" in source or source.startswith("~"):
+        return
+    joined = source if posixpath.isabs(source) else posixpath.join(str(context.base), source)
+    path = compose_writers.given(who, source, joined, writes=writes)
+    if path is not None and path not in findings.given:
+        findings.given.append(path)
+
+
 #: What a mount says of what a path hands over, in the words the guard has always used.
 _EXPOSURE_REASON = {
     "noust": "that is Noust's own configuration and secrets",
@@ -373,6 +422,7 @@ def _judge_source(
     *,
     as_a: str = "",
     door: bool = False,
+    writes: bool = False,
 ) -> None:
     """
     Judge one host path a service is given: a bind mount, or the file of a secret or a config.
@@ -389,7 +439,9 @@ def _judge_source(
         as_a: ``" as a secret"`` or ``" as a config"`` for a file given that way, else empty.
         door: The path is not a mount but a file the stack is given (a secret or a config): what
             reaches Noust's state or another application through it is refused with no exception.
+        writes: The container can write what is mounted.
     """
+    _note_given(findings, who, source, context, writes=writes)
     reached = reach(source, context.base, context.app_path)
     if reached is None:
         return
@@ -750,7 +802,9 @@ def _judge_runnable(
             compose_keys.judge_mount(findings, who, volume)
         source, kind = _volume_source(volume)
         if source is not None and kind == "bind":
-            _judge_source(findings, who, source, context)
+            _judge_source(
+                findings, who, source, context, writes=not compose_writers.read_only(volume)
+            )
     for file_section, word in _FILE_SECTIONS:
         defined = document.get(file_section)
         for entry in _secret_references(service, file_section):
@@ -764,6 +818,7 @@ def _judge_runnable(
             _judge_download(findings, who, value, context, include=False)
         elif kind != OTHER:
             _judge_door(findings, who, value, context, key=key)
+            _note_build_path(findings, who, service, key, value, context)
             if key in _FOLDED_DOORS and "$" in value and key not in findings.doors.get(who, ()):
                 findings.doors.setdefault(who, []).append(key)
     _judge_cache(findings, who, service, context)
@@ -788,6 +843,40 @@ def _judge_runnable(
                     section="pre_start",
                     walk=walk,
                 )
+
+
+def _note_build_path(
+    findings: ComposeFindings,
+    who: str,
+    service: Mapping[str, Any],
+    key: str,
+    value: str,
+    context: GuardContext,
+) -> None:
+    """
+    Keep a path a build reads, which is read as root and copied into an image of the stack.
+
+    The files that Compose folds into the model (``env_file``) are not here: what they say is judged
+    with the model. A Dockerfile in the context's own folder is read from the context; one in another
+    folder is read from that folder, which is then the path that counts.
+
+    Args:
+        findings: Where it is kept.
+        who: ``service web`` or ``job migrate``.
+        service: Its entry.
+        key: The compose key that names it.
+        value: The path as written.
+        context: What the guard knows of the application.
+    """
+    if not key.startswith("build."):
+        return
+    if key == "build.dockerfile":
+        build = service.get("build")
+        folder = build.get("context", ".") if isinstance(build, Mapping) else "."
+        value = posixpath.dirname(posixpath.normpath(value)) or "."
+        if value == posixpath.normpath(str(folder)):
+            return
+    _note_given(findings, who, value, context)
 
 
 def _cache_places(build: Mapping[str, Any]) -> Iterator[tuple[str, str]]:
@@ -833,6 +922,7 @@ def _judge_cache(
         return
     for key, path in _cache_places(build):
         _judge_door(findings, who, path, context, key=key)
+        _note_given(findings, who, path, context)
         if not posixpath.isabs(path):
             _judge_door(
                 findings, who, posixpath.join(str(context.app_path), path), context, key=key
@@ -915,7 +1005,10 @@ def _judge_volumes(
             if str(name).lower() == "device":
                 device = value
         if isinstance(device, str) and device.startswith(("/", "~", ".")):
-            _judge_source(findings, who, device, context)
+            mode = options.get("o") if isinstance(options, Mapping) else ""
+            _judge_source(
+                findings, who, device, context, writes="ro" not in str(mode or "").split(",")
+            )
 
 
 def _judge_networks(
@@ -1259,6 +1352,7 @@ def inspect_compose(
         return findings
     judged = replace(context, app_path=app_path) if context else GuardContext(app_path)
     _inspect_into(findings, document, judged, _Walk(), main=True)
+    compose_writers.judge(findings)
     return findings
 
 
@@ -1283,6 +1377,7 @@ def merge_findings(file: ComposeFindings, resolved: ComposeFindings) -> ComposeF
         dict(file.said),
         dict(file.links),
         {who: list(keys) for who, keys in file.doors.items()},
+        [*file.given, *(path for path in resolved.given if path not in file.given)],
     )
     for who, keys in resolved.doors.items():
         merged.doors.setdefault(who, []).extend(k for k in keys if k not in merged.doors[who])

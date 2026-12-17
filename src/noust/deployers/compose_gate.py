@@ -58,7 +58,7 @@ from noust.deployers.docker_compose import (
     compose_file_option,
     stack_deployer,
 )
-from noust.deployers.helpers import compose_privileges
+from noust.deployers.helpers import compose_privileges, compose_writers
 from noust.deployers.helpers.compose_verdict import Heritage
 
 if TYPE_CHECKING:
@@ -164,9 +164,11 @@ def judge(deployer: DockerComposeDeployer, *, note: bool = False) -> Outcome:
         if document is None:
             outcome = _held(deployer, "the compose file could not be read as YAML")
         else:
-            judged = compose_privileges.judge(
-                deployer, document, heritage=Heritage(keys=accepted.keys), final=True
+            heritage = Heritage(
+                keys=accepted.keys,
+                not_judged=frozenset() if accepted.complete else frozenset({compose_writers.KIND}),
             )
+            judged = compose_privileges.judge(deployer, document, heritage=heritage, final=True)
             lines = tuple(f"- {sentence}" for sentence in judged.verdict.stop)
             outcome = Outcome(not lines, lines, domain=domain)
     if note:

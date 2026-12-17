@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from noust.core.docker.grants import Grants
+from noust.deployers.helpers import compose_writers
 from noust.deployers.helpers.compose_guard import (
     ComposeFindings,
     FindingKey,
@@ -56,8 +57,8 @@ __all__ = [
 #: The kinds of finding (the second element of a finding's key) that a stack may have inherited from its
 #: containers: what 4.3's guard looks at and 4.2's did not, a directory of the server outside the
 #: application, devices, the capabilities that give the machine, the namespaces of the host, confinement
-#: switched off, another cgroup or runtime, and the volumes or namespace of a container that is not the
-#: stack's. Everything else is judged against the file that served alone, as it always was.
+#: switched off, another cgroup or runtime, the volumes or namespace of a container that is not the
+#: stack's, and a path inside a folder the stack writes. Everything else is judged against the file that served alone, as it always was.
 INHERITED_FROM_CONTAINERS = frozenset(
     {
         "outside",
@@ -69,6 +70,7 @@ INHERITED_FROM_CONTAINERS = frozenset(
         "unconfined",
         "cgroup_parent",
         "runtime",
+        compose_writers.KIND,
     }
 )
 
@@ -83,10 +85,12 @@ class Running:
             refused for if it were written so.
         keys: The part a stack may be said to have had already, with the real path of each mount beside
             the path as Docker recorded it.
+        writers: The folders of the server that the containers that run can write.
     """
 
     findings: ComposeFindings
     keys: frozenset[FindingKey]
+    writers: tuple[compose_writers.Writer, ...] = ()
 
 
 def _is_own(reference: str, ids: frozenset[str], names: frozenset[str]) -> bool:
@@ -156,7 +160,12 @@ def _document(grants: Grants, ids: frozenset[str], names: frozenset[str]) -> dic
         service["volumes_from"] = [f"container:{ref}" for ref in borrowed]
     if grants.binds:
         service["volumes"] = [
-            {"type": "bind", "source": bind.source, "target": bind.destination}
+            {
+                "type": "bind",
+                "source": bind.source,
+                "target": bind.destination,
+                "read_only": bind.read_only,
+            }
             for bind in grants.binds
         ]
     return {"services": {grants.service or grants.name: service}}
@@ -181,6 +190,9 @@ def facts_of(grants: Sequence[Grants], context: GuardContext) -> ComposeFindings
         found = merge_findings(
             found, inspect_compose(_document(one, ids, names), context.app_path, context=context)
         )
+    # What one container writes and another mounts is only seen with all of them together.
+    compose_writers.judge(found)
+    compose_writers.say_what_moved(found)
     return found
 
 
@@ -216,13 +228,14 @@ def read(read_grants: Callable[[], Sequence[Grants]], context: GuardContext) -> 
     Raises:
         DockerUnavailableError: Docker could not be asked: nothing is guessed.
     """
-    findings = facts_of(read_grants(), context)
+    grants = read_grants()
+    findings = facts_of(grants, context)
     keys = {
         key
         for sentence in findings.refused
         if (key := findings.keys.get(sentence)) is not None and key[1] in INHERITED_FROM_CONTAINERS
     }
-    return Running(findings, with_real_paths(keys))
+    return Running(findings, with_real_paths(keys), compose_writers.running_writers(grants))
 
 
 def has(running: frozenset[FindingKey], key: FindingKey, *, linked: bool) -> bool:

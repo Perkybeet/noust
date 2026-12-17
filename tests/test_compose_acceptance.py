@@ -50,6 +50,45 @@ class TestTheRecord:
     def test_a_stack_nobody_accepted_has_none(self, store: NoustStore) -> None:
         assert compose_acceptance.get("shop.example.com", store=store) is None
 
+    def test_an_entry_from_before_the_writers_check_is_not_complete(
+        self, store: NoustStore
+    ) -> None:
+        import json
+
+        make_app(store)
+        with store._transaction() as cursor:
+            cursor.execute(
+                "INSERT INTO compose_accepted (domain, findings, source, accepted_by, accepted_at, "
+                "inherited) VALUES (?, ?, 'deploy', '', '2026-11-01T00:00:00+00:00', 0)",
+                ("shop.example.com", json.dumps([list(KEY)])),
+            )
+        accepted = compose_acceptance.get("shop.example.com", store=store)
+        assert accepted is not None and not accepted.complete
+        assert KEY in accepted.keys
+
+    def test_recording_marks_an_entry_complete(self, store: NoustStore) -> None:
+        compose_acceptance.record("shop.example.com", [KEY], source="deploy", store=store)
+        accepted = compose_acceptance.get("shop.example.com", store=store)
+        assert accepted is not None and accepted.complete
+        assert ("", "complete", "written") not in accepted.keys
+
+    def test_completing_an_old_entry_keeps_its_keys(self, store: NoustStore) -> None:
+        import json
+
+        make_app(store)
+        with store._transaction() as cursor:
+            cursor.execute(
+                "INSERT INTO compose_accepted (domain, findings, source, accepted_by, accepted_at, "
+                "inherited) VALUES (?, ?, 'deploy', '', '2026-11-01T00:00:00+00:00', 0)",
+                ("shop.example.com", json.dumps([list(KEY)])),
+            )
+        compose_acceptance.record(
+            "shop.example.com", [OTHER], source="deploy", complete=True, store=store
+        )
+        accepted = compose_acceptance.get("shop.example.com", store=store)
+        assert accepted is not None and accepted.complete
+        assert KEY in accepted.keys and OTHER in accepted.keys
+
     def test_what_is_recorded_is_read_back_whole(self, store: NoustStore) -> None:
         compose_acceptance.record(
             "shop.example.com", [KEY, OTHER], source="deploy", actor="alice", store=store
