@@ -110,6 +110,7 @@ from noust.web.api.deps import (
     NoustErrorRoute,
     ensure_elevated,
     require_elevated,
+    require_free_name,
     strict_domain,
 )
 from noust.web.api.first_deploys import remember_attempt
@@ -1082,8 +1083,7 @@ def create_app(
         )
 
     # A name is taken whoever owns it: a domain is one per server.
-    if scoped_store().domain_is_taken(domain):
-        raise HTTPException(status_code=409, detail=f"Application already exists: {domain}")
+    require_free_name(domain)
 
     # Where it will live, and whether the caller may manage applications there.
     target = resolve_target_for(

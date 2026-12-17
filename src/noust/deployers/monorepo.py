@@ -136,6 +136,7 @@ from noust.managers.service_manager import ResourceLimits, ServiceManager
 from noust.managers.source_manager import SourceManager
 from noust.managers.webserver import hsts_header
 from noust.validators.environment import validate_environment
+from noust.validators.names import validate_new_unit
 from noust.validators.port import find_available_port, is_port_available
 from noust.validators.ssh import is_ssh_url
 
@@ -1243,6 +1244,9 @@ class MonorepoDeployer(AppDeployer):
             )
 
         for ws in self.workspaces:
+            unit = f"{self.app_name}-{ws.name}"
+            if self.store.get_service(unit) is None:
+                validate_new_unit(unit)
             self.logger.substep(
                 f"{ws.name} ({ws.app_type}) -> {ws.subdomain}.{self.domain}:{ws.port}"
             )

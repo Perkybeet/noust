@@ -2052,6 +2052,13 @@ export const serverText = {
     },
   },
   names: {
+    app_exists: {
+      text: "Application already exists: {domain}",
+    },
+    unit_reserved: {
+      text: "{unit} is not an application's name to take",
+      hint: "A unit of that name is Noust's or the system's, installed here or not. Create the application under another name.",
+    },
     rule: {
       dashes: {
         text: "Use lower-case letters, digits and single dashes, starting with a letter, at most {max} characters.",

@@ -32,6 +32,10 @@ import re
 from pathlib import Path
 
 from noust.core.exceptions import SecurityError, ValidationError
+from noust.core.paths import is_own_unit_name
+from noust.core.server_text import say
+from noust.core.utils import domain_to_app_name
+from noust.validators.system_units import SYSTEM_UNITS
 
 #: systemd allows longer unit names, but nothing Noust manages needs more and a
 #: short cap keeps names readable in journalctl and in the panel.
@@ -72,6 +76,16 @@ RESERVED_NAMES = frozenset(
     | {"con", "prn", "aux", "nul"}
     | {f"com{i}" for i in range(1, 10)}
     | {f"lpt{i}" for i in range(1, 10)}
+)
+
+#: Prefixes of the units Noust has systemd run for a moment.
+_TRANSIENT_UNIT_PREFIXES = (
+    "noust-build-",
+    "noust-console-restart-",
+    "noust-os-update-",
+    "noust-security-revert-",
+    "noust-self-restart-",
+    "noust-self-update-",
 )
 
 
@@ -187,6 +201,53 @@ def validate_app_name(name: str) -> str:
         max_length=MAX_APP_NAME_LENGTH,
         allowed="letters, digits, '.', '_' and '-'",
     )
+
+
+def validate_new_unit(name: str) -> str:
+    """
+    Validate the name of a unit an application is about to have for the first time.
+
+    An application's unit is ``<application>.service``, and ``<application>-<process>`` for a
+    process or a workspace. A name Noust keeps for a unit of its own, or the system for one of
+    its own, is refused whether that unit exists now or not. A unit an application already has is
+    not asked again.
+
+    Args:
+        name: Candidate unit name, without the ``.service`` suffix.
+
+    Returns:
+        The name, unchanged.
+
+    Raises:
+        ValidationError: When it is the name of a unit of Noust's or of the system's.
+    """
+    folded = name.lower()
+    if (
+        is_own_unit_name(folded)
+        or folded in SYSTEM_UNITS
+        or folded.startswith(_TRANSIENT_UNIT_PREFIXES)
+    ):
+        raise ValidationError.from_text(say("names.unit_reserved", unit=f"{name}.service"))
+    return name
+
+
+def validate_new_app(domain: str) -> str:
+    """
+    Validate the name a new application gets from its domain.
+
+    Asked by every way an application arrives, before anything is fetched or recorded. One that
+    exists keeps the name it has.
+
+    Args:
+        domain: The domain it is created on.
+
+    Returns:
+        The application's name.
+
+    Raises:
+        ValidationError: When its unit would be one of Noust's or of the system's.
+    """
+    return validate_new_unit(domain_to_app_name(domain))
 
 
 def validate_database_name(name: str) -> str:

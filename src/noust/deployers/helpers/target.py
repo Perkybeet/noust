@@ -37,6 +37,7 @@ from noust.core.fs import FileSystem
 from noust.core.logger import Logger
 from noust.core.store import App
 from noust.deployers.recorder import note_source
+from noust.validators.names import validate_new_app
 
 if TYPE_CHECKING:
     from noust.managers.source_manager import SourceManager
@@ -121,9 +122,12 @@ def claim_deploy_target(
         How the directory was found.
 
     Raises:
+        ValidationError: A new application would take the name of a unit of Noust's or the system's.
         DeploymentError: It holds files and the deploy would replace them,
             and replacing was not asked for.
     """
+    if existing is None:
+        validate_new_app(domain)
     existed = os.path.lexists(path)
     if existed and (path.is_symlink() or not path.is_dir()):
         raise DeploymentError(
