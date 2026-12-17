@@ -529,15 +529,14 @@ class TestCreatingNamesWhereItGoes:
 
         mine = world.client.post(
             "/api/sites",
-            json={"domain": "extra.acme.example", "template": "proxy", "port": 3010},
+            json={"domain": "extra.acme.example", "template": "static"},
             headers=world.as_("alice"),
         )
         theirs = world.client.post(
             "/api/sites",
             json={
                 "domain": "extra.globex.example",
-                "template": "proxy",
-                "port": 3011,
+                "template": "static",
                 "team": "globex",
             },
             headers=world.as_("alice"),
@@ -572,6 +571,7 @@ class TestCreatingNamesWhereItGoes:
             owner: str | None = None,
             encoding: str | None = None,
             domain: str | None = None,
+            **_: Any,
         ) -> DatabaseView:
             # What the service does: record the database it made, linked to its application when given.
             app = world.store.get_app(domain) if domain else None

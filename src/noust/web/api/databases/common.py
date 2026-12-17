@@ -21,12 +21,16 @@ from pydantic import BaseModel, Field
 
 from noust.core.audit import Actor
 from noust.core.logger import Logger
+from noust.core.teams import Target, current_scope
 from noust.managers.database.adoption import noust_state
+from noust.managers.database.link_accounts import SecretReach
 from noust.managers.database.service import DatabaseService
 from noust.web.api.deps import JobAcceptedResponse
 from noust.web.auth import actor_label
 from noust.web.jobs import JobType, get_job_manager
+from noust.web.permissions import Permission
 from noust.web.permissions.principal import actor_of
+from noust.web.permissions.team_roles import permissions_at
 from noust.web.pydantic_compat import iso_offset_validator
 
 
@@ -44,6 +48,26 @@ def session_actor(session: Mapping[str, Any] | None) -> Actor | None:
         return None
     built = actor_of(session)
     return built if isinstance(built, Actor) else Actor.from_label(actor_label(session))
+
+
+def secret_reach(session: Mapping[str, Any]) -> SecretReach:
+    """
+    Say whose secrets a caller reads, in a form a background job can be given.
+
+    Args:
+        session: The authenticated payload.
+
+    Returns:
+        What its role on the server reads, and what it reads of each team, project and environment.
+    """
+    held = dict(session)
+
+    def at(target: Target) -> bool:
+        return Permission.SECRETS_REVEAL in permissions_at(
+            held, target.team_id, target.project_id, target.environment_id
+        )
+
+    return SecretReach(current_scope().holds_on_server(Permission.SECRETS_REVEAL), at)
 
 
 def service(

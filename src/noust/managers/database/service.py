@@ -66,6 +66,7 @@ from noust.deployers.helpers.databases import (
     SUPPORTED_ENGINES,
     _owner_secret,
     _password_secret,
+    claim_database,
     database_identifiers,
     provision_database,
 )
@@ -116,6 +117,7 @@ from noust.managers.database.instances import (
     is_instance_key,
     parse_instance_key,
 )
+from noust.managers.database.link_accounts import LinkAccounts, SecretReach
 from noust.managers.database.linking import (
     EXTRA_VARIABLES,
     change_app_env,
@@ -206,8 +208,6 @@ class _CredentialOverlay:
 #: refused rather than created and never written into their environment.
 OWN_DATABASE_TYPES = frozenset({"monorepo", "docker-compose", "container"})
 
-#: The profile a new application account gets when a link creates it.
-LINK_PROFILE = "owner"
 
 #: The audit event a refused change to an internal account is recorded under.
 _GUARD_EVENTS: dict[str, str] = {
@@ -1388,6 +1388,7 @@ class DatabaseService:
         owner: str | None = None,
         encoding: str | None = None,
         domain: str | None = None,
+        reach: SecretReach | None = None,
     ) -> DatabaseView:
         """
         Create a database and record it in the store.
@@ -1398,6 +1399,9 @@ class DatabaseService:
             owner: The account that owns it (PostgreSQL's OWNER, MySQL's ALL).
             encoding: Character set or encoding.
             domain: The application it belongs to, so its backups include it.
+            reach: Whose secrets the caller reads: the owner's password goes to
+                every application the database is linked to. None for whoever is
+                being served.
 
         Returns:
             The new database.
@@ -1411,6 +1415,14 @@ class DatabaseService:
         if owner:
             manager.validate_user_name(owner)
         app = self._app(domain) if domain else None
+        if owner:
+            LinkAccounts(self).require(
+                manager,
+                owner,
+                domain=app.domain if app else None,
+                database=None,
+                reach=reach or SecretReach.ambient(),
+            )
         target = f"{manager.ENGINE_NAME}/{name}"
         try:
             info = manager.create_database(name, owner=owner, encoding=encoding)
@@ -2480,6 +2492,7 @@ class DatabaseService:
         extra_vars: bool = False,
         restart: bool = True,
         tls_mode: str | None = None,
+        reach: SecretReach | None = None,
     ) -> LinkOutcome:
         """
         Give an application a database's connection string.
@@ -2511,6 +2524,8 @@ class DatabaseService:
                 (and it was signed by Noust's authority, whose public
                 certificate the connection string points at). None leaves the
                 engine's own default.
+            reach: Whose secrets the caller reads, which says the accounts it may
+                name; None for whoever is being served.
 
         Returns:
             What was done.
@@ -2580,7 +2595,9 @@ class DatabaseService:
                 ),
             )
 
-        user, password, created_user = self._link_account(app.domain, manager, database, username)
+        user, password, created_user = self._link_account(
+            app.domain, manager, database, username, reach=reach
+        )
         link = DatabaseLink(
             app_id=app.id or 0,
             engine=engine_name,
@@ -2625,77 +2642,44 @@ class DatabaseService:
         )
 
     def _link_account(
-        self, domain: str, manager: BaseDatabaseManager, database: str, username: str | None
+        self,
+        domain: str,
+        manager: BaseDatabaseManager,
+        database: str,
+        username: str | None,
+        *,
+        reach: SecretReach | None = None,
     ) -> tuple[str | None, str | None, bool]:
+        """Choose, or create, the account a link signs in as: :meth:`LinkAccounts.choose`."""
+        return LinkAccounts(self).choose(
+            domain, manager, database, username, reach or SecretReach.ambient()
+        )
+
+    def check_link_account(
+        self,
+        domain: str,
+        manager: BaseDatabaseManager,
+        database: str,
+        username: str | None,
+        reach: SecretReach,
+    ) -> None:
         """
-        Choose, or create, the account a link signs in as.
+        Refuse now the account :meth:`link` would refuse once the job runs.
 
         Args:
-            domain: The application's domain. It need not be deployed yet:
-                a first deploy asks before it creates the application.
+            domain: The application.
             manager: The engine.
             database: The database.
-            username: The account the caller named.
-
-        Returns:
-            The account, its password and whether it was created.
+            username: The account the caller named; None leaves the choice to the link.
+            reach: Whose secrets the caller reads.
 
         Raises:
-            DatabaseUserError: When the named account's password is unknown,
-                or it is internal.
+            NoustPermissionError: When it is not one the caller may hand on.
         """
-        engine = manager.ENGINE_NAME
-        if engine_of(engine) == "redis":
-            known = getattr(manager, "client_password", None)
-            name = username or "default"
-            password = self._password(engine, name) if name != "default" else None
-            if name == "default" and callable(known):
-                password = known()
-            return name, password, False
-
-        if username:
-            self._guard_account(manager, username, "link")
-            password = self._password(engine, username)
-            if password is None:
-                raise DatabaseUserError(
-                    f"Noust does not know the password of '{username}'",
-                    details=(
-                        f"Rotate it first (noust db user-password {username} --engine "
-                        f"{engine}) so Noust keeps it, or link without naming an account."
-                    ),
-                )
-            return username, password, False
-
-        row = self.store.get_database(database, engine)
-        if row and row.username:
-            password = self._password(engine, row.username)
-            if password is not None:
-                return row.username, password, False
-
-        _db, user = database_identifiers(domain_to_app_name(domain), engine)
-        password = self._password(engine, user)
-        if manager.user_exists(user):
-            if password is None:
-                raise DatabaseUserError(
-                    f"The account '{user}' exists and Noust does not know its password",
-                    details=f"Name an account Noust knows with --user, or rotate {user}'s.",
-                )
-            return user, password, False
-        _info, password = manager.create_user(user, database=database)
-        self.secrets.write(_password_secret(engine, user), password)
-        self.secrets.write(_owner_secret(engine, user), domain)
-        profile = LINK_PROFILE
-        try:
-            manager.apply_profile(user, database, profile)
-        except DatabaseUserError:
-            # An engine without profiles gets its full privileges instead.
-            manager.grant_privileges(user, database)
-            profile = "custom"
-        self.records.save_account(
-            engine, user, db_name=database, profile=profile, password_changed=True
-        )
-        self.audit("db.user.create", f"{engine}/{user}", database=database, app=domain)
-        return user, password, True
+        if username and not (engine_of(manager.ENGINE_NAME) == "redis" and username == "default"):
+            LinkAccounts(self).require(
+                manager, username, domain=domain, database=database, reach=reach
+            )
 
     def _own(self, app: App, manager: BaseDatabaseManager, database: str, user: str | None) -> None:
         """
@@ -2877,12 +2861,20 @@ class DatabaseService:
             db_name = name or f"{base}_db"
             user = f"{base}_user"
             created = not manager.database_exists(db_name)
+            claim_database(
+                engine_name,
+                name=db_name,
+                user=user,
+                domain=domain,
+                store=self.store,
+                secret_store=self.secrets,
+                manager=manager,
+            )
             if created:
                 manager.create_database(db_name)
             if not manager.user_exists(user):
                 _info, password = manager.create_user(user, database=db_name)
                 self.secrets.write(_password_secret(engine_name, user), password)
-                self.secrets.write(_owner_secret(engine_name, user), domain)
                 manager.apply_profile(user, db_name, "owner")
             if app is not None:
                 self._own(app, manager, db_name, user)
@@ -2902,6 +2894,7 @@ class DatabaseService:
         install: bool = False,
         install_hint: str = "",
         instance: str | None = None,
+        reach: SecretReach | None = None,
     ) -> LinkOutcome:
         """
         Create a database and an account for an application, and link them.
@@ -2925,6 +2918,7 @@ class DatabaseService:
             instance: The name of an instance Noust runs to make the database
                 on, instead of the host's engine (or the one that runs the
                 version asked for).
+            reach: See :meth:`link`.
 
         Returns:
             What was done.
@@ -2958,6 +2952,7 @@ class DatabaseService:
             env_var=env_var,
             extra_vars=extra_vars,
             restart=restart,
+            reach=reach,
         )
         outcome.created_database = created
         return outcome

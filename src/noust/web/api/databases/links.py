@@ -25,7 +25,7 @@ from pydantic import BaseModel, Field
 from noust.managers.database.tls_links import check_link_tls
 from noust.web.api.auth import get_current_session
 from noust.web.api.databases import jobs
-from noust.web.api.databases.common import LinkResponse, queue, service
+from noust.web.api.databases.common import LinkResponse, queue, secret_reach, service
 from noust.web.api.deps import (
     JobAcceptedResponse,
     NoustErrorRoute,
@@ -207,6 +207,7 @@ def provision_app_database(
             "version": request.version,
             "install": request.install,
             "instance": request.instance,
+            "reach": secret_reach(session),
         },
         metadata={"domain": domain, "engine": manager.ENGINE_NAME},
         message=f"Creating a {choice.display_name} database for {domain}",
@@ -231,10 +232,13 @@ def link_app_database(
         The queued job.
     """
     domain = strict_domain(domain)
-    manager = service(session).running(request.engine)
+    databases = service(session)
+    manager = databases.running(request.engine)
     database = manager.validate_database_name(request.database)
-    # The refusal the job would give, now rather than in a failed job.
+    # The refusals the job would give, now rather than in a failed job.
     check_link_tls(manager.ENGINE_NAME, request.tls)
+    reach = secret_reach(session)
+    databases.check_link_account(domain, manager, database, request.username, reach)
     return queue(
         session,
         job_type=JobType.DATABASE,
@@ -250,6 +254,7 @@ def link_app_database(
             "extra_vars": request.extra_vars,
             "restart": request.restart,
             "tls_mode": request.tls,
+            "reach": reach,
         },
         metadata={"domain": domain, "engine": manager.ENGINE_NAME, "database": database},
         message=f"Linking {database} to {domain}",

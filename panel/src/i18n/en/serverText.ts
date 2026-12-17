@@ -6165,6 +6165,18 @@ export const serverText = {
       text: "This is about the whole server, and your role on it does not hold the '{permission}' permission",
       hint: "What you hold in a team covers that team's applications and databases. Ask an administrator of this server.",
     },
+    database_account: {
+      text: "The database account '{username}' is not one you can give to an application",
+      hint: "Leave the account out, and Noust uses the database's own or makes one for the application. To use this one, ask somebody who can read the secrets of everything it opens.",
+    },
+    name_not_of_app: {
+      text: "{name} is not a name of {domain}",
+      hint: "Use one the application answers on, or one under them that nobody has. An administrator of this server can use any other.",
+    },
+    port_not_here: {
+      text: "Port {port} is not one of your applications'",
+      hint: "A site is pointed at a port an application of yours answers on: start it first, or publish the port in its Compose file. An administrator of this server can use any other.",
+    },
   },
   web: {
     token_file_failed: {

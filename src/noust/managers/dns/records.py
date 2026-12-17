@@ -57,7 +57,10 @@ from noust.core.exceptions import (
     RecordConflictError,
     ValidationError,
 )
+from noust.core.permission_catalog import Permission
 from noust.core.store import NoustStore, get_store
+from noust.core.teams import current_scope
+from noust.managers.app_names import require_names_of, require_on_server
 from noust.managers.dns.accounts import DnsAccounts
 from noust.managers.dns.provider import (
     DnsProvider,
@@ -446,9 +449,13 @@ class ManagedDns:
             DnsRecordConflict: A record with another value is in the way and its replacement
                 was not confirmed (or no longer matches what was confirmed).
             DnsProviderError: The provider failed, or several records are at the name.
+            NoustPermissionError: 403 for a name that is not the application's, a value that is
+                not this server's address or a record Noust did not make, unless the caller's
+                role on the server holds ``server.manage``.
         """
         require_server_role("dns_records")
         name, kind, wanted = self._checked(hostname, content, record_type)
+        self._require_own_use(app_domain, name, wanted)
         target = self._target(name, account)
         provider = self.accounts.provider(target.account.name)
         with self._locked(name):
@@ -471,6 +478,10 @@ class ManagedDns:
                 )
                 if not confirmed:
                     raise DnsRecordConflict(name, only.id, only.content, wanted)
+                if not self._made_for(managed, only, app_domain):
+                    # Any free name of a zone can be given to an application. What a record that
+                    # was already there served is not its to take.
+                    require_on_server(Permission.SERVER_MANAGE, field="replace_record")
                 updated = provider.update_record(target.zone, only.id, wanted)
                 # A provider that keeps records in sets names the record by its value, so the
                 # record it answers with is the one to follow from here on.
@@ -500,6 +511,51 @@ class ManagedDns:
             },
         )
         return EnsureResult(name, kind, wanted, outcome, record, target.account.name)
+
+    def _require_own_use(self, app_domain: str, name: str, content: str) -> None:
+        """
+        Hold an application's person to its own names, pointed at this server.
+
+        The accounts and their zones are the server's: any other name of them, and any other
+        place to point one at, is for who runs it.
+
+        Args:
+            app_domain: The application.
+            name: The name.
+            content: What its record is to hold.
+
+        Raises:
+            NoustPermissionError: 403 for anything else.
+        """
+        if current_scope().holds_on_server(Permission.SERVER_MANAGE):
+            return
+        require_names_of(
+            app_domain,
+            [name],
+            Permission.SERVER_MANAGE,
+            field="hostname",
+            store=self.records.store,
+        )
+        if not any(same_value(address, content) for address in server_addresses()):
+            require_on_server(Permission.SERVER_MANAGE, field="content")
+
+    def _made_for(
+        self, managed: ManagedRecord | None, remote: RemoteRecord, app_domain: str
+    ) -> bool:
+        """
+        Whether a record is one Noust made and nobody but an application uses.
+
+        Args:
+            managed: The row Noust has for the name and type, if any.
+            remote: The record at the provider.
+            app_domain: The application.
+
+        Returns:
+            False for a record of the operator's, or one another application uses.
+        """
+        if managed is None or not managed.owned or managed.remote_id != remote.id:
+            return False
+        return not set(self.records.refs(_row(managed))) - {app_domain}
 
     def _create(
         self,

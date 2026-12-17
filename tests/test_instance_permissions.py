@@ -210,7 +210,11 @@ class TestAServerWithOneTeam:
         answer = one_team.client.request(method, path, json=body, headers=one_team.as_("eva"))
 
         refused(answer)
-        assert answer.json()["coded"]["code"] == "scope.server_role"
+        # A port is refused by its number: some of them are the caller's own.
+        about_a_port = "routes" in body
+        assert answer.json()["coded"]["code"] == (
+            "scope.port_not_here" if about_a_port else "scope.server_role"
+        )
         assert reached == []
 
     @pytest.mark.parametrize(

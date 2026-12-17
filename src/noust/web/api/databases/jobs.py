@@ -23,6 +23,7 @@ from noust.managers.database.instance_launch import InstanceLaunch
 from noust.managers.database.instance_migration import InstanceMigrations
 from noust.managers.database.instance_tls import InstanceTls
 from noust.managers.database.instance_tuning import InstanceTuning
+from noust.managers.database.link_accounts import SecretReach
 from noust.managers.database.managed import ManagedInstances
 from noust.managers.database.moves import DatabaseMover
 from noust.managers.database.service import DatabaseService
@@ -179,6 +180,8 @@ def provision_job(
     instance: str | None = None,
     actor: str | None = None,
     job_context: JobContext | None = None,
+    *,
+    reach: SecretReach,
 ) -> dict[str, Any]:
     """
     Create a database for an application and link it.
@@ -196,6 +199,8 @@ def provision_job(
         instance: The instance Noust runs to make the database on.
         actor: Who queued it, as the audit trail names them.
         job_context: Injected by the job manager.
+        reach: Whose secrets the caller reads. A job runs as the instance, so whoever
+            queues it has to say it.
 
     Returns:
         What was done.
@@ -210,6 +215,7 @@ def provision_job(
         version=version,
         install=install,
         instance=instance,
+        reach=reach,
     )
     _done(job_context)
     return outcome.to_dict()
@@ -226,6 +232,8 @@ def link_job(
     tls_mode: str | None = None,
     actor: str | None = None,
     job_context: JobContext | None = None,
+    *,
+    reach: SecretReach,
 ) -> dict[str, Any]:
     """
     Link an existing database to an application.
@@ -241,6 +249,8 @@ def link_job(
         tls_mode: How the application treats the engine's certificate, or None.
         actor: Who queued it, as the audit trail names them.
         job_context: Injected by the job manager.
+        reach: Whose secrets the caller reads. A job runs as the instance, so whoever
+            queues it has to say it.
 
     Returns:
         What was done.
@@ -254,6 +264,7 @@ def link_job(
         extra_vars=extra_vars,
         restart=restart,
         tls_mode=tls_mode,
+        reach=reach,
     )
     _done(job_context)
     return outcome.to_dict()

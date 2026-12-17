@@ -101,6 +101,7 @@ from noust.recipes.deploy import refuse_conflicts, require_available, with_datab
 from noust.terminal.targets import validate_service
 from noust.validators.environment import EnvironmentValidationError
 from noust.web.api.app_container import ContainerSettingsRequest
+from noust.web.api.app_deletion import require_may_drop_databases
 from noust.web.api.app_inspection import SourceInspectionResponse, inspection_response
 from noust.web.api.app_new import check_initial_health, database_for_job, new_container_settings
 from noust.web.api.auth import get_current_session
@@ -132,10 +133,8 @@ from noust.web.jobs import (
 from noust.web.permissions import Permission
 from noust.web.pydantic_compat import iso_offset_validator
 
-#: app_state's display labels, translated to the fixed API vocabulary.
-#: Decoupled from AppState.label on purpose: that string is for a terminal
-#: column and free to reword, this one is a public contract every client
-#: parses.
+#: app_state's display labels in the API's fixed vocabulary: a public contract every
+#: client parses, apart from AppState.label, which a terminal column is free to reword.
 _STATUS_LABELS: dict[str, str] = app_state.PUBLIC_STATUS
 
 router = APIRouter(route_class=NoustErrorRoute)
@@ -2310,6 +2309,7 @@ def delete_app(
     app = scoped_store().get_app(validated)
     if app is None:
         raise HTTPException(status_code=404, detail=f"Application not found: {validated}")
+    require_may_drop_databases(session, validated, asked=remove_databases)
     # Answered now, while the operator can correct it; the job asks again.
     check_adopted_directory(
         validated, app_root(app), remove_files=remove_files, named=remove_adopted_directory

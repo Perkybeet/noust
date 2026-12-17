@@ -172,6 +172,26 @@ def make_person(
     return Person(username, issued["token"])
 
 
+def unowned_token(*permissions: str) -> dict[str, str]:
+    """
+    Issue a token that belongs to no account.
+
+    Args:
+        permissions: What it holds.
+
+    Returns:
+        The headers of a request that presents it.
+    """
+    issued = get_token_manager().create_api_token(
+        f"unowned-{len(permissions)}",
+        "admin",
+        None,
+        permissions=list(permissions),
+        allow_elevated=True,
+    )
+    return {"Authorization": f"Bearer {issued['token']}"}
+
+
 def make_app(
     store: NoustStore,
     domain: str,

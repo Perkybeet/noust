@@ -422,6 +422,19 @@ Three more are the server's though the route around them is a team's:
 - **The host keys Noust pinned** the first time it reached each code host
   (`/api/deploy-keys/hosts`) are the server's own trust in the network.
 
+What a request names is held to the application it is about, too. An account whose role on the server
+holds the permission in brackets names anything; a team's member names what its applications have:
+
+| Asked for | A team's member may name |
+|---|---|
+| The account an application signs in to a database with (`secrets.reveal`) | One of its own, or one whose secrets it may read where it is used |
+| A DNS record (`server.manage`) | A name of the application or a free one under them, pointed at this server. A record that was already there is replaced by the server's administrator |
+| A certificate's names and webroot (`apps.manage`) | The names of the application or free ones under them, proven in Noust's own webroot |
+| The port of a site, of a prefix or of a name (`apps.manage`) | One that an application it manages answers on; for a name, the application's own |
+
+Deleting an application with its databases needs `databases.manage` where the application lives, as
+dropping one of them does.
+
 ## What an application carries with it
 
 An application's build block (`/api/apps/{domain}/build`), its container settings (`/container`),

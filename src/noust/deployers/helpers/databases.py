@@ -39,6 +39,8 @@ from noust.core.exceptions import DatabaseError
 from noust.core.logger import Logger
 from noust.core.secrets import SecretStore
 from noust.core.store import Database, NoustStore, get_store
+from noust.core.teams import Scope, ScopedStore
+from noust.core.teams.ownership import bound_target
 from noust.managers.database.base import BaseDatabaseManager
 from noust.managers.database.instances import engine_of, storage_name
 from noust.managers.database.registry import DatabaseRegistry
@@ -301,6 +303,33 @@ def _domain_of(store: NoustStore, app_id: int) -> str:
     return owner.domain if owner is not None else "another application"
 
 
+def _of_another_team(store: NoustStore, row: Database, app_id: int | None) -> bool:
+    """
+    Whether a database no application uses belongs to another team than whoever asks for it.
+
+    A domain is free again once its application is deleted, and the databases it left stay its
+    team's: an application of the same name in another team is not the one that left them.
+
+    Args:
+        store: The store.
+        row: The database.
+        app_id: The requesting application's id, when it has a row.
+
+    Returns:
+        False too when nobody said where the application goes, which is the command line as root.
+    """
+    if app_id is not None:
+        app = store.get_app_by_id(app_id)
+        project_id = app.project_id if app is not None else None
+    else:
+        bound = bound_target()
+        project_id = bound[0] if bound is not None else None
+    if project_id is None or row.project_id is None:
+        return False
+    teams = ScopedStore(Scope.everything(), store)
+    return teams.team_of_project(project_id) != teams.team_of_project(row.project_id)
+
+
 def _check_database(
     store: NoustStore,
     manager: BaseDatabaseManager,
@@ -355,7 +384,11 @@ def _check_database(
             f"The {engine} database {name!r} already belongs to {_domain_of(store, row.app_id)}",
             details="Choose another name, or provision the database for that application instead.",
         )
-    if row.username == user and user_owner == _owner_key(domain):
+    if (
+        row.username == user
+        and user_owner == _owner_key(domain)
+        and not _of_another_team(store, row, app_id)
+    ):
         return row
     raise DatabaseError(
         f"The {engine} database {name!r} is not recorded as {domain or 'this deployment'}'s",
@@ -430,6 +463,66 @@ def _check_user(
             "provision for this application.",
         )
     return True
+
+
+def claim_database(
+    engine: str,
+    *,
+    name: str,
+    user: str,
+    domain: str,
+    store: NoustStore,
+    secret_store: SecretStore,
+    manager: BaseDatabaseManager,
+) -> None:
+    """
+    Check that a database and a user are an application's to have, and record them as its own.
+
+    What :func:`provision_database` does before it touches the server, for an engine whose
+    database and user are made another way (MongoDB, ClickHouse).
+
+    Args:
+        engine: Canonical engine name.
+        name: The database.
+        user: The user.
+        domain: The application.
+        store: The store.
+        secret_store: Where the user's owner is kept.
+        manager: The engine's manager.
+
+    Raises:
+        DatabaseError: Either belongs to another application, or exists and Noust did not
+            create it for this one. Nothing has been touched.
+    """
+    app = store.get_app(domain)
+    app_id = app.id if app is not None else None
+    user_owner = secret_store.read(_owner_secret(engine, user))
+    _check_user(
+        store, manager, engine, user=user, domain=domain, app_id=app_id, user_owner=user_owner
+    )
+    row = _check_database(
+        store,
+        manager,
+        engine,
+        name=name,
+        user=user,
+        domain=domain,
+        app_id=app_id,
+        user_owner=user_owner,
+    )
+    if user_owner != _owner_key(domain):
+        secret_store.write(_owner_secret(engine, user), _owner_key(domain))
+    if row is None:
+        store.create_database(
+            Database(
+                app_id=app_id,
+                name=name,
+                engine=engine,
+                host="localhost",
+                port=manager.server_port(),
+                username=user,
+            )
+        )
 
 
 def provision_database(

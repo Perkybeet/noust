@@ -36,6 +36,7 @@ from noust.web.api.databases.common import (
     SupportNoticeResponse,
     database_response,
     queue,
+    secret_reach,
     service,
 )
 from noust.web.api.deps import CodedText, JobAcceptedResponse, NoustErrorRoute, require_elevated
@@ -437,6 +438,7 @@ def create_database(
             owner=request.owner,
             encoding=request.encoding,
             domain=request.app,
+            reach=secret_reach(session),
         )
     return database_response(view)
 
