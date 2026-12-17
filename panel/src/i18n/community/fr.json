@@ -21047,6 +21047,8 @@
   "serverText.scope.server_role.hint": "Ce que vous pouvez faire dans une équipe vaut pour ses applications et ses bases de données. Demandez à un administrateur de ce serveur.",
   "serverText.scope.database_account.text": "Le compte de base de données '{username}' n'est pas un compte que vous pouvez donner à une application",
   "serverText.scope.database_account.hint": "N'indiquez aucun compte : Noust utilise celui de la base de données ou en crée un pour l'application. Pour utiliser celui-ci, adressez-vous à quelqu'un qui peut lire les secrets de tout ce qu'il ouvre.",
+  "serverText.scope.name_not_of_app.text": "{name} n'est pas un nom de {domain}",
+  "serverText.scope.name_not_of_app.hint": "Utilisez un nom auquel l'application répond, ou un nom libre en dessous. Un administrateur de ce serveur peut utiliser n'importe quel autre nom.",
   "serverText.web.token_file_failed.text": "La clé d'accès n'a pas pu être écrite dans {path} : {reason}",
   "serverText.web.token_file_failed.hint": "La console tourne avec cette clé, et personne ne l'a. Exécutez à nouveau 'noust web enable --token-file {path}' une fois le chemin accessible en écriture : cela émet une nouvelle clé.",
   "auth.passkeyLeftOpen": "Ce navigateur a laissé ouverte la demande de clé d'accès de la page de connexion ; c'est en général l'extension d'un gestionnaire de mots de passe qui le fait. Rechargez la page pour la fermer, puis réessayez. Pour que cela ne se reproduise pas, Noust ne propose plus les clés d'accès dans le champ du nom dans ce navigateur : le bouton de la clé d'accès fonctionne comme avant.",

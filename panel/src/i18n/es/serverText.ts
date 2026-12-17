@@ -6146,6 +6146,10 @@ export const serverText: Catalog<typeof en> = {
       text: "La cuenta de base de datos '{username}' no es una que puedas dar a una aplicación",
       hint: "No indiques ninguna cuenta y Noust usará la de la propia base de datos o creará una para la aplicación. Para usar esta, pídeselo a alguien que pueda leer los secretos de todo lo que abre.",
     },
+    name_not_of_app: {
+      text: "{name} no es un nombre de {domain}",
+      hint: "Usa uno de los nombres a los que responde la aplicación, o uno por debajo de ellos que no tenga nadie. Un administrador de este servidor puede usar cualquier otro.",
+    },
   },
   web: {
     token_file_failed: {

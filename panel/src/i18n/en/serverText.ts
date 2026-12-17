@@ -6157,6 +6157,10 @@ export const serverText = {
       text: "The database account '{username}' is not one you can give to an application",
       hint: "Leave the account out, and Noust uses the database's own or makes one for the application. To use this one, ask somebody who can read the secrets of everything it opens.",
     },
+    name_not_of_app: {
+      text: "{name} is not a name of {domain}",
+      hint: "Use one the application answers on, or one under them that nobody has. An administrator of this server can use any other.",
+    },
   },
   web: {
     token_file_failed: {

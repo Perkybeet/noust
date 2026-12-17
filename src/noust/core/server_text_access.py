@@ -157,4 +157,6 @@ SENTENCES: dict[str, str] = {
     "scope.server_role.hint": "What you hold in a team covers that team's applications and databases. Ask an administrator of this server.",
     "scope.database_account": "The database account '{username}' is not one you can give to an application",
     "scope.database_account.hint": "Leave the account out, and Noust uses the database's own or makes one for the application. To use this one, ask somebody who can read the secrets of everything it opens.",
+    "scope.name_not_of_app": "{name} is not a name of {domain}",
+    "scope.name_not_of_app.hint": "Use one the application answers on, or one under them that nobody has. An administrator of this server can use any other.",
 }

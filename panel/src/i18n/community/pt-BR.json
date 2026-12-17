@@ -21047,6 +21047,8 @@
   "serverText.scope.server_role.hint": "O que você pode fazer em uma equipe vale para os aplicativos e bancos de dados dela. Peça a um administrador deste servidor.",
   "serverText.scope.database_account.text": "A conta de banco de dados '{username}' não é uma que você possa dar a um aplicativo",
   "serverText.scope.database_account.hint": "Não indique nenhuma conta e o Noust usa a do próprio banco de dados ou cria uma para o aplicativo. Para usar esta, peça a alguém que possa ler os segredos de tudo o que ela abre.",
+  "serverText.scope.name_not_of_app.text": "{name} não é um nome de {domain}",
+  "serverText.scope.name_not_of_app.hint": "Use um nome em que o aplicativo responde, ou um abaixo deles que ninguém tenha. Um administrador deste servidor pode usar qualquer outro.",
   "serverText.web.token_file_failed.text": "Não foi possível gravar a chave de acesso em {path}: {reason}",
   "serverText.web.token_file_failed.hint": "O console está rodando com essa chave, e ninguém a tem. Execute 'noust web enable --token-file {path}' de novo quando o caminho aceitar gravação: ele emite uma chave nova.",
   "auth.passkeyLeftOpen": "Este navegador deixou aberto o pedido de chave de acesso da página de entrada; costuma ser a extensão de um gerenciador de senhas. Recarregue a página para fechá-lo e tente de novo. Para que não se repita, o Noust não oferece mais chaves de acesso no campo do nome neste navegador: o botão da chave de acesso funciona como antes.",
