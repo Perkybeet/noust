@@ -85,6 +85,13 @@ def change(caller: str, environment: str, permission: str, value: str) -> dict[s
     }
 
 
+def rows_of(person: Person) -> dict[str, dict[str, Any]]:
+    """The table's rows by permission; an answer that is not the table fails with what it said."""
+    response = person.get(URL)
+    assert response.status_code == 200, response.text
+    return {row["permission"]: row for row in response.json()["rows"]}
+
+
 class TestReadingTheTable:
     def test_it_lists_every_permission_that_changes_something_with_its_four_cells(
         self, app: Any
@@ -154,8 +161,9 @@ class TestReadingTheTable:
     def test_a_row_somebody_changed_says_so_for_the_filter(self, app: Any) -> None:
         sam = Person(app, "sam", "security")
         sam.elevate()
-        sam.put(URL, change("token", "production", "apps.deploy", "never"))
-        rows = {r["permission"]: r for r in sam.get(URL).json()["rows"]}
+        answer = sam.put(URL, change("token", "production", "apps.deploy", "never"))
+        assert answer.status_code == 200, answer.text
+        rows = rows_of(sam)
         assert rows["apps.deploy"]["changed"] is True
         assert rows["apps.operate"]["changed"] is False
 
@@ -163,7 +171,7 @@ class TestReadingTheTable:
         self, app: Any
     ) -> None:
         sam = Person(app, "sam", "security")
-        rows = {r["permission"]: r for r in sam.get(URL).json()["rows"]}
+        rows = rows_of(sam)
         assert rows["apps.operate"]["operations"]["total"] > 0
         # All but the one that only checks a candidate unit (exempt from the second person's rule).
         root = rows["root_equivalent"]["operations"]
@@ -174,7 +182,7 @@ class TestReadingTheTable:
         # Making and lifting a deploy freeze: the assistant only proposes them whatever its cell says, so a
         # console that draws "does it" for the row says there are two it does not apply to.
         sam = Person(app, "sam", "security")
-        rows = {r["permission"]: r for r in sam.get(URL).json()["rows"]}
+        rows = rows_of(sam)
         assert rows["apps.deploy"]["operations"]["person"] == 2
         assert rows["apps.operate"]["operations"]["person"] == 0
 
