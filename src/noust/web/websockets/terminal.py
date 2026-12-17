@@ -184,9 +184,9 @@ def _refusal(session: dict[str, Any], grant: TerminalGrant) -> str | None:
     if grant.domain is None:
         return "The ticket names no application"
     scope = scope_of(session)
-    if not scope.restricted:
-        if Permission.APPS_TERMINAL not in permissions_of(session):
-            return f"This needs the '{Permission.APPS_TERMINAL}' permission"
+    if Permission.APPS_TERMINAL not in permissions_of(session):
+        return f"This needs the '{Permission.APPS_TERMINAL}' permission"
+    if scope.holds_on_server(Permission.APPS_TERMINAL):
         return None
     scoped = ScopedStore(scope)
     app = scoped.get_app(grant.domain)

@@ -6129,6 +6129,20 @@ export const serverText: Catalog<typeof en> = {
       hint: "Puede que escuche otra cosa ahí, o que la consola se haya parado ahora mismo. El diario lo dice: journalctl -u {unit} -n 100. Después ejecuta 'noust web enable' otra vez.",
     },
   },
+  scope: {
+    node_too_old: {
+      text: "Esta llamada puede cambiar el propio {node} y no solo las aplicaciones de tu equipo, y el Noust {version} que tiene no sabe distinguirlo",
+      hint: "Actualiza Noust en {node} a la versión {since} o posterior. Hasta entonces, puede hacerlo un administrador de esta central.",
+    },
+    node_version_unknown: {
+      text: "Esta llamada puede cambiar el propio {node} y no solo las aplicaciones de tu equipo, y esta central no sabe si el Noust que tiene puede distinguirlo",
+      hint: "Puede a partir de la versión {since}. Un administrador de esta central puede consultar la versión con '{command}' o hacer la llamada.",
+    },
+    server_role: {
+      text: "Esto afecta a todo el servidor, y tu rol en él no tiene el permiso '{permission}'",
+      hint: "Lo que puedes hacer en un equipo vale para sus aplicaciones y sus bases de datos. Pídeselo a un administrador de este servidor.",
+    },
+  },
   web: {
     token_file_failed: {
       text: "La clave de acceso no se pudo escribir en {path}: {reason}",

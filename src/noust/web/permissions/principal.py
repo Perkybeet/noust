@@ -190,7 +190,7 @@ def audit_actor(payload: Mapping[str, Any] | None) -> Any:
 
 def scope_of(payload: Mapping[str, Any] | None) -> Scope:
     """
-    Which teams a payload's principal sees.
+    Which teams a payload's principal sees, and what it may do to the server itself.
 
     The master token, a central's fleet token and a token nobody owns act as
     the instance and see every team. An account, and a token an account owns,
@@ -199,23 +199,44 @@ def scope_of(payload: Mapping[str, Any] | None) -> Scope:
     sees nothing: a principal that cannot be placed in a team is not given the
     whole server.
 
+    What it may do to the server (:meth:`~noust.core.teams.scope.Scope.holds_on_server`) is another
+    question. For an account it is what its role on the server holds, never more than the credential
+    in hand does (a token may be narrower than its owner), and nothing while a team is hidden from
+    it. For a central's token it is what the central was admitted with for whoever it speaks for
+    (:func:`noust.web.auth.fleet.admit_fleet`): a central sees every application here, and the
+    person behind it may be a team's.
+
     Args:
         payload: An authenticated payload, or None.
 
     Returns:
         The scope.
     """
-    if not payload or payload.get("fleet"):
+    if not payload:
         return Scope.everything()
+    if payload.get("fleet"):
+        admitted = payload.get("fleet_instance_permissions")
+        return Scope(
+            sees_all=True,
+            instance_permissions=(
+                permissions_of(payload) if admitted is None else frozenset(admitted)
+            ),
+        )
     roles = payload.get("team_roles")
     account = payload.get("account_id")
     if account is None:
         account = payload.get("owner_account_id")
     if roles is None:
         return Scope.everything() if account is None else Scope.nothing(int(account))
+    sees_all = bool(payload.get("sees_all_teams"))
+    held = permissions_of(payload)
+    declared = payload.get("instance_permissions")
     return Scope(
         team_roles={int(team): str(role) for team, role in roles.items()},
-        sees_all=bool(payload.get("sees_all_teams")),
+        sees_all=sees_all,
+        instance_permissions=(
+            (held if declared is None else held & frozenset(declared)) if sees_all else frozenset()
+        ),
         account_id=int(account) if account is not None else None,
         project_roles={
             int(p): str(role) for p, role in (payload.get("project_roles") or {}).items()

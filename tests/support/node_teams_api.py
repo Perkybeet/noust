@@ -68,10 +68,24 @@ def served() -> Iterator[tuple[FakeNode, int]]:
         yield node, running.port
 
 
-@pytest.fixture
-def fleet(
-    world: World, served: tuple[FakeNode, int], monkeypatch: pytest.MonkeyPatch
+def build_fleet(
+    world: World,
+    served: tuple[FakeNode, int],
+    monkeypatch: pytest.MonkeyPatch,
+    nodes: dict[str, str | None],
 ) -> StoreManager:
+    """
+    Register servers with a central, each behind the one that is served.
+
+    Args:
+        world: The central.
+        served: The server and its port.
+        monkeypatch: Patching helper.
+        nodes: Each server's team, or None for one nobody took.
+
+    Returns:
+        The registry.
+    """
     node, port = served
     node.seen.clear()
     node_proxy.node_schemas.forget()
@@ -80,8 +94,17 @@ def fleet(
     monkeypatch.setattr(nodes_api, "node_manager", lambda: manager)
     monkeypatch.setattr(nodes_api, "tunnels", lambda: tunnels)
     assignments = NodeAssignments(world.store)
-    for name, team in (("acme-1", "acme"), ("globex-1", "globex"), ("spare", None)):
+    for name, team in nodes.items():
         world.store.save_node(_record(name))
         if team is not None:
             assignments.assign(name, team)
     return manager
+
+
+@pytest.fixture
+def fleet(
+    world: World, served: tuple[FakeNode, int], monkeypatch: pytest.MonkeyPatch
+) -> StoreManager:
+    return build_fleet(
+        world, served, monkeypatch, {"acme-1": "acme", "globex-1": "globex", "spare": None}
+    )

@@ -34,6 +34,7 @@ from noust.web.api.apps import restart_application
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import NoustErrorRoute, known_app
 from noust.web.api.jobs import UpdateManyRequest, update_group
+from noust.web.api.scope import holds_instance_scope
 from noust.web.api.services import restart_refusal, restart_unit
 from noust.web.permissions import Permission
 from noust.web.permissions.principal import actor_of
@@ -283,10 +284,10 @@ def restart_tag(
     apps = tag_deploys.applications_with(wanted)
     units: list[str] = []
     databases = ResourceTags().with_tag(KIND_DATABASE, wanted)
-    if scoped.scope.sees_all:
-        # The server's units are the instance's: a team never learns they exist.
+    if holds_instance_scope(Permission.APPS_OPERATE):
+        # The server's units are the instance's: what is held in a team restarts none of them.
         units = ResourceTags().with_tag(KIND_SERVICE, wanted)
-    else:
+    if scoped.scope.restricted:
         mine = {database_key(row.engine, row.name) for row in scoped.list_databases()}
         databases = [key for key in databases if key in mine]
     if not (apps or units or databases):

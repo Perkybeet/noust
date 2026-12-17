@@ -39,8 +39,11 @@ from noust.central import machine
 from noust.core.docker.errors import DockerNotFoundError
 from noust.core.docker.gate import DockerGate
 from noust.core.exceptions import DockerError, NoustError
+from noust.core.exceptions import PermissionError as NoustPermissionError
 from noust.core.runner import CommandCancelled, cancellable
+from noust.core.server_text import say
 from noust.web.auth import WS_CLOSE_FORBIDDEN
+from noust.web.permissions import Permission
 from noust.web.permissions.principal import scope_of
 from noust.web.websockets.router import (
     WS_MAX_LIFETIME_SECONDS,
@@ -112,6 +115,11 @@ async def websocket_docker_logs(
             # The Docker zone is the machine's: a person of a team sees its containers from its
             # application, and is told here that this one is not there, as for one that is not.
             raise DockerNotFoundError(f"No container {ref!r} on this server")
+        if not scope.holds_on_server(Permission.DOCKER_READ):
+            # A central sees everything here, and the person it speaks for may be a team's.
+            raise NoustPermissionError.from_text(
+                say("scope.server_role", permission=Permission.DOCKER_READ)
+            )
         container = await run_in_threadpool(_resolve, gate, ref)
     except NoustError as exc:
         await _say(websocket, {"type": "error", "message": exc.message})

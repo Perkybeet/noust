@@ -22,10 +22,11 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Iterable, Mapping
-from typing import Any
+from typing import Any, cast
 
 from fastapi import HTTPException, Request
 
+from noust.core.server_text import ServerText
 from noust.fleet.policy import DEPLOY_PERMISSIONS, HOST_PERMISSIONS, NEVER_FLEET_PERMISSIONS
 from noust.web.permissions import PUBLIC, Permission
 from noust.web.permissions.principal import permissions_of
@@ -86,6 +87,23 @@ class PermissionDenied(HTTPException):
         self.error = error
         self.permission = permission
         self.reason = detail
+
+    @classmethod
+    def from_text(cls, error: str, permission: str, sentence: ServerText) -> PermissionDenied:
+        """
+        Refuse with a sentence of the catalog, which the console says in its own language.
+
+        Args:
+            error: Machine-readable code.
+            permission: The permission that was needed.
+            sentence: What was refused; its fix is the answer's hint.
+
+        Returns:
+            The refusal.
+        """
+        refused = cls(error, permission, sentence.text, sentence.hint or "")
+        cast(dict[str, Any], refused.detail)["coded"] = sentence.to_dict()
+        return refused
 
 
 def has_permission(payload: Mapping[str, Any], permission: str) -> bool:

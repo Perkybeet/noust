@@ -100,6 +100,12 @@ ELEVATED_HEADER = "X-Noust-Elevated"
 ACTOR_PERMISSIONS_HEADER = "X-Noust-Actor-Permissions"
 ACTOR_PERMISSION_PATTERN = re.compile(r"[a-z][a-z0-9_.]{0,63}")
 
+#: What that operator may do to the server as a whole: by their role on the central, never by one they
+#: hold in a team, and nothing for somebody a team is hidden from. A node knows nothing of the
+#: central's teams, and this is how it tells the administrator of a team from the server's. Must
+#: match ``noust.web.auth.FLEET_ACTOR_INSTANCE_PERMISSIONS_HEADER``.
+ACTOR_INSTANCE_PERMISSIONS_HEADER = "X-Noust-Actor-Instance-Permissions"
+
 #: How often this central says it calls, in seconds, when it can promise to: the monitor's
 #: probe, which runs for as long as the central does. A server that reads it expects to hear
 #: again, and says so through its own channels when it does not
@@ -284,6 +290,7 @@ class NodeClient:
         elevated: bool | str = False,
         actor_permissions: Iterable[str] | None = None,
         heartbeat: int | None = None,
+        actor_instance_permissions: Iterable[str] | None = None,
     ) -> dict[str, str]:
         """
         Build the headers every request to the node carries.
@@ -308,6 +315,9 @@ class NodeClient:
                 may do nothing is not a credential with no person behind it.
             heartbeat: Seconds between this central's calls, when it can promise to keep calling
                 (4.1); omitted when None.
+            actor_instance_permissions: Which of those that operator holds over the server as a
+                whole, and not through a team; omitted when None, which a node reads as none of
+                them for an operator who does not hold ``server.manage``.
 
         Returns:
             ``Authorization`` with the fleet token, and the actor headers.
@@ -335,11 +345,16 @@ class NodeClient:
             if not ACTOR_ROLE_PATTERN.fullmatch(actor_role):
                 raise NodeError(f"Invalid actor role: {actor_role!r}")
             headers[ACTOR_ROLE_HEADER] = actor_role
-        if actor_permissions is not None:
-            names = sorted(set(actor_permissions))
+        for header, listed in (
+            (ACTOR_PERMISSIONS_HEADER, actor_permissions),
+            (ACTOR_INSTANCE_PERMISSIONS_HEADER, actor_instance_permissions),
+        ):
+            if listed is None:
+                continue
+            names = sorted(set(listed))
             if not all(ACTOR_PERMISSION_PATTERN.fullmatch(name) for name in names):
                 raise NodeError("Invalid actor permissions: a permission name is malformed")
-            headers[ACTOR_PERMISSIONS_HEADER] = ",".join(names)
+            headers[header] = ",".join(names)
         if heartbeat is not None:
             if (
                 isinstance(heartbeat, bool)
@@ -376,6 +391,7 @@ class NodeClient:
         elevated: bool | str = False,
         actor_permissions: Iterable[str] | None = None,
         heartbeat: int | None = None,
+        actor_instance_permissions: Iterable[str] | None = None,
     ) -> httpx.Response:
         """
         Send one request to the node's API and return its answer.
@@ -395,6 +411,8 @@ class NodeClient:
             actor_permissions: What that operator may do on the central; see
                 :meth:`auth_headers`.
             heartbeat: How often this central says it calls; see :meth:`auth_headers`.
+            actor_instance_permissions: What that operator may do to the server as a whole; see
+                :meth:`auth_headers`.
 
         Returns:
             The response, whatever its status, except 401 and 403.
@@ -415,6 +433,7 @@ class NodeClient:
             elevated=elevated,
             actor_permissions=actor_permissions,
             heartbeat=heartbeat,
+            actor_instance_permissions=actor_instance_permissions,
         )
         url = self.base_url() + path
         http = load_httpx()

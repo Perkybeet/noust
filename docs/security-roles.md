@@ -183,7 +183,9 @@ What limits it is enforced on the server, not trusted from the central:
   The server grants the intersection of its ceiling and what the central says its operator may
   do (`X-Noust-Actor`, `X-Noust-Actor-Permissions`, from 4.1: roles are editable, so a name does
   not mean the same on two servers); a permission it does not know is left out, and what no
-  central may have is never granted. From a central before 4.1 it reads the role's name
+  central may have is never granted. From 4.4 the central also says which of them the person holds over a
+  server itself (`X-Noust-Actor-Instance-Permissions`) and not through a team; from one that does not say
+  it, only a person who may manage servers is taken to hold them so. From a central before 4.1 it reads the role's name
   (`X-Noust-Actor-Role`) in its own table; a role it does not know is a viewer. It is changed only
   on the server (`noust fleet access`); no API raises it.
 - **Sudo mode and approvals are the server's call.** The central asks its own operator and

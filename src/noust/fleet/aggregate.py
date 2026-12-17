@@ -293,6 +293,9 @@ class Asker:
         elevated: Whether the central vouches for the operator's sudo mode.
         permissions: What the operator may do on the central, when an account (4.1): a node
             that reads them grants these, cut by its ceiling, and its answer depends on them.
+        instance_permissions: Which of those the operator holds over a server as a whole and not
+            through a team; None when nobody said, which a node reads as none of them for an
+            operator without ``server.manage``.
         sync: The person and the change of a push of the fleet's settings: the asker then
             speaks as that push (:mod:`noust.fleet.settings.signature`), whatever else it says.
         heartbeat: Seconds between the calls of the probe that asks, when it can promise to keep
@@ -307,11 +310,14 @@ class Asker:
     permissions: tuple[str, ...] | None = None
     sync: SyncSignature | None = None
     heartbeat: int | None = None
+    instance_permissions: tuple[str, ...] | None = None
 
     def __post_init__(self) -> None:
         # A job keeps its asker as JSON, which hands a list back.
-        if self.permissions is not None and not isinstance(self.permissions, tuple):
-            object.__setattr__(self, "permissions", tuple(self.permissions))
+        for name in ("permissions", "instance_permissions"):
+            listed = getattr(self, name)
+            if listed is not None and not isinstance(listed, tuple):
+                object.__setattr__(self, name, tuple(listed))
 
     @property
     def audience(self) -> str:
@@ -320,7 +326,10 @@ class Asker:
             return "sync"
         if self.permissions is None:
             return f"{self.role or '-'}/{self.scope}"
-        digest = hashlib.sha256(",".join(sorted(self.permissions)).encode()).hexdigest()[:12]
+        said = ",".join(sorted(self.permissions))
+        if self.instance_permissions is not None:
+            said += "/" + ",".join(sorted(self.instance_permissions))
+        digest = hashlib.sha256(said.encode()).hexdigest()[:12]
         return f"{self.role or '-'}/{self.scope}/{digest}"
 
     def headers(self) -> dict[str, Any]:
@@ -343,6 +352,7 @@ class Asker:
             "actor_role": self.role,
             "elevated": self.elevated,
             "actor_permissions": self.permissions,
+            "actor_instance_permissions": self.instance_permissions,
             "heartbeat": self.heartbeat,
         }
 

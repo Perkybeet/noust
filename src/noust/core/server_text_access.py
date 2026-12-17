@@ -149,4 +149,10 @@ SENTENCES: dict[str, str] = {
     "fail2ban.no_ban_action_back": "fail2ban left the sshd jail with no ban action, so {jail} was put back",
     "fail2ban.web_jails_refused_back": "fail2ban did not accept the nginx jails ({argv}), so {jail} was put back",
     "fail2ban.web_no_ban_action_back": "fail2ban left an nginx jail with no ban action, so {jail} was put back",
+    "scope.node_too_old": "This call can change {node} itself and not only your team's applications, and Noust {version}, which it runs, cannot tell the two apart",
+    "scope.node_too_old.hint": "Update Noust on {node} to {since} or later. Until then, an administrator of this central can make the call.",
+    "scope.node_version_unknown": "This call can change {node} itself and not only your team's applications, and this central does not know whether the Noust it runs can tell the two apart",
+    "scope.node_version_unknown.hint": "It can from {since} on. An administrator of this central can read the version with '{command}', or make the call.",
+    "scope.server_role": "This is about the whole server, and your role on it does not hold the '{permission}' permission",
+    "scope.server_role.hint": "What you hold in a team covers that team's applications and databases. Ask an administrator of this server.",
 }

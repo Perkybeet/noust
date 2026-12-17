@@ -264,8 +264,9 @@ service there.
 
 The central's accounts are the ones that matter for the fleet: operators reach every server
 through the central, and each server receives the operator's name with every call
-(`X-Noust-Actor`) and what that person may do (`X-Noust-Actor-Permissions`; roles are editable, so a
-role's name does not mean the same on two servers). The server grants those permissions within its
+(`X-Noust-Actor`), what that person may do (`X-Noust-Actor-Permissions`; roles are editable, so a
+role's name does not mean the same on two servers) and which of it over the server itself and not through
+a team (`X-Noust-Actor-Instance-Permissions`, from 4.4). The server grants those permissions within its
 ceiling for the central (below), and never what no central may have: its accounts, security settings
 and audit trail. A server before 4.1 reads the name of the widest role of 3.1 the person holds all of
 (`X-Noust-Actor-Role`) and decides by its own table. A server's own accounts, tokens and second

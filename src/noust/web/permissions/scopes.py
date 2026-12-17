@@ -22,12 +22,15 @@ lacks, it is an application the caller does not see. Every route is one of:
 - **instance**: it shows or changes something that belongs to the whole server,
   or to resources this release does not yet filter by team (the services and
   their journals, cron jobs, the host's processes, backups, the way the central
-  reaches its servers). Only a principal that sees every team may call it.
+  reaches its servers). Only a principal that sees every team and holds the
+  route's permission by its role on the server may call it.
 
 A principal "sees every team" when it is an instance principal (the master
 token, a central's fleet token), an ``admin``, ``security`` or ``auditor``
 account, or a member of every team there is: on a server with one team nothing
-is hidden from anyone, so a server nobody organised in teams behaves as 3.3 did.
+is hidden from anyone. Seeing is not doing: these rules hold whoever a team, and
+not their role on the server, gives the route's permission to
+(:func:`noust.web.api.scope.enforce_scope`).
 
 The rules are ordered, first match wins, and a route no rule names is refused
 to a principal that does not see every team and fails
@@ -38,6 +41,8 @@ served, exactly as with permissions.
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+from noust.core.permission_catalog import Permission
 
 #: The kinds of route, as described in the module docstring.
 RESOURCE = "resource"
@@ -472,6 +477,46 @@ RULES: tuple[Rule, ...] = (
     _rule("/api/nodes/**", INSTANCE),
     _rule("/events", SCOPED),
 )
+
+
+#: Routes whose handler asks, for a part of what the call may say, that the caller hold a permission
+#: over the server itself (:func:`noust.web.api.scope.require_instance_scope` and
+#: :func:`~noust.web.api.scope.holds_instance_scope`), with that permission. The rules above say what a
+#: route is about; this says which ones reach further than that when their body asks for it, which no
+#: rule can tell from the address. ``tests/test_scope_architecture.py`` reads the handlers and holds the
+#: two together. A central reads it as well, for a server that cannot judge the caller by itself
+#: (:func:`noust.web.api.scope.hold_to_node_version`).
+SERVER_PARTS: dict[tuple[str, str], str] = {
+    # A recipe that installs packages, or that is root on the server.
+    ("POST", "/api/apps"): Permission.SERVER_MANAGE,
+    ("POST", "/api/recipes/{name}/install"): Permission.SERVER_MANAGE,
+    # The cron jobs and the backup schedule of the original, which are copied or left.
+    ("POST", "/api/apps/{domain}/clone"): Permission.APPS_MANAGE,
+    # An engine installed on the way, and an extension that runs as the engine's own account.
+    ("POST", "/api/apps/{domain}/databases"): Permission.DATABASES_MANAGE,
+    (
+        "POST",
+        "/api/databases/databases/{engine}/{name}/extensions",
+    ): Permission.DATABASES_MANAGE,
+    # A port that is no visible application's, and an address the web server will call.
+    ("PUT", "/api/apps/{domain}/policy"): Permission.APPS_MANAGE,
+    # A certificate that joins the server's.
+    ("POST", "/api/apps/{domain}/private/certificate"): Permission.APPS_MANAGE,
+    # The server's units that carry the tag.
+    ("POST", "/api/tags/{tag}/restart"): Permission.APPS_OPERATE,
+    # A freeze of every application.
+    ("POST", "/api/deploy-freezes"): Permission.APPS_DEPLOY,
+    ("DELETE", "/api/deploy-freezes/{freeze_id}"): Permission.APPS_DEPLOY,
+    # What the assistant of everybody cost.
+    ("GET", "/api/assistant/usage"): Permission.SETTINGS_READ,
+    # The server's from beginning to end, which their rule says too.
+    ("POST", "/api/waf/install"): Permission.SERVER_MANAGE,
+    ("POST", "/api/server/terminal"): Permission.SERVER_TERMINAL,
+    ("GET", "/api/webserver/migration/plan"): Permission.APPS_READ,
+    ("POST", "/api/webserver/migrate"): Permission.ROOT_EQUIVALENT,
+    ("GET", "/api/apps/{domain}/webserver/plan"): Permission.APPS_READ,
+    ("POST", "/api/apps/{domain}/webserver/migrate"): Permission.ROOT_EQUIVALENT,
+}
 
 
 def rule_for(method: str, template: str) -> Rule | None:

@@ -56,10 +56,12 @@ from noust.web.permissions.scopes import (
     RESOURCE,
     RULES,
     SCOPED,
+    SERVER_PARTS,
     TEAM,
     rule_for,
 )
 from noust.web.server import create_app
+from tests.support.server_parts_support import calls_reached, permission_named
 
 # The architecture fixture serves one console over one store to every test of the module.
 pytestmark = pytest.mark.shares_module_store
@@ -420,6 +422,24 @@ class TestEveryRouteIsHeldToTheScope:
                             f"{method} {template}: no {{{', '.join(missing)}}} in its path"
                         )
         assert not wrong, "\n".join(wrong)
+
+    def test_a_route_that_reaches_the_server_by_its_body_is_listed_with_what_it_asks(
+        self, served: Any
+    ) -> None:
+        # The list is what a central holds a call by when the server it goes to cannot judge it, so
+        # it says what the handlers do and nothing else.
+        asks = frozenset({"require_instance_scope", "holds_instance_scope"})
+        found: dict[tuple[str, str], set[str]] = {}
+        for method, template, route in served_routes(served):
+            place = (route.endpoint.__module__, route.endpoint.__name__)
+            calls = calls_reached(place, asks)
+            if calls:
+                found[(method, template)] = {permission_named(call) for call in calls}
+
+        assert found == {route: {needed} for route, needed in SERVER_PARTS.items()}, (
+            "noust.web.permissions.scopes.SERVER_PARTS names each route whose handler asks "
+            "require_instance_scope() or holds_instance_scope(), with the permission it asks"
+        )
 
     def test_the_lists_and_creations_are_the_only_scoped_routes(self, served: Any) -> None:
         scoped = {

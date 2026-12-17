@@ -129,7 +129,7 @@ def create_freeze(
     """
     domain: str | None = None
     if body.domain is None:
-        require_instance_scope(Permission.APPS_MANAGE)
+        require_instance_scope(Permission.APPS_DEPLOY)
     else:
         domain = strict_domain(body.domain)
         if scoped_store().get_app(domain) is None:
@@ -167,6 +167,6 @@ def lift_freeze(
     if freeze is None or not _visible(freeze):
         raise HTTPException(status_code=404, detail=f"Freeze not found: {freeze_id}")
     if freeze.domain is None:
-        require_instance_scope(Permission.APPS_MANAGE)
+        require_instance_scope(Permission.APPS_DEPLOY)
     lifted = deploy_freeze.lift(identifier=freeze_id, by=actor_label(session))
     return LiftedResponse(lifted=[FreezeOut(**f.to_dict()) for f in lifted])

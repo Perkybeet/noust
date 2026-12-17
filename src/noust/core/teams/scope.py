@@ -23,6 +23,12 @@ Who sees what:
   of a team it does not belong to (I-03): it then sees that project's or
   environment's resources and nothing else of the team.
 
+**Seeing every team is not being able to change the server.** A member of every team there is sees
+everything, and what it may do to the machine is still only what its role on the server holds:
+``instance_permissions`` says that, apart from ``sees_all``. Code that filters what is shown asks
+``sees_all`` or ``restricted``; code that decides about the server itself (a package, a port of
+somebody else's, every application's deploys) asks :meth:`Scope.holds_on_server`.
+
 The ambient scope (:func:`bind`, :func:`current_scope`) is how code that has no
 request in hand - a helper two calls below a route - still asks with the
 principal's scope. Outside a request (the CLI as root, a job, the monitor) it
@@ -35,6 +41,8 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+
+from noust.core.permission_catalog import ALL_PERMISSIONS
 
 
 @dataclass(frozen=True)
@@ -56,6 +64,10 @@ class Scope:
         parent_projects: Projects that hold an environment the principal was
             given but are not theirs: shown so the environment can be found,
             holding nothing else.
+        instance_permissions: What the principal may do to the server as a whole, by its
+            role on the server and never by one it has in a team. Nothing unless it is said:
+            a scope built without it filters data as it should and changes nothing of the
+            machine. Ask it through :meth:`holds_on_server`.
     """
 
     team_roles: Mapping[int, str] = field(default_factory=dict)
@@ -64,14 +76,16 @@ class Scope:
     project_roles: Mapping[int, str] = field(default_factory=dict)
     environment_roles: Mapping[int, str] = field(default_factory=dict)
     parent_projects: frozenset[int] = frozenset()
+    instance_permissions: frozenset[str] = frozenset()
 
     @classmethod
     def everything(cls) -> Scope:
         """
         Returns:
-            The scope of the instance itself: nothing is filtered out.
+            The scope of the instance itself: nothing is filtered out, and it
+            may do to the server whatever there is to do.
         """
-        return cls(team_roles={}, sees_all=True)
+        return cls(team_roles={}, sees_all=True, instance_permissions=ALL_PERMISSIONS)
 
     @classmethod
     def nothing(cls, account_id: int | None = None) -> Scope:
@@ -85,6 +99,20 @@ class Scope:
     def restricted(self) -> bool:
         """Whether some team's resources are hidden from this principal."""
         return not self.sees_all
+
+    def holds_on_server(self, permission: str) -> bool:
+        """
+        Whether the principal may do something to the server as a whole.
+
+        Args:
+            permission: What it needs, such as ``apps.manage``.
+
+        Returns:
+            True when its role on the server holds the permission and no team is
+            hidden from it: what is about the whole server reaches the teams it
+            does not see.
+        """
+        return self.sees_all and permission in self.instance_permissions
 
     @property
     def team_ids(self) -> frozenset[int] | None:

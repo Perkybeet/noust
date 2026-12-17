@@ -107,6 +107,7 @@ def test_an_asker_without_a_signature_speaks_as_before() -> None:
         "actor_role": "viewer",
         "elevated": False,
         "actor_permissions": None,
+        "actor_instance_permissions": None,
         "heartbeat": None,
     }
 
