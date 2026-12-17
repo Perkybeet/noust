@@ -43,9 +43,11 @@ from noust.web.auth import (
     credential_is_current,
     get_audit_logger,
     get_client_ip,
-    scope_satisfies,
 )
+from noust.web.permissions import Permission
 from noust.web.permissions.principal import scope_of
+from noust.web.permissions.team_roles import permissions_at
+from noust.web.permissions.websockets import names_a_noust_unit
 
 if TYPE_CHECKING:  # pragma: no cover - imported for types only
     from noust.managers.service_manager import UnitOwnership
@@ -243,6 +245,48 @@ def _scoped(session: dict[str, Any]) -> ScopedStore | None:
     return ScopedStore(scope) if scope.restricted else None
 
 
+def _held_where(session: dict[str, Any], domain: str | None) -> frozenset[str]:
+    """
+    What a handshake's principal holds where an application lives.
+
+    Args:
+        session: The authenticated payload.
+        domain: The application's domain, or None for what is of no application.
+
+    Returns:
+        Its permissions there; what its role on the server holds for what is nobody's.
+    """
+    if not domain:
+        return scope_of(session).instance_permissions
+    placed = ScopedStore(scope_of(session)).placement_of_domain(domain)
+    if placed is None:
+        return permissions_at(session, None)
+    return permissions_at(
+        session, placed.team_id or None, placed.project_id or None, placed.environment_id or None
+    )
+
+
+def _may_follow(session: dict[str, Any], target: str) -> bool:
+    """
+    Whether a principal may follow what ``/ws/logs/{target}`` names.
+
+    An application's journal is read with ``apps.read`` where the application lives. Any other name is
+    a unit's, and a unit is the server's, as ``GET /api/services/{name}/logs`` has it.
+
+    Args:
+        session: The authenticated payload.
+        target: An application's domain, or a unit's name.
+
+    Returns:
+        True when it may.
+    """
+    domain = target.strip().lower()
+    scope = scope_of(session)
+    if names_a_noust_unit(domain) or ScopedStore(scope).get_app(domain) is None:
+        return scope.holds_on_server(Permission.SERVER_READ)
+    return Permission.APPS_READ in _held_where(session, domain)
+
+
 async def _reject(websocket: WebSocket, path: str) -> None:
     """
     Close an unauthenticated handshake and record it.
@@ -345,7 +389,7 @@ def _journal_scope_refusal(units: list[UnitOwnership], session: dict[str, Any]) 
     from noust.web.api.services import OWN_JOURNAL_UNITS
 
     own = next((unit.unit for unit in units if unit.unit in OWN_JOURNAL_UNITS), None)
-    if own is None or scope_satisfies(str(session.get("scope") or "read"), "admin"):
+    if own is None or scope_of(session).holds_on_server(Permission.APPS_MANAGE):
         return None
     return f"The journal of {own} needs an admin credential: it records the console's own work."
 
@@ -434,8 +478,7 @@ async def websocket_logs(
 
     await _accept(websocket, session, f"/ws/logs/{domain}")
 
-    scoped = _scoped(session)
-    if scoped is not None and scoped.get_app(domain.strip().lower()) is None:
+    if not await run_in_threadpool(_may_follow, session, domain):
         # A team member follows its own applications' journals, never another
         # team's, and never a unit by name: it says the same of both.
         await websocket.send_json({"type": "error", "message": f"Application not found: {domain}"})
@@ -616,7 +659,7 @@ async def websocket_events(websocket: WebSocket, ticket: str | None = Query(defa
 
     await _accept(websocket, session, "/ws/events")
 
-    if _scoped(session) is not None:
+    if not scope_of(session).holds_on_server(Permission.APPS_READ):
         # The journal of Noust's own units is the server's, not a team's.
         await websocket.send_json(
             {"type": "error", "message": "This stream is about the whole server"}
@@ -809,8 +852,10 @@ async def websocket_job(
                         await websocket.send_json({"type": "pong"})
                     elif msg.get("type") == "cancel":
                         # The same operation as POST /api/jobs/{id}/cancel, so
-                        # it needs the same scope; a read token only watches.
-                        if not scope_satisfies(str(session.get("scope") or "read"), "admin"):
+                        # it is asked where the job's application lives; a read token only watches.
+                        if Permission.APPS_MANAGE not in _held_where(
+                            session, job.metadata.get("domain")
+                        ):
                             await websocket.send_json(
                                 {"type": "error", "message": "Cancelling a job needs admin scope"}
                             )

@@ -324,7 +324,7 @@ class TestStreams:
         self, world: World, fleet: StoreManager
     ) -> None:
         with world.client.websocket_connect(
-            "/ws/nodes/acme-1/events", headers=world.as_("alice")
+            "/ws/nodes/acme-1/jobs", headers=world.as_("alice")
         ) as socket:
             assert "from the node" in socket.receive_text()
 

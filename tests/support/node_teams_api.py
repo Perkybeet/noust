@@ -64,6 +64,7 @@ def served() -> Iterator[tuple[FakeNode, int]]:
             return
 
     node.app.add_api_websocket_route("/ws/events", events)
+    node.app.add_api_websocket_route("/ws/jobs", events)
     with ServedNode(node) as running:
         yield node, running.port
 

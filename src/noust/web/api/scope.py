@@ -97,7 +97,11 @@ from noust.web.permissions.team_roles import (
     permissions_at,
     settle_at,
 )
-from noust.web.permissions.websockets import node_stream_permission
+from noust.web.permissions.websockets import (
+    STREAM_SCOPING,
+    node_stream_permission,
+    stream_template,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -640,7 +644,8 @@ def stream_refusal(session: dict[str, Any], placed: Target, inner_stream: str) -
     Say why a team member may not open a server's stream through the central.
 
     The WebSocket twin of :func:`hold_node_call`: the handshake passes the
-    middleware, not the router, so the handler asks the same question here.
+    middleware, not the router, so the handler asks the same question here, of
+    the same kind of table (:data:`~noust.web.permissions.websockets.STREAM_SCOPING`).
 
     Args:
         session: The authenticated payload.
@@ -654,9 +659,31 @@ def stream_refusal(session: dict[str, Any], placed: Target, inner_stream: str) -
     if needed is None:
         return "This central does not know that stream of the server"
     held = permissions_at(session, *_place(placed))
+    if STREAM_SCOPING.get(stream_template(inner_stream) or "") == INSTANCE:
+        if not scope_of(session).holds_on_server(needed):
+            return "This stream is about the whole server"
+        return None
     if needed not in held:
         return f"This needs the '{needed}' permission in the server's team"
     return None
+
+
+def settle_stream(session: dict[str, Any], placed: Target, inner_stream: str) -> None:
+    """
+    Leave a handshake's payload holding what the stream's place says, as :func:`enforce_scope` does.
+
+    Args:
+        session: The authenticated payload.
+        placed: The server's team.
+        inner_stream: The server's own stream, from ``/ws`` on.
+    """
+    about_the_server = STREAM_SCOPING.get(stream_template(inner_stream) or "") == INSTANCE
+    settle_at(
+        session,
+        permissions_at(session, None)
+        if about_the_server
+        else permissions_at(session, *_place(placed)),
+    )
 
 
 def resolve_target_for(
@@ -769,5 +796,6 @@ __all__ = [
     "replace_permissions",
     "require_instance_scope",
     "resolve_target_for",
+    "settle_stream",
     "stream_refusal",
 ]

@@ -223,7 +223,8 @@ def _container_refusal(session: dict[str, Any], grant: TerminalGrant) -> str | N
     scope = scope_of(session)
     if scope.restricted:
         return "The Docker zone is for the administrators of the whole server"
-    held = permissions_of(session)
+    # The Docker zone is the server's: what is held in a team opens nothing in it.
+    held = permissions_of(session) & scope.instance_permissions
     if Permission.DOCKER_MANAGE not in held:
         return f"This needs the '{Permission.DOCKER_MANAGE}' permission"
     try:
