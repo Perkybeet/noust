@@ -182,6 +182,19 @@ def test_a_store_dropped_while_another_thread_reads_leaves_that_thread_its_conne
         mine.execute("SELECT 1")
 
 
+def test_a_store_another_thread_is_still_making_can_be_dropped():
+    NoustStore.reset_instance()
+    try:
+        # What the other thread has between the two steps Python makes an object in.
+        NoustStore.__new__(NoustStore)
+
+        NoustStore.reset_instance()
+
+        assert NoustStore._instance is None
+    finally:
+        NoustStore._instance = None
+
+
 def test_a_connection_is_reused_by_its_own_thread():
     connections = ThreadConnections()
     opened: list[sqlite3.Connection] = []
