@@ -596,7 +596,9 @@ test("a hub starts on All servers, and says once what it does not have instead o
     await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
     await expect(page.getByText(/Choose another server in the selector/)).toHaveCount(0);
     await page.getByRole("main").getByRole("link", { name: "Add a server" }).click();
-    await expect(page).toHaveURL(/\/fleet\/servers\?add=true$/);
+    // The link opens the form and its part of the address goes with it, so what is waited for is the form.
+    await expect(page.getByRole("dialog", { name: "Add a server" })).toBeVisible();
+    await expect(page).toHaveURL(/\/fleet\/servers(\?|$)/);
   } finally {
     await page.close();
     await central.stop();

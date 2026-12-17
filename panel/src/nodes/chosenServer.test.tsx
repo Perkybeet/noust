@@ -149,7 +149,7 @@ describe("a new application on a node, with the central a NAS told to deploy con
   const BODY = {
     accept_root_equivalent: false,
     domain: "storefront.example.com",
-    source: "/var/www/src/storefront",
+    source: "https://github.com/you/storefront.git",
     app_type: "nodejs",
     port: 3001,
     webserver: "nginx",
@@ -171,7 +171,7 @@ describe("a new application on a node, with the central a NAS told to deploy con
     const { user } = harness;
     await chooseTheNode(harness);
     await screen.findByRole("heading", { level: 1, name: "New application" });
-    await user.type(await screen.findByLabelText("What to deploy"), "/var/www/src/storefront");
+    await user.type(await screen.findByLabelText("What to deploy"), "https://github.com/you/storefront.git");
     await user.click(screen.getByRole("button", { name: "Continue" }));
     // The step that asks where it answers is web-2's: a domain, not the NAS's name and port.
     expect(await screen.findByLabelText("Domain")).toBeInTheDocument();
