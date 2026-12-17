@@ -69,7 +69,7 @@ from noust.web.api.deps import (
     known_app,
     require_elevated,
 )
-from noust.web.api.scope import require_instance_scope
+from noust.web.api.scope import ensure_permission_for, require_instance_scope
 from noust.web.auth import actor_label, get_client_ip
 from noust.web.jobs import JobType, exec_app_job, get_job_manager
 from noust.web.permissions import Permission
@@ -649,16 +649,19 @@ def list_sessions(
 @router.delete("/sessions/{session_id}", response_model=SessionEndedResponse)
 def end_session(
     session_id: str,
+    request: Request,
     session: Annotated[dict[str, Any], Depends(get_current_session)],
 ) -> SessionEndedResponse:
     """
     End somebody's terminal.
 
-    The program is stopped and the recording closed. The server's own sessions
-    need the ``server.terminal`` permission too.
+    The program is stopped and the recording closed. It takes opening terminals
+    in the application it is in; the server's own sessions, and a container's,
+    are the server's, and the first need the ``server.terminal`` permission too.
 
     Args:
         session_id: The session.
+        request: The incoming request, for the audit record of a refusal.
         session: The authenticated session.
 
     Returns:
@@ -666,11 +669,14 @@ def end_session(
 
     Raises:
         HTTPException: 404 when it is not open, or not the caller's to see.
+        PermissionDenied: 403 when the caller may not open one there.
     """
     registry = get_registry()
     live = registry.get(session_id)
     if live is None or not _visible(session, live.info()):
         raise HTTPException(status_code=404, detail=f"Terminal not found: {session_id}")
+    inside = live.grant.domain if live.grant.kind == KIND_APP else None
+    ensure_permission_for(request, session, inside, Permission.APPS_TERMINAL)
     if live.grant.kind == TICKET_SERVER:
         check_permission(session, Permission.SERVER_TERMINAL)
     ended = registry.kill(session_id, by=audit_actor(session))

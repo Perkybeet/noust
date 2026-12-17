@@ -36,12 +36,14 @@ class FakeNode:
         seen: Every request the node received: method, path, query, headers, body.
         schema_fetches: How many times the central read the schema.
         handshakes: Headers of every WebSocket handshake.
+        frames: What its event stream carries before the machine's.
     """
 
     def __init__(self) -> None:
         self.seen: list[dict[str, Any]] = []
         self.schema_fetches = 0
         self.handshakes: list[dict[str, str]] = []
+        self.frames: list[str] = []
         #: When set, /api/openapi.json serves this many bytes of padding
         #: instead of a real schema, to exercise the central's size cap.
         self.oversized_schema_bytes: int | None = None
@@ -157,6 +159,8 @@ class FakeNode:
 
             async def frames() -> AsyncIterator[str]:
                 yield ": connected\n\n"
+                for frame in node.frames:
+                    yield frame
                 for index in range(3):
                     yield f"event: machine\ndata: {json.dumps({'n': index})}\n\n"
 

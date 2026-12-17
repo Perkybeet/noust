@@ -134,6 +134,26 @@ def sign_in(world: World, username: str) -> SignedIn:
     return SignedIn(world.client.app, username)
 
 
+def make_operator(world: World, username: str, role: str = "operator") -> Person:
+    """
+    Create an account with a role on the server that belongs to every team, where it only reads.
+
+    Args:
+        world: The world.
+        username: The account's name.
+        role: Its role on the server.
+
+    Returns:
+        The person, kept among the world's.
+    """
+    person = make_person(world.teams, username, role)
+    for team in world.teams.list_teams():
+        if team.slug != "default":
+            world.teams.add_member(team.slug, username, "viewer")
+    world.people[username] = person
+    return person
+
+
 def make_person(
     world_teams: TeamStore,
     username: str,

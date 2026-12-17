@@ -25,8 +25,10 @@ from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
 from noust.core.secret_detection import mask_secret_shapes
+from noust.core.teams.model import Target
 from noust.core.teams.ownership import new_row_owner
 from noust.core.teams.scope import Scope, current_scope, visible_clause
+from noust.core.teams.scoped import ScopedStore
 from noust.core.timeutil import utc_now_iso
 
 if TYPE_CHECKING:
@@ -225,6 +227,32 @@ class FirstDeploys:
             )
             for row in rows
         ]
+
+    def placement(self, job_id: str, *, scope: Scope | None = None) -> Target | None:
+        """
+        Say where the application of a failed attempt was to live.
+
+        Args:
+            job_id: The attempt's job.
+            scope: Whom the read is for; the ambient request scope by default.
+
+        Returns:
+            Its team, project and environment (zeros when the project is gone), or None when there is no such attempt in a project
+            the scope sees.
+        """
+        seen = ScopedStore(scope, self.store)
+        clause, scope_params = visible_clause(seen.scope, "project_id")
+        with self.store._transaction() as cursor:
+            cursor.execute(
+                "SELECT project_id, environment_id FROM first_deploys "  # noqa: S608 - fixed text
+                f"WHERE job_id = ? AND {clause}",
+                [job_id, *scope_params],
+            )
+            row = cursor.fetchone()
+        if row is None:
+            return None
+        # A project deleted since leaves an attempt of nobody's: the server's.
+        return seen.placement_of_project(row[0], row[1]) or Target(0, 0, 0)
 
     def dismiss(self, job_id: str, *, scope: Scope | None = None) -> bool:
         """

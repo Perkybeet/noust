@@ -42,7 +42,7 @@ import logging
 import re
 import time
 from collections.abc import AsyncIterator, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Annotated, Any, Protocol, cast
 from urllib.parse import parse_qsl, quote, urlencode
 
@@ -55,13 +55,13 @@ from starlette.websockets import WebSocketDisconnect
 from noust.core.exceptions import NodeError, NodeRefusedError
 from noust.core.sealing import SealError
 from noust.core.store import NodeRecord
-from noust.core.teams import ScopedStore
+from noust.core.teams import ScopedStore, Target
 from noust.fleet import expected as expected_outages
 from noust.fleet.client import load_httpx
 from noust.web.api import nodes as nodes_api
 from noust.web.api.deps import NoustErrorRoute, elevation_satisfied, ensure_elevated
 from noust.web.api.openapi import ELEVATION_EXTENSION
-from noust.web.api.scope import hold_to_node_version, stream_refusal
+from noust.web.api.scope import hold_to_node_version, settle_stream, stream_refusal
 from noust.web.auth import (
     SAFE_METHODS,
     SCOPE_RANK,
@@ -76,10 +76,19 @@ from noust.web.auth import (
     require_auth,
 )
 from noust.web.events import CREDENTIAL_RECHECK_SECONDS, HEARTBEAT_SECONDS, shutting_down
-from noust.web.permissions import ALL_PERMISSIONS
+from noust.web.permissions import ALL_PERMISSIONS, Permission
 from noust.web.permissions.principal import permissions_of, scope_of
 from noust.web.permissions.roles import legacy_scope, role_within
-from noust.web.permissions.team_roles import instance_permissions_of, permissions_at
+from noust.web.permissions.team_roles import (
+    instance_permissions_of,
+    permissions_at,
+    settle_at,
+)
+from noust.web.permissions.websockets import (
+    LOGS_STREAM_TEMPLATE,
+    names_a_noust_unit,
+    stream_template,
+)
 from noust.web.versioning import API_PREFIX, canonical_api_path
 
 if TYPE_CHECKING:
@@ -258,8 +267,9 @@ def forwarded_identity(session: dict[str, Any], node: str | None = None) -> dict
     # Whoever belongs to every team sees every server, and does in each what its role in that
     # server's team says: the same reading as for one that does not see them all.
     through_teams = member.restricted or (person and not held <= instance_permissions_of(session))
-    if node is not None and through_teams:
-        placed = ScopedStore(member).placement_of_node(node)
+    if through_teams and (node is not None or "team_roles" in session):
+        # With no server named there is no team to read: only the role on this central answers.
+        placed = ScopedStore(member).placement_of_node(node) if node is not None else None
         held = (
             permissions_at(session, placed.team_id if placed is not None else None)
             if placed is not None or not member.restricted
@@ -951,6 +961,66 @@ async def proxy_api(
 # ------------------------------------------------------------- the events
 
 
+class _TeamFrames:
+    """
+    What of a server's event stream a team's member hears, as a stream of this server's decides it.
+
+    The server sees a central, which sees everything, so it sends every frame; the machine's, and
+    those of work that is no application's, are the server's and stop here.
+    """
+
+    #: The frames that say which application they are about, or about none.
+    _NAMED = frozenset({"job", "app", "operation"})
+    #: What the server sends right behind a job's frame, about the same job.
+    _FOLLOWING = frozenset({"state", "notice"})
+    _MAX_FRAME = 1024 * 1024
+
+    def __init__(self) -> None:
+        """Start with nothing read."""
+        self._pending = b""
+        self._follows = False
+
+    def feed(self, chunk: bytes) -> bytes:
+        """
+        Args:
+            chunk: The next bytes of the stream, cut anywhere.
+
+        Returns:
+            The whole frames to pass on, unchanged.
+        """
+        *frames, self._pending = (self._pending + chunk).split(b"\n\n")
+        if len(self._pending) > self._MAX_FRAME:
+            # No frame is this long: what is left of it names nothing, and is not passed on.
+            self._pending = b""
+        return b"".join(frame + b"\n\n" for frame in frames if self._is_a_teams(frame))
+
+    def _is_a_teams(self, frame: bytes) -> bool:
+        """
+        Args:
+            frame: One frame, without the blank line that ends it.
+
+        Returns:
+            Whether it is about an application, or is the comment that keeps the stream open.
+        """
+        lines = frame.decode("utf-8", "replace").split("\n")
+        if all(line.startswith(":") for line in lines):
+            return True
+        said = dict(line.partition(": ")[::2] for line in lines)
+        name = said.get("event", "")
+        if name in self._FOLLOWING:
+            return self._follows
+        if name not in self._NAMED:
+            return False
+        try:
+            payload = json.loads(said.get("data", ""))
+        except ValueError:
+            payload = None
+        named = isinstance(payload, dict) and bool(payload.get("domain"))
+        if name == "job":
+            self._follows = named
+        return named
+
+
 async def _relay_events(
     response: httpx.Response,
     client: httpx.AsyncClient,
@@ -969,13 +1039,17 @@ async def _relay_events(
         release: Returns the stream's lease on the tunnel, when it ends.
 
     Yields:
-        The node's frames, unchanged.
+        The node's frames, unchanged; for a member of some teams, the ones about applications.
     """
+    heard = _TeamFrames() if scope_of(session).restricted else None
     loop = asyncio.get_running_loop()
     recheck_at = loop.time() + CREDENTIAL_RECHECK_SECONDS
     try:
         async for chunk in response.aiter_raw():
-            yield chunk
+            if heard is None:
+                yield chunk
+            elif passed := heard.feed(chunk):
+                yield passed
             if shutting_down():
                 return
             if loop.time() >= recheck_at:
@@ -1341,18 +1415,23 @@ async def proxy_websocket(websocket: WebSocket, node: str, path: str) -> None:
         return
 
     scope = scope_of(session)
-    if scope.restricted:
-        # The node takes the central's token for an instance principal, and a team's scope does
-        # not travel to it: a member opens a stream only of a server assigned to its team, and
-        # only one this central can name, held to the permission it needs in that team.
+    by_a_team = scope.restricted or not (
+        permissions_of(session) <= instance_permissions_of(session)
+    )
+    if by_a_team:
+        # A team's scope does not travel to the node: a member opens a stream only of a server
+        # assigned to its team, and only one this central can name, held to the permission it
+        # needs in that team; what is the server's is held to its role on the central.
         placed = ScopedStore(scope).placement_of_node(node)
-        if placed is None:
+        if placed is None and scope.restricted:
             await _close_browser(websocket, WS_CLOSE_NODE_NOT_FOUND, f"Node not found: {node}")
             return
+        placed = placed or Target(0, 0, 0)
         refusal = stream_refusal(session, placed, target)
         if refusal is not None:
             await _close_browser(websocket, WS_CLOSE_FORBIDDEN, refusal)
             return
+        settle_stream(session, placed, target)
 
     try:
         record, upstream = await _prepare(node, session, hold=True)
@@ -1371,9 +1450,62 @@ async def proxy_websocket(websocket: WebSocket, node: str, path: str) -> None:
         await _close_browser(websocket, WS_CLOSE_CENTRAL_LOCKED, exc.message)
         return
     try:
+        if by_a_team and stream_template(target) == LOGS_STREAM_TEMPLATE:
+            name = target.rsplit("/", 1)[-1]
+            if names_a_noust_unit(name) or not await _is_an_application(upstream, name):
+                # Any other name is a unit's, and the server's journals are not its team's.
+                if not scope.holds_on_server(Permission.SERVER_READ):
+                    await _close_browser(
+                        websocket, WS_CLOSE_FORBIDDEN, f"Application not found: {name}"
+                    )
+                    return
+                settle_at(session, permissions_at(session, None))
+                upstream = replace(upstream, headers=await _headers_for(record, session))
         await _relay_websocket(websocket, session, resource, record, upstream, target)
     finally:
         upstream.release()
+
+
+async def _headers_for(node: NodeRecord, session: dict[str, Any]) -> dict[str, str]:
+    """
+    Args:
+        node: The node.
+        session: The central's payload.
+
+    Returns:
+        The headers that say who is asking, for what the payload holds now.
+    """
+
+    def build() -> dict[str, str]:
+        client = nodes_api.node_client(node)
+        return dict(client.auth_headers(**forwarded_identity(session, node.name)))
+
+    return await run_in_threadpool(build)
+
+
+async def _is_an_application(upstream: Upstream, name: str) -> bool:
+    """
+    Ask a node whether a name is one of its applications'.
+
+    Its journal stream takes an application's domain or a unit's name, and only the node knows which
+    one a name is.
+
+    Args:
+        upstream: Where the node answers, and the headers that say who asks.
+        name: The name, as the stream's path spells it.
+
+    Returns:
+        True when the node has that application; False for anything else, its silence included.
+    """
+    client = _new_client(upstream)
+    try:
+        answer = await client.get(f"/api/apps/{quote(name, safe='')}", headers=upstream.headers)
+    except httpx.HTTPError as exc:
+        logger.info("A node did not say whether %s is an application: %s", name, exc)
+        return False
+    finally:
+        await client.aclose()
+    return answer.status_code == 200
 
 
 async def _relay_websocket(

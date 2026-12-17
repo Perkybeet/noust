@@ -17,6 +17,8 @@ from typing import Any
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from noust.web.api import node_proxy
 from noust.web.api.scope import INSTANCE_PERMISSIONS_SINCE
@@ -30,6 +32,7 @@ class Bridge(httpx.ASGITransport):
 
     Attributes:
         seen: What arrived, as ``(method, path, headers)``, the schema left out.
+        streams: The WebSockets opened, as ``(url, headers)``: each is cut at the server's door.
         forget: Headers a central of another release would not send.
     """
 
@@ -43,6 +46,7 @@ class Bridge(httpx.ASGITransport):
         self.world = world
         self.token = token
         self.seen: list[tuple[str, str, dict[str, str]]] = []
+        self.streams: list[tuple[str, dict[str, str]]] = []
         self.forget: frozenset[str] = frozenset()
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
@@ -104,6 +108,45 @@ class Bridge(httpx.ASGITransport):
         )
         return len(self.seen) > before, answer
 
+    def follow(
+        self, who: str | dict[str, str], stream: str, *, node: str = "acme-1"
+    ) -> tuple[dict[str, str] | None, str]:
+        """
+        Open a server's WebSocket through the central, as far as the server's door.
+
+        Args:
+            who: One of the people, or the headers of another credential.
+            stream: The server's stream, after ``/ws/``.
+            node: The server.
+
+        Returns:
+            The headers the server was opened with, or None when the central did not open it, and the
+            reason the person was given.
+        """
+        before = len(self.streams)
+        headers = self.world.as_(who) if isinstance(who, str) else who
+        with pytest.raises(WebSocketDisconnect) as closed:
+            with self.world.client.websocket_connect(
+                f"/ws/nodes/{node}/{stream}", headers=headers
+            ) as socket:
+                socket.receive_json()
+        sent = self.streams[-1][1] if len(self.streams) > before else None
+        return sent, closed.value.reason
+
+    def as_server(self, sent: dict[str, str]) -> tuple[TestClient, dict[str, str]]:
+        """
+        Stand where the tunnel ends, with what a central sent.
+
+        Args:
+            sent: The headers.
+
+        Returns:
+            A client of the server from its own loopback, and the headers with its fleet token.
+        """
+        kept = {k: v for k, v in sent.items() if k.lower() not in {"authorization", *self.forget}}
+        server = TestClient(self.world.client.app, client=("127.0.0.1", 50003))
+        return server, {**kept, "Authorization": f"Bearer {self.token}"}
+
 
 def build_bridge(world: World, monkeypatch: pytest.MonkeyPatch) -> Bridge:
     """
@@ -124,5 +167,11 @@ def build_bridge(world: World, monkeypatch: pytest.MonkeyPatch) -> Bridge:
             transport=bridge, base_url="http://127.0.0.1"
         ),
     )
+
+    async def at_the_door(url: str, headers: dict[str, str]) -> Any:
+        bridge.streams.append((url, dict(headers)))
+        raise OSError("cut here")
+
+    monkeypatch.setattr(node_proxy, "connect_node_websocket", at_the_door)
     bridge.runs(INSTANCE_PERMISSIONS_SINCE)
     return bridge

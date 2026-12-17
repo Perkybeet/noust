@@ -17,7 +17,7 @@ import re
 import sqlite3
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 
 from noust.core.deploy_failures import coded as deploy_failure
@@ -26,6 +26,8 @@ from noust.core.first_deploys import FirstDeploy, FirstDeploys
 from noust.core.teams import ownership_target
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import CodedText, NoustErrorRoute
+from noust.web.api.scope import ensure_permission_at
+from noust.web.permissions import Permission
 
 logger = logging.getLogger(__name__)
 
@@ -129,12 +131,13 @@ def list_first_deploys(
 
 
 @router.post("/{attempt}/dismiss", status_code=204)
-def dismiss_first_deploy(attempt: str, session: Session) -> Response:
+def dismiss_first_deploy(attempt: str, request: Request, session: Session) -> Response:
     """
     Put a failed first deployment away: it stops being listed, here and in what needs attention.
 
     Args:
         attempt: The deployment's job id: the failure is the job's.
+        request: The incoming request, for the audit record of a refusal.
         session: The authenticated session.
 
     Returns:
@@ -144,13 +147,19 @@ def dismiss_first_deploy(attempt: str, session: Session) -> Response:
         ValidationError: 400 when the id is not a job's.
         HTTPException: 404 when there is no such failure, or it belongs to a project the caller
             does not see (which reads as absent).
+        PermissionDenied: 403 when the caller may not manage applications in the project the
+            deployment was for.
     """
     if not _JOB_ID.fullmatch(attempt):
         raise ValidationError(
             f"Invalid job id: {attempt!r}",
             details="Job ids are hexadecimal, as returned when the deployment was queued.",
         )
-    if not FirstDeploys().dismiss(attempt):
+    attempts = FirstDeploys()
+    placed = attempts.placement(attempt)
+    if placed is not None:
+        ensure_permission_at(request, session, placed, Permission.APPS_MANAGE)
+    if placed is None or not attempts.dismiss(attempt):
         raise HTTPException(status_code=404, detail=f"No failed first deployment: {attempt}")
     return Response(status_code=204)
 

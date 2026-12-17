@@ -12,6 +12,7 @@ seen to arrive and one that is refused is seen not to.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -324,9 +325,54 @@ class TestStreams:
         self, world: World, fleet: StoreManager
     ) -> None:
         with world.client.websocket_connect(
-            "/ws/nodes/acme-1/events", headers=world.as_("alice")
+            "/ws/nodes/acme-1/jobs", headers=world.as_("alice")
         ) as socket:
             assert "from the node" in socket.receive_text()
+
+    def test_the_event_stream_of_its_server_tells_it_of_its_applications(
+        self, world: World, fleet: StoreManager, served: tuple[FakeNode, int]
+    ) -> None:
+        def frame(name: str, **data: Any) -> str:
+            return f"event: {name}\ndata: {json.dumps(data)}\n\n"
+
+        node, _ = served
+        theirs = [
+            frame("app", domain="a.example", state="running"),
+            frame("job", id="j1", domain="a.example"),
+            frame("state", id="j1", state="running"),
+            frame("notice", text="Deployed", state="running"),
+        ]
+        servers = [
+            frame("job", id="j2", domain=None),
+            frame("state", id="j2", state="failed"),
+            frame("notice", text="Installing mongodb failed", state="failed"),
+            frame("operation", operation="os_updates"),
+            frame("metrics", cpu=3),
+            frame("anything", domain="a.example"),
+        ]
+        node.frames[:] = [servers[0], *theirs, *servers]
+        try:
+            url = "/api/nodes/acme-1/events"
+            heard = world.client.get(url, headers=world.as_("alice")).text
+            everything = world.client.get(url, headers=world.as_("admin")).text
+        finally:
+            node.frames.clear()
+
+        assert heard == ": connected\n\n" + "".join(theirs)
+        assert everything.startswith(": connected\n\n" + servers[0] + "".join(theirs + servers))
+        assert everything.count("event: machine") == 3
+
+    @pytest.mark.parametrize("size", [1, 7, 4096])
+    def test_a_frame_is_judged_whole_however_it_arrives(self, size: int) -> None:
+        stream = (
+            b': keepalive\n\nevent: app\ndata: {"domain": "a.example"}\n\n'
+            b'event: machine\ndata: {"cpu": 1}\n\nevent: app\ndata: {"domain"'
+        )
+        frames = node_proxy._TeamFrames()
+        passed = b"".join(
+            frames.feed(stream[start : start + size]) for start in range(0, len(stream), size)
+        )
+        assert passed == b': keepalive\n\nevent: app\ndata: {"domain": "a.example"}\n\n'
 
     def test_another_teams_server_has_no_stream_for_it(
         self, world: World, fleet: StoreManager

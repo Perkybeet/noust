@@ -387,6 +387,11 @@ What a member does on a team's server is held twice, by the central, before the 
   the server answers a team's member as it would answer one of its own teams'. A server before 4.4 does
   not read it: a call that needs it is answered `403` with `"error": "node_too_old"` and the version to
   update that server to. An administrator of the central is not affected.
+- **What is followed live** is held to the same: a member follows the journals and the jobs of the
+  applications of its team's server and hears of them in its event stream, and what is the server's (the
+  log of a container, the journal of a unit by its name, the machine's figures) is for who reads the server.
+- **A copy the central holds** is given back by who manages backups in the team of the server it goes to, as
+  well as in the one it came from.
 
 How the central reaches a server (its key, SSH options, bastion, inventory, monitoring pause), adding and
 removing servers, labels, placements across servers and the fleet's aggregate views stay the

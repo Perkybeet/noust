@@ -46,6 +46,7 @@ from noust.web.permissions import PUBLIC, Permission
 from noust.web.permissions.registry import permission_for_route
 from noust.web.permissions.scopes import (
     APP,
+    BODY,
     DATABASE,
     DEPLOYMENT,
     DOMAIN,
@@ -470,6 +471,68 @@ class TestEveryRouteIsHeldToTheScope:
         assert not loose, (
             "Ask with ensure_permission_at() where the resource lives, or require_instance_scope() "
             "for what is the server's:\n" + "\n".join(loose)
+        )
+
+    #: The scoped routes that change something and ask for no place, with the reason.
+    CHANGES_NO_ONES = {
+        # Code being sent: nothing here is anybody's but the caller's, and using it is
+        # POST /api/apps, which asks where.
+        ("POST", "/api/uploads"),
+        ("POST", "/api/uploads/dockerfile"),
+        ("PUT", "/api/uploads/{upload_id}"),
+        ("POST", "/api/uploads/{upload_id}/complete"),
+        ("DELETE", "/api/uploads/{upload_id}"),
+        # Each step is a call to this API as whoever asked.
+        ("POST", "/api/manifest/apply"),
+    }
+
+    def test_a_scoped_route_that_changes_something_asks_where_it_is(self, served: Any) -> None:
+        # Its route names no resource, so nobody but the handler can ask what is held where the
+        # thing it changes lives; the permission of the route is held in some team, whichever.
+        asks = frozenset(
+            {
+                "ensure_permission_at",
+                "ensure_permission_for",
+                "ensure_permission_in_team",
+                "permissions_at",
+                "resolve_target_for",
+            }
+        )
+        loose = set()
+        for method, template, route in served_routes(served):
+            rule = rule_for(method, template)
+            if method == "GET" or rule is None or rule.scoping != SCOPED:
+                continue
+            place = (route.endpoint.__module__, route.endpoint.__name__)
+            if not calls_reached(place, asks):
+                loose.add((method, template))
+        assert loose == self.CHANGES_NO_ONES, (
+            "Ask with ensure_permission_for() where what the handler changes lives"
+        )
+
+    #: A field of a body that names something which already is somebody's.
+    NAMES_SOMETHING = frozenset({"app", "target_node", "from_app"})
+
+    def test_what_a_body_names_is_judged_too(self, served: Any) -> None:
+        asks = frozenset({"ensure_permission_at", "ensure_permission_for"})
+        loose = []
+        for method, template, route in served_routes(served):
+            rule = rule_for(method, template)
+            if rule is None or rule.scoping not in (RESOURCE, SCOPED):
+                continue
+            judged = {name for ref in rule.refs if ref.where == BODY for name in ref.names}
+            place = (route.endpoint.__module__, route.endpoint.__name__)
+            named = {
+                name
+                for parameter in route.dependant.body_params
+                for name in getattr(parameter.field_info.annotation, "model_fields", None)
+                or getattr(getattr(parameter, "type_", None), "__fields__", {})
+            }
+            if named & self.NAMES_SOMETHING - judged and not calls_reached(place, asks):
+                loose.append(f"{method} {template}")
+        assert not loose, (
+            "Give the rule a BODY reference, or ask ensure_permission_at() where it lives:\n"
+            + "\n".join(loose)
         )
 
     def test_the_lists_and_creations_are_the_only_scoped_routes(self, served: Any) -> None:

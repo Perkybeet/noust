@@ -101519,7 +101519,7 @@
     },
     "/api/central-backups/{node}/{kind}/restore": {
       "post": {
-        "description": "Give a copy back to a server and restore it there, as a job.\n\nTo the server it came from, or to another of the fleet. The copy is checked whole on the central\nbefore a byte leaves, the file travels as an upload that resumes, and the server restores it with\nthe manager of its kind, as the person who asked. Moving a copy between two servers passes it\nthrough this central's line; that is why it is asked for and never done by itself.\n\nArgs:\n    node: The server the copy is of.\n    kind: The kind of copy.\n    body: Which copy, where it goes and what is confirmed.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job.\n\nRaises:\n    ResourceNotFoundError: The central holds no such copy, or the target is not a server the\n        caller sees.",
+        "description": "Give a copy back to a server and restore it there, as a job.\n\nTo the server it came from, or to another of the fleet. The copy is checked whole on the central\nbefore a byte leaves, the file travels as an upload that resumes, and the server restores it with\nthe manager of its kind, as the person who asked. Moving a copy between two servers passes it\nthrough this central's line; that is why it is asked for and never done by itself.\n\nArgs:\n    node: The server the copy is of.\n    kind: The kind of copy.\n    body: Which copy, where it goes and what is confirmed.\n    request: The incoming request, for the audit record of a refusal.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job.\n\nRaises:\n    ResourceNotFoundError: The central holds no such copy, or the target is not a server the\n        caller sees.\n    PermissionDenied: 403 when the caller may not manage backups in the team of the server it\n        goes to.",
         "operationId": "restore_copy_api_central_backups__node___kind__restore_post",
         "parameters": [
           {
@@ -102338,7 +102338,7 @@
         "x-noust-permission": "apps.read"
       },
       "post": {
-        "description": "Obtain a certificate for a domain.\n\nArgs:\n    domain: Primary domain of the certificate.\n    data: Issuance options.\n    session: The authenticated session.\n\nReturns:\n    The queued job.\n\nRaises:\n    ValidationError: When ``method`` is not one of the methods certbot\n        offers, or a domain in ``domains`` is not a valid domain name.",
+        "description": "Obtain a certificate for a domain.\n\nArgs:\n    domain: Primary domain of the certificate.\n    data: Issuance options.\n    session: The authenticated session.\n\nReturns:\n    The queued job.\n\nRaises:\n    ValidationError: When ``method`` is not one of the methods certbot\n        offers, or a domain in ``domains`` is not a valid domain name.\n    NoustPermissionError: 403 for a name that is not the application's or a ``webroot``\n        of the caller's, unless its role on the server manages applications.",
         "operationId": "create_certificate_api_certs__domain__post",
         "parameters": [
           {
@@ -105919,7 +105919,7 @@
         "x-noust-permission": "databases.read"
       },
       "post": {
-        "description": "Create a database and record it in the store.\n\nIt belongs to the application it is created for, and to the project the\nrequest names when it has none.\n\nArgs:\n    request: The create request.\n    http_request: The incoming request, for the audit record of a refusal.\n    session: The authenticated session.\n\nReturns:\n    The new database.\n\nRaises:\n    DatabaseExistsError: When the database already exists.\n    ValidationError: 400 when the application is not one the caller sees.",
+        "description": "Create a database and record it in the store.\n\nIt belongs to the application it is created for and lives where that one\ndoes, whatever the request says besides; with none, to the project the\nrequest names. Either way it takes writing databases there.\n\nArgs:\n    request: The create request.\n    http_request: The incoming request, for the audit record of a refusal.\n    session: The authenticated session.\n\nReturns:\n    The new database.\n\nRaises:\n    DatabaseExistsError: When the database already exists.\n    ValidationError: 400 when the application is not one the caller sees.\n    PermissionDenied: 403 when the caller may not write databases where it\n        would live.",
         "operationId": "create_database_api_databases_databases_post",
         "requestBody": {
           "content": {
@@ -112646,7 +112646,7 @@
         "x-noust-permission": "apps.read"
       },
       "post": {
-        "description": "Freeze deploys.\n\nOne application with ``domain``, or the whole server without: that one is the\ninstance's to decide, not a team's.\n\nArgs:\n    body: The reason, what to freeze and for how long.\n    session: The authenticated session.\n\nReturns:\n    The freeze.\n\nRaises:\n    HTTPException: 404 when the application is unknown (or another team's), 403\n        when a team member freezes the server.\n    ValidationError: The reason, a time or the length is not acceptable (400).",
+        "description": "Freeze deploys.\n\nOne application with ``domain``, or the whole server without: that one is the\ninstance's to decide, not a team's.\n\nArgs:\n    body: The reason, what to freeze and for how long.\n    request: The incoming request, for the audit record of a refusal.\n    session: The authenticated session.\n\nReturns:\n    The freeze.\n\nRaises:\n    HTTPException: 404 when the application is unknown (or another team's), 403\n        when a team member freezes the server, or an application where it may not\n        deploy.\n    ValidationError: The reason, a time or the length is not acceptable (400).",
         "operationId": "create_freeze_api_deploy_freezes_post",
         "requestBody": {
           "content": {
@@ -112689,7 +112689,7 @@
     },
     "/api/deploy-freezes/{freeze_id}": {
       "delete": {
-        "description": "Lift a freeze before it ends.\n\nArgs:\n    freeze_id: The freeze's number.\n    session: The authenticated session.\n\nReturns:\n    The freeze that was lifted.\n\nRaises:\n    HTTPException: 404 when there is no such freeze (or its application is\n        another team's); 403 when a team member lifts the server's.",
+        "description": "Lift a freeze before it ends.\n\nArgs:\n    freeze_id: The freeze's number.\n    request: The incoming request, for the audit record of a refusal.\n    session: The authenticated session.\n\nReturns:\n    The freeze that was lifted.\n\nRaises:\n    HTTPException: 404 when there is no such freeze (or its application is\n        another team's); 403 when a team member lifts the server's, or one of an\n        application where it may not deploy.",
         "operationId": "lift_freeze_api_deploy_freezes__freeze_id__delete",
         "parameters": [
           {
@@ -116975,7 +116975,7 @@
     },
     "/api/first-deploys/{attempt}/dismiss": {
       "post": {
-        "description": "Put a failed first deployment away: it stops being listed, here and in what needs attention.\n\nArgs:\n    attempt: The deployment's job id: the failure is the job's.\n    session: The authenticated session.\n\nReturns:\n    An empty answer.\n\nRaises:\n    ValidationError: 400 when the id is not a job's.\n    HTTPException: 404 when there is no such failure, or it belongs to a project the caller\n        does not see (which reads as absent).",
+        "description": "Put a failed first deployment away: it stops being listed, here and in what needs attention.\n\nArgs:\n    attempt: The deployment's job id: the failure is the job's.\n    request: The incoming request, for the audit record of a refusal.\n    session: The authenticated session.\n\nReturns:\n    An empty answer.\n\nRaises:\n    ValidationError: 400 when the id is not a job's.\n    HTTPException: 404 when there is no such failure, or it belongs to a project the caller\n        does not see (which reads as absent).\n    PermissionDenied: 403 when the caller may not manage applications in the project the\n        deployment was for.",
         "operationId": "dismiss_first_deploy_api_first_deploys__attempt__dismiss_post",
         "parameters": [
           {
@@ -122117,7 +122117,7 @@
     },
     "/api/jobs/{job_id}/cancel": {
       "post": {
-        "description": "Cancel a job: take it out of the queue, or stop the build that runs.\n\nA job that waits is cancelled at once and never starts. A deploy or an\nupdate that is building is stopped: its build's unit is stopped, the\nrelease it was making is removed, the deployment is recorded as cancelled\nand what served before is never touched; the application's lock is\nreleased and the queue moves on. From the moment its release starts to be\nactivated it is too late (409 ``cancel_refused``): the activation finishes\nor puts back what served by itself.\n\nArgs:\n    job_id: Job identifier.\n    session: The authenticated session.\n\nReturns:\n    The action outcome: ``cancelled`` for a job that had not started,\n    ``cancelling`` for one that runs and was asked to stop.\n\nRaises:\n    HTTPException: 404 when the job is unknown.\n    CancelRefused: 409 when it has finished, cannot be interrupted, or its\n        release is already being activated.",
+        "description": "Cancel a job: take it out of the queue, or stop the build that runs.\n\nA job that waits is cancelled at once and never starts. A deploy or an\nupdate that is building is stopped: its build's unit is stopped, the\nrelease it was making is removed, the deployment is recorded as cancelled\nand what served before is never touched; the application's lock is\nreleased and the queue moves on. From the moment its release starts to be\nactivated it is too late (409 ``cancel_refused``): the activation finishes\nor puts back what served by itself.\n\nA job of no application (an engine installed, the system updated) is the server's, and so is\ncancelling it.\n\nArgs:\n    job_id: Job identifier.\n    request: The incoming request, for the audit record of a refusal.\n    session: The authenticated session.\n\nReturns:\n    The action outcome: ``cancelled`` for a job that had not started,\n    ``cancelling`` for one that runs and was asked to stop.\n\nRaises:\n    HTTPException: 404 when the job is unknown.\n    CancelRefused: 409 when it has finished, cannot be interrupted, or its\n        release is already being activated.\n    PermissionDenied: 403 when it is the server's and the caller may not act on the server.",
         "operationId": "cancel_job_api_jobs__job_id__cancel_post",
         "parameters": [
           {
@@ -137135,7 +137135,7 @@
     },
     "/api/terminal/sessions/{session_id}": {
       "delete": {
-        "description": "End somebody's terminal.\n\nThe program is stopped and the recording closed. The server's own sessions\nneed the ``server.terminal`` permission too.\n\nArgs:\n    session_id: The session.\n    session: The authenticated session.\n\nReturns:\n    That it ended.\n\nRaises:\n    HTTPException: 404 when it is not open, or not the caller's to see.",
+        "description": "End somebody's terminal.\n\nThe program is stopped and the recording closed. It takes opening terminals\nin the application it is in; the server's own sessions, and a container's,\nare the server's, and the first need the ``server.terminal`` permission too.\n\nArgs:\n    session_id: The session.\n    request: The incoming request, for the audit record of a refusal.\n    session: The authenticated session.\n\nReturns:\n    That it ended.\n\nRaises:\n    HTTPException: 404 when it is not open, or not the caller's to see.\n    PermissionDenied: 403 when the caller may not open one there.",
         "operationId": "end_session_api_terminal_sessions__session_id__delete",
         "parameters": [
           {

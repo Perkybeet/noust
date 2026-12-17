@@ -133,6 +133,8 @@ _BODY_DATABASE = Ref(DATABASE, BODY, ("engine", "database"))
 _PUBLIC_DATABASE = Ref(DATABASE, PATH, ("engine", "database"))
 _NODE_REF = Ref(NODE, PATH, ("node",))
 _BODY_DOMAIN = Ref(APP, BODY, ("domain",))
+#: The application a database is linked to, as the body of the call names it.
+_BODY_APP = Ref(APP, BODY, ("app",))
 #: The application a release is promoted to: named in the body, and as visible as the source.
 _BODY_TARGET = Ref(APP, BODY, ("target",))
 
@@ -219,6 +221,10 @@ RULES: tuple[Rule, ...] = (
     _rule("/api/databases/databases", SCOPED),
     # Adopting records every database an engine holds, other teams' included.
     _rule("/api/databases/databases/adopt", INSTANCE),
+    # The application whose environment names the database: the link is its too.
+    _rule(
+        "/api/databases/databases/{engine}/{name}/links/detected", RESOURCE, _DATABASE, _BODY_APP
+    ),
     _rule("/api/databases/databases/{engine}/{name}/**", RESOURCE, _DATABASE),
     _rule("/api/databases/provisioning/plan", RESOURCE, Ref(APP, QUERY, ("domain",))),
     # The engines and versions this server can offer: a catalogue, like the engines'.

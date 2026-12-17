@@ -28,7 +28,7 @@ import re
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from noust.core import deploy_guard
@@ -52,6 +52,7 @@ from noust.validators.names import validate_filename
 from noust.web.api.auth import get_current_session
 from noust.web.api.certs import require_own_order
 from noust.web.api.deps import CodedText, NoustErrorRoute, require_elevated, strict_domain
+from noust.web.api.scope import ensure_permission_for
 from noust.web.auth import actor_label
 from noust.web.jobs import (
     Job,
@@ -66,6 +67,7 @@ from noust.web.jobs import (
     update_app_job,
     visible_state,
 )
+from noust.web.permissions import Permission
 from noust.web.pydantic_compat import iso_offset_validator
 from noust.web.refusal import refusal
 
@@ -1137,7 +1139,7 @@ def get_job_log(
 
 @router.post("/{job_id}/cancel", response_model=JobActionResponse)
 def cancel_job(
-    job_id: str, session: Annotated[dict, Depends(get_current_session)]
+    job_id: str, request: Request, session: Annotated[dict, Depends(get_current_session)]
 ) -> JobActionResponse:
     """
     Cancel a job: take it out of the queue, or stop the build that runs.
@@ -1150,8 +1152,12 @@ def cancel_job(
     activated it is too late (409 ``cancel_refused``): the activation finishes
     or puts back what served by itself.
 
+    A job of no application (an engine installed, the system updated) is the server's, and so is
+    cancelling it.
+
     Args:
         job_id: Job identifier.
+        request: The incoming request, for the audit record of a refusal.
         session: The authenticated session.
 
     Returns:
@@ -1162,9 +1168,13 @@ def cancel_job(
         HTTPException: 404 when the job is unknown.
         CancelRefused: 409 when it has finished, cannot be interrupted, or its
             release is already being activated.
+        PermissionDenied: 403 when it is the server's and the caller may not act on the server.
     """
     validated = _validated_job_id(job_id)
     manager = get_job_manager()
+    job = manager.get_job(validated)
+    if job is not None and not job.metadata.get("domain"):
+        ensure_permission_for(request, session, None, Permission.APPS_OPERATE)
 
     try:
         outcome = manager.cancel(validated, actor=actor_label(session))

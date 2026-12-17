@@ -653,6 +653,37 @@ class TestListingAndEnding:
         assert kill["actor"] == "token:alice-token"
         assert kill["details"]["opened_by"] == "token:alice-token"
 
+    def test_ending_one_takes_opening_it_there(self, world, knobs):
+        # Dora runs Acme and only reads the other teams, though she belongs to every one.
+        knobs.set(server_enabled=True)
+        world.people["dora"] = make_person(
+            world.teams, "dora", "viewer", team="acme", team_role="admin"
+        )
+        for team in ("globex", "default"):
+            world.teams.add_member(team, "dora", "viewer")
+        mine, theirs = self.open_two(world)
+        servers = world.client.post(
+            "/api/server/terminal", json={}, headers=world.as_("admin")
+        ).json()
+
+        def end(who: str, ticket: dict[str, Any]) -> int:
+            path = f"/api/terminal/sessions/{ticket['session']}"
+            return world.client.delete(path, headers=world.as_(who)).status_code
+
+        with (
+            open_socket(world, "alice", mine["ticket"]) as first,
+            open_socket(world, "admin", theirs["ticket"]) as second,
+            open_socket(world, "admin", servers["ticket"]) as third,
+        ):
+            for socket in (first, second, third):
+                receive_until(socket, "ready")
+            assert end("dora", theirs) == 403
+            assert end("dora", servers) == 403
+            assert end("dora", mine) == 200
+            assert end("admin", theirs) == end("admin", servers) == 200
+            for socket in (first, second, third):
+                receive_until(socket, "ended")
+
     def test_a_viewer_cannot_list_or_end(self, world):
         assert (
             world.client.get("/api/terminal/sessions", headers=world.as_("dana")).status_code == 403

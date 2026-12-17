@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from noust.core import deploy_freeze
@@ -26,7 +26,7 @@ from noust.core.teams import scoped_store
 from noust.web.api.app_rollout import FreezeOut
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import NoustErrorRoute, strict_domain
-from noust.web.api.scope import require_instance_scope
+from noust.web.api.scope import ensure_permission_for, require_instance_scope
 from noust.web.auth import actor_label
 from noust.web.permissions import Permission
 
@@ -107,7 +107,9 @@ def list_freezes(
 
 @router.post("", response_model=FreezeOut, status_code=201)
 def create_freeze(
-    body: FreezeRequest, session: Annotated[dict, Depends(get_current_session)]
+    body: FreezeRequest,
+    request: Request,
+    session: Annotated[dict, Depends(get_current_session)],
 ) -> FreezeOut:
     """
     Freeze deploys.
@@ -117,6 +119,7 @@ def create_freeze(
 
     Args:
         body: The reason, what to freeze and for how long.
+        request: The incoming request, for the audit record of a refusal.
         session: The authenticated session.
 
     Returns:
@@ -124,7 +127,8 @@ def create_freeze(
 
     Raises:
         HTTPException: 404 when the application is unknown (or another team's), 403
-            when a team member freezes the server.
+            when a team member freezes the server, or an application where it may not
+            deploy.
         ValidationError: The reason, a time or the length is not acceptable (400).
     """
     domain: str | None = None
@@ -134,6 +138,7 @@ def create_freeze(
         domain = strict_domain(body.domain)
         if scoped_store().get_app(domain) is None:
             raise HTTPException(status_code=404, detail=f"Application not found: {domain}")
+        ensure_permission_for(request, session, domain, Permission.APPS_DEPLOY)
     freeze = deploy_freeze.create(
         body.reason,
         domain=domain,
@@ -147,13 +152,16 @@ def create_freeze(
 
 @router.delete("/{freeze_id}", response_model=LiftedResponse)
 def lift_freeze(
-    freeze_id: int, session: Annotated[dict, Depends(get_current_session)]
+    freeze_id: int,
+    request: Request,
+    session: Annotated[dict, Depends(get_current_session)],
 ) -> LiftedResponse:
     """
     Lift a freeze before it ends.
 
     Args:
         freeze_id: The freeze's number.
+        request: The incoming request, for the audit record of a refusal.
         session: The authenticated session.
 
     Returns:
@@ -161,12 +169,15 @@ def lift_freeze(
 
     Raises:
         HTTPException: 404 when there is no such freeze (or its application is
-            another team's); 403 when a team member lifts the server's.
+            another team's); 403 when a team member lifts the server's, or one of an
+            application where it may not deploy.
     """
     freeze = deploy_freeze.get_freeze(freeze_id)
     if freeze is None or not _visible(freeze):
         raise HTTPException(status_code=404, detail=f"Freeze not found: {freeze_id}")
     if freeze.domain is None:
         require_instance_scope(Permission.APPS_DEPLOY)
+    else:
+        ensure_permission_for(request, session, freeze.domain, Permission.APPS_DEPLOY)
     lifted = deploy_freeze.lift(identifier=freeze_id, by=actor_label(session))
     return LiftedResponse(lifted=[FreezeOut(**f.to_dict()) for f in lifted])

@@ -20,8 +20,10 @@ from fastapi.testclient import TestClient
 
 from noust.core.exceptions import ValidationError
 from noust.core.permission_catalog import Permission
+from noust.web.api import nodes as nodes_api
 from noust.web.api import services
 from noust.web.api.databases import query
+from noust.web.api.fleet import asker_for
 from noust.web.permissions.roles import VIEWER
 from noust.web.permissions.team_roles import permissions_at, settle_at
 from tests.support.node_bridge import Bridge, build_bridge
@@ -185,6 +187,35 @@ class TestThroughACentral:
             assert arrived and answer.status_code == 403, answer.text
             assert bridge.seen[-1][2]["x-noust-actor-scope"] == "read"
             assert bridge("admin", "GET", path)[1].status_code == 200
+
+    def test_what_is_asked_of_one_server_goes_with_its_teams_permissions(
+        self, world: World, bridge: Bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        from noust.managers.database.uploads import UploadStore
+        from noust.web.api import backup_returns
+        from noust.web.server import get_token_manager
+
+        arriving = UploadStore(tmp_path / "returns", profile=backup_returns.RETURNS)
+        monkeypatch.setattr(backup_returns, "_returns", lambda: arriving)
+
+        payload = get_token_manager().verify_api_token(world.people["dora"].token, "127.0.0.1")
+        assert payload is not None
+        there, anywhere = asker_for(payload, "acme-1"), asker_for(payload)
+        assert Permission.BACKUPS_MANAGE in (there.permissions or [])
+        assert (there.scope, anywhere.scope) == ("admin", "read")
+        assert set(anywhere.permissions or []) == VIEWER
+        # What a copy is given back with is admitted by the server, and by no one who only reads.
+        server = TestClient(bridge.world.client.app, client=("127.0.0.1", 50004))
+        client = nodes_api.node_client(world.store.get_node("acme-1"))
+        body = {"size": 10, "sha256": "a" * 64, "file_name": "x.tar.gz"}
+        answers = []
+        for asker in (there, anywhere):
+            told = asker.headers()
+            told.pop("heartbeat")
+            headers = {**client.auth_headers(**told), "Authorization": f"Bearer {bridge.token}"}
+            path = "/api/backup-collection/returns"
+            answers.append(server.post(path, json=body, headers=headers).status_code)
+        assert answers == [201, 403]
 
     def test_a_central_that_does_not_say_it_reads_no_more(
         self, bridge: Bridge, monkeypatch: pytest.MonkeyPatch

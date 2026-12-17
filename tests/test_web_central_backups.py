@@ -397,6 +397,47 @@ class TestGivingACopyBack:
             elsewhere.text,
         )
 
+    def test_where_it_goes_has_to_be_the_callers_to_change_too(
+        self, world: World, held: None, jobs: list[dict[str, Any]]
+    ) -> None:
+        # Dora administers acme and only reads globex, whether or not she belongs to every team.
+        from tests.support.teams_support import make_person
+
+        dora = make_person(world.teams, "dora", "viewer", team="acme", team_role="admin")
+        world.teams.add_member("globex", "dora", "viewer")
+
+        def give(target: str) -> Any:
+            return world.client.post(
+                f"{BASE}/acme-1/app/restore",
+                json={"item": "acme-1_1", "target_node": target},
+                headers=dora.headers,
+            )
+
+        assert give("globex-1").status_code == 403
+        assert give("spare").status_code == 404
+        world.teams.add_member("default", "dora", "viewer")
+        assert give("globex-1").status_code == 403
+        assert give("spare").status_code == 403
+        assert jobs == []
+        assert give("acme-1").status_code == 202
+        (call,) = jobs
+        asker = call["kwargs"]["asker"]
+        assert "backups.manage" in asker["permissions"]
+        assert "backups.manage" not in asker["instance_permissions"]
+
+    def test_an_administrator_and_the_master_token_give_it_back_anywhere(
+        self, world: World, held: None, jobs: list[dict[str, Any]]
+    ) -> None:
+        for headers in (world.as_("admin"), world.master):
+            for target in ("acme-1", "globex-1", "spare"):
+                response = world.client.post(
+                    f"{BASE}/acme-1/app/restore",
+                    json={"item": "acme-1_1", "target_node": target},
+                    headers=headers,
+                )
+                assert response.status_code == 202, response.text
+        assert len(jobs) == 6
+
     def test_another_teams_copy_cannot_be_given_back_by_a_member(
         self, world: World, held: None, jobs: list[dict[str, Any]]
     ) -> None:
