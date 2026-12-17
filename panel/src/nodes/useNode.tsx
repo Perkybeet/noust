@@ -13,11 +13,11 @@ import type { ReactNode } from "react";
 import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
 
 import { focusPageTitle } from "../app/focus";
-import { allServersTargetOf, entryAt, serverTargetOf } from "../app/nav";
+import { allServersTargetOf, areaOf, entryAt, serverTargetOf } from "../app/nav";
 import { contextOf, nodeFromSearch, serverPath, switchTarget } from "../app/nodeRoute";
 import type { ConsoleContext } from "../app/nodeRoute";
 import { useCentral } from "../features/central/central";
-import { useOffers } from "../features/central/features";
+import { isOwnMachineOnly, scopedOffers, useOffers } from "../features/central/features";
 import type { FeatureNeed } from "../features/central/features";
 import { rememberAll, rememberServer, useLastServer } from "./lastServer";
 
@@ -122,14 +122,15 @@ export function useSelection(): Selection {
 /**
  * What the server the console is on can do, as one filter for every list of destinations and actions: the central's own table
  * (`session.central.features`) when the selector is on the central itself, and everything when it is on a node or on All
- * servers, whose own machines and faces are not the central's to judge. A hub is one more server of the selector, and chosen
+ * servers, whose own machines and faces are not the central's to judge, but for what is about the machine the central runs on
+ * (`scopedOffers`: Deploy on this machine is the central's and no node's). A hub is one more server of the selector, and chosen
  * it offers what a hub can do, no more.
  */
 export function useScopeOffers(): (need: FeatureNeed | undefined) => boolean {
   const selection = useSelection();
   const offered = useOffers();
   const own = selection.kind === "server" && selection.node === null;
-  return useCallback((need) => !own || offered(need), [own, offered]);
+  return useMemo(() => scopedOffers(own, offered), [own, offered]);
 }
 
 /**
@@ -171,7 +172,7 @@ export function allServersTarget(pathname: string): string {
  * Switches the console to another server (null: this one), staying on the same page when every server has it and
  * going to the list of its area otherwise (see `switchTarget`). From the fleet's pages it opens the same section on the server
  * chosen. A page the central itself cannot do (a hub has no databases) opens its home instead: a server is chosen to see what it
- * has, and never to find a page that says it has not. On a page of the instance, which is no server's, nothing is opened: only the
+ * has, and never to find a page that says it has not; the same for a section that is about the central's own machine, on a node. On a page of the instance, which is no server's, nothing is opened: only the
  * selector moves, and the next page the person opens is the chosen server's.
  */
 export function useSwitchNode(): (target: string | null) => Promise<void> {
@@ -190,8 +191,10 @@ export function useSwitchNode(): (target: string | null) => Promise<void> {
       // A resource the other server may not have (an application) leaves the person in its area, not at the server's home.
       const same = switchTarget(location.pathname, matches.at(-1)?.routeId);
       const candidate: string = kind === "fleet" ? serverTargetOf(location.pathname) : same === "/" && location.pathname !== "/" ? serverTargetOf(location.pathname) : same;
-      // Only the central's own table is known here: a node is a server, and answers for itself.
-      const to = target === null && !offered(entryAt(candidate)?.feature) ? "/" : candidate;
+      // Only the central's own table is known here: a node is a server, and answers for itself. A section that is about the central's own
+      // machine is no node's (Deploy on this machine): the node opens at its Server, which is where its machine is.
+      const need = entryAt(candidate)?.feature;
+      const to = target === null ? (offered(need) ? candidate : "/") : isOwnMachineOnly(need) ? (areaOf(candidate)?.to ?? "/") : candidate;
       await navigate({ to, search: { node: target ?? undefined } });
     },
     [router, navigate, offered],

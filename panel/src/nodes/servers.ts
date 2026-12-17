@@ -9,7 +9,7 @@ import { sessionQuery } from "../api/queries/auth";
 import type { FleetServer } from "../components/page/fleetServers";
 import type { Status } from "../components/ui/StatusPill";
 import { centralOf } from "../features/central/central";
-import { useFeature, useOffers } from "../features/central/features";
+import { isOwnMachineOnly, useFeature, useOffers } from "../features/central/features";
 import type { FeatureNeed } from "../features/central/features";
 import { nodeStatus, nodesQuery } from "../features/fleet/nodes";
 import type { NodeRecord, NodeStatus } from "../features/fleet/nodes";
@@ -148,7 +148,8 @@ export interface ServerOfFleet {
  * The servers a page of "All servers" speaks of, in the order of the selector: this central first, when it can do what the
  * page is about (a hub has no applications, a container no systemd: its own table says, `feature`) and then every node, each
  * with how it answered. The central is never left out by its role, only by what it cannot do, so one rule decides it
- * for every page (item 187).
+ * for every page (item 187). What is about the central's own machine only (Deploy on this machine) has the central and no node: a
+ * node is a server of its own, with a machine and a Noust of its own.
  */
 export function useFleetServers(feature?: FeatureNeed): ServerOfFleet[] {
   const t = useT();
@@ -157,9 +158,10 @@ export function useFleetServers(feature?: FeatureNeed): ServerOfFleet[] {
   const central: ServerOfFleet[] = offered(feature)
     ? [{ server: { name: list.hostname ?? t("fleet.selector.thisServer"), central: true }, node: null }]
     : [];
+  const own = isOwnMachineOnly(feature);
   return [
     ...central,
-    ...list.nodes.map((node): ServerOfFleet => {
+    ...(own ? [] : list.nodes).map((node): ServerOfFleet => {
       const status = nodeStatus(node);
       // A server the central has not reached yet is asked as if it answered: its page says what it finds.
       return { server: { name: node.name, ...(status === "unreachable" || status === "refused" ? { answer: { kind: "unreachable" as const } } : {}) }, node: node.name };

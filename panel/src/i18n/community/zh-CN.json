@@ -20591,5 +20591,12 @@
   "serverText.web.token_file_failed.text": "无法将访问密钥写入 {path}：{reason}",
   "serverText.web.token_file_failed.hint": "控制台正在使用该密钥运行，但没有人持有它。待该路径可写后，请再次运行 'noust web enable --token-file {path}'：它会签发一个新密钥。",
   "auth.passkeyLeftOpen": "此浏览器没有关闭登录页面的通行密钥请求，这通常是密码管理器扩展造成的。请刷新页面将其关闭，然后重试。为避免再次发生，Noust 不再在此浏览器的名称字段中提供通行密钥：通行密钥按钮照常可用。",
-  "auth.passkeyReload": "刷新页面"
+  "auth.passkeyReload": "刷新页面",
+  "servers.ownMachine.title": "此页面属于 {central}，而不是 {server}",
+  "servers.ownMachine.description": "在这里告诉中心是否在其所运行机器的 Docker 上部署。{server} 是独立的服务器，因此这里不会为它开启或关闭任何内容。",
+  "servers.ownMachine.open": "在 {central} 上打开",
+  "servers.ownMachine.back": "返回 {server} 上的{section}",
+  "containerHost.deployHere.machine": "{name} 是运行此中心的机器。",
+  "servers.unavailable.hintAlone": "给此中心添加一台服务器，{section}就会出现在那里。",
+  "servers.unavailable.addServer": "添加服务器"
 }

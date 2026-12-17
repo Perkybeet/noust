@@ -6,18 +6,22 @@
  * It runs on the two states of that machine, which only its compose file decides: a hub that was not told to deploy
  * (`--central-role hub --host-profile container`) and one that was (`--deploy-here containers`, with the NAS's Docker modelled by
  * `scripts/console_server/container_host.py`). Every entry of the bar and of every column is pressed, and the page it opens must
- * answer: any 4xx or 5xx (a console error of the page, which the fixtures fail on) and any text of a refusal fails the test. Both themes, with
+ * answer: any 4xx or 5xx (a console error of the page, which the fixtures fail on) and any text of a refusal fails the test, except on the
+ * one page whose purpose is to say it. The bar keeps every area whatever the machine can do (an option does not vanish
+ * because this machine cannot do it), so an area it cannot do opens a page that explains, and that page is held to the same bar: its
+ * words are the server's, it draws no second column and no "Try again", and each way on it offers opens a page that works. Both themes, with
  * axe on every page it looks at.
  */
 
 import type { Locator, Page } from "@playwright/test";
 import path from "node:path";
 
-import { areaOf, paletteEntries } from "../src/app/nav";
+import { areaOf, areaOffered, dest, paletteEntries } from "../src/app/nav";
 import { isCentralOnlyPath } from "../src/app/nodeRoute";
 import { offers } from "../src/features/central/offers";
 import type { PlainKey } from "../src/i18n";
 import { english } from "./catalog";
+import { explanation, expectExplains } from "./explains";
 import { confirmItsYou, expect, expectNoA11yViolations, settle, signIn, startConsoleServer, test as base } from "./fixtures";
 import type { PageProblems, RunningServer } from "./fixtures";
 import { continueTo, typedSource } from "./wizard-sources";
@@ -73,11 +77,22 @@ async function open(page: Page, link: { name: string; href: string }, within: Lo
   await expect(page.getByText(REFUSAL), `${link.name} (${link.href}) ends in a refusal`).toHaveCount(0);
 }
 
-/** Opens an area from the bar and waits until the second column is that area's: the column slides, and a list read in between is the previous one's. */
-async function openArea(page: Page, area: { name: string; href: string }): Promise<void> {
-  await open(page, area, bar(page));
+/**
+ * Opens an area from the bar. An area the machine can do waits until the second column is that area's (the column slides, and a list read in
+ * between is the previous one's); one it cannot do is the page that says why, held to what such a page owes. Returns whether it explained.
+ */
+async function openArea(page: Page, area: { name: string; href: string }): Promise<boolean> {
+  await bar(page).locator(`a[href="${area.href}"]`).first().click();
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await settle(page);
+  if ((await explanation(page).count()) > 0) {
+    await expectExplains(page, area, REFUSAL);
+    return true;
+  }
+  await expect(page.getByText(REFUSAL), `${area.name} (${area.href}) ends in a refusal`).toHaveCount(0);
   const kind = areaOf(area.href.split("?")[0] ?? "")?.id;
   await expect(page.locator('aside[data-frame="column"]'), `the column of ${area.name} did not arrive`).toHaveAttribute("data-column", kind ?? "");
+  return false;
 }
 
 /** A text of the English catalog by its dotted key, as the palette says it. */
@@ -121,19 +136,23 @@ on.describe("a hub that deploys containers on its machine's Docker offers what t
 
     const areas = await linksOf(bar(page));
     const names = areas.map((area) => area.name);
-    // What the machine cannot do is not in the bar: no Scheduled tasks and no Security. Logs stays, for the logs of the applications' containers.
-    for (const gone of [/^Scheduled tasks/, /^Security/]) expect(names.some((name) => gone.test(name)), `the bar has ${String(gone)}`).toBe(false);
-    // What it can is: the applications, the catalog, the databases in containers and the Docker of the machine.
-    for (const there of [/^Applications/, /^Catalog/, /^Databases/, /^Server/]) expect(names.some((name) => there.test(name)), `the bar lacks ${String(there)}`).toBe(true);
+    // The bar is the same on every machine: the areas it cannot do are there too, and open the page that says why.
+    for (const there of [/^Applications/, /^Catalog/, /^Databases/, /^Server/, /^Scheduled tasks/, /^Security/, /^Domains/, /^Logs/]) expect(names.some((name) => there.test(name)), `the bar lacks ${String(there)}`).toBe(true);
+    const explained: string[] = [];
 
     for (const area of areas) {
       if (area.href === "/settings") continue;
-      await openArea(page, area);
+      if (await openArea(page, area)) {
+        explained.push(area.name);
+        continue;
+      }
       for (const section of await linksOf(column(page))) {
         if (section.href.startsWith("/fleet") || section.href.startsWith("/server/terminal")) continue;
         await open(page, section, column(page));
       }
     }
+    // What the table says this machine cannot do, and nothing else, is what explained: no Scheduled tasks, no Security.
+    expect(explained.sort()).toEqual(["Scheduled tasks", "Security"]);
   });
 
   on("the Server column says what Docker is for here, and the page of Deploy on this machine checks it and promises what the table does", async ({ page, nas: server }) => {
@@ -196,6 +215,9 @@ on.describe("a hub that deploys containers on its machine's Docker offers what t
     const missed: string[] = [];
     for (const entry of entries) {
       if (isCentralOnlyPath(entry.to) || entry.to === "/apps/new" || entry.to.startsWith("/fleet") || entry.to.includes("terminal")) continue;
+      // An area the machine cannot do is found as it is in the bar, and opens the page that says why: that is what it is checked for.
+      const found = dest(entry.id);
+      const explains = found.kind === "area" && !areaOffered(found, { features: (key) => offers(session, key) });
       await page.goto("/server");
       // The shortcut is the console's, and it is heard once the page is drawn: pressed before, it is the browser's.
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
@@ -204,6 +226,10 @@ on.describe("a hub that deploys containers on its machine's Docker offers what t
       await page.keyboard.press("Enter");
       await expect(page.getByRole("dialog", { name: "Search the console" })).toBeHidden();
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      if (explains) {
+        if ((await explanation(page).count()) === 0) missed.push(`"${entry.text}" is an area the machine cannot do and does not explain it`);
+        continue;
+      }
       if (new URL(page.url()).pathname !== entry.to.split("?")[0]) missed.push(`"${entry.text}" went to ${new URL(page.url()).pathname}, not ${entry.to} (${entry.id})`);
       // The engines say in the server's own sentence why the machine has none of the system's own: it is what that page is for.
       if (entry.to.split("?")[0] !== "/databases/engines" && (await page.getByText(REFUSAL).count()) > 0) missed.push(`"${entry.text}" ends in a refusal`);
@@ -262,19 +288,25 @@ on.describe("the databases of a machine that only has Docker are the instances N
 });
 
 off.describe("a hub that was not told to deploy is what it was, plus the way in to Deploy on this machine", () => {
-  off("its bar has no applications, no databases and no domains, and every entry opens a page that works", async ({ page, nas: server }) => {
-    off.setTimeout(300_000);
+  off("its bar keeps every area, those it cannot do explain why, and every entry opens a page that works", async ({ page, nas: server }) => {
+    off.setTimeout(420_000);
     await signIn(page, server, "/server");
     const names = (await linksOf(bar(page))).map((area) => area.name);
-    for (const gone of [/^Applications/, /^Databases/, /^Scheduled tasks/, /^Domains/]) expect(names.some((name) => gone.test(name)), `the bar has ${String(gone)}`).toBe(false);
+    for (const there of [/^Applications/, /^Databases/, /^Scheduled tasks/, /^Domains/, /^Security/, /^Logs/]) expect(names.some((name) => there.test(name)), `the bar lacks ${String(there)}`).toBe(true);
+    const explained: string[] = [];
     for (const area of await linksOf(bar(page))) {
       if (area.href === "/settings") continue;
-      await openArea(page, area);
+      if (await openArea(page, area)) {
+        explained.push(area.name);
+        continue;
+      }
       for (const section of await linksOf(column(page))) {
         if (section.href.startsWith("/fleet")) continue;
         await open(page, section, column(page));
       }
     }
+    // A hub that deploys nothing explains the areas that are about deploying, and those of the machine's own systemd and applications' logs.
+    expect(explained.sort()).toEqual(["Applications", "Databases", "Domains", "Logs", "Scheduled tasks", "Security"]);
   });
 
   off("the way in is in the Server column and in the central's role, and the page says what it means and that the console cannot turn it on", async ({ page, nas: server }) => {

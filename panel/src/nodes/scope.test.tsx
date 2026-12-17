@@ -182,20 +182,57 @@ describe("un hub elegido en el selector", () => {
     rememberServer(null);
   });
 
-  it("tiene en la barra lo que un hub puede hacer, y nada que no pueda", async () => {
+  it("tiene en la barra todas las áreas, también las que un hub no puede hacer, y cada una abre una página que lo explica", async () => {
     await consoleAt("/", "hub");
     const links = names(bar());
-    // This hub is a VPS: it has its machine (systemd, the journal, a firewall) and no role of server.
-    for (const gone of [/^Applications/, /^Databases/, /^Scheduled tasks/, /^Domains/]) {
-      expect(links.some((name) => gone.test(name)), `the bar of a hub has ${String(gone)}: ${links.join(" | ")}`).toBe(false);
-    }
-    for (const kept of [/^Home/, /^Catalog/, /^Network/, /^Logs/, /^Alerts/, /^Activity/, /^Backups/, /^Security/, /^Server/]) {
+    // An option is not taken out because this machine cannot do it. This hub is a VPS, with its machine and no role of server.
+    for (const kept of [/^Home/, /^Applications/, /^Catalog/, /^Databases/, /^Scheduled tasks/, /^Domains/, /^Network/, /^Logs/, /^Alerts/, /^Activity/, /^Backups/, /^Security/, /^Server/]) {
       expect(links.some((name) => kept.test(name)), `the bar of a hub lacks ${String(kept)}: ${links.join(" | ")}`).toBe(true);
     }
-    // Backups opens at the one copy a hub can make, its own; Network at what the machine has, and Logs at the system's (it has no applications).
+    // What the hub can do of an area is where the area opens (Backups at the one copy a hub can make, its own; Network at what the machine has; Logs at
+    // the system's), and what it cannot do at the area's own page, which says so.
     expect(within(bar()).getByRole("link", { name: /^Backups/ })).toHaveAttribute("href", "/backups/noust");
     expect(within(bar()).getByRole("link", { name: /^Network/ })).toHaveAttribute("href", "/network/firewall");
     expect(within(bar()).getByRole("link", { name: /^Logs/ })).toHaveAttribute("href", "/logs?source=system");
+    for (const [name, path] of [["Applications", "/apps"], ["Databases", "/databases"], ["Scheduled tasks", "/cron"], ["Domains", "/domains"]] as const) {
+      expect(within(bar()).getByRole("link", { name: new RegExp(`^${name}`) })).toHaveAttribute("href", path);
+    }
+  });
+
+  it("cada área que no puede hacer explica por qué, con salidas que funcionan, y no deja un segundo menú vacío", async () => {
+    const { location } = await consoleAt("/", "hub");
+    const chosen = (await selector()).getAttribute("aria-label") ?? "";
+    expect(chosen).toMatch(/^Server: /);
+    for (const [name, path] of [["Applications", "/apps"], ["Databases", "/databases"], ["Scheduled tasks", "/cron"], ["Domains", "/domains"]] as const) {
+      fireEvent.click(within(bar()).getByRole("link", { name: new RegExp(`^${name}`) }));
+      await waitFor(() => {
+        expect(location().pathname).toBe(path);
+      });
+      const page = await screen.findByRole("heading", { level: 2, name: /not available on/i });
+      const main = page.closest("main") ?? document.body;
+      // The hub's own sentence, the way on (this hub has servers), and nothing that could not work.
+      expect(within(main).getByText(/not available on this central, which is a hub/)).toBeInTheDocument();
+      expect(within(main).getByRole("link", { name: "See it on every server" })).toHaveAttribute("href", `/fleet${path}`);
+      expect(within(main).queryByRole("button", { name: /try again/i })).toBeNull();
+      // No column of sections that all lead to this same page.
+      expect(screen.queryByRole("navigation", { name: new RegExp(`${name} sections`, "i") })).toBeNull();
+      // Item 196: pressing an area never moves the selector.
+      expect(await selector()).toHaveAccessibleName(chosen);
+    }
+  });
+
+  it("al pulsar un área que no puede hacer no monta su página ni un instante: no le pide a la central lo que se negaría", async () => {
+    const { backend, location } = await consoleAt("/catalog", "hub");
+    // Before pressing it, none of the area's reads has been asked.
+    const asked = () => backend.calls.filter((call) => call.path === "/api/databases/engines" || call.path === "/api/databases/databases" || call.path === "/api/databases/servers");
+    expect(asked()).toHaveLength(0);
+    fireEvent.click(within(bar()).getByRole("link", { name: /^Databases/ }));
+    await waitFor(() => {
+      expect(location().pathname).toBe("/databases");
+    });
+    expect(await screen.findByRole("heading", { level: 2, name: /not available on/i })).toBeInTheDocument();
+    // The page that explains was the only thing drawn: not its own loading state first, which would have asked a hub for what it refuses.
+    expect(asked()).toHaveLength(0);
   });
 
   it("dice una vez, sin Reintentar, que una dirección escrita no existe en él", async () => {

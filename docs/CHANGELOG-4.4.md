@@ -140,6 +140,11 @@ both (items 206 and 210).
 - **A fix the console can do is a link to its page**, not a command to copy: the monitor, the usage of the containers,
   and the note of the 286 recipes that said to run `noust env show`, which leads to the application's Variables.
 - **The access token has one name** in the sign-in, Settings, Activity, the audit trail and Approvals; it had three.
+- **The main bar has the same areas on every machine.** One that this machine cannot do opens a page that says why and
+  where to go: the same thing on every server, adding one, or turning on deploying here. It was missing from the bar,
+  and the palette finds it too (item 187).
+- **"Deploy on this machine" is offered only with the central itself chosen**, and its page says which machine it is
+  about. It was in the menu of every server of the fleet and spoke of the central's (item 213).
 - **A copy nothing schedules says so.** It was "Up to date", in green, beside a column that said "Not scheduled": it is
   "By hand only" and counts among what needs attention.
 

@@ -597,13 +597,15 @@ test("a hub starts on All servers, and says once what it does not have instead o
     await settle(page);
     await expectNoA11yViolations(page, "the Fleet page, opened for a hub");
 
-    // An address for what a hub does not do is not redirected: its page says why, once, and offers the way to a server that can.
+    // An address for what a hub does not do is not redirected: its page says why, once, and offers the way to a server that can. This hub has
+    // none, so the way is to add one: not a selector with nothing in it, nor a page of servers that is empty.
     await page.goto(`${central.url}/apps`);
     await expect(page).toHaveURL(/\/apps$/);
     await expect(page.getByRole("heading", { level: 2, name: /Not available on/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
-    await page.getByRole("link", { name: "See it on every server" }).click();
-    await expect(page).toHaveURL(/\/fleet\/apps$/);
+    await expect(page.getByText(/Choose another server in the selector/)).toHaveCount(0);
+    await page.getByRole("main").getByRole("link", { name: "Add a server" }).click();
+    await expect(page).toHaveURL(/\/fleet\/servers\?add=true$/);
   } finally {
     await page.close();
     await central.stop();

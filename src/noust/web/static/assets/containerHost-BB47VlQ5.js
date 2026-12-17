@@ -1,0 +1,1 @@
+import{Yo as e,xo as t}from"./routes-C3BTcqPV.js";var n={schedule:[`central`,`schedule`]};function r(){return t(`post`,`/api/central/container-host/check`)}var i=()=>e({queryKey:n.schedule,queryFn:({signal:e})=>t(`get`,`/api/central/schedule`,{signal:e})});export{r as n,i as t};

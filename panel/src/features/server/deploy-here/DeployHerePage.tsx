@@ -30,6 +30,7 @@ import { Skeleton } from "../../../components/ui/Skeleton";
 import { StatusGlyph, StatusPill } from "../../../components/ui/StatusPill";
 import type { Status } from "../../../components/ui/StatusPill";
 import { useT } from "../../../i18n";
+import { useServerList } from "../../../nodes/servers";
 import { useScopeOffers } from "../../../nodes/useNode";
 import { isContainerHost } from "../../central/features";
 import { CAN, CANNOT, GROUP_COMMAND, composeLines, composeText, stateOf } from "./deployHere";
@@ -141,6 +142,8 @@ export function DeployHerePage() {
   const ready = state === "on";
   // With everything right the way on is the zone Docker has in the console, offered by the same filter as every link to a place.
   const offers = useScopeOffers();
+  // The machine the page is about, by name: it is the central's whichever server the console was last on, and the page was once read as a node's.
+  const { hostname } = useServerList();
   const toDocker = ready && offers("docker_zone") && (session?.permissions ?? []).includes("docker.read");
   const run = (
     <GuardedButton permission="docker.manage" variant={toDocker ? "secondary" : "primary"} loading={check.isPending} onClick={() => check.mutate()}>
@@ -154,6 +157,7 @@ export function DeployHerePage() {
       header={{
         title: t("containerHost.deployHere.title"),
         description: t("containerHost.deployHere.description"),
+        ...(hostname !== null ? { meta: <span>{t.rich("containerHost.deployHere.machine", { name: <Mono key="name">{hostname}</Mono> })}</span> } : {}),
         status: <StatusPill state={pill.state} label={t(`containerHost.deployHere.state.${pill.label}`)} />,
         ...(toDocker
           ? {

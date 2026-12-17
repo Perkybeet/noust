@@ -77,8 +77,9 @@ export interface Dest {
   permission?: string;
   /**
    * The function of the server's table (`session.central.features`) it needs to do anything: a server that cannot do it
-   * does not offer it, in the bar, the column, the tabs, the palette and the shortcuts alike (item 187). The sections of a
-   * resource carry their resource's.
+   * does not offer it, in the column, the tabs, the palette and the shortcuts alike (item 187). An area of the main bar is the
+   * exception: it stays in the bar, with its key and its palette entry, whatever the machine can do, and its page says why
+   * (`areaListed`). The sections of a resource carry their resource's.
    */
   feature?: FeatureNeed;
   when?: When;

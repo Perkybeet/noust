@@ -21027,5 +21027,12 @@
   "serverText.web.token_file_failed.text": "Não foi possível gravar a chave de acesso em {path}: {reason}",
   "serverText.web.token_file_failed.hint": "O console está rodando com essa chave, e ninguém a tem. Execute 'noust web enable --token-file {path}' de novo quando o caminho aceitar gravação: ele emite uma chave nova.",
   "auth.passkeyLeftOpen": "Este navegador deixou aberto o pedido de chave de acesso da página de entrada; costuma ser a extensão de um gerenciador de senhas. Recarregue a página para fechá-lo e tente de novo. Para que não se repita, o Noust não oferece mais chaves de acesso no campo do nome neste navegador: o botão da chave de acesso funciona como antes.",
-  "auth.passkeyReload": "Recarregar a página"
+  "auth.passkeyReload": "Recarregar a página",
+  "servers.ownMachine.title": "Esta página é de {central}, não de {server}",
+  "servers.ownMachine.description": "É aqui que se diz a uma central para implantar no Docker da máquina em que ela roda. {server} é um servidor à parte, então nada aqui é ativado ou desativado para ele.",
+  "servers.ownMachine.open": "Abrir em {central}",
+  "servers.ownMachine.back": "Voltar para {section} em {server}",
+  "containerHost.deployHere.machine": "{name} é a máquina em que esta central roda.",
+  "servers.unavailable.hintAlone": "Adicione um servidor a esta central e {section} estará lá.",
+  "servers.unavailable.addServer": "Adicionar um servidor"
 }

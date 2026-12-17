@@ -7,8 +7,10 @@
  * condition written beside a screen.
  *
  * "If something cannot be done, do not give the option": a destination whose function is not available is absent from
- * every list. What is reached anyway (an address that was typed, an old bookmark) says why once, calmly, and offers
- * the way to a server that can (`FeatureGate`); it is never an error with "Try again".
+ * the second column, the tabs and every list of sections, with one exception: an area of
+ * the main bar (with its shortcut and its palette entry) stays whatever the machine can do, and its page says why and gives the
+ * ways on. What is reached that way, or by an address that was typed or kept, says why once, calmly, and offers the way to a
+ * server that can (`FeatureGate`); it is never an error with "Try again".
  */
 
 import { useQuery } from "@tanstack/react-query";
@@ -18,7 +20,7 @@ import { sessionQuery } from "../../api/queries/auth";
 import { featureAnswer, isContainerHost, offers } from "./offers";
 import type { FeatureAnswer, FeatureNeed } from "./offers";
 
-export { CONTAINER_HOST, DATABASES_NEED, featureAnswer, isContainerHost, offers } from "./offers";
+export { CONTAINER_HOST, DATABASES_NEED, featureAnswer, isContainerHost, isOwnMachineOnly, offers, scopedOffers } from "./offers";
 export type { FeatureAnswer, FeatureKey, FeatureNeed } from "./offers";
 
 /** Whether this central deploys containers on its machine's Docker, kept current with the session. */

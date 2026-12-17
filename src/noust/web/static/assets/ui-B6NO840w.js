@@ -1,0 +1,1 @@
+import{n as e}from"./TextLink-D05iBuQP.js";var t=e(`inline`);export{t};

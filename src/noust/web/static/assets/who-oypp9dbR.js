@@ -1,0 +1,1 @@
+import{o as e}from"./data-CYguel7s.js";import{g as t}from"./words-Cjz88Ibe.js";function n(n,r,i){return t(n,r)?i(`tasks.you`):n.actor===null?i(`activity.actor.notRecorded`):e(i,n.actor).label}export{n as t};

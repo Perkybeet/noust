@@ -57,6 +57,38 @@ export function offers(session: SessionInfo | undefined, need: FeatureNeed | und
   });
 }
 
+/**
+ * The functions that are about the machine the central runs on and about no other server (item 213). Whether Noust deploys on the Docker of
+ * a machine is decided for the machine the central itself is, in the central's own compose file; a node is a server of its own, and
+ * "All servers" is no machine. The server's table answers for the central only, so a console that asked it about a node's page got the
+ * central's answer and drew the central's page under the node's name.
+ */
+const OWN_MACHINE_FUNCTIONS: ReadonlySet<FeatureKey> = new Set<FeatureKey>(["deploy_here"]);
+
+/**
+ * Whether a need is the central's own machine's and nobody else's: every function it names is one of those, and it names one. A list asks
+ * for any of its functions, so a list that also holds one a server has of its own (the Docker zone) is each server's.
+ *
+ * @param need The function a destination or an action needs, or a list of which any one does.
+ */
+export function isOwnMachineOnly(need: FeatureNeed | undefined): boolean {
+  if (need === undefined) return false;
+  const keys = keysOf(need);
+  return keys.length > 0 && keys.every((key) => OWN_MACHINE_FUNCTIONS.has(key));
+}
+
+/**
+ * The one filter of what a page offers, for the server the console is on: the table's own answer when it is the central itself, and
+ * with a node chosen or with All servers what the table says of the central's own machine is nobody else's to have. Every other
+ * function is the chosen server's to answer: a node is a server and answers for itself.
+ *
+ * @param own Whether the central itself is the server chosen.
+ * @param offered The table's answer for the central (`offers` over the session).
+ */
+export function scopedOffers(own: boolean, offered: (need: FeatureNeed | undefined) => boolean): (need: FeatureNeed | undefined) => boolean {
+  return (need) => (own ? offered(need) : !isOwnMachineOnly(need));
+}
+
 /** What this central was told, outside the console, to deploy on its machine's own Docker: the setting the session carries. */
 export const CONTAINER_HOST = "containers";
 

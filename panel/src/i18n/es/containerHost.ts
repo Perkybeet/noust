@@ -5,6 +5,7 @@ export const containerHost: Catalog<typeof en> = {
   deployHere: {
     title: "Desplegar en esta máquina",
     description: "Noust puede desplegar contenedores en el Docker de esta máquina, pero necesita acceso a él, y eso se enciende a propósito.",
+    machine: "{name} es la máquina en la que corre esta central.",
     state: { off: "Desactivado", on: "Activado", problem: "Con un problema", checking: "Comprobando" },
     run: "Ejecutar de nuevo",
     goToDocker: "Ir a Docker",

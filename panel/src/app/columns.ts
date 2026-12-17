@@ -220,7 +220,9 @@ export function areaColumn(kind: ColumnKind, ctx: NavContext, scope: Scope = "se
     }
     group.items.push(itemOf(entry, entry === area, scope));
   }
-  const views = (VIEWS[kind] ?? []).filter((view) => view.feature === undefined || ctx.features === undefined || ctx.features(view.feature));
+  // The views are presets of the area's own page: where the server cannot do that page (the bar keeps the area all the same, and the page says
+  // why), each would open the same page that says so, and none is a place to go.
+  const views = rootOffered(area, ctx) ? (VIEWS[kind] ?? []).filter((view) => view.feature === undefined || ctx.features === undefined || ctx.features(view.feature)) : [];
   if (views.length > 0) {
     const head = groups.find((group) => group.id === "");
     const to = scope === "fleet" ? fleetTarget(area) : area.to;

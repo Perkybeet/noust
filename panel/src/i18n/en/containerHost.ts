@@ -6,6 +6,7 @@ export const containerHost = {
   deployHere: {
     title: "Deploy on this machine",
     description: "Noust can deploy containers on this machine's Docker, but it needs access to it, and that is turned on on purpose.",
+    machine: "{name} is the machine this central runs on.",
     state: { off: "Off", on: "On", problem: "With a problem", checking: "Checking" },
     run: "Run again",
     goToDocker: "Go to Docker",

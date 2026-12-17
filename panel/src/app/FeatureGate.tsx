@@ -8,7 +8,7 @@ import { DetailPage } from "../components/page/DetailPage";
 import { buttonClassName } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ServerText } from "../components/ui/ServerText";
-import { featureAnswer, offers, useFeature } from "../features/central/features";
+import { featureAnswer, isOwnMachineOnly, offers, useFeature } from "../features/central/features";
 import type { FeatureNeed } from "../features/central/features";
 import { VIEWS } from "../features/nav/views";
 import { useT } from "../i18n";
@@ -17,7 +17,7 @@ import { useConsoleContext, useScopeOffers } from "../nodes/useNode";
 import { areaLanding, areaOf, entryAt, fleetTarget } from "./nav";
 import type { Dest } from "./nav";
 import type { NavContext } from "./navCore";
-import { useRenderedPathname } from "./renderedPath";
+import { OwnMachineOnly } from "./OwnMachineOnly";
 
 /**
  * What the page on screen needs of the server: its section's function, or (an area made of views, such as Logs) the
@@ -33,13 +33,15 @@ function needed(entry: Dest, search: Readonly<Record<string, unknown>>): Feature
 }
 
 /**
- * The page of a section the server chosen cannot do, reached by an address that was typed or kept (every list leaves out what a
- * server cannot do, so a click never gets here): what it is, why this server does not have it in the words the server's table
- * says, and the way out. It is a calm page and not a failure, with no "Try again" that could never work (item 187).
+ * The page of a section the server chosen cannot do: what it is, why this server does not have it in the words the server's
+ * table says, and the ways on (the same thing on every server, what would make this machine able, the part of the area it
+ * can do). It is where the bar's own option leads on such a machine, since the bar keeps its areas whatever the machine is
+ * (`areaListed`), and where an address that was typed or kept ends. A calm page and not a failure, with no "Try again"
+ * that could never work (item 187).
  */
 export function FeatureUnavailable({ entry, feature }: { entry: Dest; feature: FeatureNeed }) {
   const t = useT();
-  const { hostname } = useServerList();
+  const { hostname, nodes, loaded } = useServerList();
   const features = useScopeOffers();
   const { data: session } = useQuery(sessionQuery());
   const answer = featureAnswer(session, feature);
@@ -53,6 +55,8 @@ export function FeatureUnavailable({ entry, feature }: { entry: Dest; feature: F
   const deployHere = useFeature("deploy_here") && (code === "features.hub_role" || code === "features.needs_deploy_here") && entry.to !== "/server/deploy-here";
   const section = t(area.label);
   const server = hostname ?? t("fleet.selector.thisServer");
+  // A central with no other server has no selector to choose from and no page of servers to see it on: what it can do about it is to add one.
+  const alone = loaded && nodes.length === 0;
   return (
     <DetailPage header={{ title: section }}>
       <EmptyState
@@ -72,14 +76,20 @@ export function FeatureUnavailable({ entry, feature }: { entry: Dest; feature: F
                 <ServerText coded={answer.reason} text={answer.reason.hint} part="hint" />
               </span>
             ) : null}
-            <span className="block">{t("servers.unavailable.hint", { section })}</span>
+            <span className="block">{t(alone ? "servers.unavailable.hintAlone" : "servers.unavailable.hint", { section })}</span>
           </>
         }
         action={
           <>
-            <Link to={fleetTarget(entry)} className={buttonClassName("primary", "md")}>
-              {t("servers.unavailable.seeAll")}
-            </Link>
+            {alone ? (
+              <Link to="/fleet/servers" search={{ add: true }} className={buttonClassName("primary", "md")}>
+                {t("servers.unavailable.addServer")}
+              </Link>
+            ) : (
+              <Link to={fleetTarget(entry)} className={buttonClassName("primary", "md")}>
+                {t("servers.unavailable.seeAll")}
+              </Link>
+            )}
             {deployHere ? (
               <Link to="/server/deploy-here" className={buttonClassName("secondary", "md")}>
                 {t("containerHost.central.deployHere")}
@@ -99,16 +109,21 @@ export function FeatureUnavailable({ entry, feature }: { entry: Dest; feature: F
 
 /**
  * The page that is drawn instead of one the server chosen cannot do. Only the central itself is judged (its own table,
- * `session.central.features`): a node's machine and the fleet's pages are not its to answer for. A page that needs nothing, and
+ * `session.central.features`): a node's machine and the fleet's pages are not its to answer for, but for a section that is about
+ * the central's own machine and no node's, which says so by name (`OwnMachineOnly`, item 213). A page that needs nothing, and
  * every page of a server that can do it, is drawn as it always was.
  */
 export function FeatureGate({ children }: { children: ReactNode }) {
-  const pathname = useRenderedPathname();
+  // The page the outlet draws, which is what is judged: the frame's own `resolvedLocation` moves a render after the page does, and for that render
+  // the page of an area the machine cannot do was mounted, asked for its data and was refused (a 409 on the console, for what the bar now leads to).
+  const pathname = useRouterState({ select: (state) => state.matches.at(-1)?.pathname ?? state.location.pathname });
   const search = useRouterState({ select: (state) => state.location.search as Record<string, unknown> });
   const context = useConsoleContext();
   const { data: session } = useQuery(sessionQuery());
-  const entry = context.kind === "server" && context.node === null ? entryAt(pathname) : undefined;
+  const entry = context.kind === "server" ? entryAt(pathname) : undefined;
   const key = entry === undefined ? undefined : needed(entry, search);
-  if (entry === undefined || key === undefined || offers(session, key)) return <>{children}</>;
+  if (entry === undefined || key === undefined) return <>{children}</>;
+  if (context.kind === "server" && context.node !== null) return isOwnMachineOnly(key) ? <OwnMachineOnly entry={entry} node={context.node} /> : <>{children}</>;
+  if (offers(session, key)) return <>{children}</>;
   return <FeatureUnavailable entry={entry} feature={key} />;
 }

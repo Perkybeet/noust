@@ -95,10 +95,11 @@ function useFleetCounts(enabled: boolean): Readonly<Record<string, AreaCounts>> 
 }
 
 /**
- * The bar's areas for the page on screen: the same areas whichever scope the person is in (item 196), and what the server
- * chosen cannot do is not among them (item 187: a hub, chosen, has the areas a hub has; All servers has every area, each
- * with the fleet's page of it). An area opens at its first section the server offers. On a page of the instance, which is
- * no server's, the bar follows the selector, which such a page leaves where it was.
+ * The bar's areas for the page on screen: the same areas whichever scope the person is in (item 196) and whatever the machine can do
+ * (an option does not vanish because this machine cannot do it; its page says why and gives the ways on,
+ * `FeatureUnavailable`). An area opens at its first section the server offers, or at its own page when it offers none, and All
+ * servers opens each at the fleet's page of it. On a page of the instance, which is no server's, the bar follows the selector,
+ * which such a page leaves where it was.
  */
 export function useAreas(): Areas {
   const context = useConsoleContext();

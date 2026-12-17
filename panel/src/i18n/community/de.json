@@ -21019,5 +21019,12 @@
   "serverText.web.token_file_failed.text": "Der Zugangsschlüssel konnte nicht nach {path} geschrieben werden: {reason}",
   "serverText.web.token_file_failed.hint": "Die Konsole läuft mit diesem Schlüssel, und niemand hat ihn. Führen Sie 'noust web enable --token-file {path}' erneut aus, sobald in den Pfad geschrieben werden kann: Es stellt einen neuen Schlüssel aus.",
   "auth.passkeyLeftOpen": "Dieser Browser hat die Passkey-Anfrage der Anmeldeseite offen gelassen; das macht meist die Erweiterung eines Passwortmanagers. Laden Sie die Seite neu, um sie zu schließen, und versuchen Sie es dann erneut. Damit es nicht wieder passiert, bietet Noust in diesem Browser keine Passkeys mehr im Namensfeld an: Die Passkey-Schaltfläche funktioniert wie bisher.",
-  "auth.passkeyReload": "Seite neu laden"
+  "auth.passkeyReload": "Seite neu laden",
+  "servers.ownMachine.title": "Diese Seite betrifft {central}, nicht {server}",
+  "servers.ownMachine.description": "Hier wird einer Zentrale gesagt, dass sie auf dem Docker der Maschine bereitstellen soll, auf der sie läuft. {server} ist ein eigener Server, daher wird hier nichts für ihn ein- oder ausgeschaltet.",
+  "servers.ownMachine.open": "Auf {central} öffnen",
+  "servers.ownMachine.back": "Zurück zu {section} auf {server}",
+  "containerHost.deployHere.machine": "{name} ist die Maschine, auf der diese Zentrale läuft.",
+  "servers.unavailable.hintAlone": "Füge dieser Zentrale einen Server hinzu, dann ist {section} dort verfügbar.",
+  "servers.unavailable.addServer": "Server hinzufügen"
 }

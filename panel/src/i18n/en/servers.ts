@@ -264,8 +264,19 @@ export const servers = {
   unavailable: {
     title: "Not available on {server}",
     hint: "Choose another server in the selector to open {section} there.",
+    hintAlone: "Add a server to this central and {section} will be there.",
+    addServer: "Add a server",
     seeAll: "See it on every server",
     open: "Open {section}",
+  },
+
+  // What is about the machine the central runs on, reached with a node chosen by an address that was kept (`OwnMachineOnly`, item 213)
+
+  ownMachine: {
+    title: "This page is about {central}, not {server}",
+    description: "It is where a central is told to deploy on the Docker of the machine it runs on. {server} is a server of its own, so nothing here is turned on or off for it.",
+    open: "Open it on {central}",
+    back: "Back to {section} on {server}",
   },
 
   // A hub

@@ -23,6 +23,7 @@ import {
 import type { Dest, NavContext } from "./nav";
 import { fleetPathOf, isCentralOnlyPath, serverPathOfFleet } from "./nodeRoute";
 import { VIEWS } from "../features/nav/views";
+import { scopedOffers } from "../features/central/features";
 import type { FeatureKey, FeatureNeed } from "../features/central/features";
 
 /**
@@ -115,6 +116,19 @@ describe("the second column", () => {
     }
   });
 
+  it("has one exception, named: what is about the machine the central runs on is in no node's column and not in All servers' (item 213)", () => {
+    const ids = (kind: ColumnKind, own: boolean, scope: "server" | "fleet"): Set<string> => new Set(areaColumn(kind, { features: scopedOffers(own, () => true) }, scope).flatMap((group) => group.items.map((item) => item.id)));
+    for (const kind of kinds) {
+      const central = ids(kind, true, "server");
+      const node = ids(kind, false, "server");
+      const fleet = ids(kind, false, "fleet");
+      // The sections of a server are the same whichever server it is, but for the one that is the central's own machine's.
+      expect([...central].filter((id) => !node.has(id)), `${kind}: what the central has and a node has not`).toEqual(kind === "server" ? ["server.deploy-here"] : []);
+      for (const id of central) if (id !== "server.deploy-here") expect(fleet.has(id), `${kind}: ${id} is in the central's column and missing from All servers'`).toBe(true);
+      expect(fleet.has("server.deploy-here"), `${kind}: the fleet lists the central's own machine's page`).toBe(false);
+    }
+  });
+
   it("keeps the views of an area (Applications, Logs, Activity) with All servers, on its page under /fleet", () => {
     for (const kind of ["apps", "logs", "activity"] as const) {
       const fleet = areaColumn(kind, {}, "fleet").flatMap((group) => group.items);
@@ -179,7 +193,8 @@ describe("what a server cannot do is offered by no list (item 187)", () => {
     it(`leaves out of the bar, the columns, the tabs, the palette and the shortcuts what needs ${key}`, () => {
       const ctx = without(key);
       const t = (word: string): string => word;
-      for (const group of sidebarFor(ctx)) for (const area of group) expect(areaOffered(area, ctx), `the bar offers ${area.id}`).toBe(true);
+      // The bar is the map of the console and it does not change with the machine: an area stays, and its page says why it cannot be used.
+      expect(sidebarFor(ctx).flat().map((area) => area.id)).toEqual(sidebarFor({}).flat().map((area) => area.id));
       for (const area of AREAS) {
         for (const scope of ["server"] as const) {
           for (const group of areaColumn(area.id as ColumnKind, ctx, scope)) {
@@ -196,7 +211,8 @@ describe("what a server cannot do is offered by no list (item 187)", () => {
       }
       for (const entry of paletteEntries({ t, ...ctx })) {
         const registered = DESTS.find((candidate) => candidate.id === entry.id);
-        if (registered !== undefined) expect(hasKey(registered, key), `the palette offers ${entry.id}`).toBe(false);
+        // An area is found as it is in the bar, whatever the machine can do; what is under it is not.
+        if (registered !== undefined && registered.kind !== "area") expect(hasKey(registered, key), `the palette offers ${entry.id}`).toBe(false);
       }
       for (const shortcut of shortcuts("server", ctx)) {
         const registered = DESTS.find((candidate) => candidate.id === shortcut.id);
@@ -212,16 +228,20 @@ describe("what a server cannot do is offered by no list (item 187)", () => {
     // A machine that only has Docker: no engine of its own, the ones Noust runs in containers.
     expect(bar(lacking("databases"))).toContain("databases");
     expect(bar(lacking("database_instances"))).toContain("databases");
-    expect(bar(lacking(...either))).not.toContain("databases");
+    // Neither: the area is not offered by the machine, and stays in the bar for its page to say so.
+    expect(areaOffered(dest("databases"), lacking(...either))).toBe(false);
+    expect(bar(lacking(...either))).toContain("databases");
     const engines = (ctx: NavContext): string[] => tabsById("databases", ctx).map((item) => item.to);
     expect(engines(lacking("databases"))).toContain("/databases/engines");
     expect(engines(lacking(...either))).not.toContain("/databases/engines");
     const sections = (ctx: NavContext): string[] => paletteEntries({ t: (word) => word, ...ctx }).map((entry) => entry.id);
     expect(sections(lacking("databases"))).toContain("databases");
-    expect(sections(lacking(...either))).not.toContain("databases");
+    // The area is found as it is in the bar; what is under it, which the machine cannot do, is not.
+    expect(sections(lacking(...either))).toContain("databases");
+    expect(sections(lacking(...either))).not.toContain("databases.engines");
   });
 
-  it("opens an area at the first section the server can do, and drops the area when it can do none", () => {
+  it("opens an area at the first section the server can do, and keeps the area when it can do none: its own page says so", () => {
     const hub = lacking("applications", "published_ports", "tunnels", "firewall", "databases", "database_instances", "scheduled_jobs", "domains", "sites", "certificates", "dns_accounts", "noust_dns", "application_backups", "volume_backups", "services", "console_exposure", "software", "root_shell", "system_clock", "process_monitor", "status_page", "recipes", "system_logs", "server_security");
     // Network's first section is the published ports, which a hub does not have: it opens at what it has.
     expect(areaLanding(dest("network"), hub).to).toBe("/network/listening");
@@ -231,15 +251,22 @@ describe("what a server cannot do is offered by no list (item 187)", () => {
     const bar = sidebarFor(hub)
       .flat()
       .map((entry) => entry.id);
-    for (const gone of ["apps", "databases", "cron", "domains", "security", "logs"]) expect(bar, `a hub's bar offers ${gone}`).not.toContain(gone);
-    for (const kept of ["overview", "catalog", "network", "alerts", "activity", "backups", "server"]) expect(bar, `a hub's bar lacks ${kept}`).toContain(kept);
+    // The bar is the same on every machine: an area the machine cannot do is in it and opens its own page.
+    for (const kept of ["apps", "databases", "cron", "domains", "security", "logs", "overview", "catalog", "network", "alerts", "activity", "backups", "server"]) expect(bar, `a hub's bar lacks ${kept}`).toContain(kept);
+    for (const cannot of ["apps", "databases", "cron", "domains"]) {
+      expect(areaOffered(dest(cannot), hub), `${cannot} is offered`).toBe(false);
+      expect(areaLanding(dest(cannot), hub).to, `${cannot} opens elsewhere`).toBe(dest(cannot).to);
+    }
   });
 
-  it("opens Logs at the system's lines on a machine with no applications, and drops it where there is no journal either", () => {
+  it("opens Logs at the system's lines on a machine with no applications, and at its own page where there is no journal either", () => {
     const noApps = lacking("applications");
     expect(areaLanding(dest("logs"), noApps)).toEqual({ to: "/logs", search: { source: "system" } });
     const nothing = lacking("applications", "system_logs");
     expect(areaOffered(dest("logs"), nothing)).toBe(false);
+    // The area has nothing the machine can do and is in the bar all the same: it opens its own page.
+    expect(sidebarFor(nothing).flat().map((entry) => entry.id)).toContain("logs");
+    expect(areaLanding(dest("logs"), nothing).to).toBe("/logs");
   });
 
   it("finds the entry a page belongs to, so the page of a section the server cannot do is known", () => {

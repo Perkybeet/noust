@@ -262,8 +262,19 @@ export const servers: Catalog<typeof en> = {
   unavailable: {
     title: "No disponible en {server}",
     hint: "Elige otro servidor en el selector para abrir {section} allí.",
+    hintAlone: "Añade un servidor a esta central y {section} estará allí.",
+    addServer: "Añadir un servidor",
     seeAll: "Verlo en todos los servidores",
     open: "Abrir {section}",
+  },
+
+  // Lo que es de la máquina donde corre la central, al llegar con un servidor elegido por una dirección guardada (`OwnMachineOnly`, ítem 213)
+
+  ownMachine: {
+    title: "Esta página es de {central}, no de {server}",
+    description: "Es donde se le dice a una central que despliegue en el Docker de la máquina en la que corre. {server} es un servidor aparte, así que aquí no se activa ni se desactiva nada para él.",
+    open: "Abrirla en {central}",
+    back: "Volver a {section} en {server}",
   },
 
   // Un hub

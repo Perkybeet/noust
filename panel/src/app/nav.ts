@@ -191,15 +191,40 @@ export interface Redirect {
 export const REDIRECTS: readonly Redirect[] = REDIRECT_ROWS;
 
 /**
- * The main bar: the areas, grouped and in order, the same whether the console holds a fleet or not (Settings is pinned
- * under them and is not here). An area is offered when something in it is: its own page, one of its tabs, one of its
- * views (`areaOffered`); what the server cannot do is not given as an option (item 187). Where an area opens from the
- * fleet's pages is `areaTarget`'s, and which of its sections it opens at on a server that lacks the first, `areaLanding`'s.
+ * The same context with nothing said of what the server can do: for the lists that keep an area whatever the machine is.
+ * Who may see it (the role) and the parts that apply are judged as ever.
+ */
+function whateverTheServerCanDo(ctx: NavContext): NavContext {
+  return {
+    ...(ctx.can !== undefined ? { can: ctx.can } : {}),
+    ...(ctx.when !== undefined ? { when: ctx.when } : {}),
+    ...(ctx.capabilities !== undefined ? { capabilities: ctx.capabilities } : {}),
+    ...(ctx.staged !== undefined ? { staged: ctx.staged } : {}),
+  };
+}
+
+/**
+ * Whether a list of areas has the area: the bar, the shortcuts and the palette. It does whatever the server can do. The
+ * bar is the map of the console and it is the same on every machine: a person goes to the option they are used to, and
+ * the page of an area this machine cannot do says why and gives the ways on, to the same thing on every server or to
+ * what would make this machine able (`FeatureUnavailable`). An option that vanishes only makes them wonder where it
+ * went. What stays out of the lists is what would lead nowhere: the tabs and sections of something the machine cannot
+ * do (`shown`), and whatever the role may not see.
+ */
+export function areaListed(area: Dest, ctx: NavContext): boolean {
+  return areaOffered(area, whateverTheServerCanDo(ctx));
+}
+
+/**
+ * The main bar: the areas, grouped and in order, the same whether the console holds a fleet or not and whatever the
+ * machine can do (Settings is pinned under them and is not here; `areaListed`). Where an area opens from the fleet's
+ * pages is `areaTarget`'s, and which of its sections it opens at on a server that lacks the first, `areaLanding`'s: an
+ * area none of whose sections the server can do opens at its own page, which says so.
  */
 export function sidebarFor(ctx: NavContext = {}): Dest[][] {
   const groups = new Map<string, Dest[]>();
   for (const entry of REGISTERED) {
-    if (entry.kind !== "area" || entry.group === "pinned" || !areaOffered(entry, ctx)) continue;
+    if (entry.kind !== "area" || entry.group === "pinned" || !areaListed(entry, ctx)) continue;
     const key = entry.group ?? entry.id;
     groups.set(key, [...(groups.get(key) ?? []), entry]);
   }
@@ -228,8 +253,8 @@ export function rootOffered(area: Dest, ctx: NavContext): boolean {
 }
 
 /**
- * Whether an area has anything to offer on a server: its own page, or one of its tabs. An area none of whose sections the
- * server can do is absent from the bar, as a section it cannot do is absent from the column.
+ * Whether an area has anything to offer on a server: its own page, or one of its tabs. The bar keeps an area that has
+ * nothing (`areaListed`); this is what its page and the lists under it ask.
  */
 export function areaOffered(area: Dest, ctx: NavContext): boolean {
   return rootOffered(area, ctx) || sectionsOfArea(area).some((entry) => entry !== area && shown(entry, ctx));
@@ -410,8 +435,8 @@ export function shortcuts(scope?: Scope, ctx: NavContext = {}): { id: string; ke
   return REGISTERED.flatMap((entry) => {
     if (entry.shortcut === undefined || entry.goTo === undefined) return [];
     if (scope !== undefined && entry.scope !== "both" && entry.scope !== scope) return [];
-    // What the server cannot do has no key: a shortcut is an option like any other. All servers has every section.
-    if (scope !== "fleet" && (entry.kind === "area" ? !areaOffered(entry, ctx) : !shown(entry, ctx))) return [];
+    // An area keeps its keys as it keeps its place in the bar; a section the server cannot do has none. All servers has every section.
+    if (scope !== "fleet" && (entry.kind === "area" ? !areaListed(entry, ctx) : !shown(entry, ctx))) return [];
     // The fleet's pages open an area at its fleet face, where it has one.
     const to = scope === undefined ? entry.to : scope === "fleet" ? areaTarget(entry, scope) : entry.kind === "area" ? areaLanding(entry, ctx).to : entry.to;
     return [{ id: entry.id, keys: entry.shortcut, description: entry.goTo, to }];
@@ -457,14 +482,18 @@ export function paletteEntries(ctx: PaletteContext): PaletteEntry[] {
   const faces = new Set(REGISTERED.filter((entry) => entry.scope === "fleet").map((entry) => entry.to as string));
   const fleet = ctx.scope === "fleet";
   const inFleet = (entry: Dest): boolean => entry.scope !== "fleet" && (entry.kind !== "hidden" || entry.column !== undefined) && !isCentralOnlyPath(entry.to);
-  return REGISTERED.filter((entry) => !entry.to.includes("$") && shown(entry, ctx) && !(fleet && inFleet(entry) && faces.has(fleetTarget(entry)))).map((entry) => {
+  // An area is found as it is in the bar, whatever the machine can do; a section of one it cannot do is not.
+  const listed = (entry: Dest): boolean => (entry.kind === "area" ? areaListed(entry, ctx) : shown(entry, ctx));
+  return REGISTERED.filter((entry) => !entry.to.includes("$") && listed(entry) && !(fleet && inFleet(entry) && faces.has(fleetTarget(entry)))).map((entry) => {
     const place = [...crumbsOf(entry.id), entry].filter((step) => step.kind !== "hidden" || step === entry).map((step) => t(step.label));
     const old = (RENAMED[entry.id] ?? []).map((key) => t(key));
     // The fleet's faces are named by their phrase ("Certificates on every server"): their bare name is the area's.
     const bare = entry.kind === "area";
+    // An area opens where the bar opens it: at the first section the machine can do (the page of an area it can do none of says so).
+    const opens = fleet && inFleet(entry) ? fleetTarget(entry) : entry.kind === "area" && !fleet ? areaLanding(entry, ctx).to : entry.to;
     return {
       id: entry.id,
-      to: fleet && inFleet(entry) ? fleetTarget(entry) : entry.to,
+      to: opens,
       scope: entry.scope,
       text: bare ? t(entry.label) : entry.command !== undefined ? t(entry.command) : place.join(" › "),
       path: place.join(" › "),

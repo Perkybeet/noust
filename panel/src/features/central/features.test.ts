@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { SessionInfo } from "../../api/queries/auth";
 import { SESSION } from "../../test/fakes";
-import { featureAnswer, isContainerHost, offers } from "./features";
+import { featureAnswer, isContainerHost, isOwnMachineOnly, offers, scopedOffers } from "./features";
 
 const REASON = { code: "features.hub_role", params: { feature: "Databases", command: "noust config set central.role server" }, text: "Databases: not available on this central, which is a hub" };
 
@@ -106,5 +106,32 @@ describe("the page that turns on the machine's Docker", () => {
     expect(isContainerHost(session(without(), ""))).toBe(false);
     expect(isContainerHost(session(without()))).toBe(false);
     expect(isContainerHost(undefined)).toBe(false);
+  });
+});
+
+describe("the functions that are about the central's own machine (item 213)", () => {
+  it("knows which they are: Deploy on this machine is, and what any server does for itself is not", () => {
+    expect(isOwnMachineOnly("deploy_here")).toBe(true);
+    expect(isOwnMachineOnly(["deploy_here"])).toBe(true);
+    // A list is the machine's only when every function in it is: Docker's zone is each server's own Docker.
+    expect(isOwnMachineOnly(["deploy_here", "docker_zone"])).toBe(false);
+    expect(isOwnMachineOnly("docker_zone")).toBe(false);
+    expect(isOwnMachineOnly("services")).toBe(false);
+    expect(isOwnMachineOnly(undefined)).toBe(false);
+    expect(isOwnMachineOnly([])).toBe(false);
+  });
+
+  it("offers them only with the central itself chosen, and leaves every other answer as it was", () => {
+    const answer = (key: string | readonly string[] | undefined): boolean => key !== "databases";
+    const own = scopedOffers(true, answer);
+    const elsewhere = scopedOffers(false, answer);
+    // The central chosen: the table decides, as ever.
+    expect(own("deploy_here")).toBe(true);
+    expect(own("databases")).toBe(false);
+    // A node, or All servers: the machine the central runs on is not theirs, whatever the table says of it.
+    expect(elsewhere("deploy_here")).toBe(false);
+    // Everything else is a server's own table to answer, and the console does not judge it from here.
+    expect(elsewhere("databases")).toBe(true);
+    expect(elsewhere(undefined)).toBe(true);
   });
 });

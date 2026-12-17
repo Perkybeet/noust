@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { scopedOffers } from "../features/central/features";
 import type { FeatureNeed } from "../features/central/features";
 import { VIEWS } from "../features/nav/views";
 import { INTENT_ORDER, RESOURCE_PARENT, accountColumn, appColumn, areaColumn, columnKindOf, currentItem, depthOf, resourceColumn } from "./columns";
 import type { ColumnGroup, ColumnKind } from "./columns";
 import { DESTS, settingsGroups } from "./nav";
+import type { NavContext } from "./nav";
 import { isCentralOnlyPath } from "./nodeRoute";
 
 const everything = { staged: true } as const;
@@ -234,6 +236,18 @@ describe("the column of an area", () => {
     expect(activity?.items.at(-1)?.to).toBe("/activity/tasks");
   });
 
+  it("lists no view of an area whose own page the server cannot do: each would open the page that says so", () => {
+    // A hub deploys nothing: the bar keeps Applications and its page says why, and the presets of that page are not sections to go to.
+    const hub: NavContext = { ...everything, features: (need) => need !== "applications" };
+    // Its sections need applications as well: the area has no column at all (`hasSections`), and does not draw a head over an empty list.
+    expect(areaColumn("apps", { ...hub, when: { organised: true } })).toEqual([]);
+    // Logs, whose first view needs applications and whose second the journal, keeps the one the machine has.
+    const noApps: NavContext = { ...everything, features: (need) => need !== "applications" };
+    expect(areaColumn("logs", noApps).flatMap((group) => group.items.map((item) => item.search))).toEqual([{ source: "system" }]);
+    const nothing: NavContext = { ...everything, features: (need) => need !== "applications" && need !== "system_logs" };
+    expect(areaColumn("logs", nothing)).toEqual([]);
+  });
+
   it("leaves out what a role cannot see, and Projects where nobody organised theirs", () => {
     const paths = (organised: boolean) => areaColumn("apps", { staged: true, when: { organised } }).flatMap((group) => group.items.map((item) => item.to));
     // The four readings of the list (all, by project, by state, deployments of all) are one page; Projects and Teams are the group beside them.
@@ -242,24 +256,20 @@ describe("the column of an area", () => {
   });
 
   it("lists the pages of Docker where the server can do it and with All servers, each with the page of the fleet it has, and not where it cannot", () => {
-    const docker = (scope: "server" | "fleet", features: (need: FeatureNeed | undefined) => boolean) =>
-      areaColumn("server", { ...everything, features }, scope)
+    // `own` is whether the central itself is the server chosen: the filter the console draws the lists with (`useScopeOffers`) leaves out what is about
+    // the central's own machine for a node and for All servers (item 213).
+    const docker = (scope: "server" | "fleet", features: (need: FeatureNeed | undefined) => boolean, own = scope === "server") =>
+      areaColumn("server", { ...everything, features: scopedOffers(own, features) }, scope)
         .filter((group) => group.id === "docker")
         .flatMap((group) => group.items.map((item) => item.to));
-    expect(docker("server", () => true)).toEqual([
-      "/server/docker",
-      "/server/docker/stacks",
-      "/server/docker/containers",
-      "/server/docker/images",
-      "/server/docker/volumes",
-      "/server/docker/networks",
-      "/server/docker/engine",
-      // Last of the group, and not a page of Docker's: it says whether Noust deploys on this Docker, and is its own function (item 188).
-      "/server/deploy-here",
-    ]);
-    // With All servers the same seven are the fleet's own pages: one list of every server's, with the server as a column. The eighth has no
-    // fleet face of its own, so it opens the table of servers like every section of a machine that has none (item 196: never fewer than a server).
-    expect(docker("fleet", () => true)).toEqual(["/fleet/docker", "/fleet/docker/stacks", "/fleet/docker/containers", "/fleet/docker/images", "/fleet/docker/volumes", "/fleet/docker/networks", "/fleet/docker/engine", "/fleet/server/deploy-here"]);
+    const zone = ["/server/docker", "/server/docker/stacks", "/server/docker/containers", "/server/docker/images", "/server/docker/volumes", "/server/docker/networks", "/server/docker/engine"];
+    // Last of the group, and not a page of Docker's: it says whether Noust deploys on this Docker, and is its own function (item 188).
+    expect(docker("server", () => true)).toEqual([...zone, "/server/deploy-here"]);
+    // With All servers the same seven are the fleet's own pages: one list of every server's, with the server as a column. The eighth is the exception that
+    // scope.register.test.ts names: it is about the machine the central runs on and no other, so it is not a section of All servers, and not a node's either.
+    expect(docker("fleet", () => true)).toEqual(["/fleet/docker", "/fleet/docker/stacks", "/fleet/docker/containers", "/fleet/docker/images", "/fleet/docker/volumes", "/fleet/docker/networks", "/fleet/docker/engine"]);
+    // A node is a server of its own: the same seven, its own, and not the central's page.
+    expect(docker("server", () => true, false)).toEqual(zone);
     // A server whose table says it cannot do it offers none of them, in any list: what cannot be done is not given as an option.
     expect(docker("server", (key) => key !== "docker_zone")).toEqual(["/server/deploy-here"]);
     expect(docker("server", (key) => key !== "docker_zone" && key !== "deploy_here")).toEqual([]);
