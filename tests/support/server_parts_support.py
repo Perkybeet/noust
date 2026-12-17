@@ -127,10 +127,11 @@ def calls_reached(place: Place, names: frozenset[str]) -> list[ast.Call]:
     ]
 
 
-def permission_named(call: ast.Call) -> str:
+def permission_named(call: ast.Call, position: int = 0) -> str:
     """
     Args:
-        call: A call whose first argument is a permission.
+        call: A call one of whose arguments is a permission.
+        position: Which argument.
 
     Returns:
         The permission.
@@ -139,7 +140,7 @@ def permission_named(call: ast.Call) -> str:
         AssertionError: When it is not written as ``Permission.SOMETHING``, which is how a reader
             of the code, and this one, knows what is asked.
     """
-    argument = call.args[0] if call.args else None
+    argument = call.args[position] if len(call.args) > position else None
     assert isinstance(argument, ast.Attribute), (
         f"line {call.lineno}: name the permission as Permission.SOMETHING"
     )

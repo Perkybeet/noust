@@ -57,7 +57,8 @@ on the server keeps that in every team it sees. The last owner of a team cannot 
 What a team role holds, it holds **over that team's resources, however many teams there are**.
 Belonging to every team (the only one, on a server nobody organised) shows an account everything there
 is; what it may change of the server itself is still what its instance role says, and in each team what
-its role there does. Give the person who runs the server the `admin` instance role, not only a team's.
+its role there does. A part of a call that needs more than the rest of it (a variable shown in clear, a
+statement that writes) is judged the same way, where the application or the database lives. Give the person who runs the server the `admin` instance role, not only a team's.
 
 ## Roles where they are needed
 

@@ -92,7 +92,11 @@ from noust.web.permissions.scopes import (
     Rule,
     rule_for,
 )
-from noust.web.permissions.team_roles import instance_permissions_of, permissions_at
+from noust.web.permissions.team_roles import (
+    instance_permissions_of,
+    permissions_at,
+    settle_at,
+)
 from noust.web.permissions.websockets import node_stream_permission
 
 logger = logging.getLogger(__name__)
@@ -360,7 +364,10 @@ async def enforce_scope(request: Request, session: dict[str, Any] = Depends(requ
     scope = scope_of(session)
     bind_for_request(scope)
     request.state.scope = scope
-    if scope.sees_all and await _held_by_server_role(request, session):
+    if not session.get("fleet") and (
+        scope.sees_all and permissions_of(session) <= instance_permissions_of(session)
+    ):
+        # No team adds anything to what this principal holds: there is no place to look for.
         return
 
     template = route_template(request)
@@ -371,7 +378,16 @@ async def enforce_scope(request: Request, session: dict[str, Any] = Depends(requ
     if permission is None or permission == PUBLIC:
         return
     rule = rule_for(method, template)
+    if session.get("fleet"):
+        # A central's teams are its own business: what it says of the person is what they hold over
+        # this server, which is what a route of the server's is about.
+        if rule is not None and rule.scoping == INSTANCE:
+            settle_at(session, scope.instance_permissions)
+        return
+    by_role = scope.sees_all and await _held_by_server_role(request, session)
     if rule is None:
+        if by_role:
+            return
         logger.error("No scope rule for %s %s; refusing it to a team member", method, template)
         raise PermissionDenied(
             "scope_undeclared",
@@ -380,14 +396,24 @@ async def enforce_scope(request: Request, session: dict[str, Any] = Depends(requ
             "This is a defect in Noust: every route must be classified in "
             "noust.web.permissions.scopes. Report it; the route is refused until then.",
         )
-    await _hold(request, session, scope, rule, permission)
+    await _hold(request, session, scope, rule, permission, by_role=by_role)
 
 
 async def _hold(
-    request: Request, session: dict[str, Any], scope: Scope, rule: Rule, permission: str
+    request: Request,
+    session: dict[str, Any],
+    scope: Scope,
+    rule: Rule,
+    permission: str,
+    *,
+    by_role: bool,
 ) -> None:
     """
     Apply one rule to a principal that a team may be what allows the route.
+
+    The payload is left holding what the principal holds where the route's resource lives
+    (:func:`~noust.web.permissions.team_roles.settle_at`), so what the handler asks for besides the
+    route's permission is answered for that place too.
 
     Args:
         request: The request.
@@ -395,15 +421,19 @@ async def _hold(
         scope: The principal's scope.
         rule: The rule that governs the route.
         permission: What the route needs.
+        by_role: The principal's role on the server holds all of it, so nothing is refused here.
     """
     if rule.scoping == INSTANCE:
-        raise _refuse_instance(permission, scope)
+        if not by_role:
+            raise _refuse_instance(permission, scope)
+        settle_at(session, permissions_at(session, None))
+        return
     if rule.scoping in (OPEN, SCOPED):
         # Outside any team the principal holds what its instance role holds: a
         # permission only its team roles add is not valid on a route that is
         # about the server. A SCOPED route is held to the ceiling (the
         # handler narrows to the team it acts in).
-        if rule.scoping == OPEN:
+        if rule.scoping == OPEN and not by_role:
             ensure_permission(
                 request,
                 replace_permissions(session, instance_permissions_of(session)),
@@ -414,8 +444,16 @@ async def _hold(
         raise ValueError(f"Unknown scoping {rule.scoping!r}")  # a typo in the table
     body = await _json_object(request) if any(ref.where == BODY for ref in rule.refs) else None
     scoped = ScopedStore(scope)
+    everywhere: list[frozenset[str]] = []
     for ref in rule.refs:
-        values = _values(ref, request, body)
+        try:
+            values = _values(ref, request, body)
+        except ValidationError:
+            if not by_role:
+                raise
+            # What is missing is the handler's to say to somebody nothing is refused to here.
+            everywhere.append(permissions_at(session, None))
+            continue
         placed = _resolve(ref, values, scoped)
         if placed is None:
             if scope.restricted:
@@ -423,10 +461,44 @@ async def _hold(
             # Nothing is hidden from this principal: it is a resource of no team (a site file
             # Noust never recorded, a server nobody took), or none at all, which the handler says.
             placed = _NO_TEAM
-        ensure_permission_at(request, session, placed, permission)
+        everywhere.append(permissions_at(session, *_place(placed)))
+        if not by_role:
+            ensure_permission_at(request, session, placed, permission)
         if ref.kind == NODE and route_template(request) == NODE_PROXY_TEMPLATE:
             inner = proxied_path(str(request.scope.get("path", "")))
-            hold_node_call(request, session, placed, request.method.upper(), inner)
+            if not by_role:
+                hold_node_call(request, session, placed, request.method.upper(), inner)
+            if _is_the_servers(request.method.upper(), inner):
+                # What is the server's is asked of it with what is held over servers, whatever the
+                # team it was given to adds: it is what the server is told of the caller.
+                everywhere.append(permissions_at(session, None))
+    if everywhere:
+        settle_at(session, frozenset.intersection(*everywhere))
+
+
+def _is_the_servers(method: str, inner: str | None) -> bool:
+    """
+    Args:
+        method: The HTTP method.
+        inner: A server's own path, from ``/api`` on, or None.
+
+    Returns:
+        Whether the route is about that server as a whole.
+    """
+    matched = match_path(method, inner) if inner is not None else None
+    rule = rule_for(method, matched[0]) if matched is not None else None
+    return rule is not None and rule.scoping == INSTANCE
+
+
+def _place(placed: Target) -> tuple[int | None, int | None, int | None]:
+    """
+    Args:
+        placed: Where a resource lives; 0 for what it does not have.
+
+    Returns:
+        Its team, project and environment as :func:`permissions_at` takes them.
+    """
+    return placed.team_id or None, placed.project_id or None, placed.environment_id or None
 
 
 def hold_node_call(
@@ -581,9 +653,7 @@ def stream_refusal(session: dict[str, Any], placed: Target, inner_stream: str) -
     needed = node_stream_permission(inner_stream)
     if needed is None:
         return "This central does not know that stream of the server"
-    held = permissions_at(
-        session, placed.team_id or None, placed.project_id or None, placed.environment_id or None
-    )
+    held = permissions_at(session, *_place(placed))
     if needed not in held:
         return f"This needs the '{needed}' permission in the server's team"
     return None
@@ -652,9 +722,7 @@ def ensure_permission_at(
     """
     if "team_roles" not in session:
         return
-    held = permissions_at(
-        session, placed.team_id or None, placed.project_id or None, placed.environment_id or None
-    )
+    held = permissions_at(session, *_place(placed))
     ensure_permission(request, replace_permissions(session, held), permission)
 
 

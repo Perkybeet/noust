@@ -42,7 +42,7 @@ from noust.core.teams import ScopedStore
 from noust.web.api.openapi import api_routes
 from noust.web.api.scope import enforce_scope
 from noust.web.auth import SecurityConfig
-from noust.web.permissions import PUBLIC
+from noust.web.permissions import PUBLIC, Permission
 from noust.web.permissions.registry import permission_for_route
 from noust.web.permissions.scopes import (
     APP,
@@ -60,6 +60,7 @@ from noust.web.permissions.scopes import (
     TEAM,
     rule_for,
 )
+from noust.web.permissions.team_roles import TENANT_PERMISSIONS
 from noust.web.server import create_app
 from tests.support.server_parts_support import calls_reached, permission_named
 
@@ -439,6 +440,36 @@ class TestEveryRouteIsHeldToTheScope:
         assert found == {route: {needed} for route, needed in SERVER_PARTS.items()}, (
             "noust.web.permissions.scopes.SERVER_PARTS names each route whose handler asks "
             "require_instance_scope() or holds_instance_scope(), with the permission it asks"
+        )
+
+    #: What an open or a scoped route asks of the caller that a team can give, and why that is right.
+    ASKED_WITHOUT_A_PLACE = {
+        # Whether the part of the page about applications is shown at all; its rows are scoped.
+        ("GET", "/api/attention"): {Permission.APPS_READ},
+    }
+
+    def test_a_route_of_no_place_asks_for_nothing_a_team_gives(self, served: Any) -> None:
+        # On a route addressed to a resource, or to the server, whatever the handler asks besides the
+        # route's permission is answered for that place (settle_at). On one that is neither, the
+        # caller is asked as a whole: a permission held in some team would answer for another.
+        by_scope = frozenset({"ensure_scope", "require_scope", "scope_satisfies"})
+        by_permission = frozenset({"check_permission", "has_permission"})
+        loose = []
+        for method, template, route in served_routes(served):
+            rule = rule_for(method, template)
+            if rule is None or rule.scoping not in (OPEN, SCOPED):
+                continue
+            place = (route.endpoint.__module__, route.endpoint.__name__)
+            loose += [f"{method} {template} asks a scope" for _ in calls_reached(place, by_scope)]
+            asked = {permission_named(call, 1) for call in calls_reached(place, by_permission)}
+            allowed = self.ASKED_WITHOUT_A_PLACE.get((method, template), set())
+            loose += [
+                f"{method} {template} asks {permission}"
+                for permission in sorted(asked & TENANT_PERMISSIONS - allowed)
+            ]
+        assert not loose, (
+            "Ask with ensure_permission_at() where the resource lives, or require_instance_scope() "
+            "for what is the server's:\n" + "\n".join(loose)
         )
 
     def test_the_lists_and_creations_are_the_only_scoped_routes(self, served: Any) -> None:

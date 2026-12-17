@@ -78,7 +78,7 @@ from noust.web.auth import (
 from noust.web.events import CREDENTIAL_RECHECK_SECONDS, HEARTBEAT_SECONDS, shutting_down
 from noust.web.permissions import ALL_PERMISSIONS
 from noust.web.permissions.principal import permissions_of, scope_of
-from noust.web.permissions.roles import role_within
+from noust.web.permissions.roles import legacy_scope, role_within
 from noust.web.permissions.team_roles import instance_permissions_of, permissions_at
 from noust.web.versioning import API_PREFIX, canonical_api_path
 
@@ -266,6 +266,8 @@ def forwarded_identity(session: dict[str, Any], node: str | None = None) -> dict
             else frozenset()
         )
         person = True
+        # The scope says what the permissions amount to, so it is the same place's.
+        scope = legacy_scope(held)
     forwarded = role_within(str(role), held) if person else None
     return {
         "actor": fleet_actor(actor_label(session)),
