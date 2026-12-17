@@ -59,6 +59,11 @@ __all__ = [
 #: What identifies one finding of the guard: where, what, which.
 Key = tuple[str, str, str]
 
+#: What an entry holds, beside its findings, once everything the guard looks for today was looked for when
+#: it was written. An entry without it was written before the guard compared what a stack is given with
+#: the folders its containers write (``compose_writers``), and says nothing about that.
+_COMPLETE: Key = ("", "complete", "written")
+
 #: How an entry came to be.
 SOURCES = frozenset(
     {"deploy", "update", "redeploy", "adopt", "edit", "exception", "release", "upgrade"}
@@ -95,6 +100,8 @@ class Accepted:
         accepted_at: When, ISO 8601, UTC.
         inherited: Taken over from what 4.2 had started, not decided: ``noust health`` lists it to be
             looked at.
+        complete: Everything the guard looks for was looked for when the entry was written. One that is not
+            says nothing of what it did not look for, until :mod:`noust.deployers.compose_upgrade` adds it.
     """
 
     domain: str
@@ -103,6 +110,7 @@ class Accepted:
     actor: str
     accepted_at: str
     inherited: bool
+    complete: bool = True
 
 
 @dataclass(frozen=True)
@@ -199,7 +207,16 @@ def get(domain: str, *, store: NoustStore | None = None) -> Accepted | None:
     )
     if row is None:
         return None
-    return Accepted(domain, _keys_of(row[0]), row[1], row[2], row[3], bool(row[4]))
+    keys = _keys_of(row[0])
+    return Accepted(
+        domain,
+        keys - {_COMPLETE},
+        row[1],
+        row[2],
+        row[3],
+        bool(row[4]),
+        complete=_COMPLETE in keys,
+    )
 
 
 def record(
@@ -210,6 +227,7 @@ def record(
     actor: str = "",
     inherited: bool = False,
     replace: bool = False,
+    complete: bool = False,
     store: NoustStore | None = None,
 ) -> Accepted:
     """
@@ -227,6 +245,8 @@ def record(
         actor: Who accepted it.
         inherited: Whether Noust took it over from what 4.2 had started.
         replace: Keep only ``keys``, not what was there before.
+        complete: What the entry had not looked for is in ``keys``. Without it an entry that was not
+            complete stays so while what was there before is kept, since ``keys`` are of what comes now.
         store: The store; the process-wide one by default.
 
     Returns:
@@ -244,10 +264,14 @@ def record(
             raise ValueError(f"A finding is named by three texts, not {key!r}")
         wanted.add((key[0], key[1], key[2]))
     target = _store(store)
+    whole = True
     if not replace:
         before = get(domain, store=target)
         if before is not None:
             wanted |= before.keys
+            whole = complete or before.complete
+    if whole:
+        wanted.add(_COMPLETE)
     now = utc_now_iso("seconds")
     with target._transaction() as cursor:
         cursor.execute(
@@ -265,7 +289,9 @@ def record(
                 1 if inherited else 0,
             ),
         )
-    return Accepted(domain, frozenset(wanted), source, actor, now, inherited)
+    return Accepted(
+        domain, frozenset(wanted - {_COMPLETE}), source, actor, now, inherited, complete=whole
+    )
 
 
 def inherited_domains(*, store: NoustStore | None = None) -> list[str]:

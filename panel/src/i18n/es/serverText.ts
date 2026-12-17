@@ -5791,6 +5791,15 @@ export const serverText: Catalog<typeof en> = {
     mount_link: {
       text: "{who}: monta {source} de este servidor, a través del enlace {link} que lleva a {target}, fuera de la aplicación",
     },
+    inside_written: {
+      text: "{who}: se le da {source}, que está dentro de {folder}, y {writer} puede escribir en {folder}: lo que Docker encuentre ahí al arrancar el contenedor es lo que quede bajo ese nombre, un enlace a cualquier lugar de este servidor incluido. Monta {folder} en solo lectura (:ro), o deja {source} fuera de ella",
+    },
+    inside_written_now: {
+      text: "{who}: se le da {source}, que está dentro de {folder}, y {writer}, que está en marcha ahora, todavía puede escribir en {folder}: lo que Docker encuentre ahí es lo que haya quedado bajo ese nombre, un enlace a cualquier lugar de este servidor incluido. Para la pila primero, para que no queden sus contenedores, y vuelve a desplegarla",
+    },
+    mount_moved: {
+      text: "{who}: corre con {source}, que ahora es un enlace a {target} en una carpeta que un contenedor de la pila puede escribir: lo que tiene montado es a donde llevaba ese enlace cuando arrancó, no la carpeta que la pila nombra",
+    },
     path_unresolved: {
       text: "{who}: nombra {source}, que no se puede seguir hasta un lugar de este servidor (un bucle de enlaces, un directorio que no se puede leer o un nombre que no es una ruta): no se puede juzgar qué daría",
     },

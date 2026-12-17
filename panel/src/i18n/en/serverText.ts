@@ -5802,6 +5802,15 @@ export const serverText = {
     mount_link: {
       text: "{who} mounts {source} from this server, through the link {link} that leads to {target}, outside the application",
     },
+    inside_written: {
+      text: "{who} is given {source}, which is inside {folder}, and {writer} can write {folder}: what Docker finds there when the container starts is whatever was left under that name, a link to any place of this server included. Mount {folder} read-only (:ro), or keep {source} outside it",
+    },
+    inside_written_now: {
+      text: "{who} is given {source}, which is inside {folder}, and {writer}, which is running now, can still write {folder}: what Docker finds there is whatever was left under that name, a link to any place of this server included. Stop the stack first, so that its containers are gone, and deploy it again",
+    },
+    mount_moved: {
+      text: "{who} runs with {source}, which is now a link to {target} in a folder that a container of the stack can write: what it has mounted is wherever that link led when it started, not the folder the stack names",
+    },
     path_unresolved: {
       text: "{who} names {source}, which cannot be followed to a place on this server (a loop of links, a directory that cannot be read or a name that is not a path): what it would give cannot be judged",
     },

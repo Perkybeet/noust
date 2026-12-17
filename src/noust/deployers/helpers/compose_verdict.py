@@ -81,21 +81,36 @@ class Heritage:
             (:mod:`noust.core.compose_acceptance`): the identity of each finding, of any kind. It is
             what an activation that passed the guard wrote down, which nothing in the stack's tree can
             write, so it replaces the file that served for a stack that has an entry.
+        not_judged: The kinds of finding (the second element of a key) that nothing looked for when the
+            entry was written: a stack that started with one goes on starting until the entry says which it
+            had (:mod:`noust.deployers.compose_upgrade`).
     """
 
     sentences: frozenset[str] = frozenset()
     changed_links: frozenset[Path] | None = None
     running: Callable[[], compose_running.Running] | None = None
     keys: frozenset[FindingKey] = frozenset()
+    not_judged: frozenset[str] = frozenset()
     _read: compose_running.Running | None = field(default=None, init=False, repr=False)
 
-    def _keys(self) -> frozenset[FindingKey]:
-        """What the containers have, read the first time it is needed."""
-        if self._read is None:
-            if self.running is None:
-                return frozenset()
+    def containers(self) -> compose_running.Running | None:
+        """
+        Read what the stack's containers have, the first time it is needed.
+
+        Returns:
+            It, or None for a heritage that has no containers to ask.
+
+        Raises:
+            DockerUnavailableError: Docker could not be asked.
+        """
+        if self._read is None and self.running is not None:
             self._read = self.running()
-        return self._read.keys
+        return self._read
+
+    def _keys(self) -> frozenset[FindingKey]:
+        """What the containers have, as keys; none without containers to ask."""
+        running = self.containers()
+        return running.keys if running is not None else frozenset()
 
     def _could_be_theirs(self, findings: ComposeFindings, sentence: str) -> bool:
         """
@@ -141,7 +156,7 @@ class Heritage:
         if sentence in self.sentences:
             return True
         accepted = findings.keys.get(sentence)
-        if accepted is not None and accepted in self.keys:
+        if accepted is not None and (accepted in self.keys or accepted[1] in self.not_judged):
             return True
         if not self._could_be_theirs(findings, sentence):
             return False

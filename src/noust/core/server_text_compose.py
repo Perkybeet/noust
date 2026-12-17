@@ -14,6 +14,9 @@ from __future__ import annotations
 SENTENCES: dict[str, str] = {
     # -- A path the file names, judged by what Docker will mount ------------------------------------
     "compose_guard.mount_link": "{who} mounts {source} from this server, through the link {link} that leads to {target}, outside the application",
+    "compose_guard.inside_written": "{who} is given {source}, which is inside {folder}, and {writer} can write {folder}: what Docker finds there when the container starts is whatever was left under that name, a link to any place of this server included. Mount {folder} read-only (:ro), or keep {source} outside it",
+    "compose_guard.inside_written_now": "{who} is given {source}, which is inside {folder}, and {writer}, which is running now, can still write {folder}: what Docker finds there is whatever was left under that name, a link to any place of this server included. Stop the stack first, so that its containers are gone, and deploy it again",
+    "compose_guard.mount_moved": "{who} runs with {source}, which is now a link to {target} in a folder that a container of the stack can write: what it has mounted is wherever that link led when it started, not the folder the stack names",
     "compose_guard.path_unresolved": "{who} names {source}, which cannot be followed to a place on this server (a loop of links, a directory that cannot be read or a name that is not a path): what it would give cannot be judged",
     "compose_guard.runtime_socket": "{who} mounts the socket of a container runtime ({source}): it can start a container with this server's root filesystem",
     "compose_guard.door_noust": "{who} names {source} in {key}: that is Noust's own configuration and secrets, which no stack may read",

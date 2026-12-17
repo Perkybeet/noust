@@ -40,6 +40,47 @@ from tests.support.docker_grants_samples import container_id, grants_line, ps_ro
 # ruff: noqa: F811
 
 
+class TestCompletingAnEntryFromBeforeTheWritersCheck:
+    """A pass over a stack whose entry predates the check completes it, keeping what it says."""
+
+    def test_the_entry_becomes_complete_and_keeps_source_actor_and_inherited(
+        self, tmp_path: Path, store: NoustStore, units: Path, machine: Machine
+    ) -> None:
+        import json
+
+        app = make_stack(
+            tmp_path, store, units, machine, "outside.example.com", env="DATA=/srv/shared\n"
+        )
+        machine.containers = [
+            json.loads(
+                ps_row(
+                    container_id("web"),
+                    "outside-example-com-web-1",
+                    project="outside-example-com",
+                    service="web",
+                )
+            )
+        ]
+        # An entry as a server on 4.3 wrote it: its keys, and nothing to say it was judged whole.
+        with store._transaction() as cursor:
+            cursor.execute(
+                "INSERT INTO compose_accepted (domain, findings, source, accepted_by, accepted_at, "
+                "inherited) VALUES ('outside.example.com', ?, 'deploy', 'alice', "
+                "'2026-11-01T00:00:00+00:00', 1)",
+                (json.dumps([["service web", "outside", "/srv/shared"]]),),
+            )
+        before = compose_acceptance.get("outside.example.com", store=store)
+        assert before is not None and not before.complete
+
+        compose_upgrade.bring_up_to_date(store=store)
+
+        after = compose_acceptance.get("outside.example.com", store=store)
+        assert after is not None and after.complete
+        assert after.source == "deploy" and after.actor == "alice" and after.inherited
+        assert ("service web", "outside", "/srv/shared") in after.keys
+        assert compose_gate.judge_app(app, store=store).allowed
+
+
 class TestTheThreeStacksOfTheUpgrade:
     """What the scenario of the harness does on a real server, over the same machinery."""
 
@@ -704,3 +745,125 @@ class TestTheUnitText:
                 compose_upgrade.with_gate(
                     self.unit(), domain="a.b", executable=executable, project="a-b"
                 )
+
+
+class TestCompletingAStackThatHasANestedMount:
+    """The pass records the nested finding, and the gate then starts the stack and refuses a new one."""
+
+    def test_complete_records_the_written_key_and_the_gate_agrees(self, tmp_path: Path) -> None:
+        import json
+
+        from noust.core.runner import FakeRunner
+        from noust.core.store import App, AppStatus, AppType, NoustStore
+        from noust.deployers.compose_upgrade import _complete
+        from noust.deployers.docker_compose import DockerComposeDeployer
+        from noust.deployers.helpers import compose_privileges, compose_writers
+        from noust.deployers.helpers.compose_verdict import Heritage
+        from tests.support.docker_grants_samples import container_id, grants_line, ps_row
+
+        tree = tmp_path / "shop-example-com"
+        (tree / "data").mkdir(parents=True)
+        NoustStore.reset_instance()
+        store = NoustStore(tmp_path / "n.db")
+        app = store.create_app(
+            App(
+                domain="shop.example.com",
+                app_type=AppType.DOCKER_COMPOSE.value,
+                source="s",
+                app_path=str(tree),
+                compose_project="shop-example-com",
+                status=AppStatus.RUNNING.value,
+            )
+        )
+        with store._transaction() as cursor:
+            cursor.execute(
+                "INSERT INTO compose_accepted (domain, findings, source, accepted_by, accepted_at, "
+                "inherited) VALUES ('shop.example.com', '[]', 'upgrade', 'alice', "
+                "'2026-11-01T00:00:00+00:00', 1)"
+            )
+        (tree / "docker-compose.yml").write_text(
+            "services:\n  prep:\n    image: x\n    volumes: ['./:/app']\n"
+            "  web:\n    image: x\n    volumes: ['./data:/h']\n"
+        )
+        model = {
+            "services": {
+                "prep": {
+                    "image": "x",
+                    "volumes": [{"type": "bind", "source": str(tree), "target": "/app"}],
+                },
+                "web": {
+                    "image": "x",
+                    "volumes": [{"type": "bind", "source": f"{tree}/data", "target": "/h"}],
+                },
+            }
+        }
+        runner = FakeRunner()
+        runner.script(["docker", "compose"], stdout=json.dumps(model))
+        runner.script(
+            ["docker", "ps"],
+            stdout="\n".join(
+                [
+                    ps_row(
+                        container_id("prep"),
+                        "shop-example-com-prep-1",
+                        project="shop-example-com",
+                        service="prep",
+                    ),
+                    ps_row(
+                        container_id("web"),
+                        "shop-example-com-web-1",
+                        project="shop-example-com",
+                        service="web",
+                    ),
+                ]
+            ),
+        )
+        runner.script(
+            ["docker", "inspect"],
+            stdout="\n".join(
+                [
+                    grants_line("prep", binds=(str(tree),)),
+                    grants_line("web", binds=(f"{tree}/data",)),
+                ]
+            ),
+        )
+        dep = DockerComposeDeployer(runner=runner)
+        dep.configure("shop.example.com", "src", app_path=tree)
+        dep.store = store
+
+        assert _complete(dep, app, compose_acceptance.get(app.domain, store=store), store).problem is None
+
+        after = compose_acceptance.get("shop.example.com", store=store)
+        assert (
+            after is not None and after.complete and after.source == "upgrade" and after.inherited
+        )
+        assert any(key[1] == compose_writers.KIND for key in after.keys)
+
+        # Reboot: no containers, the gate judges with the completed record and does not stop the stack.
+        runner.script(["docker", "ps"], stdout="")
+        judged = compose_privileges.judge(
+            dep,
+            {
+                "services": {
+                    "prep": {"image": "x", "volumes": ["./:/app"]},
+                    "web": {"image": "x", "volumes": ["./data:/h"]},
+                }
+            },
+            heritage=Heritage(keys=after.keys),
+            final=True,
+        )
+        assert not judged.verdict.stop
+
+        # A second nested mount the record does not name still stops it.
+        worse = compose_privileges.judge(
+            dep,
+            {
+                "services": {
+                    "prep": {"image": "x", "volumes": ["./:/app"]},
+                    "web": {"image": "x", "volumes": ["./data:/h", "./data/more:/m"]},
+                }
+            },
+            heritage=Heritage(keys=after.keys),
+            final=True,
+        )
+        assert worse.verdict.stop

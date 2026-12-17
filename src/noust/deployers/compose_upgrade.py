@@ -12,6 +12,11 @@ at, and only then writes the unit again with the gate in it and runs ``daemon-re
 promise: a unit never has a gate before its stack has a record, so nothing that started before can fail to
 start because of this. Nothing is started, stopped or recreated, and the containers are not touched.
 
+An entry written before the guard looked for something it looks for today says nothing about it
+(:attr:`~noust.core.compose_acceptance.Accepted.complete`). The same pass reads the stack again and adds what
+it has of that and nothing else, so a stack that runs with it goes on starting and is said in ``noust
+health``, and from then on its start is held to the whole entry.
+
 It is idempotent and it is safe to run at any time: the package runs it at an update, the console runs
 it again while a stack is still waiting (``noust health`` says which and why), and ``noust setup
 compose-gate`` runs it by hand. The monitor does not: it runs with the system read-only and promises to
@@ -47,8 +52,13 @@ from noust.core.server_text import say
 from noust.core.store import App, AppType, NoustStore, get_store
 from noust.core.teams.scope import Scope
 from noust.deployers.docker_compose import DockerComposeDeployer, stack_deployer
-from noust.deployers.helpers import compose_privileges, compose_running
-from noust.deployers.helpers.compose_guard import inspect_compose
+from noust.deployers.helpers import compose_privileges, compose_running, compose_writers
+from noust.deployers.helpers.compose_guard import (
+    ComposeFindings,
+    FindingKey,
+    inspect_compose,
+    merge_findings,
+)
 from noust.managers.unit_execution import UnitExecution, read_execution
 from noust.managers.unit_lines import drop_lines
 
@@ -447,16 +457,98 @@ class _Taken:
         containers: The record was written from the stack's containers, because Compose could not
             resolve its file.
         docker: The problem is that Docker did not answer, which no other source can stand in for.
+        project: The Compose project the stack runs as.
+        keys: What the stack was given of the server.
     """
 
     problem: str | None = None
     containers: bool = False
     docker: bool = False
+    project: str = ""
+    keys: frozenset[FindingKey] = frozenset()
+
+
+def _given(findings: ComposeFindings) -> frozenset[FindingKey]:
+    """
+    Name what a stack was given of the server by whoever deployed it.
+
+    Args:
+        findings: What its file asks of the host, or what its containers have.
+
+    Returns:
+        The keys, without those of a path that goes through a link of a folder its containers write:
+        where that leads can be the work of a container, and is not taken as accepted.
+    """
+    moved = {key for key in findings.keys.values() if key[1] == compose_writers.MOVED}
+    doubtful = moved | set(compose_writers.through_a_written_link(findings).values())
+    places = {(key[0], key[2]) for key in doubtful}
+    kept = ComposeFindings(
+        refused=[s for s in findings.refused if findings.keys.get(s) not in doubtful],
+        keys=findings.keys,
+    )
+    return frozenset(
+        key
+        for key in compose_privileges.keys_of(kept)
+        if key[1] == compose_writers.KIND or (key[0], key[2]) not in places
+    )
 
 
 def _take_over(deployer: DockerComposeDeployer, app: App, store: NoustStore) -> _Taken:
     """
     Write down what a stack that was never recorded runs with today, and pin its project.
+
+    Args:
+        deployer: The deployer of the stack.
+        app: The application.
+        store: The store.
+
+    Returns:
+        What came of it (:func:`_what_it_runs_with`).
+    """
+    taken = _what_it_runs_with(deployer, app)
+    if taken.problem is not None:
+        return taken
+    problem = _record_taken(app, taken.project, taken.keys, store)
+    return taken if problem is None else _Taken(problem)
+
+
+def _complete(
+    deployer: DockerComposeDeployer,
+    app: App,
+    entry: compose_acceptance.Accepted,
+    store: NoustStore,
+) -> _Taken:
+    """
+    Add to a stack's entry what nothing looked for when it was written.
+
+    Args:
+        deployer: The deployer of the stack.
+        app: The application.
+        entry: What it was accepted with.
+        store: The store.
+
+    Returns:
+        What came of it. Nothing else that the stack has now and the entry does not say is added: that is
+        what its start is held back for.
+    """
+    taken = _what_it_runs_with(deployer, app)
+    if taken.problem is not None:
+        return taken
+    compose_acceptance.record(
+        app.domain,
+        {key for key in taken.keys if key[1] == compose_writers.KIND},
+        source=entry.source,
+        actor=entry.actor,
+        inherited=entry.inherited,
+        complete=True,
+        store=store,
+    )
+    return taken
+
+
+def _what_it_runs_with(deployer: DockerComposeDeployer, app: App) -> _Taken:
+    """
+    Read what a stack runs with today, and its project. Nothing is written.
 
     What the model Compose resolves for it shows, and what its containers were given, is what it runs
     with. When Compose cannot resolve the file (or the file is not there to be read), the containers
@@ -467,27 +559,23 @@ def _take_over(deployer: DockerComposeDeployer, app: App, store: NoustStore) -> 
     Args:
         deployer: The deployer of the stack.
         app: The application.
-        store: The store.
 
     Returns:
         What came of it.
     """
-    taken = _take_over_with_the_file(deployer, app, store)
+    taken = _read_with_the_file(deployer, app)
     if taken.problem is None or taken.docker:
         return taken
-    return _take_over_from_containers(deployer, app, store, because=taken.problem)
+    return _read_from_containers(deployer, app, because=taken.problem)
 
 
-def _take_over_with_the_file(
-    deployer: DockerComposeDeployer, app: App, store: NoustStore
-) -> _Taken:
+def _read_with_the_file(deployer: DockerComposeDeployer, app: App) -> _Taken:
     """
     Take a stack over with what Compose resolves for it and what its containers were given.
 
     Args:
         deployer: The deployer of the stack.
         app: The application.
-        store: The store.
 
     Returns:
         What came of it; a problem is why Compose could not resolve the stack, or Docker did not answer.
@@ -523,13 +611,11 @@ def _take_over_with_the_file(
         )
     except DockerUnavailableError as exc:
         return _Taken(f"Docker did not say what its containers have: {exc.message}", docker=True)
-    keys = compose_privileges.keys_of(found) | compose_privileges.keys_of(running.findings)
-    return _Taken(_record_taken(app, project, keys, store))
+    # A mount that moved is the same one in the file: the containers tell which, the file cannot.
+    return _Taken(project=project, keys=_given(merge_findings(running.findings, found)))
 
 
-def _take_over_from_containers(
-    deployer: DockerComposeDeployer, app: App, store: NoustStore, *, because: str
-) -> _Taken:
+def _read_from_containers(deployer: DockerComposeDeployer, app: App, *, because: str) -> _Taken:
     """
     Take a stack over with what its containers were given, when its file cannot say anything.
 
@@ -541,7 +627,6 @@ def _take_over_from_containers(
     Args:
         deployer: The deployer of the stack.
         app: The application.
-        store: The store.
         because: Why the file did not do.
 
     Returns:
@@ -567,8 +652,7 @@ def _take_over_from_containers(
         return _Taken(f"{because}; and no container of it runs to read what it has from")
     deployer._stored_project = project
     running = compose_running.read(lambda: made, compose_privileges.guard_context(deployer))
-    problem = _record_taken(app, project, compose_privileges.keys_of(running.findings), store)
-    return _Taken(problem) if problem is not None else _Taken(containers=True)
+    return _Taken(containers=True, project=project, keys=_given(running.findings))
 
 
 def _record_taken(
@@ -704,10 +788,15 @@ def _bring(app: App, store: NoustStore, runner: CommandRunner | None) -> Outcome
     try:
         deployer = stack_deployer(app, runner=runner)
         deployer.store = store
-        unrecorded = compose_acceptance.get(app.domain, store=store) is None
+        entry = compose_acceptance.get(app.domain, store=store)
+        unrecorded = entry is None or not entry.complete
         from_containers = False
-        if unrecorded:
-            taken = _take_over(deployer, app, store)
+        if entry is None or not entry.complete:
+            taken = (
+                _take_over(deployer, app, store)
+                if entry is None
+                else _complete(deployer, app, entry, store)
+            )
             if taken.problem is not None:
                 return _pending(store, app.domain, taken.problem)
             from_containers = taken.containers

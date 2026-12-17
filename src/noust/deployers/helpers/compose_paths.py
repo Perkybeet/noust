@@ -88,12 +88,14 @@ def kind_of(value: str) -> str:
     return REMOTE if _REMOTE.fullmatch(value) is not None else PATH
 
 
-def _follow(path: str) -> str:
+def _follow(path: str, names: list[PurePosixPath] | None = None) -> str:
     """
     Follow every link of an absolute path, the way the kernel does.
 
     Args:
         path: An absolute path; what does not exist is kept as written.
+        names: When given, every name looked up on the way is added to it, each in the directory it was
+            really looked up in (:func:`names_on_the_way`).
 
     Returns:
         The path with no link left.
@@ -113,6 +115,8 @@ def _follow(path: str) -> str:
             done = posixpath.dirname(done)
             continue
         candidate = posixpath.join(done, part)
+        if names is not None:
+            names.append(PurePosixPath(candidate))
         try:
             target = os.readlink(candidate)
         except OSError as exc:
@@ -154,6 +158,27 @@ def followed(path: str | Path) -> PurePosixPath | None:
         return PurePosixPath(_follow(posixpath.normpath(str(path))))
     except (OSError, ValueError):
         return None
+
+
+def names_on_the_way(path: str) -> tuple[PurePosixPath, ...]:
+    """
+    List every name the kernel looks up to reach a path, each in the directory it really is in.
+
+    Whoever can write one of those directories decides where the path leads: the name can be made a link
+    at any moment, and the next one to follow the path goes where the link says.
+
+    Args:
+        path: An absolute path.
+
+    Returns:
+        The names, in order, links included; none for a path that cannot be followed.
+    """
+    names: list[PurePosixPath] = []
+    try:
+        _follow(path, names)
+    except (OSError, ValueError):
+        return ()
+    return tuple(dict.fromkeys(names))
 
 
 def _link_out(lexical: str, app: str, real_app: PurePosixPath) -> tuple[str, str]:
