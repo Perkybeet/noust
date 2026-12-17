@@ -281,7 +281,7 @@ Every operation of the HTTP API. Each is served at `/api/...` and, the same, at 
 | DELETE | `/api/auth/accounts/{username}` | Remove Account | `accounts.manage` | yes |  |
 | POST | `/api/auth/accounts/{username}/disable` | Disable Account | `accounts.manage` | yes |  |
 | POST | `/api/auth/accounts/{username}/enable` | Enable Account | `accounts.manage` | yes |  |
-| POST | `/api/auth/accounts/{username}/reset-mfa` | Reset Account Mfa | `accounts.manage` | yes |  |
+| POST | `/api/auth/accounts/{username}/reset-mfa` | Reset Account Mfa | `accounts.manage` | yes | yes |
 | PUT | `/api/auth/accounts/{username}/roles` | Set Account Roles | `accounts.manage` | yes | yes |
 | POST | `/api/auth/accounts/{username}/unlock` | Unlock Account | `accounts.manage` | yes |  |
 | GET | `/api/auth/credentials` | List Credentials | `self` |  |  |
@@ -1371,7 +1371,7 @@ Every operation of the HTTP API. Each is served at `/api/...` and, the same, at 
 | DELETE | `/api/auth/oidc/config/{provider}` | Delete Provider | `accounts.manage` | yes |  |
 | POST | `/api/auth/oidc/config/{provider}/test` | Try Provider | `accounts.manage` |  |  |
 | GET | `/api/auth/oidc/identities` | List Identities | `accounts.read` |  |  |
-| POST | `/api/auth/oidc/identities` | Link Identity | `accounts.manage` | yes |  |
+| POST | `/api/auth/oidc/identities` | Link Identity | `accounts.manage` | yes | yes |
 | DELETE | `/api/auth/oidc/identities/{identity_id}` | Unlink Identity | `accounts.manage` | yes |  |
 | GET | `/api/auth/oidc/local-login` | Get Local Login | `accounts.read` |  |  |
 | PUT | `/api/auth/oidc/local-login` | Put Local Login | `accounts.manage` | yes |  |

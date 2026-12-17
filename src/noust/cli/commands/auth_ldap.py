@@ -409,7 +409,7 @@ def link_command(ctx: Context, name: str, username: str, subject: str) -> None:
     The way in for a directory whose first sign-in is 'off', and for an account whose
     e-mail is not the person's address there.
     """
-    identity = _manager().link(name, username, subject, actor="cli")
+    identity = _manager().link(name, username, subject, by=None, actor="cli")
     record_audit(
         "auth.ldap.link",
         f"account:{username}",

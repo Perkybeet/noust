@@ -40,6 +40,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 
+from noust.core.access.builtin import ROLE_OWNER
 from noust.core.access.model import AccessError
 from noust.core.accounts.manager import AccountManager
 from noust.core.accounts.model import (
@@ -795,7 +796,8 @@ class Admission:
         Recomputed on every sign-in, so a person removed from a group at the source
         loses what it gave at their next sign-in. What an administrator set by hand
         is never touched: a role changed since the mapping gave it, a membership or
-        a binding somebody else added.
+        a binding somebody else added, and the owner role, which an owner gives and
+        takes and no group does.
 
         Args:
             source: The source.
@@ -819,7 +821,7 @@ class Admission:
             return False
         current = account
         mapped: str | None = mapped_role
-        if account.role not in INSTANCE_ONLY_ROLES:
+        if account.role not in INSTANCE_ONLY_ROLES and ROLE_OWNER not in account.roles:
             wanted = next(
                 (m.role for m in source.group_mappings if m.role and m.group in groups), None
             )

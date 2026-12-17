@@ -52,6 +52,7 @@ from noust.core.accounts.federation import (
     settle,
 )
 from noust.core.accounts.manager import AccountManager
+from noust.core.accounts.model import Account
 from noust.core.accounts.oidc import Begun, Check
 from noust.core.accounts.oidc_model import (
     IdentityClaims,
@@ -1186,7 +1187,15 @@ class SamlManager:
             amr=assertion.classes,
         )
 
-    def link(self, name: str, username: str, subject: str, *, actor: str | None = None) -> Identity:
+    def link(
+        self,
+        name: str,
+        username: str,
+        subject: str,
+        *,
+        by: Account | None,
+        actor: str | None = None,
+    ) -> Identity:
         """
         Link an account to a person at a provider by hand.
 
@@ -1194,17 +1203,20 @@ class SamlManager:
             name: The provider.
             username: The account.
             subject: The identifier the provider guarantees for the person (their NameID).
+            by: The account asking (a token's owner); None for root and the master token.
             actor: Who links it, for the record.
 
         Returns:
             The identity.
 
         Raises:
+            AccessError: When the account is an owner's and the one asking is not an owner.
             ValidationError: When the subject is empty or too long.
             OidcError: ``already_linked`` when that person is linked already.
         """
         provider = self.require_provider(name)
         account = self.accounts.require(username)
+        self.accounts.check_grant(account, by, "link a person to", own=True)
         text = (subject or "").strip()
         if not text or len(text) > 255 or any(ord(char) < 32 for char in text):
             raise ValidationError(

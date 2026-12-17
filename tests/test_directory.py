@@ -443,7 +443,7 @@ class TestSigningIn:
     def test_an_administrator_links_a_person_by_hand(self, accounts: AccountManager) -> None:
         add(self.directories, self.server)
         secure(accounts, "maria", "viewer")
-        self.directories.link("corp", "maria", "7f3a-uuid-maria", actor="cli:root")
+        self.directories.link("corp", "maria", "7f3a-uuid-maria", by=None, actor="cli:root")
 
         result = sign_in(self.directories)
 
@@ -645,7 +645,7 @@ class TestTheLastWayIn:
         real_config: Any,
     ) -> None:
         add(directories, server)
-        directories.link("corp", "root-admin", "some-subject")
+        directories.link("corp", "root-admin", "some-subject", by=None)
         real_config.set("auth.local_login.enabled", False)
         real_config.set("auth.local_login.exempt", [])
         from noust.core.accounts.local_login import survivors

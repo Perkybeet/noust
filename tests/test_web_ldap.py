@@ -120,7 +120,7 @@ class TestSigningIn:
 
     def test_an_account_with_a_second_factor_owes_it_after_the_directory(self) -> None:
         codes = make_account("maria", "operator", person_ref="maria@acme.test")
-        manager().link("corp", "maria", "uuid-maria")
+        manager().link("corp", "maria", "uuid-maria", by=None)
 
         first = self.post().json()
 

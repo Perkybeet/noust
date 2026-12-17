@@ -3280,7 +3280,7 @@ class Authentication:
 
         Reset Account Mfa
 
-        Needs: permission `accounts.manage`, sudo mode."""
+        Needs: permission `accounts.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", f"/api/auth/accounts/{quote(str(username), safe='')}/reset-mfa", query=None, body=None)
 
     def set_account_roles(self, username: str, body: "AccountRolesRequest") -> "AccountInfo":
@@ -10506,7 +10506,7 @@ class SingleSignOn:
 
         Link Identity
 
-        Needs: permission `accounts.manage`, sudo mode."""
+        Needs: permission `accounts.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", "/api/auth/oidc/identities", query=None, body=body)
 
     def unlink_identity(self, identity_id: int | str) -> "RemovedResponse":

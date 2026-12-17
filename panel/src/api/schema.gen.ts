@@ -9670,6 +9670,8 @@ export interface paths {
          *
          *     Raises:
          *         HTTPException: 404 when the provider does not exist.
+         *         AccessError: 400 ``roles.owner_by_owner`` when the account is an owner's and the caller
+         *             is not an owner.
          *         OidcError: ``already_linked`` when that person is linked already.
          *         AccountNotFoundError: When there is no such account.
          */

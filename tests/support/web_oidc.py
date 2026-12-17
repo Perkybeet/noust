@@ -92,7 +92,7 @@ def configure(idp: FakeIdP, **changes: Any) -> None:
 def link(username: str, subject: str = "sub-maria") -> None:
     from noust.core.accounts.oidc import OidcManager
 
-    OidcManager(accounts().store, accounts=accounts()).link("corp", username, subject)
+    OidcManager(accounts().store, accounts=accounts()).link("corp", username, subject, by=None)
 
 
 def target(url: str) -> str:

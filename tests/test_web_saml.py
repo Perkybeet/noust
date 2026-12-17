@@ -83,7 +83,7 @@ def configure(**changes: Any) -> None:
 
 
 def link(username: str, subject: str = "uuid-maria") -> None:
-    manager().link("corp", username, subject)
+    manager().link("corp", username, subject, by=None)
 
 
 def started(client: TestClient, **params: str) -> Any:

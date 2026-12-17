@@ -240,7 +240,7 @@ class TestSigningIn:
     ) -> None:
         configure(manager, gh)
         secure(accounts, "maria")
-        manager.link("github", "maria", "583231")
+        manager.link("github", "maria", "583231", by=None)
 
         assert run(manager, gh).account.username == "maria"
         # She renames herself and somebody else takes her old handle.

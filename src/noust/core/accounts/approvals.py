@@ -502,6 +502,14 @@ def _accounts_exist(_body: Any, _params: Mapping[str, str]) -> bool:
     return AccountManager().any_exist()
 
 
+#: A link to a person at a sign-in source and taking off the second factor open an account as its recovery does.
+_WAY_IN = ApprovalRule(
+    "user.way_in",
+    KIND_ROLE_CHANGE,
+    "Opening a way into an account: linking it to a person at a sign-in source, or taking off "
+    "its second factor.",
+)
+
 #: Every way to set the roles of an account is the same decision, so they share one rule.
 _ROLE_CHANGE = ApprovalRule("user.role_change", KIND_ROLE_CHANGE, "Changing an account's role.")
 
@@ -588,6 +596,8 @@ BODY_RULES: dict[tuple[str, str], tuple[ApprovalRule, BodyCheck]] = {
         ),
         _accounts_exist,
     ),
+    ("POST", "/api/auth/oidc/identities"): (_WAY_IN, _accounts_exist),
+    ("POST", "/api/auth/accounts/{username}/reset-mfa"): (_WAY_IN, _accounts_exist),
     ("PUT", "/api/auth/oidc/config/{provider}"): (
         _SOURCE_ROLES,
         source_changes_roles("oidc", "provider"),
@@ -674,6 +684,7 @@ _CONDITIONS: dict[str, str] = {
     "db.query.analyze": "analyze is true",
     "user.create": "an account already exists",
     "user.invite": "an account already exists",
+    "user.way_in": "an account already exists",
     "access.grant": "an account already exists",
     "team.member": "the account is not a member yet, or the role is above the one it has",
     "access.role_widen": "the role would hold a permission it does not hold now",

@@ -310,7 +310,7 @@ class TestConfiguration:
         from noust.core.accounts.local_login import survivors
 
         configure(saml)
-        saml.link("corp", "root-admin", "uuid-root")
+        saml.link("corp", "root-admin", "uuid-root", by=None)
 
         assert survivors(saml.accounts.store, exempt=[]) == ["root-admin"]
         assert survivors(saml.accounts.store, exempt=[], without_provider="corp") == []
@@ -323,7 +323,7 @@ class TestConfiguration:
         from noust.core.accounts import local_login
 
         configure(saml)
-        saml.link("corp", "root-admin", "uuid-root")
+        saml.link("corp", "root-admin", "uuid-root", by=None)
         policy = local_login.LocalLoginPolicy(enabled=False, exempt=frozenset())
         monkeypatch.setattr(local_login, "load_policy", lambda: policy)
 
@@ -537,7 +537,7 @@ class TestSigningIn:
         configure(self.saml)
         secure(self.accounts, "maria")
 
-        identity = self.saml.link("corp", "maria", "uuid-maria", actor="root-admin")
+        identity = self.saml.link("corp", "maria", "uuid-maria", by=None, actor="root-admin")
 
         assert (identity.issuer, identity.subject, identity.protocol) == (
             ISSUER,
@@ -551,7 +551,7 @@ class TestSigningIn:
         secure(self.accounts, "maria")
 
         with pytest.raises(ValidationError, match="Invalid subject"):
-            self.saml.link("corp", "maria", "  ")
+            self.saml.link("corp", "maria", "  ", by=None)
 
     def test_groups_give_roles_on_every_sign_in(self, idp: FakeIdp) -> None:
         configure(

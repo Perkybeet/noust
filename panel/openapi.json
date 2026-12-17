@@ -95982,6 +95982,11 @@
           "Authentication"
         ],
         "x-noust-permission": "accounts.manage",
+        "x-noust-requires-approval": {
+          "action": "user.way_in",
+          "kind": "role_change",
+          "when": "an account already exists"
+        },
         "x-noust-requires-elevation": true
       }
     },
@@ -97318,7 +97323,7 @@
         "x-noust-permission": "accounts.read"
       },
       "post": {
-        "description": "Link an account to a person at a provider by hand, in sudo mode.\n\nArgs:\n    request: The request.\n    body: The provider, the account and the provider's id for the person.\n    session: The authenticated payload, in sudo mode.\n\nReturns:\n    The link.\n\nRaises:\n    HTTPException: 404 when the provider does not exist.\n    OidcError: ``already_linked`` when that person is linked already.\n    AccountNotFoundError: When there is no such account.",
+        "description": "Link an account to a person at a provider by hand, in sudo mode.\n\nArgs:\n    request: The request.\n    body: The provider, the account and the provider's id for the person.\n    session: The authenticated payload, in sudo mode.\n\nReturns:\n    The link.\n\nRaises:\n    HTTPException: 404 when the provider does not exist.\n    AccessError: 400 ``roles.owner_by_owner`` when the account is an owner's and the caller\n        is not an owner.\n    OidcError: ``already_linked`` when that person is linked already.\n    AccountNotFoundError: When there is no such account.",
         "operationId": "link_identity_api_auth_oidc_identities_post",
         "requestBody": {
           "content": {
@@ -97357,6 +97362,11 @@
           "Single sign-on"
         ],
         "x-noust-permission": "accounts.manage",
+        "x-noust-requires-approval": {
+          "action": "user.way_in",
+          "kind": "role_change",
+          "when": "an account already exists"
+        },
         "x-noust-requires-elevation": true
       }
     },
