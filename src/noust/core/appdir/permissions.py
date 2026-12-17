@@ -18,6 +18,8 @@ every other app type shipped with the bug above.
 from __future__ import annotations
 
 import errno
+import os
+import stat
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -131,6 +133,49 @@ def is_inside(path: Path, root: Path) -> bool:
         whether it may be a link is the caller's rule.
     """
     return path.parent.resolve().is_relative_to(root.resolve())
+
+
+def read_inside(path: Path, root: Path, *, limit: int) -> bytes | None:
+    """
+    Read a file of a tree another account writes in, and nothing outside it.
+
+    The check and the read are one: what is judged is where the descriptor that is read
+    really is, so neither a link nor a directory swapped for one between the two takes
+    the read anywhere else.
+
+    Args:
+        path: The file. A link that stays in the tree is followed.
+        root: The tree.
+        limit: The most bytes it may have.
+
+    Returns:
+        Its content; None when it is not there, is not a regular file, leads out of the
+        tree or is larger than ``limit``.
+    """
+    try:
+        real_root = root.resolve(strict=True)
+        resolved = path.resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None
+    if not resolved.is_relative_to(real_root):
+        return None
+    try:
+        # O_NONBLOCK: opening a FIFO for reading would otherwise wait for a
+        # writer; with it the open returns and fstat refuses the FIFO.
+        descriptor = os.open(resolved, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except OSError:
+        return None
+    with os.fdopen(descriptor, "rb") as handle:
+        try:
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                return None
+            opened = Path(os.readlink(f"/proc/self/fd/{descriptor}"))
+            if not opened.is_relative_to(real_root):
+                return None
+            data = handle.read(limit + 1)
+        except OSError:
+            return None
+    return data if len(data) <= limit else None
 
 
 def hand_over_file(
