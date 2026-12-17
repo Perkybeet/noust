@@ -38,6 +38,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from noust.core.accounts.approvals import DATABASE_LOAD_ROOT_RULE, DATABASE_LOAD_RULE
 from noust.core.exceptions import ConfirmationRequired, DatabaseBackupError, ValidationError
 from noust.managers.database.cluster_import import ClusterImporter
 from noust.managers.database.imports import (
@@ -51,12 +52,15 @@ from noust.managers.database.uploads import (
     UploadOffsetError,
     UploadStore,
 )
+from noust.web.api.approvals import ensure_second_person
 from noust.web.api.auth import get_current_session
 from noust.web.api.databases.common import ActionResponse, queue, service
 from noust.web.api.databases.jobs import _done, _service
 from noust.web.api.deps import JobAcceptedResponse, NoustErrorRoute, require_elevated
 from noust.web.auth import actor_label
 from noust.web.jobs import JobContext, JobType
+from noust.web.permissions import Permission
+from noust.web.permissions.enforce import check_permission
 from noust.web.pydantic_compat import iso_offset_validator
 
 router = APIRouter(route_class=NoustErrorRoute)
@@ -613,6 +617,27 @@ def import_job(
     return outcome.to_dict()
 
 
+def _ensure_may_load(http_request: Request, session: dict[str, Any], *, as_superuser: bool) -> None:
+    """
+    Ask for what loading a dump needs beyond the permission of its route.
+
+    Args:
+        http_request: The request.
+        session: The authenticated session.
+        as_superuser: The dump is loaded as the engine's superuser, whose sessions run programs on
+            the server: that is root-equivalent.
+
+    Raises:
+        PermissionDenied: 403 ``permission_denied`` without ``root_equivalent`` for a superuser load.
+        HTTPException: 202 ``approval_required`` when a second person decides.
+    """
+    if as_superuser:
+        check_permission(session, Permission.ROOT_EQUIVALENT)
+        ensure_second_person(http_request, session, DATABASE_LOAD_ROOT_RULE)
+    else:
+        ensure_second_person(http_request, session, DATABASE_LOAD_RULE)
+
+
 def _cluster_source(request: ClusterRequest, session: dict) -> Path:
     """
     Find the dump a cluster request names, held to what the single import is held to.
@@ -780,7 +805,9 @@ def cluster_import_job(
 
 @router.post("/imports/cluster", response_model=JobAcceptedResponse, status_code=202)
 def import_cluster(
-    request: ClusterRequest, session: Annotated[dict, Depends(require_elevated)]
+    request: ClusterRequest,
+    http_request: Request,
+    session: Annotated[dict, Depends(require_elevated)],
 ) -> JobAcceptedResponse:
     """
     Queue importing a dump of all databases, with sudo mode.
@@ -791,6 +818,7 @@ def import_cluster(
 
     Args:
         request: The engine, the dump and the options.
+        http_request: The request, for what a second person is asked.
         session: The authenticated, elevated session.
 
     Returns:
@@ -817,6 +845,7 @@ def import_cluster(
         DatabaseImports(service(session)).backups.superuser_options(
             manager, None, request.confirm_superuser
         )
+    _ensure_may_load(http_request, session, as_superuser=request.as_superuser)
     return queue(
         session,
         job_type=JobType.RESTORE,
@@ -842,7 +871,9 @@ def import_cluster(
 
 @router.post("/imports", response_model=JobAcceptedResponse, status_code=202)
 def import_dump(
-    request: ImportRequest, session: Annotated[dict, Depends(require_elevated)]
+    request: ImportRequest,
+    http_request: Request,
+    session: Annotated[dict, Depends(require_elevated)],
 ) -> JobAcceptedResponse:
     """
     Queue importing a dump, with sudo mode.
@@ -853,6 +884,7 @@ def import_dump(
 
     Args:
         request: The engine, the database, the dump and the options.
+        http_request: The request, for what a second person is asked.
         session: The authenticated, elevated session.
 
     Returns:
@@ -899,6 +931,7 @@ def import_dump(
                 details="Make it first (POST /api/databases/users); the database is made with it.",
                 field="owner",
             )
+    _ensure_may_load(http_request, session, as_superuser=request.as_superuser)
     return queue(
         session,
         job_type=JobType.RESTORE,

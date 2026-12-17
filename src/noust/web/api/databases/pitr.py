@@ -15,13 +15,15 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
+from noust.core.accounts.approvals import DATABASE_LOAD_RULE
 from noust.core.exceptions import DatabaseEngineError, ValidationError
 from noust.managers.database.pitr import PitrManager
 from noust.managers.database.pitr_archive import parse_recovery_time
 from noust.managers.database.postgres import PostgresManager
+from noust.web.api.approvals import ensure_second_person
 from noust.web.api.auth import get_current_session
 from noust.web.api.databases.common import queue, service
 from noust.web.api.deps import JobAcceptedResponse, NoustErrorRoute, require_elevated
@@ -412,7 +414,9 @@ def plan_restore(
 
 @router.post("/pitr/restore", response_model=JobAcceptedResponse, status_code=202)
 def restore(
-    request: PitrRestoreRequest, session: Annotated[dict, Depends(require_elevated)]
+    request: PitrRestoreRequest,
+    http_request: Request,
+    session: Annotated[dict, Depends(require_elevated)],
 ) -> JobAcceptedResponse:
     """
     Queue a recovery to an instant, with sudo mode.
@@ -422,6 +426,7 @@ def restore(
 
     Args:
         request: The instant, the base backup and the confirmation.
+        http_request: The request, for what a second person is asked.
         session: The authenticated, elevated session.
 
     Returns:
@@ -440,6 +445,7 @@ def restore(
             "confirm to go ahead.",
             field="confirm",
         )
+    ensure_second_person(http_request, session, DATABASE_LOAD_RULE)
     return _job(
         session,
         "restore",

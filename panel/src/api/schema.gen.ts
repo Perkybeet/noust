@@ -11277,6 +11277,7 @@ export interface paths {
          *
          *     Args:
          *         body: The upload and what the operator confirms.
+         *         request: The request, for what a second person is asked.
          *         session: The authenticated, elevated session; only the one that started the upload.
          *
          *     Returns:
@@ -14773,6 +14774,7 @@ export interface paths {
          *
          *     Args:
          *         request: The restore request.
+         *         http_request: The request, for what a second person is asked.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -14807,6 +14809,7 @@ export interface paths {
          *
          *     Args:
          *         request: The restore request.
+         *         http_request: The request, for what a second person is asked.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -16691,6 +16694,7 @@ export interface paths {
          *
          *     Args:
          *         request: The engine, the database, the dump and the options.
+         *         http_request: The request, for what a second person is asked.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -16729,6 +16733,7 @@ export interface paths {
          *
          *     Args:
          *         request: The engine, the dump and the options.
+         *         http_request: The request, for what a second person is asked.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -17887,6 +17892,7 @@ export interface paths {
          *
          *     Args:
          *         request: The instant, the base backup and the confirmation.
+         *         http_request: The request, for what a second person is asked.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -37724,7 +37730,8 @@ export interface components {
          *     Attributes:
          *         id: Its id; the value of ``X-Noust-Approval``.
          *         action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,
-         *             ``db.query.write``, ``db.query.analyze``, ``db.rows.write``,
+         *             ``db.query.write``, ``db.query.analyze``, ``db.rows.write``, ``db.restore``,
+         *             ``db.restore.superuser``,
          *             ``apps.local_source``, ``apps.host_access``, ``user.role_change``,
          *             ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,
          *             ``access.role_widen`` or ``auth.source_roles``.

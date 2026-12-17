@@ -188,6 +188,65 @@ CASES: dict[str, Case] = {
     ),
 }
 
+LOAD = {"engine": "postgresql", "database": "shop_db"}
+DB = "noust.web.api.databases"
+RETURNED = {"upload_id": "u1", "sidecar": None, "meta": {}, "target": {}, "options": {}}
+
+#: Every route that loads a dump or a copy into a database.
+LOADS: dict[str, Case] = {
+    "an import": Case(
+        "POST", "/api/databases/imports", {**LOAD, "path": "/srv/x.sql"}, f"{DB}.imports.queue"
+    ),
+    "an import as the superuser": Case(
+        "POST",
+        "/api/databases/imports",
+        {**LOAD, "path": "/srv/x.sql", "as_superuser": "on", "confirm_superuser": True},
+        f"{DB}.imports.queue",
+    ),
+    "an import of a cluster": Case(
+        "POST",
+        "/api/databases/imports/cluster",
+        {"engine": "postgresql", "path": "/srv/x.sql"},
+        f"{DB}.imports.queue",
+    ),
+    "an import of a cluster as the superuser": Case(
+        "POST",
+        "/api/databases/imports/cluster",
+        {
+            "engine": "postgresql",
+            "path": "/srv/x.sql",
+            "as_superuser": 1,
+            "confirm_superuser": True,
+        },
+        f"{DB}.imports.queue",
+    ),
+    "a dump put back": Case(
+        "POST",
+        "/api/databases/backups/restore",
+        {**LOAD, "backup_name": "x.dump"},
+        f"{DB}.dumps.queue",
+    ),
+    "a dump put back from a destination": Case(
+        "POST",
+        "/api/databases/backups/restore-remote",
+        {**LOAD, "backup_name": "x.dump", "destination": "nas"},
+        f"{DB}.backups.queue",
+    ),
+    "a cluster taken back to an instant": Case(
+        "POST", "/api/databases/pitr/restore", {"confirm": True}, f"{DB}.pitr._job"
+    ),
+    **{
+        f"a copy of {kind} a central gives back": Case(
+            "POST",
+            "/api/backup-collection/restore",
+            {**RETURNED, "kind": kind},
+            "noust.web.api.backup_returns.get_job_manager",
+        )
+        for kind in ("database", "app")
+    },
+}
+CASES.update(LOADS)
+
 #: The same routes asked for what is not root on the server.
 PLAIN: dict[str, Case] = {
     "a query": Case("POST", QUERY, dict(SQL), CONSOLE),
@@ -223,6 +282,12 @@ PLAIN: dict[str, Case] = {
         {"kind": "file", "content": "x", "target": "/app/settings"},
         "noust.managers.app_mounts.MountManager.put_file",
     ),
+    "a copy of a volume a central gives back": Case(
+        "POST",
+        "/api/backup-collection/restore",
+        {**RETURNED, "kind": "volume"},
+        "noust.web.api.backup_returns.get_job_manager",
+    ),
     "adopting a stack": Case(
         "POST",
         "/api/apps/adopt",
@@ -241,6 +306,33 @@ PLAIN: dict[str, Case] = {
 @pytest.fixture(autouse=True)
 def seeded(app: Any, store: NoustStore, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
     store.create_app(App(domain=DOMAIN, app_type="nodejs", app_path="/var/www/apps/shop"))
+    engine = SimpleNamespace(
+        ENGINE_NAME="postgresql",
+        DISPLAY_NAME="PostgreSQL",
+        engine_type="postgresql",
+        validate_database_name=lambda name: name,
+    )
+    databases = SimpleNamespace(
+        running=lambda _engine: engine, dump_path=lambda _engine, name: Path(name)
+    )
+    for module in ("imports", "dumps", "backups"):
+        monkeypatch.setattr(f"{DB}.{module}.service", lambda _session: databases)
+    monkeypatch.setattr(f"{DB}.imports.resolve_server_path", lambda path, **_k: Path(path))
+    monkeypatch.setattr(
+        f"{DB}.imports.DatabaseImports",
+        lambda _service: SimpleNamespace(
+            backups=SimpleNamespace(superuser_options=lambda *_a, **_k: {})
+        ),
+    )
+    plan = SimpleNamespace(data_directory="/x", base=SimpleNamespace(id="b1"))
+    monkeypatch.setattr(
+        f"{DB}.pitr._pitr", lambda _session: SimpleNamespace(plan_restore=lambda *_a, **_k: plan)
+    )
+    upload = SimpleNamespace(complete=True, file_name="x", size=1, received=1)
+    monkeypatch.setattr(
+        "noust.web.api.backup_returns._returns",
+        lambda: SimpleNamespace(get=lambda *_a, **_k: upload),
+    )
     monkeypatch.setattr("noust.web.api.recipes.require_available", lambda _recipe: None)
     monkeypatch.setattr("noust.web.api.apps.require_available", lambda _recipe: None, raising=False)
 
@@ -327,6 +419,7 @@ def test_it_waits_for_a_second_person_and_then_runs(
         # Whoever decides asks by itself: the table is what is published, not what protects.
         monkeypatch.setattr(rules, "BODY_RULES", {})
         monkeypatch.setattr(rules, "SECOND_BODY_RULES", {})
+        monkeypatch.setattr(rules, "ROUTE_RULES", {})
     reached = stop_at(monkeypatch, case)
 
     held = send(ana, case, directory)
@@ -398,6 +491,46 @@ def test_an_import_creates_no_cron_job_for_who_may_not_create_one(
     assert refused is not None and refused.status_code == 403, refused and refused.text
     assert "root_equivalent" in refused.text
     assert plain is None and len(reached) == 1
+
+
+@pytest.mark.parametrize("name", [name for name in LOADS if "superuser" in name])
+def test_a_dump_is_loaded_as_the_superuser_by_who_is_root_on_the_server(
+    app: Any,  # noqa: F811
+    directory: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+) -> None:
+    make_account("ana", "admin", mfa=False)
+    tokens = get_token_manager()
+    token = tokens.create_api_token(
+        "loader",
+        "admin",
+        owner=tokens.accounts.require("ana"),
+        permissions=["databases.read", "databases.write", "databases.manage"],
+        allow_elevated=True,
+    )["token"]
+    client = browser(app)
+    client.headers["Authorization"] = f"Bearer {token}"
+    reached = stop_at(monkeypatch, CASES[name])
+
+    refused = send(client, CASES[name], directory)
+    plain = send(client, CASES[name.removesuffix(" as the superuser")], directory)
+
+    assert refused is not None and refused.status_code == 403, refused and refused.text
+    assert "root_equivalent" in refused.text
+    assert plain is None and len(reached) == 1
+
+
+def test_what_the_approver_reads_says_it_is_as_the_superuser() -> None:
+    def action(body: dict[str, Any]) -> str:
+        found = rules.rule_for("POST", "/api/databases/imports", ["databases.manage"], body, {})
+        assert found is not None
+        return found.action
+
+    assert action({"as_superuser": True}) == "db.restore.superuser"
+    assert action({}) == "db.restore"
+    published = rules.route_requirement("POST", "/api/databases/imports", ["databases.manage"])
+    assert published is not None and published["when"] == "always"
 
 
 def test_a_central_says_who_approved_it(
@@ -480,37 +613,43 @@ def test_whoever_decides_that_a_call_is_root_asks_a_second_person() -> None:
 
 def test_every_route_that_may_ask_is_published(app: Any) -> None:  # noqa: F811
     functions = _functions()
+    routes = _routes(app)
+    handlers = {(route.endpoint.__module__, route.endpoint.__name__) for _path, route in routes}
+
+    def asks(calls: list[ast.Call], names: set[str]) -> bool:
+        return any(
+            _name_of(call) in names
+            # A call that only looks at a directory asks nobody.
+            and not any(
+                word.arg == "deploys" and ast.unparse(word.value) == "False"
+                for word in call.keywords
+            )
+            for call in calls
+        )
+
     asking = {ASKS}
     while True:
+        # A handler is called by its route and by nobody else: its name is no helper's.
         more = {
-            name
-            for (_module, name), calls in functions.items()
-            if name not in asking
-            and any(
-                _name_of(call) in asking
-                # A call that only looks at a directory asks nobody.
-                and not any(
-                    word.arg == "deploys" and ast.unparse(word.value) == "False"
-                    for word in call.keywords
-                )
-                for call in calls
-            )
+            key[1]
+            for key, calls in functions.items()
+            if key not in handlers and key[1] not in asking and asks(calls, asking)
         }
         if not more:
             break
         asking |= more
 
     missing, seen = [], 0
-    for path, route in _routes(app):
+    for path, route in routes:
         key = (route.endpoint.__module__, route.endpoint.__name__)
-        if route.endpoint.__name__ not in asking or key not in functions:
+        if not asks(functions.get(key, []), asking):
             continue
         for method in route.methods:
             seen += 1
             if rules.route_requirement(method, path, ()) is None:
                 missing.append(f"{method} {path}")
 
-    assert seen >= 11, "The walk no longer finds the routes"
+    assert seen >= 17, "The walk no longer finds the routes"
     assert not missing, (
         "These may ask a second person and the API does not say so, so a central cannot ask its "
         f"own people first: add them to BODY_RULES: {missing}"
@@ -541,3 +680,39 @@ def test_a_body_that_is_not_json_is_not_let_through(approvals_on: None, app: Any
 
     with pytest.raises(RuntimeError, match="takes no JSON"):
         ensure_second_person(call, {"type": "session"}, rules.HOST_ACCESS_RULE)
+
+
+#: Who queues a restore and waits for nobody, and why.
+RESTORES_ALONE = {
+    "noust.web.api.backups.restore_backup": "a copy Noust made of the application, put back whole",
+    "noust.web.api.backup_destinations.restore_from_destination": "the same copy, kept elsewhere",
+    "noust.web.api.volume_backups.restore_remote": "the files of a volume",
+    "noust.web.api.volume_backups.restore_backup": "the files of a volume",
+}
+
+
+def test_whoever_queues_a_restore_asks_a_second_person_or_says_why_not() -> None:
+    alone = {
+        f"{module}.{name}"
+        for (module, name), calls in _functions().items()
+        if any(
+            "JobType.RESTORE" in ast.unparse(word.value) for call in calls for word in call.keywords
+        )
+        and not any(_name_of(call) in {ASKS, "_ensure_may_load"} for call in calls)
+    }
+
+    assert alone == set(RESTORES_ALONE), (
+        "A dump is SQL and a copy of a database carries one: ask a second person "
+        f"(noust.web.api.approvals.{ASKS}), or write down here why this restore loads none"
+    )
+
+
+def test_whatever_loads_as_the_superuser_asks_for_root() -> None:
+    """A request that can name the superuser is judged where the job is queued."""
+    silent = [
+        f"{module}.{name}"
+        for (module, name), calls in _functions().items()
+        if any(_name_of(call) == "superuser_options" for call in calls)
+        and not any(_name_of(call) == "_ensure_may_load" for call in calls)
+    ]
+    assert not silent

@@ -2021,6 +2021,8 @@
   "approvals.actions.dbRowsWrite": "Modifier des lignes d'une base de données",
   "approvals.actions.dbQueryWrite": "Exécuter du SQL pouvant modifier des données",
   "approvals.actions.dbQueryAnalyze": "Exécuter une instruction pour la mesurer",
+  "approvals.actions.dbRestore": "Charger un export ou une copie dans une base de données",
+  "approvals.actions.dbRestoreSuperuser": "Charger un export en tant que superutilisateur du moteur",
   "approvals.actions.appsLocalSource": "Déployer une application depuis un dossier de ce serveur",
   "approvals.actions.userRoleChange": "Changer le rôle d'un compte",
   "approvals.actions.userCreate": "Créer un compte avec un rôle",

@@ -20,12 +20,14 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
+from noust.core.accounts.approvals import DATABASE_LOAD_RULE
 from noust.core.job_titles import database_backup_name
 from noust.core.pending_sends import owed_by_copy
 from noust.managers.database.backups import DatabaseBackups
+from noust.web.api.approvals import ensure_second_person
 from noust.web.api.auth import get_current_session
 from noust.web.api.databases import jobs
 from noust.web.api.databases.common import queue, service
@@ -221,7 +223,9 @@ def create_backup(
 
 @router.post("/backups/restore", response_model=JobAcceptedResponse, status_code=202)
 def restore_backup(
-    request: RestoreBackupRequest, session: Annotated[dict, Depends(require_elevated)]
+    request: RestoreBackupRequest,
+    http_request: Request,
+    session: Annotated[dict, Depends(require_elevated)],
 ) -> JobAcceptedResponse:
     """
     Queue restoring one of the engine's own dumps, with sudo mode.
@@ -230,6 +234,7 @@ def restore_backup(
 
     Args:
         request: The restore request.
+        http_request: The request, for what a second person is asked.
         session: The authenticated, elevated session.
 
     Returns:
@@ -243,6 +248,7 @@ def restore_backup(
     database = manager.validate_database_name(request.database)
     source = databases.dump_path(manager.ENGINE_NAME, request.backup_name)
     target = request.new_name or database
+    ensure_second_person(http_request, session, DATABASE_LOAD_RULE)
     return queue(
         session,
         job_type=JobType.RESTORE,

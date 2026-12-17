@@ -329,7 +329,7 @@ Every operation of the HTTP API. Each is served at `/api/...` and, the same, at 
 | GET | `/api/backup-collection/files` | Read File | `backups.collect` |  |  |
 | GET | `/api/backup-collection/held` | Held By Centrals | `backups.read` |  |  |
 | PUT | `/api/backup-collection/held` | Say What Is Held | `backups.collect` |  |  |
-| POST | `/api/backup-collection/restore` | Restore Returned Copy | `backups.manage` | yes |  |
+| POST | `/api/backup-collection/restore` | Restore Returned Copy | `backups.manage` | yes | yes |
 | POST | `/api/backup-collection/returns` | Start Return | `backups.manage` |  |  |
 | GET | `/api/backup-collection/returns/{upload_id}` | Return Status | `backups.manage` |  |  |
 | PUT | `/api/backup-collection/returns/{upload_id}` | Send Return Chunk | `backups.manage` |  |  |
@@ -404,7 +404,7 @@ Every operation of the HTTP API. Each is served at `/api/...` and, the same, at 
 | PUT | `/api/central-backups/settings` | Change Settings | `backups.manage` | yes |  |
 | GET | `/api/central-backups/status` | Collecting Status | `backups.read` |  |  |
 | DELETE | `/api/central-backups/{node}/{kind}` | Delete Copy | `backups.manage` | yes |  |
-| POST | `/api/central-backups/{node}/{kind}/restore` | Restore Copy | `backups.manage` | yes |  |
+| POST | `/api/central-backups/{node}/{kind}/restore` | Restore Copy | `backups.manage` | yes | yes |
 
 ## Certificates
 
@@ -579,8 +579,8 @@ Every operation of the HTTP API. Each is served at `/api/...` and, the same, at 
 | POST | `/api/databases/backups` | Create Backup | `backups.run` |  |  |
 | GET | `/api/databases/backups/remote` | List Remote Backups | `backups.read` |  |  |
 | GET | `/api/databases/backups/remote/databases` | List Remote Databases | `backups.read` |  |  |
-| POST | `/api/databases/backups/restore` | Restore Backup | `databases.manage` | yes |  |
-| POST | `/api/databases/backups/restore-remote` | Restore Remote Backup | `databases.manage` | yes |  |
+| POST | `/api/databases/backups/restore` | Restore Backup | `databases.manage` | yes | yes |
+| POST | `/api/databases/backups/restore-remote` | Restore Remote Backup | `databases.manage` | yes | yes |
 | GET | `/api/databases/backups/suggest-name` | Suggest Restore Name | `databases.read` |  |  |
 | DELETE | `/api/databases/backups/{name}` | Delete Backup | `backups.manage` | yes |  |
 | GET | `/api/databases/backups/{name}/data` | Dump Data | `databases.manage` | yes |  |
@@ -648,8 +648,8 @@ Every operation of the HTTP API. Each is served at `/api/...` and, the same, at 
 | POST | `/api/databases/engines/{engine}/tls/plan` | Plan Tls | `databases.read` |  |  |
 | POST | `/api/databases/engines/{engine}/uninstall` | Uninstall Engine | `databases.manage` | yes |  |
 | GET | `/api/databases/exposure` | Get Exposure | `databases.read` |  |  |
-| POST | `/api/databases/imports` | Import Dump | `databases.manage` | yes |  |
-| POST | `/api/databases/imports/cluster` | Import Cluster | `databases.manage` | yes |  |
+| POST | `/api/databases/imports` | Import Dump | `databases.manage` | yes | yes |
+| POST | `/api/databases/imports/cluster` | Import Cluster | `databases.manage` | yes | yes |
 | POST | `/api/databases/imports/cluster/plan` | Plan Cluster Import | `databases.manage` |  |  |
 | POST | `/api/databases/imports/inspect` | Inspect Dump | `databases.manage` |  |  |
 | POST | `/api/databases/imports/uploads` | Start Upload | `databases.manage` |  |  |
@@ -690,7 +690,7 @@ Every operation of the HTTP API. Each is served at `/api/...` and, the same, at 
 | POST | `/api/databases/pitr/enable` | Enable | `databases.manage` | yes |  |
 | POST | `/api/databases/pitr/enable/plan` | Plan Enable | `databases.read` |  |  |
 | POST | `/api/databases/pitr/fetch` | Fetch | `databases.manage` | yes |  |
-| POST | `/api/databases/pitr/restore` | Restore | `databases.manage` | yes |  |
+| POST | `/api/databases/pitr/restore` | Restore | `databases.manage` | yes | yes |
 | POST | `/api/databases/pitr/restore/plan` | Plan Restore | `databases.read` |  |  |
 | POST | `/api/databases/pitr/sync` | Sync | `databases.manage` | yes |  |
 | GET | `/api/databases/provisioning/choices` | Provisioning Choices | `databases.read` |  |  |

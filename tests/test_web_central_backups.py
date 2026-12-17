@@ -369,6 +369,46 @@ class TestGivingACopyBack:
         assert kwargs["asker"]["actor"]
         assert [e for e, _ in recorded] == ["central_backup.restore"]
 
+    def test_a_copy_that_loads_a_database_waits_for_a_second_person_whose_name_goes_with_it(
+        self, world: World, held: None, jobs: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from noust.core.accounts import approvals as rules
+        from noust.web.server import get_token_manager
+        from tests.support.teams_support import make_person, sign_in
+
+        monkeypatch.setattr(
+            rules, "load_approval_policy", lambda: rules.build_approval_policy({"enabled": True})
+        )
+        make_person(world.teams, "sam", "security")
+        sam = sign_in(world, "sam")
+        tokens = get_token_manager()
+        for row in tokens.sessions.list_active(tokens.accounts.require("sam").id):
+            tokens.elevate(str(row["sid"]))
+        CollectedStore(world.store).add(copy("acme-1", "acme-1_v", kind="volume"))
+
+        def give(kind: str, item: str, **headers: str) -> Any:
+            return world.client.post(
+                f"{BASE}/acme-1/{kind}/restore",
+                json={"item": item},
+                headers={**world.as_("admin"), **headers},
+            )
+
+        give("volume", "acme-1_v")
+        assert jobs.pop()["kwargs"]["approval"] is None
+        for kind, item in (("database", "acme-1_2"), ("app", "acme-1_1")):
+            waiting = give(kind, item)
+            assert waiting.json()["error"] == "approval_required" and not jobs, waiting.text
+            number = waiting.json()["fields"]["approval"]
+            decided = sam.client.post(
+                f"/api/approvals/{number}/approve", json={}, headers=sam.headers
+            )
+            assert decided.status_code == 200, decided.text
+            assert give(kind, item, **{"X-Noust-Approval": number}).status_code == 202
+            assert jobs.pop()["kwargs"]["approval"] == {
+                "X-Noust-Approval": number,
+                "X-Noust-Approved-By": "sam",
+            }
+
     def test_without_a_target_it_goes_back_to_the_server_it_came_from(
         self, world: World, held: None, jobs: list[dict[str, Any]]
     ) -> None:

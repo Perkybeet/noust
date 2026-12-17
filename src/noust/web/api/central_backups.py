@@ -32,6 +32,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from noust.core import audit
+from noust.core.accounts.approvals import DATABASE_LOAD_RULE, loads_a_database
 from noust.core.exceptions import ValidationError
 from noust.core.server_text import say
 from noust.core.store import get_store
@@ -46,6 +47,7 @@ from noust.fleet.collect.status import status_of
 from noust.fleet.collect.throttle import Throttle
 from noust.fleet.collect.worker import get_worker
 from noust.managers.backup_catalogue import KINDS
+from noust.web.api.approvals import central_approval_headers, ensure_second_person
 from noust.web.api.auth import get_current_session
 from noust.web.api.databases.common import session_actor
 from noust.web.api.deps import JobAcceptedResponse, NoustErrorRoute, require_elevated
@@ -430,6 +432,7 @@ def give_back_job(
     target: dict[str, Any],
     options: dict[str, Any],
     asker: dict[str, Any],
+    approval: dict[str, str] | None = None,
     job_context: JobContext | None = None,
 ) -> dict[str, Any]:
     """
@@ -443,6 +446,7 @@ def give_back_job(
         target: Where it goes on that server.
         options: What the operator confirmed.
         asker: Who asked, as the central says it to the server.
+        approval: The approval this central took for it, as the server reads one.
         job_context: Injected by the job manager.
 
     Returns:
@@ -465,6 +469,7 @@ def give_back_job(
         target=target_node,
         layout=Layout.default(),
         asker=Asker(**asker),
+        approval=approval,
         throttle=Throttle(settings.rate_bytes_per_second),
         log=(lambda message: job_context.log(message))
         if job_context is not None
@@ -515,6 +520,10 @@ def restore_copy(
     # the copy came from; the server is told what the person may do in its own team.
     placed = scoped_store().placement_of_node(target_node) or Target(0, 0, 0)
     ensure_permission_at(request, session, placed, Permission.BACKUPS_MANAGE)
+    if loads_a_database(copy.kind):
+        # The server asks the same of its central, so it is told who approved it here.
+        ensure_second_person(request, session, DATABASE_LOAD_RULE)
+    approval = getattr(request.state, "noust_approval", None)
     audit.record(
         "central_backup.restore",
         actor=session_actor(session),
@@ -534,6 +543,7 @@ def restore_copy(
             "target": body.target,
             "options": body.options,
             "asker": asdict(asker_for(session, target_node)),
+            "approval": central_approval_headers(approval) if approval is not None else None,
         },
         metadata={"node": target_node, "backup_id": copy.item_id, "from_central": True},
         actor=actor_label(session),

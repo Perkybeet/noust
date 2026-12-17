@@ -167,7 +167,8 @@ class ApprovalInfo(BaseModel):
     Attributes:
         id: Its id; the value of ``X-Noust-Approval``.
         action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,
-            ``db.query.write``, ``db.query.analyze``, ``db.rows.write``,
+            ``db.query.write``, ``db.query.analyze``, ``db.rows.write``, ``db.restore``,
+            ``db.restore.superuser``,
             ``apps.local_source``, ``apps.host_access``, ``user.role_change``,
             ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,
             ``access.role_widen`` or ``auth.source_roles``.

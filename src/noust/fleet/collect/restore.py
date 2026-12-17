@@ -103,6 +103,8 @@ class GiveBack:
         layout: Where the central keeps its copies.
         asker: Who asked, as every call to a server says it.
         throttle: Paces the reads from the central's disk.
+        approval: The approval this central took for the restore, in the headers a server reads one
+            in. Only the call that restores carries it.
         client_for: Makes the client of a server's transfer connection.
         log: Told what is happening, for the job's log.
         step: Told ``(what, percent)``.
@@ -115,6 +117,7 @@ class GiveBack:
     layout: Layout
     asker: Asker
     throttle: Throttle
+    approval: Mapping[str, str] | None = None
     client_for: Callable[[str], NodeClient] = lambda node: NodeClient(
         node, channel=TRANSFER, timeout=180.0
     )
@@ -206,6 +209,7 @@ class GiveBack:
             client,
             "POST",
             f"{_BASE}/restore",
+            **({"approval": self.approval} if self.approval else {}),
             json={
                 "upload_id": upload,
                 "kind": self.copy.kind,

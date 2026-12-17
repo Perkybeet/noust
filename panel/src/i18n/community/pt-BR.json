@@ -2021,6 +2021,8 @@
   "approvals.actions.dbRowsWrite": "Alterar linhas de um banco de dados",
   "approvals.actions.dbQueryWrite": "Executar SQL que pode alterar dados",
   "approvals.actions.dbQueryAnalyze": "Executar uma instrução para medi-la",
+  "approvals.actions.dbRestore": "Carregar um dump ou uma cópia em um banco de dados",
+  "approvals.actions.dbRestoreSuperuser": "Carregar um dump como superusuário do motor",
   "approvals.actions.appsLocalSource": "Implantar uma aplicação a partir de uma pasta deste servidor",
   "approvals.actions.userRoleChange": "Alterar a função de uma conta",
   "approvals.actions.userCreate": "Criar uma conta com uma função",

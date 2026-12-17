@@ -24,7 +24,7 @@ only fill the node's audit log.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
@@ -111,6 +111,10 @@ ACTOR_INSTANCE_PERMISSIONS_HEADER = "X-Noust-Actor-Instance-Permissions"
 #: again, and says so through its own channels when it does not
 #: (:mod:`noust.fleet.central_calls`). Must match ``noust.web.auth.FLEET_HEARTBEAT_HEADER``.
 HEARTBEAT_HEADER = "X-Noust-Heartbeat"
+
+#: Who approved a call on this central, and the number of that approval. Must match
+#: ``noust.web.api.approvals.APPROVAL_HEADER`` and ``APPROVED_BY_HEADER``.
+APPROVAL_HEADERS = ("X-Noust-Approval", "X-Noust-Approved-By")
 
 #: What an actor label may look like; the node refuses anything else with 400.
 #: Mirrors ``noust.web.auth.FLEET_ACTOR_PATTERN``.
@@ -392,6 +396,7 @@ class NodeClient:
         actor_permissions: Iterable[str] | None = None,
         heartbeat: int | None = None,
         actor_instance_permissions: Iterable[str] | None = None,
+        approval: Mapping[str, str] | None = None,
     ) -> httpx.Response:
         """
         Send one request to the node's API and return its answer.
@@ -413,6 +418,8 @@ class NodeClient:
             heartbeat: How often this central says it calls; see :meth:`auth_headers`.
             actor_instance_permissions: What that operator may do to the server as a whole; see
                 :meth:`auth_headers`.
+            approval: The approval of a second person this central took for the call, in
+                :data:`APPROVAL_HEADERS`.
 
         Returns:
             The response, whatever its status, except 401 and 403.
@@ -435,6 +442,7 @@ class NodeClient:
             heartbeat=heartbeat,
             actor_instance_permissions=actor_instance_permissions,
         )
+        headers.update({name: (approval or {})[name] for name in APPROVAL_HEADERS if approval})
         url = self.base_url() + path
         http = load_httpx()
         try:

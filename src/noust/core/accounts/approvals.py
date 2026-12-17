@@ -347,9 +347,27 @@ SQL_ANALYZE_RULE = ApprovalRule(
     KIND_INFRASTRUCTURE,
     "EXPLAIN ANALYZE, which runs the statement it explains.",
 )
+#: A dump is SQL, and loading one runs what it says: the decision a statement that writes is, whichever
+#: route brings the file. As the engine's superuser it can also run programs on the server.
+DATABASE_LOAD_RULE = ApprovalRule(
+    "db.restore",
+    KIND_INFRASTRUCTURE,
+    "Loading a dump or a copy into a database, which runs the statements it holds.",
+)
+DATABASE_LOAD_ROOT_RULE = ApprovalRule(
+    "db.restore.superuser",
+    KIND_INFRASTRUCTURE,
+    "Loading a dump as the engine's superuser, which can run programs on this server.",
+)
 
-#: Routes that need one by what they are.
+#: Routes that need one by what they are. One that is also in BODY_RULES is asked by the rule there when
+#: that one applies, and by this one otherwise.
 ROUTE_RULES: dict[tuple[str, str], ApprovalRule] = {
+    ("POST", "/api/databases/imports"): DATABASE_LOAD_RULE,
+    ("POST", "/api/databases/imports/cluster"): DATABASE_LOAD_RULE,
+    ("POST", "/api/databases/backups/restore"): DATABASE_LOAD_RULE,
+    ("POST", "/api/databases/backups/restore-remote"): DATABASE_LOAD_RULE,
+    ("POST", "/api/databases/pitr/restore"): DATABASE_LOAD_RULE,
     ("POST", "/api/nodes"): ApprovalRule(
         "fleet.node.add", KIND_INFRASTRUCTURE, "Adding a server to this central."
     ),
@@ -575,6 +593,31 @@ def _analyzes(body: Any, _params: Mapping[str, str]) -> bool:
     return _says_yes(body, "analyze")
 
 
+def _as_superuser(body: Any, _params: Mapping[str, str]) -> bool:
+    return _says_yes(body, "as_superuser")
+
+
+def loads_a_database(kind: Any) -> bool:
+    """
+    Report whether a copy of a kind loads a database when it is restored.
+
+    Args:
+        kind: The kind of copy, as the catalogue of copies names it.
+
+    Returns:
+        True for a database's, and for an application's, which carries the dumps of its own.
+    """
+    return kind in ("app", "database")
+
+
+def _returned_copy_loads(body: Any, _params: Mapping[str, str]) -> bool:
+    return isinstance(body, Mapping) and loads_a_database(body.get("kind"))
+
+
+def _given_copy_loads(_body: Any, params: Mapping[str, str]) -> bool:
+    return loads_a_database(params.get("kind"))
+
+
 def _accounts_exist(_body: Any, _params: Mapping[str, str]) -> bool:
     # The first account is made with the master token before anyone exists
     # who could decide; from the second on, a new account (any role) and a
@@ -636,6 +679,10 @@ BODY_RULES: dict[tuple[str, str], tuple[ApprovalRule, BodyCheck]] = {
     ("PUT", "/api/config/approval-policy"): (_POLICY_CHANGE, policy_requests.loosens_policy),
     ("POST", "/api/databases/query"): (SQL_WRITE_RULE, _writes_sql),
     ("POST", "/api/databases/query/explain"): (SQL_ANALYZE_RULE, _analyzes),
+    ("POST", "/api/databases/imports"): (DATABASE_LOAD_ROOT_RULE, _as_superuser),
+    ("POST", "/api/databases/imports/cluster"): (DATABASE_LOAD_ROOT_RULE, _as_superuser),
+    ("POST", "/api/backup-collection/restore"): (DATABASE_LOAD_RULE, _returned_copy_loads),
+    ("POST", "/api/central-backups/{node}/{kind}/restore"): (DATABASE_LOAD_RULE, _given_copy_loads),
     ("POST", "/api/apps"): (LOCAL_SOURCE_RULE, _local_source),
     ("PUT", "/api/apps/{domain}/source"): (LOCAL_SOURCE_RULE, _local_source),
     ("POST", "/api/apps/{domain}/clone"): (LOCAL_SOURCE_RULE, _local_source),
@@ -746,13 +793,13 @@ def rule_for(
     if verb in _SAFE_METHODS:
         return None
     key = (verb, template)
-    if key in ROUTE_RULES:
-        return ROUTE_RULES[key]
     for table in (BODY_RULES, SECOND_BODY_RULES):
         if key in table:
             rule, applies = table[key]
             if applies(body, path_params):
                 return rule
+    if key in ROUTE_RULES:
+        return ROUTE_RULES[key]
     if "root_equivalent" in set(permissions) and key not in EXEMPT_ROUTES:
         return ROOT_EQUIVALENT_RULE
     return None
@@ -761,6 +808,8 @@ def rule_for(
 #: When a body rule applies, in words, for the console and the schema.
 _CONDITIONS: dict[str, str] = {
     "db.query.write": "mode is 'write'",
+    "db.restore": "the copy is of a database or of an application",
+    "db.restore.superuser": "as_superuser is true",
     "apps.local_source": "source is a directory of this server",
     "apps.host_access": "the call gives this server to a container or to a job",
     "user.role_change": "role or roles differ from the account's",

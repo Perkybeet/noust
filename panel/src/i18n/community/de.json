@@ -2021,6 +2021,8 @@
   "approvals.actions.dbRowsWrite": "Zeilen einer Datenbank ändern",
   "approvals.actions.dbQueryWrite": "SQL ausführen, das Daten ändern kann",
   "approvals.actions.dbQueryAnalyze": "Eine Anweisung ausführen, um sie zu messen",
+  "approvals.actions.dbRestore": "Einen Dump oder eine Kopie in eine Datenbank laden",
+  "approvals.actions.dbRestoreSuperuser": "Einen Dump als Superuser der Engine laden",
   "approvals.actions.appsLocalSource": "Eine Anwendung aus einem Ordner dieses Servers bereitstellen",
   "approvals.actions.userRoleChange": "Die Rolle eines Kontos ändern",
   "approvals.actions.userCreate": "Ein Konto mit einer Rolle erstellen",
