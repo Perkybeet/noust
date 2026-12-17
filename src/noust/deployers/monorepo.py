@@ -823,8 +823,7 @@ class MonorepoDeployer(AppDeployer):
             # Step 2: Discover workspaces
             self.logger.step(2, total_steps, "Discovering workspaces", Icons.SEARCH)
             self._discover_workspaces()
-            if self._is_new_deployment:
-                self._keep_ports_free()
+            self._keep_ports_free()
 
             # Step 3: Provision databases
             self.logger.step(3, total_steps, "Provisioning databases", Icons.DATABASE)
@@ -1258,21 +1257,40 @@ class MonorepoDeployer(AppDeployer):
         A workspace's port is the one its ``package.json`` names or a default (3000 and up by
         position), which knew nothing of the other applications of the server: the first real
         deployment beside a Spring Boot application on 3001 got a unit that could never bind, and a
-        warning that it "may not be running correctly". Only a new deployment is moved: an existing
-        one holds its own ports, and a redeploy must not take them away.
+        warning that it "may not be running correctly". A workspace that has a port keeps it: a
+        redeploy must not take it away. One that is new, or names another port than it had, is moved
+        like those of a new deployment, because its site goes to that port.
 
         Raises:
             DeploymentError: There is no free port left to give a workspace.
         """
         taken = claimed_ports(self.store, self.runner)
         claimed: set[int] = set()
+        app = self.store.get_app(self.domain)
+        units = {
+            row.name: row.port
+            for row in self.store.list_services()
+            if app is not None and row.app_id == app.id
+        }
+        if not self._is_new_deployment and not units:
+            # One whose units were never recorded: what listens may be itself.
+            return
         for workspace in self.workspaces:
+            unit = f"{self.app_name}-{workspace.name}"
+            had = units.get(unit)
+            if unit in units and had in (None, workspace.port):
+                claimed.add(workspace.port)
+                continue
             if (
                 workspace.port in taken
                 or workspace.port in claimed
                 or not is_port_available(workspace.port)
             ):
-                moved = find_available_port(start=self.base_port, exclude=taken | claimed)
+                moved = (
+                    had
+                    if had and had not in claimed
+                    else find_available_port(start=self.base_port, exclude=taken | claimed)
+                )
                 if moved is None:
                     raise DeploymentError(
                         f"There is no free port for the {workspace.name} workspace",

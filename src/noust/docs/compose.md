@@ -228,7 +228,7 @@ A route is **one of** `port`, `static` or `return`:
 | Route key | Meaning |
 |---|---|
 | `path` | The location path, starting with `/` (default `/`). Paths are unique. |
-| `port` | Proxy to `127.0.0.1:<port>`, 1 to 65535 (a route without `port`, `static` or `return` means 3000). |
+| `port` | Proxy to `127.0.0.1:<port>`, 1 to 65535 (a route without `port`, `static` or `return` means 3000). One of the application's own: see below. |
 | `static` | Serve files from this directory of the application, relative to its root, no `..`: an `alias`, with no process involved. |
 | `cache` | `expires` for a `static` route: `1y`, `30d`, `12h`, `max`, `off`. |
 | `return` | A redirect: `{code: 301, to: /new}`; the code is 301, 302, 303, 307 or 308. |
@@ -239,6 +239,20 @@ A route is **one of** `port`, `static` or `return`:
 | `buffering` | `false` turns `proxy_buffering` off (server-sent events, streams). |
 | `timeout`, `read_timeout`, `send_timeout` | Seconds, 1 to 86400. `timeout` defaults to 60 and is the default of the other two. |
 | `buffer_size`, `strip_prefix` | `proxy_buffer_size`; `strip_prefix: true` removes the route's path before proxying. |
+
+A route goes to **a port of the application**, whoever deploys it, because the repository writes the
+file: one the stack publishes on this machine's loopback, the one Noust gave the application, one of
+its names' or its units', or one it answers on. The other ports of a single-process application are
+opened when it starts, so on its first deployment the site is the plain proxy one until it runs, and
+gets its routes right after. To send a path to something else of the server (another application, a
+service of yours), say it yourself instead of in the file:
+
+```bash
+noust app policy route add shop.example.com /api --proxy-port 4000        # --strip takes the prefix off
+```
+
+A site that already went to another port keeps it, and every deployment says so with the command that
+gives it.
 
 A file where no route names a port (routes that only serve files, redirect, or carry options for
 `/`) tunes the plain proxy site instead of replacing it. For example, a stack like Shop:

@@ -10,6 +10,7 @@ from noust.deployers.helpers.nginx_config import (
     NginxConfigBuilder,
     NginxRoute,
 )
+from tests.support.nginx_routes import any_port
 
 
 @pytest.fixture(autouse=True)
@@ -193,12 +194,12 @@ class TestValidation:
     """Tests for configuration validation."""
 
     def test_valid_config(self, builder, sample_config):
-        errors = builder.validate(sample_config)
+        errors = builder.validate(sample_config, reaches=any_port)
         assert len(errors) == 0
 
     def test_no_routes(self, builder):
         config = NginxAdvancedConfig()
-        errors = builder.validate(config)
+        errors = builder.validate(config, reaches=any_port)
         assert any("No routes" in e for e in errors)
 
     def test_duplicate_paths(self, builder):
@@ -208,7 +209,7 @@ class TestValidation:
                 NginxRoute(path="/api", upstream_port=3001),
             ]
         )
-        errors = builder.validate(config)
+        errors = builder.validate(config, reaches=any_port)
         assert any("Duplicate" in e for e in errors)
 
     def test_invalid_port(self, builder):
@@ -217,7 +218,7 @@ class TestValidation:
                 NginxRoute(path="/", upstream_port=0),
             ]
         )
-        errors = builder.validate(config)
+        errors = builder.validate(config, reaches=any_port)
         assert any("Invalid port" in e for e in errors)
 
     def test_invalid_port_too_high(self, builder):
@@ -226,7 +227,7 @@ class TestValidation:
                 NginxRoute(path="/", upstream_port=99999),
             ]
         )
-        errors = builder.validate(config)
+        errors = builder.validate(config, reaches=any_port)
         assert any("Invalid port" in e for e in errors)
 
     def test_invalid_rate_limit(self, builder):
@@ -236,7 +237,7 @@ class TestValidation:
             ],
             global_rate_limit="invalid",
         )
-        errors = builder.validate(config)
+        errors = builder.validate(config, reaches=any_port)
         assert any("rate limit" in e.lower() for e in errors)
 
     def test_valid_rate_limit_formats(self, builder):
@@ -246,7 +247,7 @@ class TestValidation:
             ],
             global_rate_limit="100r/m",
         )
-        errors = builder.validate(config)
+        errors = builder.validate(config, reaches=any_port)
         assert len(errors) == 0
 
 
@@ -292,7 +293,7 @@ class TestClosedSchema:
             builder, tmp_path, "routes:\n  - path: /\n    port: 3000\nratelimit: 10r/s\n"
         )
 
-        errors = builder.validate(config)
+        errors = builder.validate(config, reaches=any_port)
 
         assert any("ratelimit" in e and "unknown" in e.lower() for e in errors)
 
@@ -301,7 +302,7 @@ class TestClosedSchema:
             builder, tmp_path, "routes:\n  - path: /api\n    port: 3000\n    websockets: true\n"
         )
 
-        errors = builder.validate(config)
+        errors = builder.validate(config, reaches=any_port)
 
         assert any("routes[0]" in e and "websockets" in e for e in errors)
 
@@ -309,7 +310,7 @@ class TestClosedSchema:
     def test_a_static_path_must_stay_inside_the_app(self, builder, tmp_path, static):
         config = _load(builder, tmp_path, f"routes:\n  - path: /assets\n    static: '{static}'\n")
 
-        assert any("static" in e for e in builder.validate(config))
+        assert any("static" in e for e in builder.validate(config, reaches=any_port))
 
     def test_a_route_is_one_thing(self, builder, tmp_path):
         config = _load(
@@ -318,7 +319,9 @@ class TestClosedSchema:
             "routes:\n  - path: /\n    port: 3000\n    return: {code: 301, to: /x}\n",
         )
 
-        assert any("routes[0]" in e and "one of" in e for e in builder.validate(config))
+        assert any(
+            "routes[0]" in e and "one of" in e for e in builder.validate(config, reaches=any_port)
+        )
 
     @pytest.mark.parametrize("value", ["10mb", "10x", "-1m"])
     def test_a_body_size_nginx_would_refuse_is_refused(self, builder, tmp_path, value):
@@ -326,7 +329,7 @@ class TestClosedSchema:
             builder, tmp_path, f"max_body_size: '{value}'\nroutes:\n  - path: /\n    port: 3000\n"
         )
 
-        assert any("max_body_size" in e for e in builder.validate(config))
+        assert any("max_body_size" in e for e in builder.validate(config, reaches=any_port))
 
     @pytest.mark.parametrize("code", [200, 404, 999])
     def test_a_return_is_a_redirect(self, builder, tmp_path, code):
@@ -334,7 +337,7 @@ class TestClosedSchema:
             builder, tmp_path, f"routes:\n  - path: /old\n    return: {{code: {code}, to: /new}}\n"
         )
 
-        assert any("return" in e for e in builder.validate(config))
+        assert any("return" in e for e in builder.validate(config, reaches=any_port))
 
     def test_a_value_that_would_end_the_directive_is_refused(self, builder, tmp_path):
         config = _load(
@@ -343,7 +346,7 @@ class TestClosedSchema:
             "routes:\n  - path: /old\n    return: {code: 301, to: '/x; include /etc/passwd'}\n",
         )
 
-        assert any("return" in e for e in builder.validate(config))
+        assert any("return" in e for e in builder.validate(config, reaches=any_port))
 
 
 class TestRouteOptions:
@@ -356,7 +359,7 @@ class TestRouteOptions:
             "max_body_size: 20m\nroutes:\n  - path: /upload\n    port: 3000\n    max_body_size: 1g\n"
             "  - path: /\n    port: 3001\n",
         )
-        assert builder.validate(config) == []
+        assert builder.validate(config, reaches=any_port) == []
 
         text = _render(builder, config)
 
@@ -394,7 +397,7 @@ class TestRouteOptions:
             "routes:\n  - path: /assets/\n    static: public/assets\n    cache: 1y\n"
             "  - path: /\n    port: 3000\n",
         )
-        assert builder.validate(config) == []
+        assert builder.validate(config, reaches=any_port) == []
 
         text = _render(builder, config)
 
@@ -410,7 +413,7 @@ class TestRouteOptions:
             "routes:\n  - path: /old\n    return: {code: 301, to: /new}\n"
             "  - path: /\n    port: 3000\n",
         )
-        assert builder.validate(config) == []
+        assert builder.validate(config, reaches=any_port) == []
 
         text = _render(builder, config)
 
@@ -459,7 +462,7 @@ class TestProxyTemplate:
     def test_server_options_without_routes_are_valid(self, builder, tmp_path):
         config = _load(builder, tmp_path, "max_body_size: 50m\nrate_limit: 20r/s\n")
 
-        assert builder.validate(config) == []
+        assert builder.validate(config, reaches=any_port) == []
         assert config.proxies_the_app
 
     def test_a_route_with_a_port_is_the_advanced_site(self, builder, tmp_path):
@@ -470,7 +473,7 @@ class TestProxyTemplate:
     def test_an_empty_file_still_needs_something(self, builder, tmp_path):
         config = _load(builder, tmp_path, "security_headers: {}\n")
 
-        assert any("No routes" in e for e in builder.validate(config))
+        assert any("No routes" in e for e in builder.validate(config, reaches=any_port))
 
     def test_max_body_size(self, builder, tmp_path):
         text = self._proxy(builder, _load(builder, tmp_path, "max_body_size: 50m\n"))

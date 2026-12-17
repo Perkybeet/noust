@@ -212,6 +212,21 @@ class SiteServiceMixin(BuildMixin):
         manager = self._webserver_manager()
         refresh_app_site(manager, self.domain, lambda: self._write_site(manager, with_ssl=with_ssl))
 
+    def _settle_routes(self) -> None:
+        """
+        Render the site with the routes of the repository's file, once the application answers on them.
+
+        A new application opens its other ports when it starts, after its site was written: until then
+        the site is the plain proxy one, and it stays so when the ports turn out not to be its own.
+        """
+        waiting = self._routes_refused
+        if waiting is None or self.get_nginx_template() != "proxy" or self._zero_downtime_app():
+            return
+        waiting.wait()
+        self.refresh_site(with_ssl=self.ssl and self.has_certificate())
+        if self._routes_refused is None and self._nginx_advanced_config is not None:
+            self.logger.substep("The application answers on its other ports: its routes are served")
+
     def create_service(self) -> bool:
         """
         Create systemd service.

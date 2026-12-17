@@ -75,8 +75,8 @@ from noust.deployers.helpers import edge as edges
 from noust.deployers.helpers.build_config import BuildConfig, refuse_unsupported, resolve_build
 from noust.deployers.helpers.compose_ports import (
     PortMapping,
+    host_mappings,
     host_port_variables,
-    interpolate,
     is_headless_stack,
     parse_ports,
     published_port,
@@ -96,6 +96,7 @@ from noust.deployers.helpers.hooks import (
     HookSet,
 )
 from noust.deployers.helpers.registration import StoreRegistrar
+from noust.deployers.helpers.route_ports import RoutePorts
 from noust.deployers.helpers.site import (
     WriteOutcome,
     load_app_site,
@@ -1581,18 +1582,7 @@ class DockerComposeDeployer(AppDeployer):
         Raises:
             PortConflictError: A published port is held by something else.
         """
-        values = self._values_the_ports_are_read_with()
-        mappings = [
-            mapping
-            for service in self.services
-            for mapping in parse_ports(
-                [
-                    interpolate(entry, values) if isinstance(entry, str) else entry
-                    for entry in service.ports
-                ]
-            )
-            if mapping.host_port is not None
-        ]
+        mappings = host_mappings(self.services, self._values_the_ports_are_read_with())
         if not mappings:
             return
         claims = PortClaims(self.runner, self.store)
@@ -2082,7 +2072,7 @@ class DockerComposeDeployer(AppDeployer):
             except ValueError as exc:
                 self.logger.warning(f"{config_path.name} was not used: {exc}")
             else:
-                errors = builder.validate(config)
+                errors = builder.validate(config, reaches=self._route_ports())
                 if not errors and not config.proxies_the_app:
                     from noust.deployers.compose_relay import advanced_relay_context
 
@@ -2104,6 +2094,18 @@ class DockerComposeDeployer(AppDeployer):
                     + "; ".join(errors)
                 )
         return "proxy", self._proxy_context(with_ssl=with_ssl)
+
+    def _route_ports(self) -> RoutePorts:
+        """Say which ports this stack's ``noust.nginx.yaml`` may name: what it publishes, or was given."""
+        row = self.store.get_app(self.domain)
+        return RoutePorts(
+            row or App(domain=self.domain, app_type=self.APP_TYPE, app_path=str(self.app_path)),
+            manager=self.webserver_manager(),
+            logger=self.logger,
+            published=host_mappings(self.services, self._values_the_ports_are_read_with()),
+            store=self.store,
+            runner=self.runner,
+        )
 
     def _proxy_context(self, *, with_ssl: bool) -> dict[str, Any]:
         """
@@ -2268,18 +2270,11 @@ class DockerComposeDeployer(AppDeployer):
         if not isinstance(document, dict):
             return frozenset()
         values, _used = read_values(self._compose_file_path(), self.app_path)
-        found: set[int] = set()
-        for service in parse_services(document):
-            entries = [
-                interpolate(entry, values) if isinstance(entry, str) else entry
-                for entry in service.ports
-            ]
-            found.update(
-                mapping.host_port
-                for mapping in parse_ports(entries)
-                if mapping.protocol == "tcp" and mapping.host_port is not None
-            )
-        return frozenset(found)
+        return frozenset(
+            mapping.host_port
+            for mapping in host_mappings(parse_services(document), values)
+            if mapping.protocol == "tcp" and mapping.host_port is not None
+        )
 
     def _obtain_certificate(self) -> None:
         """Obtain the certificate and load the site with TLS, keeping an operator's site."""

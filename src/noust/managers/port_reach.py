@@ -14,7 +14,7 @@ come from a file of its repository. What Noust gave it, or what the kernel and D
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 
 from noust.core.exceptions import PermissionError as NoustPermissionError
 from noust.core.runner import CommandRunner, get_runner
@@ -73,6 +73,7 @@ def is_port_of(
     port: int,
     apps: Iterable[App],
     *,
+    declared: Collection[int] = (),
     store: NoustStore | None = None,
     runner: CommandRunner | None = None,
 ) -> bool:
@@ -82,6 +83,8 @@ def is_port_of(
     Args:
         port: The port.
         apps: The applications.
+        declared: The ports a stack publishes on this machine's loopback, for one that is being
+            deployed: the store does not know its file yet.
         store: The store; the process-wide one by default.
         runner: Runs the readings; the process-wide one by default.
 
@@ -111,11 +114,28 @@ def is_port_of(
         return True
     answered = _answered_by(port, own, runner)
     if answered is None:
-        return bool(given) or any(claim.kind == STACK for claim in claims)
+        return bool(given) or port in declared or any(claim.kind == STACK for claim in claims)
     return answered
 
 
-def ports_given_to(app: App, *, store: NoustStore | None = None) -> set[int]:
+def answered_by(
+    port: int, apps: Iterable[App], *, runner: CommandRunner | None = None
+) -> bool | None:
+    """
+    Whether what answers on a port now is one of some applications.
+
+    Args:
+        port: The port.
+        apps: The applications.
+        runner: Runs the readings; the process-wide one by default.
+
+    Returns:
+        True when it is, False when it is not or cannot be told, None when nothing answers.
+    """
+    return _answered_by(port, {app.domain: app for app in apps}, runner or get_runner())
+
+
+def ports_given_to(app: App, *, prefixes: bool = True, store: NoustStore | None = None) -> set[int]:
     """
     List the ports an application was given: by Noust, or by whoever runs it.
 
@@ -123,6 +143,7 @@ def ports_given_to(app: App, *, store: NoustStore | None = None) -> set[int]:
 
     Args:
         app: The application.
+        prefixes: Include the ports the prefixes of its site are sent to.
         store: The store; the process-wide one by default.
 
     Returns:
@@ -133,7 +154,8 @@ def ports_given_to(app: App, *, store: NoustStore | None = None) -> set[int]:
 
     target = store or get_store()
     given = {record.port for record in target.list_domains(app.domain)}
-    given |= {route.port for route in SitePolicyManager(target).get(app.domain).routes}
+    if prefixes:
+        given |= {route.port for route in SitePolicyManager(target).get(app.domain).routes}
     if app.app_type != _PORT_FROM_A_FILE:
         given.add(app.port)
         given |= {row.port for row in target.list_services() if app.id and row.app_id == app.id}

@@ -51,7 +51,9 @@ from noust.managers.siteconf.model import (
     Serializable,
     SiteStructure,
     split_url,
+    structure,
 )
+from noust.managers.siteconf.tree import Kind, ParseError, parse
 from noust.managers.webserver import SITE_CONFIG_DIRS, include_glob_matches, is_secret_file
 
 #: How long a probe's answer is reused, in seconds.
@@ -664,6 +666,24 @@ def _backends(model: SiteStructure) -> list[Backend]:
     for server in model.servers:
         walk(server.locations)
     return list(found.values())
+
+
+def local_ports(text: str, kind: Kind) -> set[int]:
+    """
+    Read which ports of this machine a site's configuration proxies to.
+
+    Args:
+        text: The configuration.
+        kind: ``nginx`` or ``apache``.
+
+    Returns:
+        The ports; empty when the text cannot be read.
+    """
+    try:
+        model = structure(parse(text, kind))
+    except ParseError:
+        return set()
+    return {backend.port for backend in _backends(model) if backend.local and backend.port}
 
 
 _DEFAULT: TopologyProbe | None = None

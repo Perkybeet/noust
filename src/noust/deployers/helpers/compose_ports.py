@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 __all__ = [
     "PortMapping",
     "ServicePorts",
+    "host_mappings",
     "host_port_variables",
     "is_headless_stack",
     "loopback_only",
@@ -169,6 +170,30 @@ def host_port_variables(value: object) -> set[str]:
         for side in sides:
             names.update(match.group(1) or match.group(2) for match in _VARIABLE.finditer(side))
     return names
+
+
+def host_mappings(services: Iterable[ServicePorts], values: Mapping[str, str]) -> list[PortMapping]:
+    """
+    Read where some services publish on the host, the variables of their ports filled.
+
+    Args:
+        services: The services.
+        values: What fills a ``${NAME}``, as Compose would.
+
+    Returns:
+        The mappings that name a host port, in the order the file gives them.
+    """
+    return [
+        mapping
+        for service in services
+        for mapping in parse_ports(
+            [
+                interpolate(entry, values) if isinstance(entry, str) else entry
+                for entry in service.ports
+            ]
+        )
+        if mapping.host_port is not None
+    ]
 
 
 def published_port(service: ServicePorts) -> int | None:

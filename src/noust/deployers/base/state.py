@@ -44,6 +44,7 @@ from noust.deployers.helpers.processes import WEB, ProcessSet, resolve_processes
 from noust.deployers.helpers.project_file import parse_build_document
 from noust.deployers.helpers.registration import StoreRegistrar
 from noust.deployers.helpers.release_build import StagedRelease
+from noust.deployers.helpers.route_ports import RoutePorts
 from noust.deployers.helpers.sandbox import BuildPhase, SandboxState
 from noust.deployers.helpers.seed_files import seeded_paths
 from noust.deployers.interface import AppDeployer
@@ -290,6 +291,8 @@ class DeployerState(AppDeployer):
         # Advanced nginx config (detected from noust.nginx.yaml)
         self._nginx_config_builder = NginxConfigBuilder(verbose=verbose)
         self._nginx_advanced_config: NginxAdvancedConfig | None = None
+        #: Who judged the ports of its routes, when the file is not used because of one.
+        self._routes_refused: RoutePorts | None = None
 
         # Env manager
         self._env_manager = EnvManager(verbose=verbose)
