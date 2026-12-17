@@ -459,7 +459,7 @@ export function NewAppWizard() {
   useEffect(() => {
     if (settled === 0) return;
     if (sourceMode !== "manual" && sourceMode !== "github" && sourceMode !== "gitlab") return;
-    const problems = sourceProblems(source);
+    const problems = sourceProblems(source, targetNode !== null);
     if (problems.source !== undefined || problems.branch !== undefined) return;
     if (sourceKind(source.source) === "local") return;
     if (inspected !== null && sameSource(inspected.for, source) && review !== null) return;
@@ -808,7 +808,7 @@ export function NewAppWizard() {
         ? { source: t("newApp.source.chooseRepository") }
         : sourceMode === "gitlab" && source.source.trim() === ""
           ? { source: t("gitlab.picker.chooseProject") }
-          : sourceProblems(source);
+          : sourceProblems(source, targetNode !== null);
     const missing = found.source ?? found.branch;
     const ready = inspected !== null && sameSource(inspected.for, source) && review !== null;
     return {
@@ -863,7 +863,9 @@ export function NewAppWizard() {
             sourceMode === "adopt"
               ? "newApp.source.introAdopt"
               : sourceMode === "files"
-                ? "newApp.origins.filesIntro"
+                ? targetNode === null
+                  ? "newApp.origins.filesIntro"
+                  : "newApp.origins.filesIntroThroughCentral"
                 : sourceMode === "compose"
                   ? "newApp.source.introCompose"
                 : sourceMode === "image"
@@ -902,6 +904,7 @@ export function NewAppWizard() {
               githubReading={github.isPending}
               centralGithub={hasFleet}
               gitlab={gitlab.data ?? null}
+              throughCentral={targetNode !== null}
               mode={sourceMode}
               onModeChange={(mode, keep) => {
                 setChosenMode(mode);

@@ -1,1 +1,0 @@
-import{Jo as e}from"./routes-Re2E3u6X.js";import{t}from"./SettingsShell-BucMVTQ8.js";import{Ir as n}from"./routes-work-5IbJ-RA_.js";var r=n();function i(){return(0,r.jsx)(t,{children:(0,r.jsx)(e,{})})}export{i as component};

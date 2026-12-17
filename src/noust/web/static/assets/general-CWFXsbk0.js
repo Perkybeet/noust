@@ -1,0 +1,1 @@
+import{t as e}from"./GeneralSettings-CuR4SpmI.js";var t=e;export{t as component};

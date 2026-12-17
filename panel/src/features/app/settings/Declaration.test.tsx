@@ -220,12 +220,12 @@ describe("reviewing a set of changes", () => {
 
     expect(await within(dialog).findByText("2 blocks change")).toBeInTheDocument();
     const blocks = within(dialog).getByRole("list", { name: "Blocks of the declaration that change" });
-    const app = within(blocks).getByRole("group", { name: /Lines of How it runs/ });
+    const app = within(blocks).getByRole("region", { name: /Lines of How it runs/ });
     // Only the line that differs is marked, and by its text as well as its ground.
     expect(within(app).getByText("path: /up", { exact: false })).toBeInTheDocument();
     expect(within(app).getAllByText("Removed:")).toHaveLength(1);
     expect(within(app).getAllByText("Added:")).toHaveLength(1);
-    expect(within(blocks).getByRole("group", { name: /Lines of Variables/ })).toBeInTheDocument();
+    expect(within(blocks).getByRole("region", { name: /Lines of Variables/ })).toBeInTheDocument();
     // What each change does is the plan, said once.
     expect(within(dialog).getAllByText("Health check path becomes /up")).toHaveLength(1);
     await expectNoAxeViolations(container);

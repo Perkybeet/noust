@@ -38,10 +38,12 @@ export const newApp = {
     existingOther: "From another platform or a file",
     filesTitle: "Files to start from",
     filesIntro: "Upload an archive of the project, paste a Dockerfile or a Compose file, or point at a folder of this server.",
+    filesIntroThroughCentral: "Upload an archive of the project, or paste a Dockerfile or a Compose file.",
   },
   box: {
     label: "What to deploy",
     description: "A repository, an image or a folder on the server, or the name of what you want to install.",
+    descriptionThroughCentral: "A repository or an image, or the name of what you want to install.",
     placeholder: "Paste a link or search the catalog",
     connectGithub: "Connect GitHub",
   },
@@ -249,6 +251,7 @@ export const newApp = {
   validation: {
     sourceEmpty: "Enter a Git URL or a path on this server.",
     sourceUnknown: "This is neither a URL nor an absolute path. Paths on this server start with /.",
+    folderThroughCentral: "A folder of this server can only be deployed from its own console, not from the central. Use the repository, or upload the project as an archive.",
     branch: "A branch name uses letters, digits, dots, slashes, hyphens and underscores.",
     appType: "Choose the app type: it decides how the app is installed, built and started.",
     domainTaken: "{domain} is already deployed. Choose another domain, or update that app from its page.",

@@ -162,6 +162,11 @@ both (items 206 and 210).
   loading: the allowed addresses in Access security, the roles when inviting a person, and the readings of a server.
 - **A failed deployment shows each line of its error once**, and the table of backup destinations no longer cuts "Encrypted
   on this disk".
+- **A new application on a server of the fleet no longer offers a folder of that server.** The server refuses one from
+  its central, and the wizard said so only after Continue: now it does not offer it, and a path that is typed is
+  answered at once with what can be used instead.
+- **The lines of a change are scrolled with the keyboard** where one is wider than the screen: the review of an
+  application's settings, of a Compose file and of a plan.
 
 ## Where an application answers
 

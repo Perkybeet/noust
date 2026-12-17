@@ -1,1 +1,0 @@
-import{t as e}from"./icons-C6kXwuCw.js";import{ja as t,ka as n}from"./routes-Re2E3u6X.js";var r={...n,...t,remove:e.delete,add:e.add};export{r as t};

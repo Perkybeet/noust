@@ -1,1 +1,0 @@
-import{k as e}from"./useRenderElement-BT4t8Z4u.js";import{a as t}from"./Tooltip-CoUJDzO8.js";function n(n,r){let i=t(n);return e(()=>(r(i),()=>{r(e=>e===i?void 0:e)}),[i,r]),i}export{n as t};

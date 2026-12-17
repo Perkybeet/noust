@@ -38,10 +38,12 @@ export const newApp: Catalog<typeof en> = {
     existingOther: "De otra plataforma o de un archivo",
     filesTitle: "Los archivos de los que partir",
     filesIntro: "Sube un archivo del proyecto, pega un Dockerfile o un Compose, o apunta a una carpeta de este servidor.",
+    filesIntroThroughCentral: "Sube un archivo del proyecto, o pega un Dockerfile o un Compose.",
   },
   box: {
     label: "Qué desplegar",
     description: "Un repositorio, una imagen o una carpeta del servidor, o el nombre de lo que quieres instalar.",
+    descriptionThroughCentral: "Un repositorio o una imagen, o el nombre de lo que quieres instalar.",
     placeholder: "Pega un enlace o busca en el catálogo",
     connectGithub: "Conectar GitHub",
   },
@@ -250,6 +252,7 @@ export const newApp: Catalog<typeof en> = {
   validation: {
     sourceEmpty: "Escribe una URL de Git o una ruta de este servidor.",
     sourceUnknown: "No es ni una URL ni una ruta absoluta. Las rutas de este servidor empiezan por /.",
+    folderThroughCentral: "Una carpeta de este servidor solo se puede desplegar desde su propia consola, no desde la central. Usa el repositorio o sube el proyecto en un archivo.",
     branch: "El nombre de una rama usa letras, dígitos, puntos, barras, guiones y guiones bajos.",
     appType: "Elige el tipo de aplicación: decide cómo se instala, se compila y se arranca.",
     domainTaken: "{domain} ya está desplegado. Elige otro dominio, o actualiza esa aplicación desde su página.",

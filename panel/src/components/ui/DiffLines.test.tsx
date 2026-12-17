@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { expectNoAxeViolations } from "../../test/axe";
@@ -13,9 +14,9 @@ const LINES = [
 ] as const;
 
 describe("DiffLines", () => {
-  it("names the group and says in words which lines were added and which were removed", () => {
+  it("names the box and says in words which lines were added and which were removed", () => {
     render(<DiffLines lines={LINES} label="Changes to web" labels={LABELS} />);
-    const group = screen.getByRole("group", { name: "Changes to web" });
+    const group = screen.getByRole("region", { name: "Changes to web" });
     expect(within(group).getAllByText("Added line")).toHaveLength(1);
     expect(within(group).getAllByText("Removed line")).toHaveLength(1);
     expect(within(group).getByText("web: nginx:1.27", { exact: false })).toBeInTheDocument();
@@ -23,7 +24,7 @@ describe("DiffLines", () => {
 
   it("reads the change without its colour: a plus or a minus for each changed line, none for the rest", () => {
     const { container } = render(<DiffLines lines={LINES} label="Changes" labels={LABELS} />);
-    const rows = container.querySelectorAll("[role='group'] > div");
+    const rows = container.querySelectorAll("[role='region'] > div");
     expect(rows).toHaveLength(4);
     expect(rows[0]?.querySelector("svg")).toBeNull();
     expect(rows[1]?.querySelector("svg")).not.toBeNull();
@@ -34,7 +35,7 @@ describe("DiffLines", () => {
 
   it("keeps an empty line as a line, so the shape of the file is the shape of the lines", () => {
     const { container } = render(<DiffLines lines={LINES} label="Changes" labels={LABELS} />);
-    expect(container.querySelectorAll("[role='group'] > div")[3]?.textContent).toBe(" ");
+    expect(container.querySelectorAll("[role='region'] > div")[3]?.textContent).toBe(" ");
   });
 
   it("says the words of a plan's file when the page gives none, and its own words when it does", () => {
@@ -44,6 +45,12 @@ describe("DiffLines", () => {
     rerender(<DiffLines lines={LINES} label="Changes" labels={{ added: "Now in the stack", removed: "No longer in the stack" }} />);
     expect(screen.getAllByText("Now in the stack")).toHaveLength(1);
     expect(screen.queryByText("Added line")).toBeNull();
+  });
+
+  it("takes the focus, so a line wider than the box is scrolled with the keyboard", async () => {
+    render(<DiffLines lines={LINES} label="Changes" labels={LABELS} />);
+    await userEvent.tab();
+    expect(screen.getByRole("region", { name: "Changes" })).toHaveFocus();
   });
 
   it("has no accessibility violations", async () => {
