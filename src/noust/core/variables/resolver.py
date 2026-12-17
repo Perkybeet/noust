@@ -21,11 +21,12 @@ from dataclasses import dataclass, field
 
 from noust.core.preview_names import preview_domain_for
 from noust.core.preview_store import PreviewStore
+from noust.core.redact import secret_env_values
 from noust.core.repositories import repository_key
 from noust.core.store import NoustStore, get_store
 from noust.core.variables import expressions
 from noust.core.variables.expressions import APP, PEER, SECRET, Reference
-from noust.core.variables.model import ENVIRONMENT, PROJECT, SERVER, TEAM
+from noust.core.variables.model import ENVIRONMENT, PROJECT, SERVER, TEAM, SharedVariable
 from noust.core.variables.predefined import Deployment
 from noust.core.variables.providers import ProviderRegistry
 from noust.core.variables.store import VariableStore
@@ -113,10 +114,11 @@ class Resolver:
         self.context = context
         self._variables = variables or VariableStore()
         self._providers = providers or ProviderRegistry()
-        self._shared: dict[tuple[str, str], str | None] = {}
+        self._shared: dict[tuple[str, str], SharedVariable | None] = {}
         self._secrets: dict[str, str] = {}
-        #: Every value fetched from a secret manager, so the caller can keep it out of logs.
-        self.fetched: list[str] = []
+        #: Every secret that was put in a value: what a secret manager gave and the shared variables
+        #: that are one, so the caller can keep them out of logs.
+        self.secrets: list[str] = []
 
     def resolve(self, value: str) -> str:
         """
@@ -158,6 +160,19 @@ class Resolver:
         """
         for reference in expressions.find_references(value):
             expressions.check_reference(reference)
+
+    def holds_secret(self, value: str) -> bool:
+        """
+        Say whether a value is made of a secret, without fetching anything.
+
+        Args:
+            value: A variable's value, possibly with references.
+
+        Returns:
+            Whether one of its references, or one of theirs, is to a secret manager or to a shared
+            variable that is a secret (by its mark, or by its name and value when it has none).
+        """
+        return self._holds_secret(value, ())
 
     # Internals ---------------------------------------------------------------
 
@@ -292,7 +307,7 @@ class Resolver:
         )
         self._secrets[reference.key] = value
         if value:
-            self.fetched.append(value)
+            self.secrets.append(value)
         return value
 
     def _owner(self, scope: str) -> int | None:
@@ -318,12 +333,8 @@ class Resolver:
                 f"{reference.text} refers to itself: {' -> '.join((*stack, link))}",
                 details="Break the cycle: one of these variables has to hold a plain value.",
             )
-        key = (scope, name)
-        if key not in self._shared:
-            found = self._variables.get(scope, owner, name)
-            self._shared[key] = found.value if found is not None else None
-        raw = self._shared[key]
-        if raw is None:
+        found = self._shared_variable(scope, owner, name)
+        if found is None:
             raise UnresolvedReferenceError(
                 f"{reference.text}: the {scope} has no variable {name}",
                 details=f"Define it: noust variables set {scope} {name} VALUE"
@@ -336,4 +347,36 @@ class Resolver:
                 )
                 + ".",
             )
-        return self._resolve(raw, (*stack, link))
+        value = self._resolve(found.value, (*stack, link))
+        self.secrets.extend(self._secrets_of(found, value))
+        return value
+
+    def _shared_variable(self, scope: str, owner: int, name: str) -> SharedVariable | None:
+        key = (scope, name)
+        if key not in self._shared:
+            self._shared[key] = self._variables.get(scope, owner, name)
+        return self._shared[key]
+
+    @staticmethod
+    def _secrets_of(variable: SharedVariable, value: str) -> list[str]:
+        marks = {} if variable.secret is None else {variable.name: variable.secret}
+        return secret_env_values({variable.name: value}, marks)
+
+    def _holds_secret(self, value: str, seen: tuple[str, ...]) -> bool:
+        for reference in expressions.find_references(value):
+            if reference.kind == SECRET:
+                return True
+            if reference.kind in (APP, PEER) or reference.text in seen:
+                continue
+            owner = self._owner(reference.kind)
+            found = (
+                self._shared_variable(reference.kind, owner, reference.key)
+                if owner is not None
+                else None
+            )
+            if found is not None and (
+                self._secrets_of(found, found.value)
+                or self._holds_secret(found.value, (*seen, reference.text))
+            ):
+                return True
+        return False

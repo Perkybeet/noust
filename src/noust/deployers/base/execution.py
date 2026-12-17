@@ -612,6 +612,7 @@ class ExecutionMixin(ProjectMixin):
                 row=self._app_row,
                 deployment=self._deployment,
                 audience=self._env_audience,
+                marks=self._initial_secret_marks,
             )
         return self._deployment_variables
 

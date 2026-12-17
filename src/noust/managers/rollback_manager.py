@@ -394,9 +394,10 @@ class RollbackManager:
                         f"rebuilt. Run 'noust update {domain}' to build a release from it."
                     )
                 elif rebuild:
-                    self._rebuild(
-                        domain, app_path, recorder, app_type=app_type, strict=gate is not None
-                    )
+                    with recorder.scrubber.learning():
+                        self._rebuild(
+                            domain, app_path, recorder, app_type=app_type, strict=gate is not None
+                        )
 
                 if gate is not None:
                     self.logger.info("Restarting behind the health check")

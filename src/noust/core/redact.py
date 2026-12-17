@@ -35,7 +35,9 @@ import logging
 import re
 import sqlite3
 import threading
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 from urllib.parse import unquote
 
@@ -105,6 +107,20 @@ class Scrubber:
             ordered = sorted(self._values, key=len, reverse=True)
             self._pattern = re.compile("|".join(re.escape(value) for value in ordered))
 
+    @contextmanager
+    def learning(self) -> Iterator[Scrubber]:
+        """
+        Let the work inside the block add what its record must not hold (:func:`keep_out_of_logs`).
+
+        Yields:
+            This scrubber.
+        """
+        token = _OPEN.set((*_OPEN.get(), self))
+        try:
+            yield self
+        finally:
+            _OPEN.reset(token)
+
     def longest(self) -> int:
         """
         Returns:
@@ -151,6 +167,26 @@ class Scrubber:
         if pattern is not None:
             text = pattern.sub(REDACTED, text)
         return mask_secret_shapes(text)
+
+
+#: The scrubbers of the records being written by the work under way: a job's log, a deployment's.
+_OPEN: ContextVar[tuple[Scrubber, ...]] = ContextVar("noust_open_scrubbers", default=())
+
+
+def keep_out_of_logs(values: Iterable[str]) -> None:
+    """
+    Scrub these values from every record the work under way is writing.
+
+    For what is learned once the work has begun: a secret that was rotated, a variable only the
+    build is given. The deployment's log and the log of the job that runs it both learn it; outside
+    any record it does nothing.
+
+    Args:
+        values: Secret values, as :meth:`Scrubber.add` takes them.
+    """
+    secret = tuple(values)
+    for scrubber in _OPEN.get():
+        scrubber.add(secret)
 
 
 def secret_env_values(env: Mapping[str, Any], marks: Mapping[str, bool] | None = None) -> list[str]:
