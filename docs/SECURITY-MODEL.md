@@ -514,7 +514,7 @@ Browser features switched off for the console: `accelerometer`, `bluetooth`, `br
 | A request body | 1 MiB (5 MiB for a forge webhook) |
 | Open WebSockets per credential | 8 |
 | Open event streams per credential | 16, each closed after 12 hours |
-| Bad webhook signatures before an application's hook is locked | per application, for 15 minutes |
+| Bad webhook signatures before an application's hook refuses them | per application, for 15 minutes |
 <!-- /generated:limits -->
 
 ### The fleet's tunnel

@@ -954,7 +954,7 @@ def block_limits() -> str:
             f"| A request body | {auth.MAX_BODY_BYTES // (1024 * 1024)} MiB ({auth.MAX_HOOK_BODY_BYTES // (1024 * 1024)} MiB for a forge webhook) |",
             f"| Open WebSockets per credential | {auth.WS_MAX_PER_CREDENTIAL} |",
             f"| Open event streams per credential | {auth.EVENT_STREAMS_MAX_PER_CREDENTIAL}, each closed after 12 hours |",
-            f"| Bad webhook signatures before an application's hook is locked | per application, for {auth.WEBHOOK_LOCKOUT_DURATION // 60} minutes |",
+            f"| Bad webhook signatures before an application's hook refuses them | per application, for {auth.WEBHOOK_LOCKOUT_DURATION // 60} minutes |",
         ]
     )
 

@@ -21,22 +21,22 @@ application's other operations, merged with an update that already waits, held b
 freeze of deploys, and (this is the difference) asking first whether the tag now points at a
 digest that is not running, so a CI that pushes the same image twice deploys once.
 
-The refusals are the forge hook's (:mod:`noust.web.api.hooks`): a domain without a secret answers
-the generic 404 an unknown domain does, wrong credentials are counted against the application
-and lock it for a while, and every outcome is in the application's delivery log and the audit log.
+Who is heard is the forge hook's answer (:func:`noust.web.api.hooks.admit`): a domain without a
+secret answers the generic 404 an unknown domain does, a right credential is always taken, wrong
+ones are counted against the application and refused for a while past the limit, a repeat does
+nothing, and every outcome is in the application's delivery log and the audit log.
 """
 
 from __future__ import annotations
 
-import hmac
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from noust.core import webhook_deliveries as deliveries_log
-from noust.core.exceptions import DomainError, NoustError, QueueFullError
+from noust.core.exceptions import NoustError, QueueFullError
 from noust.core.registry_events import (
     DOCKER_HUB_PROVIDER,
     GHCR,
@@ -47,17 +47,14 @@ from noust.core.registry_events import (
     token_matches,
     why_not_for,
 )
-from noust.core.store import App, DeploymentTrigger, get_store
+from noust.core.store import App, DeploymentTrigger
 from noust.deployers.container import pulls_image
 from noust.web.api import hooks as forge
 from noust.web.api.deps import NoustErrorRoute, error_response, strict_domain
 from noust.web.jobs import JobContext, JobType, get_job_manager, run_update
-from noust.web.server import get_webhook_failures
 
 #: The unauthenticated delivery surface of the registries, mounted at ``/hooks``.
 router = APIRouter(route_class=NoustErrorRoute)
-
-_GITHUB_PREFIX = "sha256="
 
 
 def registry_update_job(domain: str, job_context: JobContext | None = None) -> dict[str, Any]:
@@ -115,11 +112,10 @@ def _signed_by_github(secret: str, body: bytes, request: Request) -> bool:
     Returns:
         Whether ``X-Hub-Signature-256`` is the HMAC of the body, in constant time.
     """
-    header = request.headers.get("X-Hub-Signature-256") or ""
-    if not header.startswith(_GITHUB_PREFIX):
+    presented = forge._without_prefix(request.headers.get("X-Hub-Signature-256"))
+    if not presented:
         return False
-    presented = header[len(_GITHUB_PREFIX) :].strip().lower()
-    return hmac.compare_digest(forge._hmac_hex(secret, body), presented)
+    return forge.same_text(forge._hmac_hex(secret, body), presented.strip().lower())
 
 
 def _queue(app: App, domain: str, event: RegistryEvent, delivery: str | None) -> Any:
@@ -166,9 +162,6 @@ async def deliver_registry(domain: str, request: Request, token: str | None = No
     """
     Accept a registry's notification that an image was pushed and queue the update it asks for.
 
-    Async because the raw body has to be awaited before anything can be verified: GitHub's HMAC
-    covers the bytes on the wire.
-
     Args:
         domain: Domain of the application.
         request: The incoming delivery.
@@ -184,58 +177,42 @@ async def deliver_registry(domain: str, request: Request, token: str | None = No
         HTTPException: A generic 404 when the domain has no webhook configured or does not
             exist, and 401 with no details when no credential verifies.
     """
-    body = await request.body()
-    try:
-        validated = strict_domain(domain)
-    except DomainError:
-        forge._record(request, domain, "denied", "not a domain")
-        raise HTTPException(status_code=404, detail="Not found") from None
 
-    secret = get_store().get_webhook_secret(validated)
-    if not secret:
-        forge._record(request, validated, "denied", "unknown domain or webhooks not configured")
-        raise HTTPException(status_code=404, detail="Not found")
-    app = get_store().get_app(validated)
+    def verify(secret: str, body: bytes, delivery: Request) -> str | None:
+        """Name the registry whose credential a delivery carries."""
+        if _signed_by_github(secret, body, delivery):
+            return GHCR
+        if token is not None and token_matches(secret, strict_domain(domain), token):
+            return DOCKER_HUB_PROVIDER
+        return None
 
-    failures = get_webhook_failures()
-    if failures.is_locked(validated):
-        remaining = failures.get_lockout_remaining(validated)
-        forge._record(request, validated, "locked", f"refused for {remaining} more seconds")
-        forge._log(app, deliveries_log.LOCKED, detail=f"refused for {remaining} more seconds")
-        return JSONResponse(
-            status_code=429,
-            content={
-                "error": "locked_out",
-                "detail": "Too many deliveries with a wrong signature for this application.",
-                "hint": "Check the webhook secret configured at the registry.",
-                "fields": None,
-            },
-            headers={"Retry-After": str(remaining)},
-        )
+    admitted = await forge.admit(
+        domain,
+        request,
+        verify,
+        door="registry",
+        hint="Check the webhook secret configured at the registry.",
+    )
+    if isinstance(admitted, JSONResponse):
+        return admitted
+    return await admitted.settle(_act(request, admitted))
 
-    if _signed_by_github(secret, body, request):
-        provider = GHCR
-    elif token is not None and token_matches(secret, validated, token):
-        provider = DOCKER_HUB_PROVIDER
-    else:
-        forge._record(request, validated, "denied", "signature or token did not verify")
-        forge._log(app, deliveries_log.BAD_SIGNATURE, detail="signature or token did not verify")
-        failures.record_failure(validated)
-        raise HTTPException(status_code=401, detail="Unauthorized")
 
-    delivery = forge._delivery_id(request)
-    if delivery and forge._deliveries.seen(f"{validated}:{delivery}"):
-        forge._record(request, validated, "ignored", f"duplicate delivery {delivery} ({provider})")
-        forge._log(
-            app,
-            deliveries_log.DUPLICATE,
-            provider=provider,
-            detail="the registry's retry of a delivery already handled",
-            delivery=delivery,
-        )
-        return JSONResponse(status_code=200, content={"status": "ignored", "reason": "duplicate"})
+async def _act(request: Request, admitted: forge.Admitted) -> JSONResponse:
+    """
+    Do what a registry's delivery asks for.
 
-    payload = forge._payload(body)
+    Args:
+        request: The delivery, for its event's header and the audit record.
+        admitted: The delivery, proved to be the application's.
+
+    Returns:
+        What :func:`deliver_registry` answers.
+    """
+    app, validated, provider = admitted.app, admitted.domain, admitted.provider
+    delivery = admitted.delivery
+
+    payload = forge._payload(admitted.body)
     github_event = (request.headers.get("X-GitHub-Event") or "").strip().lower()
     if provider == GHCR and github_event == "ping":
         forge._log(app, deliveries_log.PING, provider=provider, event="ping", delivery=delivery)

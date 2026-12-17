@@ -1019,9 +1019,11 @@ answers `200` with `"reason": "action"`; and a push to a branch is ignored (`"re
 See [compose.md](compose.md#deploying-by-tag).
 An accepted delivery queues an update (`202 {job_id, status}`), exactly like `noust update`.
 An unknown application and one without a secret both answer `404`; a bad signature answers
-`401` and counts against that application: after 10 in 15 minutes its hook answers `429`
-(`"error": "locked_out"`, `Retry-After`) for 15 minutes. Other applications, and the forge's
-address, are not affected. A delivery larger than 5 MiB answers `413`. `DELETE /api/apps/{domain}/webhook-secret` turns
+`401` and counts against that application: after 10 in 15 minutes, wrong ones are answered `429`
+(`"error": "locked_out"`, `Retry-After`) for 15 minutes. A delivery that verifies is always taken,
+and other applications and the forge's address are not affected. A signed delivery queues an
+update once, by its id and by its body: a script that signs its own has to put something that changes in
+the body (a commit, a date), or a second one within ten minutes answers `"reason": "duplicate"`. A delivery larger than 5 MiB answers `413`. `DELETE /api/apps/{domain}/webhook-secret` turns
 webhooks off. `GET /api/apps/{domain}/webhook` reports how far the setup is (public URL,
 secret, branch, GitHub App), `GET /api/apps/{domain}/webhook/received` lists every delivery
 whatever became of it (a burst of wrong signatures is one row with a count), and

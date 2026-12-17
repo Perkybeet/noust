@@ -36,7 +36,6 @@ cannot be written down is logged and never changes what GitHub is answered.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import sqlite3
@@ -64,7 +63,7 @@ from noust.integrations.github import webhooks
 from noust.integrations.github.app import WEBHOOK_SECRET, read_meta, write_meta
 from noust.integrations.github.service import github_hooks_url
 from noust.web.api.deps import NoustErrorRoute, error_response
-from noust.web.api.hooks import DeliveryCache, queue_push_update, queue_tag_update
+from noust.web.api.hooks import DeliveryCache, queue_push_update, queue_tag_update, replay_key
 from noust.web.auth import get_audit_logger, get_client_ip
 from noust.web.server import get_webhook_failures
 
@@ -100,21 +99,6 @@ def _record(request: Request, result: str, detail: str) -> None:
             resource=RESOURCE,
             detail=detail,
         )
-
-
-def _replay_key(body: bytes, signature: str) -> str:
-    """
-    Name a signed delivery by what its signature covers.
-
-    Args:
-        body: The raw body.
-        signature: ``X-Hub-Signature-256``, already verified.
-
-    Returns:
-        A key for :data:`_deliveries` that no delivery id can collide with.
-    """
-    digest = hashlib.sha256(signature.encode() + b"\n" + body).hexdigest()
-    return f"body:{digest}"
 
 
 def _note_webhook_works() -> None:
@@ -309,10 +293,8 @@ async def deliver(request: Request) -> JSONResponse:
     delivery = request.headers.get("X-GitHub-Delivery")
     # X-GitHub-Delivery is not covered by the signature, so a captured
     # delivery replayed under a fresh id would pass the id check alone; the
-    # signed body and its signature are what cannot change.
-    if (delivery and _deliveries.seen(delivery)) or _deliveries.seen(
-        _replay_key(body, signature or "")
-    ):
+    # signed body is what cannot change.
+    if _deliveries.seen(*filter(None, (delivery, replay_key(LOCKOUT_KEY, body)))):
         _record(request, "ignored", f"duplicate delivery {delivery}")
         return JSONResponse(status_code=200, content={"status": "ignored", "reason": "duplicate"})
 
