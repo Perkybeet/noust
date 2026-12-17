@@ -12496,6 +12496,7 @@ export interface paths {
          *         node: The server the copy is of.
          *         kind: The kind of copy.
          *         body: Which copy, where it goes and what is confirmed.
+         *         request: The incoming request, for the audit record of a refusal.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -12504,6 +12505,8 @@ export interface paths {
          *     Raises:
          *         ResourceNotFoundError: The central holds no such copy, or the target is not a server the
          *             caller sees.
+         *         PermissionDenied: 403 when the caller may not manage backups in the team of the server it
+         *             goes to.
          */
         post: operations["restore_copy_api_central_backups__node___kind__restore_post"];
         delete?: never;
@@ -13071,6 +13074,8 @@ export interface paths {
          *     Raises:
          *         ValidationError: When ``method`` is not one of the methods certbot
          *             offers, or a domain in ``domains`` is not a valid domain name.
+         *         NoustPermissionError: 403 for a name that is not the application's or a ``webroot``
+         *             of the caller's, unless its role on the server manages applications.
          */
         post: operations["create_certificate_api_certs__domain__post"];
         /**
@@ -15207,8 +15212,9 @@ export interface paths {
          * Create Database
          * @description Create a database and record it in the store.
          *
-         *     It belongs to the application it is created for, and to the project the
-         *     request names when it has none.
+         *     It belongs to the application it is created for and lives where that one
+         *     does, whatever the request says besides; with none, to the project the
+         *     request names. Either way it takes writing databases there.
          *
          *     Args:
          *         request: The create request.
@@ -15221,6 +15227,8 @@ export interface paths {
          *     Raises:
          *         DatabaseExistsError: When the database already exists.
          *         ValidationError: 400 when the application is not one the caller sees.
+         *         PermissionDenied: 403 when the caller may not write databases where it
+         *             would live.
          */
         post: operations["create_database_api_databases_databases_post"];
         delete?: never;
@@ -18915,6 +18923,7 @@ export interface paths {
          *
          *     Args:
          *         body: The reason, what to freeze and for how long.
+         *         request: The incoming request, for the audit record of a refusal.
          *         session: The authenticated session.
          *
          *     Returns:
@@ -18922,7 +18931,8 @@ export interface paths {
          *
          *     Raises:
          *         HTTPException: 404 when the application is unknown (or another team's), 403
-         *             when a team member freezes the server.
+         *             when a team member freezes the server, or an application where it may not
+         *             deploy.
          *         ValidationError: The reason, a time or the length is not acceptable (400).
          */
         post: operations["create_freeze_api_deploy_freezes_post"];
@@ -18948,6 +18958,7 @@ export interface paths {
          *
          *     Args:
          *         freeze_id: The freeze's number.
+         *         request: The incoming request, for the audit record of a refusal.
          *         session: The authenticated session.
          *
          *     Returns:
@@ -18955,7 +18966,8 @@ export interface paths {
          *
          *     Raises:
          *         HTTPException: 404 when there is no such freeze (or its application is
-         *             another team's); 403 when a team member lifts the server's.
+         *             another team's); 403 when a team member lifts the server's, or one of an
+         *             application where it may not deploy.
          */
         delete: operations["lift_freeze_api_deploy_freezes__freeze_id__delete"];
         options?: never;
@@ -21464,6 +21476,7 @@ export interface paths {
          *
          *     Args:
          *         attempt: The deployment's job id: the failure is the job's.
+         *         request: The incoming request, for the audit record of a refusal.
          *         session: The authenticated session.
          *
          *     Returns:
@@ -21473,6 +21486,8 @@ export interface paths {
          *         ValidationError: 400 when the id is not a job's.
          *         HTTPException: 404 when there is no such failure, or it belongs to a project the caller
          *             does not see (which reads as absent).
+         *         PermissionDenied: 403 when the caller may not manage applications in the project the
+         *             deployment was for.
          */
         post: operations["dismiss_first_deploy_api_first_deploys__attempt__dismiss_post"];
         delete?: never;
@@ -24457,8 +24472,12 @@ export interface paths {
          *     activated it is too late (409 ``cancel_refused``): the activation finishes
          *     or puts back what served by itself.
          *
+         *     A job of no application (an engine installed, the system updated) is the server's, and so is
+         *     cancelling it.
+         *
          *     Args:
          *         job_id: Job identifier.
+         *         request: The incoming request, for the audit record of a refusal.
          *         session: The authenticated session.
          *
          *     Returns:
@@ -24469,6 +24488,7 @@ export interface paths {
          *         HTTPException: 404 when the job is unknown.
          *         CancelRefused: 409 when it has finished, cannot be interrupted, or its
          *             release is already being activated.
+         *         PermissionDenied: 403 when it is the server's and the caller may not act on the server.
          */
         post: operations["cancel_job_api_jobs__job_id__cancel_post"];
         delete?: never;
@@ -33506,11 +33526,13 @@ export interface paths {
          * End Session
          * @description End somebody's terminal.
          *
-         *     The program is stopped and the recording closed. The server's own sessions
-         *     need the ``server.terminal`` permission too.
+         *     The program is stopped and the recording closed. It takes opening terminals
+         *     in the application it is in; the server's own sessions, and a container's,
+         *     are the server's, and the first need the ``server.terminal`` permission too.
          *
          *     Args:
          *         session_id: The session.
+         *         request: The incoming request, for the audit record of a refusal.
          *         session: The authenticated session.
          *
          *     Returns:
@@ -33518,6 +33540,7 @@ export interface paths {
          *
          *     Raises:
          *         HTTPException: 404 when it is not open, or not the caller's to see.
+         *         PermissionDenied: 403 when the caller may not open one there.
          */
         delete: operations["end_session_api_terminal_sessions__session_id__delete"];
         options?: never;
