@@ -30,9 +30,17 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from noust.core.exceptions import ValidationError
+from noust.core.permission_catalog import Permission
+from noust.core.store import get_store
 from noust.core.teams import scoped_store
 from noust.deployers.name_certificates import names_served_by_certificate
-from noust.managers.cert_manager import CertificateInfo, CertManager
+from noust.managers.app_names import holder_of, require_names_of, require_on_server
+from noust.managers.cert_manager import (
+    DEFAULT_WEBROOT,
+    CertificateInfo,
+    CertManager,
+    should_include_www,
+)
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import JobAcceptedResponse, NoustErrorRoute, require_elevated, strict_domain
 from noust.web.auth import actor_label
@@ -114,6 +122,33 @@ class CertActionResponse(BaseModel):
 #: omitted) lets Noust pick the method that suits the web server it finds
 #: running, same as passing none of the CLI's flags.
 CERT_METHODS = frozenset({"nginx", "apache", "webroot", "standalone"})
+
+
+def require_own_order(
+    domain: str, names: list[str], *, include_www: bool = False, webroot: str | None = None
+) -> None:
+    """
+    Hold a certificate's order to the names of what it is for, unless the caller runs the server.
+
+    certbot runs as root: it proves any name this server answers for, and it writes in the webroot
+    it is given. A team's person orders for the names of its application, proven in Noust's own.
+
+    Args:
+        domain: The certificate's domain, an application's or a site's.
+        names: The other names asked for.
+        include_www: Whether the ``www`` name was asked for as well.
+        webroot: The directory asked for, if any.
+
+    Raises:
+        NoustPermissionError: 403 for a name of something else, or a directory of the caller's.
+    """
+    if include_www and should_include_www(domain):
+        names = [*names, f"www.{domain}"]
+    require_names_of(
+        holder_of(get_store(), domain) or domain, names, Permission.APPS_MANAGE, field="domains"
+    )
+    if webroot and webroot != str(DEFAULT_WEBROOT):
+        require_on_server(Permission.APPS_MANAGE, field="webroot")
 
 
 class CreateCertRequest(BaseModel):
@@ -299,6 +334,8 @@ def create_certificate(
     Raises:
         ValidationError: When ``method`` is not one of the methods certbot
             offers, or a domain in ``domains`` is not a valid domain name.
+        NoustPermissionError: 403 for a name that is not the application's or a ``webroot``
+            of the caller's, unless its role on the server manages applications.
     """
     validated = strict_domain(domain)
     options = data or CreateCertRequest()
@@ -309,6 +346,7 @@ def create_certificate(
             details=f"Use one of: {', '.join(sorted(CERT_METHODS))}.",
         )
     domains = [strict_domain(extra) for extra in options.domains]
+    require_own_order(validated, domains, include_www=options.include_www, webroot=options.webroot)
 
     job = get_job_manager().create_job(
         job_type=JobType.CERT_CREATE,

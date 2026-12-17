@@ -50,6 +50,7 @@ from noust.deployers.lifecycle import (
 )
 from noust.validators.names import validate_filename
 from noust.web.api.auth import get_current_session
+from noust.web.api.certs import require_own_order
 from noust.web.api.deps import CodedText, NoustErrorRoute, require_elevated, strict_domain
 from noust.web.auth import actor_label
 from noust.web.jobs import (
@@ -1032,6 +1033,7 @@ def create_cert_job(
         The queued job.
     """
     domain = strict_domain(request.domain)
+    require_own_order(domain, [], include_www=request.include_www)
     job = get_job_manager().create_job(
         job_type=JobType.CERT_CREATE,
         name=f"SSL for {domain}",
