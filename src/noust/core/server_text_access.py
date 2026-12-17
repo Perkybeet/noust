@@ -159,4 +159,6 @@ SENTENCES: dict[str, str] = {
     "scope.database_account.hint": "Leave the account out, and Noust uses the database's own or makes one for the application. To use this one, ask somebody who can read the secrets of everything it opens.",
     "scope.name_not_of_app": "{name} is not a name of {domain}",
     "scope.name_not_of_app.hint": "Use one the application answers on, or one under them that nobody has. An administrator of this server can use any other.",
+    "scope.port_not_here": "Port {port} is not one of your applications'",
+    "scope.port_not_here.hint": "A site is pointed at a port an application of yours answers on: start it first, or publish the port in its Compose file. An administrator of this server can use any other.",
 }

@@ -6161,6 +6161,10 @@ export const serverText = {
       text: "{name} is not a name of {domain}",
       hint: "Use one the application answers on, or one under them that nobody has. An administrator of this server can use any other.",
     },
+    port_not_here: {
+      text: "Port {port} is not one of your applications'",
+      hint: "A site is pointed at a port an application of yours answers on: start it first, or publish the port in its Compose file. An administrator of this server can use any other.",
+    },
   },
   web: {
     token_file_failed: {

@@ -64,6 +64,7 @@ from noust.managers.webserver import (
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import CodedText, NoustErrorRoute, require_elevated, strict_domain
 from noust.web.api.scope import resolve_target_for
+from noust.web.api.site_ports import require_ports
 from noust.web.permissions import Permission
 from noust.web.pydantic_compat import PYDANTIC_V2, dump_model
 
@@ -75,6 +76,9 @@ from noust.web.pydantic_compat import PYDANTIC_V2, dump_model
 _ManagerCache = dict[str, WebServerManager]
 
 router = APIRouter(route_class=NoustErrorRoute)
+
+#: The templates that point at no port of this machine. One that is not here is asked for its port.
+_TEMPLATES_WITHOUT_PORT = frozenset({"static", "fastcgi"})
 
 #: Web server used when none is installed and none was requested.
 DEFAULT_WEBSERVER = "nginx"
@@ -934,6 +938,8 @@ def create_site(
 
     if manager.site_exists(domain):
         raise HTTPException(status_code=409, detail=f"Site already exists: {domain}")
+    if data.template not in _TEMPLATES_WITHOUT_PORT:
+        require_ports(session, [data.port])
 
     # Routed through create_secured_site so that a request with ssl=true never
     # renders certificate paths into the vhost before a certificate exists.

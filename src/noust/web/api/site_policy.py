@@ -24,13 +24,13 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from noust.core.exceptions import ValidationError
-from noust.core.teams import scoped_store
 from noust.deployers import access
 from noust.managers import trusted_proxies
 from noust.managers.site_forward_auth import PRESETS
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import CodedText, NoustErrorRoute, known_app
 from noust.web.api.scope import require_instance_scope
+from noust.web.api.site_ports import require_ports
 from noust.web.auth import get_client_ip
 from noust.web.permissions import Permission
 from noust.web.pydantic_compat import dump_model
@@ -450,25 +450,6 @@ def get_http3(
     return Http3Model(**access.http3_support(known_app(domain)).to_dict())
 
 
-def _guard_proxy_ports(routes: list[RouteFields] | None) -> None:
-    """
-    Keep a prefix from being handed to a service that is not a visible application's.
-
-    A route that proxies to a local port can reach anything listening on this
-    machine, so a caller that sees only some teams may name only the ports of the
-    applications it sees; any other port is the server's to ask for.
-
-    Args:
-        routes: The routes of the request, if it sent any.
-
-    Raises:
-        PermissionDenied: A restricted caller names a port no visible application has.
-    """
-    ports = {route.port for route in routes or [] if route.kind == "proxy"}
-    if ports and ports - {app.port for app in scoped_store().list_apps() if app.port}:
-        require_instance_scope(Permission.APPS_MANAGE)
-
-
 @router.get("/{domain}/policy", response_model=PolicyResponse)
 def get_policy(
     domain: str, session: Annotated[dict[str, Any], Depends(get_current_session)]
@@ -513,7 +494,11 @@ def put_policy(
         ValidationError: A value is not acceptable (400, naming the field).
     """
     validated = known_app(domain)
-    _guard_proxy_ports(data.routes)
+    # A route that proxies reaches whatever listens on this machine.
+    require_ports(
+        session,
+        (route.port for route in data.routes or [] if route.kind == "proxy"),
+    )
     if data.forward_auth is not None:
         # nginx will call whatever address is named, from this machine: the server's to choose.
         require_instance_scope(Permission.APPS_MANAGE)

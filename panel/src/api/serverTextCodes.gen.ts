@@ -1342,6 +1342,7 @@ export const SERVER_TEXT = {
   "scope.name_not_of_app": { text: ["domain", "name"], hint: [], commands: [] },
   "scope.node_too_old": { text: ["node", "version"], hint: ["node", "since"], commands: [] },
   "scope.node_version_unknown": { text: ["node"], hint: ["command", "since"], commands: ["command"] },
+  "scope.port_not_here": { text: ["port"], hint: [], commands: [] },
   "scope.server_role": { text: ["permission"], hint: [], commands: [] },
   "security.bad_ip": { text: ["address"], hint: null, commands: [] },
   "security.fail2ban_not_running": { text: [], hint: [], commands: [] },

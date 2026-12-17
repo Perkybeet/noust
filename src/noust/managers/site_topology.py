@@ -385,41 +385,13 @@ class TopologyProbe:
         return self._cached(("docker",), self._read_containers)
 
     def _read_containers(self) -> dict[int, _Container] | None:
-        from noust.managers.server.security_firewall import parse_docker_ps
-        from noust.managers.server.security_sockets import ANY_ADDRESSES
-
-        result = self.runner.run(["docker", "ps", "--format", "{{json .}}"], timeout=DOCKER_TIMEOUT)
-        if not result.success:
+        published = published_containers(self.runner)
+        if published is None:
             return None
-        labels_of: dict[str, dict[str, str]] = {}
-        for line in result.stdout.splitlines():
-            try:
-                entry = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(entry, dict):
-                labels_of[str(entry.get("Names", ""))] = dict(
-                    item.split("=", 1)
-                    for item in str(entry.get("Labels", "")).split(",")
-                    if "=" in item
-                )
-        published: dict[int, _Container] = {}
-        for port in parse_docker_ps(result.stdout):
-            if port.proto != "tcp" or not (
-                port.host_address in ANY_ADDRESSES or _is_loopback(port.host_address)
-            ):
-                continue
-            labels = labels_of.get(port.container, {})
-            published.setdefault(
-                port.host_port,
-                _Container(
-                    name=port.container,
-                    project=labels.get("com.docker.compose.project"),
-                    service=labels.get("com.docker.compose.service"),
-                    working_dir=labels.get("com.docker.compose.project.working_dir"),
-                ),
-            )
-        return published
+        first: dict[int, _Container] = {}
+        for port, container in published:
+            first.setdefault(port, container)
+        return first
 
     def _listeners(self, port: int) -> list[Any] | None:
         from noust.deployers.bluegreen import listeners_on
@@ -481,7 +453,7 @@ class TopologyProbe:
         if container is not None:
             backend.owner = PortOwner(
                 kind="compose" if container.project else "container",
-                app=_app_of_container(container, apps),
+                app=app_of_container(container, apps),
                 project=container.project,
                 service=container.service,
                 container=container.name,
@@ -542,7 +514,57 @@ class TopologyProbe:
         return facts
 
 
-def _app_of_container(container: _Container, apps: Iterable[App]) -> str | None:
+def published_containers(runner: CommandRunner) -> list[tuple[int, _Container]] | None:
+    """
+    Read which containers publish a TCP port where this machine reaches it.
+
+    Args:
+        runner: Runs ``docker``.
+
+    Returns:
+        Each port on the loopback or on every address with its container; a port published on two
+        addresses by two containers is there twice. None when Docker did not answer.
+    """
+    from noust.managers.server.security_firewall import parse_docker_ps
+    from noust.managers.server.security_sockets import ANY_ADDRESSES
+
+    result = runner.run(["docker", "ps", "--format", "{{json .}}"], timeout=DOCKER_TIMEOUT)
+    if not result.success:
+        return None
+    labels_of: dict[str, dict[str, str]] = {}
+    for line in result.stdout.splitlines():
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(entry, dict):
+            labels_of[str(entry.get("Names", ""))] = dict(
+                item.split("=", 1)
+                for item in str(entry.get("Labels", "")).split(",")
+                if "=" in item
+            )
+    published: list[tuple[int, _Container]] = []
+    for port in parse_docker_ps(result.stdout):
+        if port.proto != "tcp" or not (
+            port.host_address in ANY_ADDRESSES or _is_loopback(port.host_address)
+        ):
+            continue
+        labels = labels_of.get(port.container, {})
+        published.append(
+            (
+                port.host_port,
+                _Container(
+                    name=port.container,
+                    project=labels.get("com.docker.compose.project"),
+                    service=labels.get("com.docker.compose.service"),
+                    working_dir=labels.get("com.docker.compose.project.working_dir"),
+                ),
+            )
+        )
+    return published
+
+
+def app_of_container(container: _Container, apps: Iterable[App]) -> str | None:
     """The Noust application a container belongs to, by project or directory."""
     for app in apps:
         if container.project and app.compose_project == container.project:

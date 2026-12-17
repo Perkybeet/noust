@@ -73,6 +73,7 @@ from noust.core.exceptions import (
     ValidationError,
 )
 from noust.core.logger import Logger
+from noust.core.permission_catalog import Permission
 from noust.core.store import App, DomainKind, DomainRecord, get_store
 from noust.deployers.helpers.site import ServesDomains, is_operator_site
 from noust.deployers.registry import get_deployer
@@ -81,6 +82,7 @@ from noust.managers.dns.provider import is_public_address
 from noust.managers.dns.resolver import Transport
 from noust.managers.dns.resolver import resolve as dns_resolve
 from noust.managers.domain_overlaps import find_overlaps
+from noust.managers.port_reach import require_port_of
 from noust.managers.site_policy import (
     SitePolicyManager,
     canonical_host,
@@ -1099,6 +1101,8 @@ def _check_port(
     Raises:
         DomainError: The name is not an alias.
         ValidationError: The application proxies nothing, or the port is not one.
+        NoustPermissionError: 403 for a port the application does not answer on, unless the
+            caller's role on the server manages its applications.
     """
     if kind != DomainKind.ALIAS.value:
         raise DomainError(
@@ -1118,6 +1122,7 @@ def _check_port(
                 "file and redeploy, or route by path with noust.nginx.yaml.",
                 field="port",
             )
+        require_port_of(port, [app], Permission.APPS_MANAGE, field="port")
         return
     if app.app_type in _NO_PORT_TYPES or not app.port:
         reason = (
@@ -1128,6 +1133,7 @@ def _check_port(
         raise ValidationError(
             f"A name cannot be sent to another port of {app.domain}: {reason}", field="port"
         )
+    require_port_of(port, [app], Permission.APPS_MANAGE, field="port")
 
 
 def _check_own(app: App, kind: str, name: str) -> None:

@@ -128,9 +128,12 @@ def _put(world: World, who: str, routes: list[dict[str, Any]]) -> Any:
     )
 
 
-def test_a_team_member_may_hand_a_prefix_to_an_application_it_sees(
+def test_a_team_member_may_hand_a_prefix_to_an_application_it_manages(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    blog = world.store.get_app("blog.globex.example")
+    blog.port = 3100
+    world.store.update_app(blog)
     monkeypatch.setattr(access, "set_policy", lambda *a, **k: _view())
 
     response = _put(world, "alice", [{"path": "/api", "kind": "proxy", "port": 3000}])
@@ -138,7 +141,7 @@ def test_a_team_member_may_hand_a_prefix_to_an_application_it_sees(
     assert response.status_code == 200, response.text
 
 
-def test_a_team_member_may_not_hand_a_prefix_to_a_port_no_visible_application_has(
+def test_a_team_member_may_not_hand_a_prefix_to_a_port_of_no_application_of_its_own(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     reached: list[Any] = []

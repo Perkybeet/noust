@@ -6150,6 +6150,10 @@ export const serverText: Catalog<typeof en> = {
       text: "{name} no es un nombre de {domain}",
       hint: "Usa uno de los nombres a los que responde la aplicación, o uno por debajo de ellos que no tenga nadie. Un administrador de este servidor puede usar cualquier otro.",
     },
+    port_not_here: {
+      text: "El puerto {port} no es de ninguna de tus aplicaciones",
+      hint: "Un sitio se dirige a un puerto en el que responde una aplicación tuya: arráncala antes, o publica el puerto en su fichero de Compose. Un administrador de este servidor puede usar cualquier otro.",
+    },
   },
   web: {
     token_file_failed: {
