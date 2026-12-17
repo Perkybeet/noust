@@ -513,8 +513,9 @@ class TestTheCleanup:
 
         docker.send("admin", "POST", "/cleanup", json={"token": plan["token"], "select": chosen})
 
-        queued = events("docker.cleanup")[0]
-        assert queued["details"]["stage"] == "queued" and queued["details"]["items"] == len(chosen)
+        # The job may have finished by now, and then its own record is the latest one.
+        queued = [e for e in events("docker.cleanup") if e["details"]["stage"] == "queued"]
+        assert [e["details"]["items"] for e in queued] == [len(chosen)]
 
     def test_without_docker_the_plan_is_the_doctors_words(self, docker: DockerWorld) -> None:
         docker.machine.installed = False

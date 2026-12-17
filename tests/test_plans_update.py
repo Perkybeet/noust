@@ -42,8 +42,11 @@ CANARY = "canary-8e1b4d7a2c5f9306"
 
 
 def same_release(argv: tuple[str, ...]) -> tuple[str, ...]:
-    """A command with the time in the name of a release taken out, to compare two runs of it."""
-    return tuple(re.sub(r"\d{8}-\d{6}", "<time>", part) for part in argv)
+    """
+    A command with what tells one release from another taken out, to compare two runs of it: the
+    time in its name, and the number two of one commit get when they are made in the same second.
+    """
+    return tuple(re.sub(r"\d{8}-\d{6}-([0-9a-f]+)(-\d+)?", r"<time>-\1", part) for part in argv)
 
 
 def listing(path: Path) -> list[str]:
