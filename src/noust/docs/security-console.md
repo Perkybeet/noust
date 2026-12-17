@@ -86,8 +86,9 @@ the handshake, and then stay open for hours. So:
 - **The credential is checked again** every 30 seconds on a WebSocket and every 25 on
   `/events`. Revoking an API token, rotating the master token (`noust web token --new` or
   `--regenerate`), signing out, revoking a session or letting it expire ends every stream it
-  opened: a WebSocket closes with `4401`, the event stream ends. A session renewal does not;
-  it is the same sign-in under a new id.
+  opened: a WebSocket closes with `4401`, the event stream ends. So does holding less than when the
+  stream opened (a role taken away, a team left): the browser opens another with what the person
+  holds now. A session renewal does not; it is the same sign-in under a new id.
 - **One credential holds at most 8 WebSockets at once.** Every log socket is a
   `journalctl -f` running as root; the ninth handshake is refused with `4429` until one
   closes. The budget is per credential, so a script at its limit does not stop the console.

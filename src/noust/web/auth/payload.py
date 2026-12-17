@@ -317,6 +317,64 @@ def master_payload(
     }
 
 
+def _held_by_scope(payload: Mapping[str, Any]) -> dict[tuple[str, str], frozenset[str]]:
+    """
+    Args:
+        payload: A payload, or the fields of one.
+
+    Returns:
+        What is held at each team, project and environment, by its kind and id (as text: a payload
+        that went through JSON has its ids as text).
+    """
+    granted = payload.get("scope_permissions") or {}
+    return {
+        (kind, str(scope_id)): frozenset(held)
+        for kind, places in granted.items()
+        for scope_id, held in (places or {}).items()
+    }
+
+
+def holds_less(before: Mapping[str, Any], now: Mapping[str, Any]) -> bool:
+    """
+    Report whether a credential holds less than when a stream was opened with it.
+
+    What a stream shows is decided once, when it opens. Less is a permission gone (anywhere, on the
+    server itself, or at one team, project or environment) or a place that is not seen any more.
+    Holding more is not less: such a stream goes on, with what it had.
+
+    Args:
+        before: The payload the stream was opened with.
+        now: What the credential holds now: the same fields, read again.
+
+    Returns:
+        True when something is gone. False for a payload that does not say what it held.
+    """
+    if "permissions" not in before:
+        return False
+    if not frozenset(before["permissions"]) <= frozenset(now.get("permissions") or ()):
+        return True
+    if "team_roles" not in before:
+        return False
+    instance = frozenset(now.get("instance_permissions") or ())
+    if not frozenset(before.get("instance_permissions") or ()) <= instance:
+        return True
+    held = _held_by_scope(now)
+    if any(
+        not had <= instance | held.get(place, frozenset())
+        for place, had in _held_by_scope(before).items()
+    ):
+        return True
+    if now.get("sees_all_teams"):
+        return False
+    if before.get("sees_all_teams"):
+        return True
+    return any(
+        not {str(place) for place in before.get(seen) or ()}
+        <= {str(place) for place in now.get(seen) or ()}
+        for seen in ("team_roles", "project_roles", "environment_roles", "parent_projects")
+    )
+
+
 def credential_is_current(payload: Mapping[str, Any]) -> bool:
     """
     Re-check a credential verified earlier; see :meth:`TokenManager.credential_is_current`.

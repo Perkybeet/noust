@@ -5,7 +5,8 @@
  * Every connection is opened with a fresh single-use ticket from POST /api/auth/ws-ticket,
  * because a browser cannot set headers on a handshake and a long-lived token in a query
  * string ends up in proxy logs. A dropped connection reconnects on the same backoff as the
- * event stream, with a new ticket each time; a close with 4401 means the session is gone.
+ * event stream, with a new ticket each time; a close with 4401 before it opened means the session
+ * is gone, and after it opened, that the ticket says: the sign-in ended, or it holds less than it did.
  *
  * On a central with a node selected, both are the node's, relayed by the central
  * (`/ws/nodes/{node}/logs/{domain}`). The ticket is still the central's: it authenticates the
@@ -28,7 +29,10 @@ import { reconnectDelay } from "./backoff";
 
 export type SocketStatus = "connecting" | "open" | "reconnecting" | "closed";
 
-/** Close code the backend uses for a handshake without a valid session or ticket. */
+/**
+ * Close code the backend uses for a handshake without a valid session or ticket, and for an open
+ * stream whose credential ended or holds less than when it opened (a role taken away, a team left).
+ */
 export const WS_CLOSE_UNAUTHORIZED = 4401;
 
 /** Close code the backend uses when a connection reaches its maximum lifetime: routine
@@ -81,6 +85,7 @@ export class StreamSocket {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private failures = 0;
   private running = false;
+  private opened = false;
 
   constructor(options: StreamSocketOptions) {
     this.options = options;
@@ -136,9 +141,11 @@ export class StreamSocket {
     const url = socketUrl(path, { ...(this.options.query?.() ?? {}), ticket });
     const socket = (this.options.connect ?? ((u) => new WebSocket(u)))(url);
     this.socket = socket;
+    this.opened = false;
 
     socket.onopen = () => {
       this.failures = 0;
+      this.opened = true;
       this.options.onStatus("open");
     };
     socket.onmessage = (event) => {
@@ -156,6 +163,13 @@ export class StreamSocket {
       if (this.socket !== socket) return;
       this.socket = null;
       if (event.code === WS_CLOSE_UNAUTHORIZED) {
+        if (this.opened) {
+          // Asking for the next ticket tells the two apart: it is refused when the sign-in is over,
+          // and the client sends the person to sign in; otherwise the stream opens with what they
+          // hold now.
+          this.retry();
+          return;
+        }
         this.running = false;
         this.options.onStatus("closed");
         expireSession();
