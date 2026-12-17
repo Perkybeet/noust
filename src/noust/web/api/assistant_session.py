@@ -22,6 +22,7 @@ from pydantic import BaseModel
 from noust.core.exceptions import NoustError
 from noust.core.server_text import ServerText, say
 from noust.web.api.deps import CodedText
+from noust.web.auth import account_id_of
 from noust.web.permissions import Permission
 
 logger = logging.getLogger(__name__)
@@ -127,7 +128,7 @@ def session_assistant(session: Mapping[str, Any]) -> AssistantSession:
         return AssistantSession(
             enabled=True, tools=tools, reason=_reason(say("assistant.unavailable.permission"))
         )
-    if session.get("account_id") is None and session.get("owner_account_id") is None:
+    if account_id_of(session) is None:
         return AssistantSession(
             enabled=True, tools=tools, reason=_reason(say("assistant.unavailable.account"))
         )

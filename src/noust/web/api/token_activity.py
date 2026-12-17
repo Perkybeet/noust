@@ -39,7 +39,10 @@ from noust.deployers.credential_undo import STATUS_CONFIRM, STATUS_READY, Undoer
 from noust.web.api.approvals import ApprovalClientInfo
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import JobAcceptedResponse, NoustErrorRoute, require_elevated
-from noust.web.auth import actor_label
+from noust.web.auth import (
+    account_id_of,
+    actor_label,
+)
 from noust.web.jobs import JobType, get_job_manager
 from noust.web.permissions import Permission
 from noust.web.permissions.enforce import has_permission
@@ -347,8 +350,8 @@ def _record(token_id: int, session: dict[str, Any]) -> dict[str, Any]:
             session, Permission.AUDIT_READ
         ):
             return record
-        owner = session.get("account_id") or session.get("owner_account_id")
-        if owner is not None and record.get("owner_account_id") == int(owner):
+        owner = account_id_of(session)
+        if owner is not None and record.get("owner_account_id") == owner:
             return record
     raise refusal(404, say("signin.api_token_id", token_id=token_id))
 
@@ -829,8 +832,12 @@ def list_credentials(session: dict[str, Any] = Depends(get_current_session)) -> 
     sees_all = has_permission(session, Permission.ACCOUNTS_MANAGE) or has_permission(
         session, Permission.AUDIT_READ
     )
-    owner = session.get("account_id") or session.get("owner_account_id")
-    records = get_token_manager().list_api_tokens(None if sees_all or owner is None else int(owner))
+    owner = account_id_of(session)
+    if sees_all:
+        records = get_token_manager().list_api_tokens(None)
+    else:
+        # A credential no account is behind has none of its own to read about.
+        records = get_token_manager().list_api_tokens(owner) if owner is not None else []
     found: list[CredentialSummary] = []
     assistants: dict[Any, list[dict[str, Any]]] = {}
     for record in records:

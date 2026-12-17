@@ -287,7 +287,7 @@ class TestTheTokenApi:
         from noust.web.api import auth as auth_api
 
         admin = get_token_manager().accounts.find("root-admin")
-        monkeypatch.setattr(auth_api, "_account_of", lambda session: admin)
+        monkeypatch.setattr(auth_api, "caller_account", lambda session: admin)
 
         response = world.client.post(
             "/api/auth/tokens",

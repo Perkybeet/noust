@@ -123,6 +123,70 @@ def sees_command_lines(payload: Mapping[str, Any]) -> bool:
     return has_permission(payload, Permission.SECRETS_REVEAL)
 
 
+def account_id_of(payload: Mapping[str, Any] | None) -> int | None:
+    """
+    The account behind a request: the one signed in, or the owner of the API token that calls.
+
+    The one reading of it (a test fails on another): a session names its account in one field and
+    a token names its owner in another, so code that reads only the first takes a person's token
+    for a credential that is nobody's.
+
+    Args:
+        payload: A verified payload, or None for an anonymous request.
+
+    Returns:
+        The account's id, or None for a credential no account is behind: the master token, a
+        central and a token nobody owns. None does not say which; :func:`is_master` does.
+    """
+    if not payload or payload.get("fleet"):
+        return None
+    raw = payload.get("account_id")
+    if raw is None:
+        raw = payload.get("owner_account_id")
+    return int(raw) if raw is not None else None
+
+
+def signed_in_account_id(payload: Mapping[str, Any] | None) -> int | None:
+    """
+    The account that is signed in: a person in a session of their own, never their token.
+
+    What is asked for what belongs to a person's sign-in and not to what acts for them: their
+    second factor, their password, their sessions, sudo mode.
+
+    Args:
+        payload: A verified payload, or None for an anonymous request.
+
+    Returns:
+        The account's id, or None for any other credential.
+    """
+    if not payload or payload.get("fleet") or payload.get("type") != "session":
+        return None
+    raw = payload.get("account_id")
+    return int(raw) if raw is not None else None
+
+
+def is_master(payload: Mapping[str, Any] | None) -> bool:
+    """
+    Report whether a request is the master token's, as a Bearer or signed in with it.
+
+    Asked of what the credential is, never deduced from what it lacks: a payload with no account
+    may be a token nobody owns. A session says how the master token holds the console
+    (``grant``), written where the session is verified, on every request.
+
+    Args:
+        payload: A verified payload, or None for an anonymous request.
+
+    Returns:
+        True for the master token and for a session opened with it.
+    """
+    if not payload or payload.get("fleet"):
+        return False
+    kind = payload.get("type")
+    return kind == "master" or (
+        kind == "session" and payload.get("account_id") is None and bool(payload.get("grant"))
+    )
+
+
 def actor_label(session: Mapping[str, Any]) -> str:
     """
     A short, non-secret label naming who is behind a session payload.

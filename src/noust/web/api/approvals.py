@@ -69,7 +69,14 @@ from noust.core.teams import current_scope, scoped_store
 from noust.web.api import caller_gate
 from noust.web.api.deps import NoustErrorRoute, ensure_elevated, require_elevated
 from noust.web.api.openapi import api_routes, route_requires_elevation
-from noust.web.auth import FLEET_ACTOR_PATTERN, get_client_ip, is_fleet, require_auth
+from noust.web.auth import (
+    FLEET_ACTOR_PATTERN,
+    account_id_of,
+    get_client_ip,
+    is_fleet,
+    require_auth,
+    signed_in_account_id,
+)
 from noust.web.permissions import Permission
 from noust.web.permissions.enforce import has_permission, required_permissions, route_template
 from noust.web.permissions.principal import actor_of, principal_of
@@ -321,16 +328,13 @@ def approval_actor(
         so its owner never decides what it asked for.
     """
     principal = principal_of(session)
-    behind: str | None = None
-    if principal.kind == "account":
-        behind = principal.id
-    elif principal.kind == "token" and session.get("owner_account_id") is not None:
-        behind = str(session["owner_account_id"])
+    account_id = account_id_of(session)
+    behind = str(account_id) if account_id is not None else None
     person_ref = None
-    if behind is not None:
+    if account_id is not None:
         from noust.web.server import get_token_manager
 
-        account = get_token_manager().accounts.get(int(behind))
+        account = get_token_manager().accounts.get(account_id)
         person_ref = account.person_ref if account is not None else None
     return ApprovalActor(
         kind=principal.kind,
@@ -826,7 +830,8 @@ def _sees_all(session: dict[str, Any], manager: ApprovalManager) -> bool:
     if has_permission(session, Permission.AUDIT_READ):
         return True
     return (
-        session.get("account_id") is not None and session.get("role") in manager.policy().approvers
+        signed_in_account_id(session) is not None
+        and session.get("role") in manager.policy().approvers
     )
 
 

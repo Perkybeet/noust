@@ -58,7 +58,12 @@ from noust.core.exceptions import NoustError
 from noust.core.fleet_job_titles import coded as fleet_job_title
 from noust.core.teams import ScopedStore
 from noust.web import metrics_collector
-from noust.web.auth import SAFE_METHODS, credential_is_current, require_auth
+from noust.web.auth import (
+    SAFE_METHODS,
+    account_id_of,
+    credential_is_current,
+    require_auth,
+)
 from noust.web.jobs import Job
 from noust.web.machine import read_machine
 from noust.web.permissions.principal import scope_of
@@ -682,23 +687,6 @@ def _frame_audience(frame: str) -> int | None:
     return account if isinstance(account, int) and not isinstance(account, bool) else None
 
 
-def _account_of(session: dict[str, Any] | None) -> int | None:
-    """
-    Args:
-        session: The payload a stream was authenticated with.
-
-    Returns:
-        The account it acts as: a signed-in account, or the owner of an API token; None for the
-        master token and for a central.
-    """
-    if not session or session.get("fleet"):
-        return None
-    raw = session.get("account_id")
-    if raw is None:
-        raw = session.get("owner_account_id")
-    return int(raw) if raw is not None else None
-
-
 async def _stream(request: Request, session: dict[str, Any] | None = None) -> AsyncIterator[str]:
     """
     Yield events until the client goes away or its credential does.
@@ -725,7 +713,7 @@ async def _stream(request: Request, session: dict[str, Any] | None = None) -> As
     restricted = scoped is not None and scoped.scope.restricted
     # The audience of a personal event is a person's: a token acts for its owner but is not the owner, and the
     # routes of the conversation refuse it, so the stream does not hand it what those routes would not.
-    mine = _account_of(session) if caller_of(session) == PERSON else None
+    mine = account_id_of(session) if caller_of(session) == PERSON else None
 
     def deliver(frames: list[str]) -> None:
         """

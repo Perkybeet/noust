@@ -58,10 +58,11 @@ from noust.web.api.identity_proof import ensure_first_factor_proof
 from noust.web.auth import (
     audit_event,
     get_client_ip,
-    is_fleet,
+    is_master,
     is_secure_request,
     record_auth_failure,
     require_auth,
+    signed_in_account_id,
 )
 from noust.web.permissions.enforce import ensure_notice_accepted
 from noust.web.permissions.roles import GRANT_COMPAT
@@ -381,12 +382,12 @@ def _owner(session: dict[str, Any]) -> PasskeyOwner:
             browser session: a token has no person present to touch an
             authenticator, and a ceremony is bound to a session.
     """
-    if session.get("type") != "session" or is_fleet(session):
-        raise refusal(400, say("passkeys.session_required"), error="passkey_session_required")
-    account_id = session.get("account_id")
+    account_id = signed_in_account_id(session)
     if account_id is None:
-        return PasskeyOwner(account_id=None, username="master")
-    account = get_token_manager().accounts.require_id(int(account_id))
+        if session.get("type") == "session" and is_master(session):
+            return PasskeyOwner(account_id=None, username="master")
+        raise refusal(400, say("passkeys.session_required"), error="passkey_session_required")
+    account = get_token_manager().accounts.require_id(account_id)
     return PasskeyOwner(
         account_id=account.id, username=account.username, display_name=account.display_name
     )

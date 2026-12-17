@@ -16,7 +16,7 @@ import secrets
 import sqlite3
 import threading
 import time
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -114,6 +114,28 @@ class IssuedSession:
     csrf_token: str
     expires_at: float
     max_age: int
+
+
+def _refuse_more_than_issuer(
+    permissions: Iterable[str], issuer_permissions: frozenset[str] | None
+) -> None:
+    """
+    Refuse naming permissions that whoever issues a token does not hold.
+
+    Args:
+        permissions: The permissions asked for.
+        issuer_permissions: What whoever issues it holds; None for root.
+
+    Raises:
+        SecurityError: When one is missing, naming them.
+    """
+    if issuer_permissions is None:
+        return
+    missing = sorted(set(permissions) - issuer_permissions)
+    if missing:
+        raise SecurityError.from_text(
+            say("tokens.token_hold_more_owner_2", items=", ".join(missing))
+        )
 
 
 class TokenManager:
@@ -895,7 +917,9 @@ class TokenManager:
                 The owner must reach it.
             issuer_permissions: What the person or credential asking for the
                 token holds, when it is not root (the console passes the
-                session's; the command line is root and leaves it out). A token
+                session's; the command line is root and leaves it out). What is
+                granted is never more, whether permissions were named or only a
+                scope, and whoever the token belongs to. A token
                 that acts in sudo mode is a standing exemption from a fresh
                 proof, so only whoever governs accounts may hand one out, and
                 nobody hands one to themselves from a lesser role.
@@ -978,6 +1002,8 @@ class TokenManager:
             held = owned["permissions"]
             if permissions is None:
                 granted = TOKEN_SCOPES[scope] & held
+                if issuer_permissions is not None:
+                    granted = (granted & issuer_permissions) | {Permission.SELF}
             else:
                 unknown = sorted(set(permissions) - ALL_PERMISSIONS)
                 if unknown:
@@ -993,6 +1019,7 @@ class TokenManager:
                             role=str(owner.role),
                         )
                     )
+                _refuse_more_than_issuer(permissions, issuer_permissions)
                 granted = frozenset(permissions) | {Permission.SELF}
             stored_permissions = sorted(granted)
             scope = legacy_scope(granted)
@@ -1005,13 +1032,14 @@ class TokenManager:
                 raise SecurityError.from_text(
                     say("tokens.unknown_permissions", items=", ".join(unknown))
                 )
-            held_by_issuer = ALL_PERMISSIONS if issuer_permissions is None else issuer_permissions
-            missing = sorted(set(permissions) - held_by_issuer)
-            if missing:
-                raise SecurityError.from_text(
-                    say("tokens.token_hold_more_owner_2", items=", ".join(missing))
-                )
+            _refuse_more_than_issuer(permissions, issuer_permissions)
             granted = frozenset(permissions) | {Permission.SELF}
+            stored_permissions = sorted(granted)
+            scope = legacy_scope(granted)
+        elif issuer_permissions is not None and not LEGACY_SCOPES[scope] <= issuer_permissions:
+            # Asked for by its scope alone, by an issuer that holds less than the scope does: what
+            # it may do is written down, so whoever adopts it later adds nothing to it.
+            granted = (LEGACY_SCOPES[scope] & issuer_permissions) | {Permission.SELF}
             stored_permissions = sorted(granted)
             scope = legacy_scope(granted)
         networks = _validated_networks(allowed_cidrs)
