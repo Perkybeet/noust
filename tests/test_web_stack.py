@@ -21,7 +21,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import tomllib
 from packaging.requirements import Requirement
 from packaging.version import Version
 
@@ -37,6 +36,11 @@ from tests.support.web_stacks import (
     make_ready_copy,
     pretend_system,
 )
+
+try:
+    import tomllib
+except ImportError:  # Python 3.10, where pytest itself brings tomli
+    import tomli as tomllib
 
 ROOT = Path(__file__).resolve().parent.parent
 
