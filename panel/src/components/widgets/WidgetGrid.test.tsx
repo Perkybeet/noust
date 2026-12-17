@@ -103,7 +103,8 @@ describe("the grid", () => {
       ["beta", "1 / span 6", "3 / span 2"],
       ["gamma", "7 / span 3", "3 / span 2"],
     ]);
-    expect(document.querySelector<HTMLElement>("[data-widget-grid]")?.style.gridTemplateColumns).toBe("repeat(12, minmax(0, 1fr))");
+    // jsdom 31 serialises the zero with its unit the way a browser does ("minmax(0px, 1fr)"); what the grid owes is twelve tracks that can shrink to nothing.
+    expect(document.querySelector<HTMLElement>("[data-widget-grid]")?.style.gridTemplateColumns).toMatch(/^repeat\(12, minmax\(0(?:px)?, 1fr\)\)$/);
   });
 
   it("gives each widget its title as a heading, its link and its body for the size it has", () => {

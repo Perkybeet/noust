@@ -72,11 +72,12 @@ test("a deploy marker on the chart names the deploy and opens it", async ({ page
 });
 
 test("an application with no reading says why, and how to fix it, instead of empty charts", async ({ page, consoleServer }) => {
+  // It is stopped in the seeded server and nothing was ever measured of it.
   await signIn(page, consoleServer, "/apps/example.com/metrics");
   const reason = page.locator("[data-metrics-reason]");
-  await expect(reason).toHaveAttribute("data-metrics-reason", "cgroup_missing");
-  await expect(reason.getByRole("heading", { name: "Where the service is measured could not be found" })).toBeVisible();
-  await expect(reason.getByText("systemctl status example-com")).toBeVisible();
+  await expect(reason).toHaveAttribute("data-metrics-reason", "stopped");
+  await expect(reason.getByRole("heading", { name: "Nothing is running to measure" })).toBeVisible();
+  await expect(reason.getByText("noust service start example-com")).toBeVisible();
   await expect(page.getByRole("img", { name: /^CPU/ })).toHaveCount(0);
   await settle(page);
   await expectNoA11yViolations(page, "an app's metrics with no reading");

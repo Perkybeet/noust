@@ -99,7 +99,8 @@ const SCREENS: readonly Screen[] = [
       await editor.fill(`${text}    listen 8080\n`);
       await page.getByRole("button", { name: "Test and save" }).click();
       const elevate = page.getByRole("dialog", { name: "Confirm it's you" });
-      if (await elevate.isVisible({ timeout: 2_000 }).catch(() => false)) {
+      // isVisible answers at once whatever `timeout` it is given (Playwright 1.66 says so); waiting for the dialog is what this meant.
+      if (await elevate.waitFor({ state: "visible", timeout: 2_000 }).then(() => true).catch(() => false)) {
         await elevate.getByLabel("Authentication code").fill(server.secondFactor());
         await elevate.getByRole("button", { name: "Continue" }).click();
       }

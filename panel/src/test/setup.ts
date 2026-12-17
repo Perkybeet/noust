@@ -45,27 +45,31 @@ afterEach(() => {
   FakeWebSocket.instances = [];
 });
 
-// jsdom implements neither of these; Base UI, uPlot and the log viewer read them. Plain
-// functions, not mocks, so that restoreMocks between tests cannot strip them.
+// jsdom implements ResizeObserver not at all and matchMedia only since 31; Base UI, uPlot and the
+// log viewer read them. Plain functions, not mocks, so that restoreMocks between tests cannot
+// strip them.
 const noop = (): void => undefined;
 
 // A list of media queries without the deprecated addListener and removeListener: no library the
 // console loads calls them, and a stub that declares them is flagged by no-deprecated.
 type MediaQueryStub = Omit<MediaQueryList, "addListener" | "removeListener">;
 
-if (typeof window.matchMedia !== "function") {
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: (query: string): MediaQueryStub => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addEventListener: noop,
-      removeEventListener: noop,
-      dispatchEvent: () => false,
-    }),
-  });
-}
+// Always installed, over jsdom's own: since 31 jsdom answers a query for real, against a 1024 by 768
+// window, so every page of a test drew at a desktop width. The tests are written for no query
+// matching (a phone's cards, a menu always in view, motion allowed), and the ones that need a
+// query to match say so by stubbing matchMedia themselves.
+Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  configurable: true,
+  value: (query: string): MediaQueryStub => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: noop,
+    removeEventListener: noop,
+    dispatchEvent: () => false,
+  }),
+});
 
 // The router restores scroll positions; jsdom has no layout to scroll.
 Object.defineProperty(window, "scrollTo", { writable: true, value: noop });

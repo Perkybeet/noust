@@ -20,7 +20,8 @@ import pytest
 
 from noust.core import paths, web_stack
 from noust.core.exceptions import DependencyError, ServiceError
-from noust.managers import console_packages, console_service
+from noust.managers import console_packages
+from tests.support.console_patch_support import patch_console
 from tests.support.web_stacks import DEBIAN_13, PipRunner
 
 NEWER = {**DEBIAN_13, "fastapi": "0.124.1"}
@@ -46,8 +47,8 @@ def console(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         if len(state["restarts"]) <= state["restart_fails"]:
             raise ServiceError("noust-web did not answer after the restart", details="journal")
 
-    monkeypatch.setattr(console_service, "console_run_mode", lambda verbose=False: state["mode"])
-    monkeypatch.setattr(console_service, "restart_console_service", restart)
+    patch_console(monkeypatch, "console_run_mode", lambda verbose=False: state["mode"])
+    patch_console(monkeypatch, "restart_console_service", restart)
     return state
 
 

@@ -1,1 +1,0 @@
-import{i as e}from"./OwnSections-Cd0ghOqm.js";var t=e;export{t as component};
