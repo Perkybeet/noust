@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import copy
 import tarfile
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +38,7 @@ __all__ = [
     "find_member",
     "is_export_document",
     "is_payload_dir",
+    "kept_beside",
     "payload_dir_in",
     "payload_prefixes",
 ]
@@ -141,6 +142,39 @@ def external_dump(entry: Mapping[str, Any], folder: Path, label: str) -> Path | 
             label=label,
         )
     )
+
+
+def kept_beside(entries: Iterable[Mapping[str, Any]], folder: Path) -> list[Path]:
+    """
+    Name the files an archive of 1.x left next to itself, for when the backup is deleted.
+
+    Paths recorded in metadata are attacker-influenced in the sense that a metadata file may have
+    been written by an older, buggier version or edited by hand, so only files that are in the
+    application's own backup directory are ever returned: whatever lives somewhere else is not this
+    backup's to delete.
+
+    Args:
+        entries: The sidecar's entries for its volumes and its databases.
+        folder: The application's backup directory.
+
+    Returns:
+        The files that belong to the backup.
+    """
+    from noust.core.exceptions import SecurityError, ValidationError
+    from noust.validators.names import resolve_within
+
+    paths: list[Path] = []
+    for entry in entries:
+        recorded = entry.get("path") or entry.get("backup_path")
+        if not isinstance(recorded, str) or not recorded:
+            continue
+        try:
+            inside = resolve_within(folder, Path(recorded).name)
+        except (ValidationError, SecurityError):
+            continue
+        if Path(recorded).resolve() == inside:
+            paths.append(inside)
+    return paths
 
 
 def find_member(archive: tarfile.TarFile, relative: str) -> tarfile.TarInfo | None:

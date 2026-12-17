@@ -4984,6 +4984,14 @@ export const serverText = {
       text: "Database backup requested but the database managers are unavailable",
       hint: "{exc}. Install the database extras or drop --include-databases.",
     },
+    database_name_unusable: {
+      text: "The backup names a database that is not a database's name: {database}",
+      hint: "Nothing was changed. The archive was altered, or Noust did not write it.",
+    },
+    database_not_own: {
+      text: "The backup would write the {engine} database '{database}', which is not recorded as {domain}'s",
+      hint: "Nothing was changed. If it is the application's, link it first with 'noust db link'; if it is left over from an earlier restore, delete it. Then restore again.",
+    },
     directory: {
       text: "Not a directory: {source}",
       hint: "Pass the directory holding the misplaced <app>/ backup directories.",
@@ -5075,6 +5083,14 @@ export const serverText = {
     unpacking_needs_about_bytes: {
       text: "Unpacking {backup_id} needs about {declared} bytes under {workspace} and only {free} are free",
       hint: "Free some space, or point TMPDIR at a larger filesystem.",
+    },
+    volume_name_unusable: {
+      text: "The backup names a Docker volume that is not a volume's name: {volume}",
+      hint: "Nothing was changed. The archive was altered, or Noust did not write it.",
+    },
+    volume_not_own: {
+      text: "The backup would write into the Docker volume {volume}, which is not {domain}'s",
+      hint: "Nothing was changed. If it is the application's, declare it in its Compose file and deploy it; if it is left over from an earlier restore, delete it. Then restore again.",
     },
     write_metadata_after_sealing: {
       text: "Could not write the metadata of {id} after sealing it",

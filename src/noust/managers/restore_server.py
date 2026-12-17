@@ -368,7 +368,7 @@ class RestoreServer:
         manager = DatabaseService(logger=self.logger).manager(engine)
         if not manager.is_installed() or not getattr(manager, "HAS_GLOBALS", False):
             return None
-        return manager.restore_globals(source)
+        return manager.restore_globals(source, vouched=True)
 
     def _gate_for(self, app: App) -> tuple[bool, str]:
         """

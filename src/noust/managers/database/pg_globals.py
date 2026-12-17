@@ -15,7 +15,10 @@ The file is executed by ``psql`` as the superuser, so it is not trusted as text:
 statement by statement (quotes, quoted names and ``''`` escapes understood), only the handful of
 statements ``pg_dumpall`` writes for roles are carried over, and a statement that holds a
 backslash or a dollar sign outside a quotation (a ``psql`` meta-command, a dollar-quoted body) is
-dropped, as is anything else. What cannot be put back yet is listed, not failed on: a
+dropped, as is anything else. A file nobody vouches for (the one inside a backup this server did not
+sign) makes ordinary roles and no more: the attributes that reach the whole server, a membership of
+a role that was already there and a setting that is not a role's own business are left out, and
+said. What cannot be put back yet is listed, not failed on: a
 tablespace needs its directory, a setting ``IN DATABASE`` needs the database.
 """
 
@@ -60,6 +63,29 @@ _ATTRIBUTES = frozenset(
         "CONNECTION",
         "LIMIT",
         "NULL",
+    }
+)
+
+
+#: The attributes that reach every database of the server, whoever the role is made for.
+_POWERS = frozenset({"SUPERUSER", "CREATEROLE", "REPLICATION", "BYPASSRLS"})
+
+#: The settings a role may bring with nobody vouching for it: how its sessions read and wait. One
+#: that loads a library or changes who the session is, or that is not here, is not one of them.
+_ROLE_SETTINGS = frozenset(
+    {
+        "client_encoding",
+        "client_min_messages",
+        "datestyle",
+        "default_transaction_isolation",
+        "default_transaction_read_only",
+        "idle_in_transaction_session_timeout",
+        "intervalstyle",
+        "lock_timeout",
+        "search_path",
+        "statement_timeout",
+        "timezone",
+        "work_mem",
     }
 )
 
@@ -232,13 +258,15 @@ def role_names(text: str) -> tuple[str, ...]:
     return tuple(names)
 
 
-def filter_missing(text: str, *, existing: set[str]) -> GlobalsPlan:
+def filter_missing(text: str, *, existing: set[str], vouched: bool = False) -> GlobalsPlan:
     """
     Keep of a globals file only what a server that has ``existing`` roles needs.
 
     Args:
         text: The file's text, as ``pg_dumpall --globals-only`` wrote it.
         existing: The roles the server has now.
+        vouched: The file is this server's own or the operator's: the roles are made with every
+            power it gives them. Otherwise they are ordinary ones.
 
     Returns:
         The script to run and what it does and leaves out. Nothing is raised for a file that is
@@ -271,9 +299,22 @@ def filter_missing(text: str, *, existing: set[str]) -> GlobalsPlan:
             if name not in new:
                 continue
             if words[3] == "WITH" and _only_attributes(tokens[4:]):
+                powers = [] if vouched else [word for word in words[4:] if word in _POWERS]
+                if powers:
+                    left_out.append(
+                        f"{', '.join(powers)} of {name}: this server did not sign the backup that "
+                        "gives it. Grant it by hand if the role needs it"
+                    )
+                    statement = _without_powers(tokens)
                 kept.append(statement)
             elif words[3] == "SET":
-                kept.append(statement)
+                if vouched or (len(tokens) > 4 and tokens[4].name.lower() in _ROLE_SETTINGS):
+                    kept.append(statement)
+                else:
+                    left_out.append(
+                        f"the setting {tokens[4].name if len(tokens) > 4 else ''} of {name}: this "
+                        "server did not sign the backup that gives it"
+                    )
             elif words[3:5] == ["IN", "DATABASE"] and len(tokens) > 5:
                 left_out.append(
                     f"a setting of {name} for database {tokens[5].name}: set it again once the "
@@ -284,8 +325,13 @@ def filter_missing(text: str, *, existing: set[str]) -> GlobalsPlan:
                 kept.append(statement)
         elif words[0] == "GRANT" and _is_membership(tokens, words):
             member = tokens[words.index("TO") + 1].name
-            if member in new:
+            if member in new and (vouched or tokens[1].name in new):
                 kept.append(statement)
+            elif member in new:
+                left_out.append(
+                    f"the membership of {member} in {tokens[1].name}: this server did not sign the "
+                    "backup that gives it. Grant it by hand if the role needs it"
+                )
         elif words[0] in ("CREATE", "ALTER") and words[1] == "TABLESPACE":
             left_out.append(
                 f"tablespace {tokens[2].name}: it needs its directory, which a new server does not have"
@@ -293,6 +339,27 @@ def filter_missing(text: str, *, existing: set[str]) -> GlobalsPlan:
     unique_left_out = tuple(dict.fromkeys(left_out))
     script = _PREAMBLE + "\n".join(kept) + ("\n" if kept else "")
     return GlobalsPlan(script, tuple(created), tuple(present), unique_left_out)
+
+
+def _without_powers(tokens: list[_Token]) -> str:
+    """
+    Write an ``ALTER ROLE ... WITH`` again with the attributes that reach the whole server denied.
+
+    Args:
+        tokens: The statement's tokens.
+
+    Returns:
+        The statement.
+    """
+    return (
+        " ".join(
+            f"NO{token.text.upper()}"
+            if token.kind == "word" and index > 3 and token.text.upper() in _POWERS
+            else token.text
+            for index, token in enumerate(tokens)
+        )
+        + ";"
+    )
 
 
 def _only_attributes(tokens: list[_Token]) -> bool:

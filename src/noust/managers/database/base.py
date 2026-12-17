@@ -3088,12 +3088,12 @@ class BaseDatabaseManager(BaseManager):
             details="Only PostgreSQL keeps its roles apart from its databases.",
         )
 
-    def restore_globals(self, source: Path) -> GlobalsRestore:
+    def restore_globals(self, source: Path, *, vouched: bool = False) -> GlobalsRestore:
         """
         Create the roles of a file that this server does not have.
 
         Args:
-            source: A file written by :meth:`backup_globals`.
+            source: A file of :meth:`backup_globals`; ``vouched``, this server's or the operator's.
 
         Returns:
             What was created, what was there and what was left out.

@@ -43,7 +43,8 @@ class FakeManager(PostgresManager):
     def list_globals(self) -> list[Path]:
         return [Path("/var/backups/noust/databases/globals/postgresql-globals-1.sql.gz")]
 
-    def restore_globals(self, source: Path) -> Any:
+    def restore_globals(self, source: Path, *, vouched: bool = False) -> Any:
+        assert vouched  # the operator's own file, at the server's terminal
         if self.refuse:
             raise self.refuse
         self.restored.append(source)
