@@ -83,7 +83,7 @@ class TestWhichRolesAreMissing:
         assert "COMMENT ON ROLE shopper IS 'the shop; it''s ours';" in plan.sql
 
     def test_memberships_are_kept_only_for_the_roles_that_are_new(self) -> None:
-        plan = filter_missing(GLOBALS, existing={"postgres"})
+        plan = filter_missing(GLOBALS, existing={"postgres"}, vouched=True)
 
         assert "GRANT pg_read_all_data TO shopper GRANTED BY postgres;" in plan.sql
         assert 'GRANT "Weird ""Role""" TO shopper GRANTED BY postgres;' in plan.sql
@@ -153,3 +153,57 @@ class TestAHostileFile:
 class TestRoleNames:
     def test_the_roles_a_globals_file_creates_are_listed_unquoted(self) -> None:
         assert role_names(GLOBALS) == ("postgres", "shopper", 'Weird "Role"')
+
+
+class TestAFileNobodyVouchesFor:
+    """What a backup this server did not sign says of roles makes ordinary ones."""
+
+    def test_the_roles_come_back_with_their_password_and_without_the_powers(self) -> None:
+        plan = filter_missing(
+            "CREATE ROLE a;\n"
+            "ALTER ROLE a WITH SUPERUSER INHERIT createrole CREATEDB LOGIN REPLICATION BYPASSRLS "
+            "PASSWORD 'SUPERUSER x';\n",
+            existing={"postgres"},
+        )
+
+        assert plan.created == ("a",)
+        assert (
+            "ALTER ROLE a WITH NOSUPERUSER INHERIT NOCREATEROLE CREATEDB LOGIN NOREPLICATION "
+            "NOBYPASSRLS PASSWORD 'SUPERUSER x';" in plan.sql
+        )
+        assert any("SUPERUSER, CREATEROLE" in left and "of a" in left for left in plan.left_out)
+
+    def test_they_join_the_roles_of_the_file_and_no_other(self) -> None:
+        plan = filter_missing(GLOBALS, existing={"postgres"})
+
+        assert 'GRANT "Weird ""Role""" TO shopper GRANTED BY postgres;' in plan.sql
+        assert "pg_read_all_data" not in plan.sql
+        assert any("pg_read_all_data" in left for left in plan.left_out)
+
+    def test_a_file_that_also_makes_the_role_that_is_there_does_not_join_it(self) -> None:
+        plan = filter_missing(
+            'CREATE ROLE postgres;\nCREATE ROLE a;\nGRANT postgres TO a;\nGRANT "postgres" TO a;\n',
+            existing={"postgres"},
+        )
+
+        assert "GRANT" not in plan.sql
+
+    @pytest.mark.parametrize(
+        "setting", ["session_preload_libraries", "ROLE", '"Session_Preload_Libraries"', "x.y"]
+    )
+    def test_a_setting_that_is_not_how_a_session_reads_is_left_out(self, setting: str) -> None:
+        plan = filter_missing(
+            f"CREATE ROLE a;\nALTER ROLE a SET {setting} TO 'x';\n"
+            "ALTER ROLE a SET search_path TO 'shop';\n",
+            existing=set(),
+        )
+
+        assert f"SET {setting}" not in plan.sql and "search_path" in plan.sql
+        assert any("the setting" in left for left in plan.left_out)
+
+    def test_one_that_is_vouched_for_keeps_them(self) -> None:
+        text = "CREATE ROLE a;\nALTER ROLE a WITH SUPERUSER LOGIN;\n"
+
+        plan = filter_missing(text, existing=set(), vouched=True)
+
+        assert "ALTER ROLE a WITH SUPERUSER LOGIN;" in plan.sql and plan.left_out == ()

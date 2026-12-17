@@ -58,7 +58,7 @@ from noust.core.runner import CommandResult, CommandRunner, get_runner
 from noust.core.secrets import SecretStore
 from noust.core.variables.predefined import RESERVED
 from noust.deployers.helpers.container_compose import image_repository, release_of_tag
-from noust.deployers.helpers.deployment_variables import BuildEnvironment
+from noust.deployers.helpers.deployment_variables import NOTHING, BuildEnvironment
 from noust.managers import railpack
 from noust.validators.container import METHOD_RAILPACK
 from noust.validators.names import resolve_within
@@ -326,7 +326,7 @@ class ImageBuilder:
                 Railpack is not installed, or a secret has no value.
             DockerError: The build failed; the daemon's output is carried.
         """
-        given = variables or BuildEnvironment()
+        given = variables or NOTHING
         with self.registry_session(settings) as login_env:
             if settings.method == METHOD_RAILPACK:
                 self._build_railpack(settings, tag, login_env, no_cache=no_cache, variables=given)
@@ -483,7 +483,7 @@ class ImageBuilder:
             argv += ["--target", settings.target]
         for name, value in settings.build_args.items():
             argv += ["--build-arg", f"{name}={value}"]
-        given = variables or BuildEnvironment()
+        given = variables or NOTHING
         plain, secret = self._split_variables(given, self._declared_in(dockerfile))
         for name, value in plain.items():
             argv += ["--build-arg", f"{name}={value}"]
@@ -621,7 +621,7 @@ class ImageBuilder:
                     f"--build-secret {secret_id}=FILE",
                 )
             secret_values[secret_id] = value
-        given = variables or BuildEnvironment()
+        given = variables or NOTHING
         # Railpack takes both kinds as environment variables of the command; the ones only the
         # build is given are secrets, and what Noust says about the deployment is plain.
         only_build = {n: v for n, v in given.extra.items() if n not in RESERVED}

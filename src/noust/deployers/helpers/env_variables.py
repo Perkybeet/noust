@@ -91,13 +91,13 @@ class EnvironmentPlan:
 
     Attributes:
         environment: The variables as they will be.
-        fetched: Values fetched from a secret manager while planning, to keep
-            out of logs.
+        secrets: The secrets put in the values while planning (what a secret manager
+            gave, the shared variables that are one), to keep out of logs.
         changed: The names whose resolved value differs from before.
     """
 
     environment: AppEnvironment
-    fetched: tuple[str, ...] = ()
+    secrets: tuple[str, ...] = ()
     changed: tuple[str, ...] = ()
 
 
@@ -304,7 +304,7 @@ def plan_environment(
         )
     )
     return EnvironmentPlan(
-        AppEnvironment(resolved, chosen, exprs), tuple(resolver.fetched), changed
+        AppEnvironment(resolved, chosen, exprs), tuple(resolver.secrets), changed
     )
 
 
@@ -350,7 +350,7 @@ def refresh_plan(previous: AppEnvironment, *, resolver: Resolver) -> Environment
     changed = tuple(sorted(n for n in values if values[n] != previous.values.get(n)))
     return EnvironmentPlan(
         AppEnvironment(values, dict(previous.audience), dict(previous.expressions)),
-        tuple(resolver.fetched),
+        tuple(resolver.secrets),
         changed,
     )
 

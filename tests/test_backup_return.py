@@ -21,6 +21,7 @@ import pytest
 
 from noust.core.exceptions import BackupError, ValidationError
 from noust.managers.backup_return import BackupReturn, ReturnRequest
+from noust.managers.backup_sidecar import sidecar_mac_state, sign_sidecar
 
 
 class Apps:
@@ -68,6 +69,16 @@ VOLUME_SIDECAR = {
     "source": "uploads",
     "slug": "uploads",
     "created_at": "2026-11-10T03:00:00+00:00",
+    "size_bytes": 7,
+    "checksum": "a" * 64,
+}
+
+
+APP_SIDECAR = {
+    "id": "shop-example-com_20261110_020000",
+    "domain": "shop.example.com",
+    "app_name": "shop-example-com",
+    "created_at": "2026-11-10T02:00:00",
     "size_bytes": 7,
     "checksum": "a" * 64,
 }
@@ -146,7 +157,14 @@ class TestAnApplicationsData:
         volumes = Volumes()
 
         BackupReturn(volumes=volumes).restore(  # type: ignore[arg-type]
-            ReturnRequest("volume", archive, "a" * 64, "v.tar.gz", sidecar=VOLUME_SIDECAR)
+            ReturnRequest(
+                "volume",
+                archive,
+                "a" * 64,
+                "v.tar.gz",
+                sidecar=VOLUME_SIDECAR,
+                target={"domain": "shop.example.com"},
+            )
         )
 
         (call,) = volumes.calls
@@ -187,6 +205,112 @@ class TestAnApplicationsData:
             BackupReturn(volumes=Volumes()).restore(  # type: ignore[arg-type]
                 ReturnRequest("volume", archive, "a" * 64, "v", sidecar={"id": "x"})
             )
+
+
+def with_mac(
+    sidecar: dict[str, Any], state: str, monkeypatch: pytest.MonkeyPatch
+) -> dict[str, Any]:
+    """
+    Args:
+        sidecar: A sidecar's fields.
+        state: What checking its MAC has to answer.
+        monkeypatch: pytest's, for a server with no key.
+
+    Returns:
+        The sidecar as this server, another one or nobody signed it.
+    """
+    signed = sign_sidecar(sidecar)
+    if state == "unsigned":
+        signed = dict(sidecar)
+    elif state == "other_key":
+        signed["mac_key_id"] = "0" * 16
+    elif state == "invalid":
+        signed["description"] = "changed since"
+    elif state == "no_key":
+        monkeypatch.setattr("noust.managers.backup_sidecar._sidecar_key", lambda *, create: None)
+    assert sidecar_mac_state(signed) == state
+    return signed
+
+
+class TestWhatASidecarIsWorth:
+    """Who signed the sidecar decides what it may say; one that was changed says nothing."""
+
+    STATES = ("valid", "unsigned", "other_key", "no_key")
+
+    def restored(self, kind: str, archive: Path, sidecar: dict[str, Any], **said: Any) -> Any:
+        manager: Any = Volumes() if kind == "volume" else Apps()
+        given = {"volumes": manager} if kind == "volume" else {"apps": manager}
+        BackupReturn(**given).restore(
+            ReturnRequest(kind, archive, "a" * 64, "x", sidecar=sidecar, **said)
+        )
+        return manager.calls
+
+    @pytest.mark.parametrize("state", ["unsigned", "other_key", "no_key"])
+    def test_it_does_not_choose_the_application_unless_this_server_signed_it(
+        self, state: str, archive: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        sidecar = with_mac(VOLUME_SIDECAR, state, monkeypatch)
+
+        with pytest.raises(ValidationError) as raised:
+            self.restored("volume", archive, sidecar)
+
+        assert raised.value.field == "domain"
+
+    @pytest.mark.parametrize("state", STATES)
+    @pytest.mark.parametrize("by", ["target", "meta"])
+    def test_it_goes_into_the_application_that_was_said(
+        self, by: str, state: str, archive: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        sidecar = with_mac(VOLUME_SIDECAR, state, monkeypatch)
+
+        (call,) = self.restored("volume", archive, sidecar, **{by: {"domain": "shop.example.com"}})
+
+        assert call["metadata"].domain == "shop.example.com"
+
+    def test_one_this_server_signed_says_it_by_itself(
+        self, archive: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        (call,) = self.restored("volume", archive, with_mac(VOLUME_SIDECAR, "valid", monkeypatch))
+
+        assert call["metadata"].domain == "shop.example.com"
+
+    @pytest.mark.parametrize("by", ["target", "meta"])
+    def test_it_is_refused_when_it_is_of_another_application(
+        self, by: str, archive: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        sidecar = with_mac(
+            {**VOLUME_SIDECAR, "domain": "blog.example.net"}, "unsigned", monkeypatch
+        )
+
+        with pytest.raises(BackupError, match=r"not of shop\.example\.com"):
+            self.restored("volume", archive, sidecar, **{by: {"domain": "shop.example.com"}})
+
+    @pytest.mark.parametrize(
+        ("kind", "sidecar"), [("volume", VOLUME_SIDECAR), ("app", APP_SIDECAR)]
+    )
+    def test_one_that_was_changed_restores_nothing(
+        self, kind: str, sidecar: dict[str, Any], archive: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        with pytest.raises(BackupError, match="does not match its MAC"):
+            self.restored(
+                kind,
+                archive,
+                with_mac(sidecar, "invalid", monkeypatch),
+                target={"domain": "shop.example.com"},
+            )
+
+    @pytest.mark.parametrize("state", STATES)
+    def test_an_application_s_is_handed_on_as_it_was_signed(
+        self, state: str, archive: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The restore itself asks who signed it for what only this server's may write."""
+        sidecar = with_mac(APP_SIDECAR, state, monkeypatch)
+
+        ((_path, call),) = self.restored(
+            "app", archive, sidecar, target={"domain": "shop.example.com"}
+        )
+
+        assert call["fallback"].mac == sidecar.get("mac")
 
 
 class TestADatabasesDump:

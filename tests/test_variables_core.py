@@ -537,7 +537,7 @@ class TestProviders:
             "key=sk_live_abc&k2=sk_live_abc"
         )
         assert len(opener.requests) == 1  # fetched once per deployment
-        assert resolver.fetched == ["sk_live_abc"]
+        assert resolver.secrets == ["sk_live_abc"]
 
 
 class TestPredefined:

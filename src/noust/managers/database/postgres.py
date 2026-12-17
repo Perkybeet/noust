@@ -1491,16 +1491,16 @@ class PostgresManager(BaseDatabaseManager):
             reverse=True,
         )
 
-    def restore_globals(self, source: Path) -> GlobalsRestore:
+    def restore_globals(self, source: Path, *, vouched: bool = False) -> GlobalsRestore:
         """
         Create the roles of a file of globals that this server does not have.
 
-        Only what is missing is created; nothing that exists is altered (see
-        :mod:`noust.managers.database.pg_globals`). The statements are run as the superuser
-        without stopping at the first refusal, and what the server refused is returned.
+        Nothing that exists is altered (see :mod:`noust.managers.database.pg_globals`). The
+        statements are run as the superuser, past a refusal, which is returned.
 
         Args:
             source: A file written by :meth:`backup_globals`, gzipped or not.
+            vouched: It is this server's or the operator's; otherwise it makes ordinary roles.
 
         Returns:
             The roles created, the ones that were already there, what was left out and
@@ -1525,7 +1525,7 @@ class PostgresManager(BaseDatabaseManager):
                 "Could not list the roles this server has", details=output.strip()
             )
         existing = {line.strip() for line in output.splitlines() if line.strip()}
-        plan = filter_missing(text, existing=existing)
+        plan = filter_missing(text, existing=existing, vouched=vouched)
         if not plan.created:
             return GlobalsRestore((), plan.present, plan.left_out, ())
         result = self._exec(

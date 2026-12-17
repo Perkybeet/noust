@@ -57,7 +57,12 @@ from noust.core.exceptions import (
 )
 from noust.core.fs import DryRunFileSystem, FileSystem, get_fs
 from noust.core.logger import Icons, Logger
-from noust.core.redact import Scrubber, app_secret_values, scrubber_for, secret_env_values
+from noust.core.redact import (
+    Scrubber,
+    app_secret_values,
+    scrubber_for,
+    secret_env_values,
+)
 from noust.core.store import DeploymentStatus, NoustStore
 
 #: How many history rows, and their log files, survive per domain when neither the
@@ -362,6 +367,11 @@ class DeploymentRecorder:
     def deployment_id(self) -> int | None:
         """The id of the history row, or None when nothing is being recorded."""
         return self._deployment_id
+
+    @property
+    def scrubber(self) -> Scrubber:
+        """What takes the secrets out of this recording; another one once it has started."""
+        return self._scrubber
 
     def start(self, *, git_branch: str | None = None) -> None:
         """
@@ -973,7 +983,8 @@ def recording(
     token = _ACTIVE.set(recorder)
     try:
         try:
-            yield recorder
+            with recorder.scrubber.learning():
+                yield recorder
         except BaseException as exc:
             # Not handling: the failure is recorded and re-raised unchanged.
             if on_failure is not None:

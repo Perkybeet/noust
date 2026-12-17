@@ -47,6 +47,27 @@ HELPER_LABEL_ARGS = ["--label", f"{HELPER_LABEL}=volume-backup"]
 DOCKER_VOLUME_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$")
 
 
+def _written(volume: str) -> str:
+    """
+    Spell the mount of a volume a helper container writes into.
+
+    ``docker run -v`` takes a path of the machine where it takes a volume's name, so what is not a
+    name never reaches it.
+
+    Args:
+        volume: The volume's name.
+
+    Returns:
+        The argument of ``-v``.
+
+    Raises:
+        ValueError: It is not a volume's name.
+    """
+    if not DOCKER_VOLUME_NAME.fullmatch(volume):
+        raise ValueError(f"{volume!r} is not the name of a Docker volume")
+    return f"{volume}:/data"
+
+
 #: A user and a group, as numbers.
 _OWNER = re.compile(r"[0-9]+:[0-9]+")
 
@@ -156,7 +177,7 @@ def docker_restore_argv(volume: str, directory: Path, filename: str) -> list[str
         "run",
         "--rm",
         "-v",
-        f"{volume}:/data",
+        _written(volume),
         "-v",
         f"{directory}:/backup:ro",
         *HELPER_LABEL_ARGS,
@@ -190,7 +211,7 @@ def docker_merge_argv(volume: str, directory: Path, filename: str) -> list[str]:
         "run",
         "--rm",
         "-v",
-        f"{volume}:/data",
+        _written(volume),
         "-v",
         f"{directory}:/backup:ro",
         *HELPER_LABEL_ARGS,

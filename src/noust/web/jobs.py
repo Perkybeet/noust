@@ -1159,10 +1159,10 @@ class JobManager:
                     actor=Actor.from_label(job.actor) if job.actor else Actor.system("jobs"),
                     correlation_id=f"job-{job.id}",
                 ),
-                # What the job creates belongs where the person who queued it
-                # chose, not in the default project: the worker thread has no
-                # request, so the choice travels with the job.
+                # What the job creates belongs where the person who queued it chose, which
+                # travels with the job: the worker thread has no request to say it.
                 ownership_target(*job.ownership) if job.ownership else nullcontext(),
+                job.scrubber.learning(),
             ):
                 job.result = func(*args, **call_kwargs)
             job.status = JobStatus.COMPLETED

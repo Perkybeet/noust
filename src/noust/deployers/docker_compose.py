@@ -1762,8 +1762,7 @@ class DockerComposeDeployer(AppDeployer):
     def _variables(self) -> DeploymentVariables:
         """
         Returns:
-            The variables of this deployment, the one implementation every type of application
-            shares (:mod:`noust.deployers.helpers.deployment_variables`).
+            The variables of this deployment (:mod:`noust.deployers.helpers.deployment_variables`).
         """
         if self._deployment_variables is None:
             self._deployment_variables = DeploymentVariables(
@@ -1775,6 +1774,7 @@ class DockerComposeDeployer(AppDeployer):
                 row=lambda: self.store.get_app(self.domain) if self.domain else None,
                 deployment=self._deployment,
                 audience=self._env_audience,
+                marks=self._env_secret_marks,
             )
         return self._deployment_variables
 

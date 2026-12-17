@@ -25,15 +25,16 @@ Where each kind of variable goes for each type of application (and what is refus
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, replace
 
 from noust.core.exceptions import NoustError
 from noust.core.fs import DryRunFileSystem, FileSystem
 from noust.core.logger import Logger
+from noust.core.redact import keep_out_of_logs, secret_env_values
 from noust.core.store import App, NoustStore
 from noust.core.variables import expressions
-from noust.core.variables.predefined import Deployment
+from noust.core.variables.predefined import RESERVED, Deployment
 from noust.core.variables.resolver import Resolver, context_for
 from noust.core.variables.store import VariableStore
 from noust.deployers.helpers.app_env import read_environment_of, refresh_app_env
@@ -59,10 +60,13 @@ class BuildEnvironment:
         extra: The variables to add: the ones only the build is given and what Noust says about
             the deployment, less what changes on every deploy.
         hidden: The names to take away: the ones only the running application is given.
+        secrets: The values its record must not hold, whichever way they reach the build. It has
+            no default: whoever says what a build is given says this too.
     """
 
-    extra: Mapping[str, str] = field(default_factory=dict)
-    hidden: tuple[str, ...] = ()
+    extra: Mapping[str, str]
+    hidden: tuple[str, ...]
+    secrets: tuple[str, ...]
 
     def blanked(self) -> dict[str, str]:
         """
@@ -74,20 +78,47 @@ class BuildEnvironment:
         return {**self.extra, **dict.fromkeys(self.hidden, "")}
 
 
-def build_environment_of(environment: AppEnvironment, deployment: Deployment) -> BuildEnvironment:
+#: What the build of an application nothing is known of yet is given: what it asked for, no more.
+NOTHING = BuildEnvironment(extra={}, hidden=(), secrets=())
+
+
+def build_environment_of(
+    environment: AppEnvironment,
+    deployment: Deployment,
+    *,
+    marks: Mapping[str, bool],
+    made_of_secrets: Callable[[str], bool],
+) -> BuildEnvironment:
     """
-    Decide what an install or a build is given for a set of variables.
+    Decide what an install or a build is given for a set of variables, and what of it is secret.
+
+    A variable only the build is given is a secret (it is how a container's build is handed it
+    too), and so is one made of a secret, whatever its name; the rest is for the one classifier.
+    The operator's mark that says one is not a secret wins.
 
     Args:
         environment: The application's variables with their audience.
         deployment: What is known about the deployment.
+        marks: The operator's marks on the application's variables.
+        made_of_secrets: Says whether the text a variable is made of refers to a secret.
 
     Returns:
-        The variables to add and the names to take away.
+        The variables to add, the names to take away and the values to keep out of the record.
     """
+    secrets = secret_env_values(environment.values, marks)
+    secrets += [
+        value
+        for name, value in environment.values.items()
+        if marks.get(name) is not False
+        and name not in RESERVED
+        and (
+            name in environment.build_only or made_of_secrets(environment.expressions.get(name, ""))
+        )
+    ]
     return BuildEnvironment(
         extra={**deployment.environment(build=True), **environment.build_only},
         hidden=tuple(environment.runtime_only_names),
+        secrets=tuple(dict.fromkeys(secrets)),
     )
 
 
@@ -161,6 +192,7 @@ class DeploymentVariables:
         row: The application's row, or None while it has none.
         deployment: What is known about the deployment now (commit, release, port).
         audience: The audience of the variables given at creation (a clone, an import).
+        marks: The secret marks given at creation, for while there is no row.
     """
 
     def __init__(
@@ -174,6 +206,7 @@ class DeploymentVariables:
         row: Callable[[], App | None],
         deployment: Callable[[], Deployment],
         audience: Mapping[str, str] | None = None,
+        marks: Mapping[str, bool] | None = None,
     ) -> None:
         self._store = store
         self._domain = domain
@@ -183,7 +216,10 @@ class DeploymentVariables:
         self._row = row
         self._deployment = deployment
         self.audience: dict[str, str] = dict(audience or {})
+        self._marks: dict[str, bool] = dict(marks or {})
         self._cache: BuildEnvironment | None = None
+        #: The secrets this deployment put in its variables as it resolved them.
+        self._resolved_secrets: set[str] = set()
         #: What was given at creation for an application with no row yet: (every variable, the
         #: text of the ones made of references, the names the creation speaks for).
         self._pending: tuple[dict[str, str], dict[str, str], set[str]] | None = None
@@ -229,7 +265,19 @@ class DeploymentVariables:
             resolver = resolver or self.resolver()
             written_as[name] = raw
             values[name] = resolver.resolve(raw)
+        if resolver is not None:
+            self._keep_out(resolver.secrets)
         return values, written_as
+
+    def _keep_out(self, secrets: Iterable[str]) -> None:
+        """
+        Keep what was resolved for this deployment out of its record, now and once it is opened.
+
+        Args:
+            secrets: The secrets that were put in its variables.
+        """
+        self._resolved_secrets.update(secrets)
+        keep_out_of_logs(self._resolved_secrets)
 
     def refresh(self) -> EnvironmentPlan | None:
         """
@@ -262,6 +310,7 @@ class DeploymentVariables:
             logger=self._logger,
         )
         self._cache = None
+        self._keep_out(plan.secrets)
         if plan.changed:
             self._logger.substep(f"Resolved {len(plan.changed)} variable(s) again")
         return plan
@@ -340,14 +389,28 @@ class DeploymentVariables:
         """
         Say what an install or a build is given beyond the ``.env``, and what it is not.
 
+        The one door to it: the records of the work under way (the deployment's log, its job's)
+        learn what is secret of it here, before the command that is given it can print it.
+
         Returns:
             The variables to add and the names to take away. Read once per deployment, from the
             store, or from what the creation gave while the application has no row.
         """
+        built = self._read_build_environment()
+        keep_out_of_logs(built.secrets)
+        return built
+
+    def _read_build_environment(self) -> BuildEnvironment:
+        """
+        Returns:
+            What :meth:`build_environment` gives.
+        """
         if self._cache is None:
             row = self._row()
+            marks = self._marks
             if row is not None and row.id is not None:
                 environment = read_environment_of(row, manager=self._manager())
+                marks = row.env_secret_marks
             elif self._pending is not None:
                 values, written_as, _names = self._pending
                 environment = AppEnvironment(
@@ -358,8 +421,16 @@ class DeploymentVariables:
             else:
                 # Nothing is known of this application yet: it is given nothing it
                 # has not asked for.
-                return BuildEnvironment()
-            self._cache = build_environment_of(environment, self._deployment())
+                return NOTHING
+            self._cache = replace(
+                built := build_environment_of(
+                    environment,
+                    self._deployment(),
+                    marks=marks,
+                    made_of_secrets=lambda text: bool(text) and self.resolver().holds_secret(text),
+                ),
+                secrets=(*built.secrets, *sorted(self._resolved_secrets)),
+            )
         return self._cache
 
     def invalidate(self) -> None:

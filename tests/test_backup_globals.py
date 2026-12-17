@@ -16,6 +16,7 @@ before it loads the dump.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,7 @@ class PostgresDouble(FakeDatabaseManager):
     taken: list[str] = []
     restored_roles: list[tuple[Path, str]] = []
     refuse = False
+    vouched: list[bool] = []
 
     def backup_globals(self, output_path: Path | None = None, compress: bool = True) -> Any:
         assert output_path is not None
@@ -55,7 +57,8 @@ class PostgresDouble(FakeDatabaseManager):
 
         return _Info()
 
-    def restore_globals(self, source: Path) -> Any:
+    def restore_globals(self, source: Path, *, vouched: bool = False) -> Any:
+        PostgresDouble.vouched.append(vouched)
         if PostgresDouble.refuse:
             raise DatabaseBackupError("could not list the roles")
         PostgresDouble.restored_roles.append((source, source.read_text()))
@@ -75,6 +78,7 @@ def roles(manager: BackupManager, monkeypatch: pytest.MonkeyPatch) -> type[Postg
     PostgresDouble.taken = []
     PostgresDouble.restored_roles = []
     PostgresDouble.refuse = False
+    PostgresDouble.vouched = []
     FakeDatabaseManager.restored = []
     FakeDatabaseManager.restore_options = []
     monkeypatch.setattr(
@@ -156,9 +160,9 @@ class TestPuttingThemBack:
         order: list[str] = []
         original = PostgresDouble.restore_globals
 
-        def roles_first(self: PostgresDouble, source: Path) -> Any:
+        def roles_first(self: PostgresDouble, source: Path, **options: Any) -> Any:
             order.append("roles")
-            return original(self, source)
+            return original(self, source, **options)
 
         def dump_second(
             self: PostgresDouble, database: str, backup_path: Path, **options: Any
@@ -172,6 +176,19 @@ class TestPuttingThemBack:
 
         assert order == ["roles", "dump"]
         assert roles.restored_roles[0][1] == "CREATE ROLE shopper;\n"
+
+    def test_only_a_backup_this_server_signed_is_vouched_for(
+        self, manager: BackupManager, roles: type[PostgresDouble], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        backup = take(manager, monkeypatch, FakeDatabase("shop", "postgresql"))
+        archive, sidecar = manager.local_files(backup)
+
+        manager.restore(backup.id, restore_env=True, stop_service=False)
+        manager.restore_archive(archive, stop_service=False)
+        sidecar.write_text(json.dumps({**json.loads(sidecar.read_text()), "mac": None}))
+        manager.restore(backup.id, restore_env=True, stop_service=False)
+
+        assert roles.vouched == [True, False, False]
 
     def test_roles_that_cannot_be_put_back_are_a_warning_not_a_failed_restore(
         self, manager: BackupManager, roles: type[PostgresDouble], monkeypatch: pytest.MonkeyPatch

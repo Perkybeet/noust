@@ -104,6 +104,8 @@ from noust.core.server_text import say
 from noust.core.store import AppType, get_store
 from noust.core.utils import domain_to_app_name
 from noust.managers.app_identity import ensure_service_account
+from noust.managers.backup_admission import Admission, archive_domain, signed_here
+from noust.managers.backup_ownership import is_backup_of
 from noust.managers.backup_sidecar import sidecar_mac_state, sign_sidecar
 from noust.managers.docker_volumes import docker_merge_argv, handed_archive_argv
 from noust.managers.retention import select_expired
@@ -1778,12 +1780,11 @@ class BackupManager:
 
             for metadata_file in app_dir.glob("*.json"):
                 metadata = self._read_metadata_file(metadata_file)
-                if metadata is None:
+                if metadata is None or (domain and not is_backup_of(metadata, domain)):
                     continue
 
                 if not (app_dir / f"{metadata.id}.tar.gz").is_file():
                     continue
-
                 if tags and not any(tag in metadata.tags for tag in tags):
                     continue
 
@@ -2115,7 +2116,7 @@ class BackupManager:
             # by id) never opens the archive twice; one that only has a file reads
             # its manifest without extracting anything, exactly as a rehearsal
             # does.
-            domain = target_domain or self._manifest_domain(
+            domain = target_domain or archive_domain(
                 self._read_manifest_in_place(archive), fallback
             )
 
@@ -2129,12 +2130,14 @@ class BackupManager:
                     stack_databases=stack_databases,
                     schema_changed_ok=schema_changed_ok,
                 )
+                signed = signed_here(fallback, expected_checksum)
                 if self._rehearsing:
-                    return self._rehearse_restore(archive, target_domain, fallback)
+                    return self._rehearse_restore(archive, target_domain, fallback, signed)
 
                 return self._restore_locked(
                     archive,
                     domain=domain,
+                    signed=signed,
                     restore_env=restore_env,
                     stop_service=stop_service,
                     fallback=fallback,
@@ -2149,6 +2152,7 @@ class BackupManager:
         archive: Path,
         *,
         domain: str,
+        signed: bool,
         restore_env: bool,
         stop_service: bool,
         fallback: BackupMetadata | None,
@@ -2171,6 +2175,7 @@ class BackupManager:
         Args:
             archive: Archive to restore.
             domain: Domain to restore into, already resolved.
+            signed: This server signed the backup.
             restore_env: Restore the ``.env`` files from the archive.
             stop_service: Stop the service before restoring.
             fallback: Metadata of an older archive that carries no manifest.
@@ -2252,6 +2257,7 @@ class BackupManager:
 
             manifest = self._read_manifest(extracted)
             app_root = self._locate_app_root(extracted, manifest, fallback)
+            manifest, fallback = self._admitted(domain, app_path, manifest, fallback, signed)
 
             service_was_running = self._stop_service_for_restore(app_name, stop_service)
 
@@ -2327,7 +2333,12 @@ class BackupManager:
             if stack_databases:
                 self._restore_stack_databases(domain, app_path, manifest, extracted, fallback)
             self._restore_databases(
-                manifest, extracted, fallback, domain=domain, stack_databases=stack_databases
+                manifest,
+                extracted,
+                fallback,
+                domain=domain,
+                stack_databases=stack_databases,
+                signed=signed,
             )
             self._restore_docker_volumes(manifest, extracted, fallback)
 
@@ -2335,6 +2346,9 @@ class BackupManager:
         except (BackupError, OSError) as exc:
             if swapped:
                 raise self._recover_after_failed_restore(app_path, workspace, exc) from exc
+            if not (workspace / "previous").exists():
+                with contextlib.suppress(OSError):
+                    self.fs.remove_tree(workspace)
             raise
         else:
             # Only reached once every step above has succeeded. The restore
@@ -2580,6 +2594,7 @@ class BackupManager:
         archive: Path,
         target_domain: str | None,
         fallback: BackupMetadata | None,
+        signed: bool,
     ) -> bool:
         """
         Report what a restore would replace, without unpacking anything.
@@ -2595,6 +2610,7 @@ class BackupManager:
             archive: Archive that would have been restored.
             target_domain: Domain the caller asked to restore into.
             fallback: Metadata sidecar, for archives with no manifest.
+            signed: This server signed the backup.
 
         Returns:
             True, as a real restore would.
@@ -2604,9 +2620,10 @@ class BackupManager:
                 to, which is the same refusal a real restore makes.
         """
         manifest = self._read_manifest_in_place(archive)
-        domain = target_domain or self._manifest_domain(manifest, fallback)
+        domain = target_domain or archive_domain(manifest, fallback)
         app_name = validate_app_name(domain_to_app_name(domain))
         app_path = self._app_path(domain, app_name)
+        manifest, fallback = self._admitted(domain, app_path, manifest, fallback, signed)
 
         if app_path.exists():
             self.fs.remove_tree(app_path)
@@ -2905,28 +2922,44 @@ class BackupManager:
             raise BackupError.from_text(say("backup_manager.backup_manifest_object"))
         return data
 
-    @staticmethod
-    def _manifest_domain(
+    def _admitted(
+        self,
+        domain: str,
+        app_path: Path,
         manifest: dict[str, Any] | None,
         fallback: BackupMetadata | None,
-    ) -> str:
+        signed: bool,
+    ) -> tuple[dict[str, Any] | None, BackupMetadata | None]:
         """
-        Work out which application an archive belongs to.
+        Keep of a backup what may be put back (:mod:`noust.managers.backup_admission`).
 
         Args:
+            domain: The application restored into.
+            app_path: Where it is deployed.
             manifest: Manifest read from inside the archive.
             fallback: Metadata sidecar, for archives with no manifest.
+            signed: This server signed the backup.
 
         Returns:
-            The domain to restore into.
+            The manifest and the metadata, with the entries that may be put back.
 
         Raises:
-            BackupError: When neither source names a domain.
+            BackupError: The backup names what is not the application's.
         """
-        domain = (manifest or {}).get("domain") or (fallback.domain if fallback else None)
-        if not domain or not isinstance(domain, str):
-            raise BackupError.from_text(say("backup_manager.archive_say_application_belongs"))
-        return domain
+        app = self._app_row(domain)
+        covered = _stack_copies(self._stack_entries(manifest, fallback))
+        return Admission(
+            domain=domain,
+            app_path=app_path,
+            app=app,
+            store=get_store(),
+            runner=self.runner,
+            logger=self.logger,
+            backup_dir=self.backup_dir,
+            own_volumes=lambda: self._discover_docker_volumes(app_path, domain),
+            held=lambda engine, name: _held_by_own_stack(app, engine, name, covered),
+            signed=signed,
+        ).admitted(manifest, fallback)
 
     def _locate_app_root(
         self,
@@ -2984,43 +3017,6 @@ class BackupManager:
         )
 
     # -- deletion and retention ------------------------------------------
-
-    def _sidecar_paths(self, metadata: BackupMetadata, app_backup_dir: Path) -> list[Path]:
-        """
-        Collect the extra files a 1.x backup left next to its archive.
-
-        Paths recorded in metadata are attacker-influenced in the sense that a
-        metadata file may have been written by an older, buggier version or
-        edited by hand, so only paths that resolve inside the application's own
-        backup directory are ever returned.
-
-        Args:
-            metadata: Metadata of the backup being deleted.
-            app_backup_dir: The application's backup directory.
-
-        Returns:
-            The sidecar files that belong to this backup.
-        """
-        recorded = [entry.get("path") for entry in metadata.docker_volume_backups]
-        recorded += [entry.get("backup_path") for entry in metadata.database_backups]
-
-        paths: list[Path] = []
-        for raw in recorded:
-            if not raw or not isinstance(raw, str):
-                continue
-            candidate = Path(raw)
-            try:
-                inside = resolve_within(app_backup_dir, candidate.name)
-            except (ValidationError, SecurityError):
-                self.logger.debug(f"Ignoring recorded path with an unusable name: {raw}")
-                continue
-            if candidate.resolve() != inside:
-                # The recorded file lives somewhere else entirely: whatever it
-                # is, it is not this backup's to delete.
-                self.logger.debug(f"Leaving alone a recorded path outside the backup dir: {raw}")
-                continue
-            paths.append(inside)
-        return paths
 
     def _prune_orphan_metadata(self, app_name: str) -> int:
         """
@@ -3080,7 +3076,9 @@ class BackupManager:
         targets = [
             app_backup_dir / f"{backup_id}.tar.gz",
             app_backup_dir / f"{backup_id}.json",
-            *self._sidecar_paths(metadata, app_backup_dir),
+            *legacy_archive.kept_beside(
+                [*metadata.docker_volume_backups, *metadata.database_backups], app_backup_dir
+            ),
         ]
 
         for path in targets:
@@ -3495,19 +3493,20 @@ class BackupManager:
         extracted: Path,
         service: Any,
         engines: Collection[str],
+        signed: bool,
     ) -> None:
         """
         Create, before any dump is loaded, the roles of the servers the dumps came from.
 
-        Only the roles the server lacks are created; none that exists is touched. A failure
-        is a warning: the dump may load without them, and when it does not the restore says
-        why in the engine's own words.
+        Only the roles the server lacks are created. A failure is a warning: the dump may load
+        without them, and when it does not the engine's own words say why.
 
         Args:
             manifest: Manifest read from inside the archive.
             extracted: Directory the archive was extracted into.
             service: The database service that resolves an engine to its manager.
             engines: The engines whose dumps are about to be loaded.
+            signed: This server signed the backup; otherwise it makes ordinary roles.
         """
         for entry in self._payload_entries(manifest, None, "globals", "globals"):
             engine = str(entry.get("engine", ""))
@@ -3516,7 +3515,7 @@ class BackupManager:
             try:
                 source = self._resolve_payload_file(extracted, entry, f"roles of {engine}")
                 manager = service.manager(engine)
-                restored = manager.restore_globals(source)
+                restored = manager.restore_globals(source, vouched=signed)
             except (DatabaseError, BackupError, OSError) as exc:
                 self.logger.warning(
                     f"The roles of {engine} could not be put back; the databases are restored "
@@ -3670,6 +3669,7 @@ class BackupManager:
         *,
         domain: str | None = None,
         stack_databases: bool = True,
+        signed: bool = False,
     ) -> None:
         """
         Restore every database dump the archive carries.
@@ -3687,6 +3687,7 @@ class BackupManager:
             fallback: Metadata sidecar, for archives with no manifest.
             domain: The application restored into, whose stack is stopped.
             stack_databases: Whether the stack's copy is being put back.
+            signed: This server signed the backup.
 
         Raises:
             BackupError: If a dump is missing or an engine refuses it.
@@ -3726,10 +3727,9 @@ class BackupManager:
             ) from exc
 
         self.logger.info(f"Restoring {len(entries)} database(s)")
-
         service = DatabaseService(logger=self.logger)
         self._put_back_globals(
-            manifest, extracted, service, {str(entry.get("engine", "")) for entry in entries}
+            manifest, extracted, service, {str(entry["engine"]) for entry in entries}, signed
         )
         for entry in entries:
             engine = str(entry.get("engine", ""))

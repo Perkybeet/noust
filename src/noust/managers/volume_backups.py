@@ -2093,7 +2093,7 @@ class VolumeBackupManager:
             ),
             None,
         )
-        if wanted is None:
+        if wanted is None or not self._stays_inside(app, wanted):
             raise BackupError.from_text(
                 say(
                     "volume_backups.longer_declares",
@@ -2103,6 +2103,26 @@ class VolumeBackupManager:
             )
         with app_lock(app.domain, "restore"):
             return self._restore_locked(app, found, wanted, source, safety_backup)
+
+    def _stays_inside(self, app: App, target: VolumeTarget) -> bool:
+        """
+        Say whether a path only a backup names is inside the application's data, links followed.
+
+        A path the application declares or its policy adds may live behind a link somebody made on
+        purpose (a disk of its own); a backup's word for one is not that.
+
+        Args:
+            app: The application.
+            target: Where the backup would go.
+
+        Returns:
+            False for a path neither of them names that a link takes out of the data.
+        """
+        policy = self.records.policy(app.domain)
+        named = self.targets(app.domain, extra_paths=policy.extra_paths if policy else ())
+        if target.host_path is None or target.key in {known.key for known in named}:
+            return True
+        return target.host_path.parent.resolve().is_relative_to(self._data_root(app).resolve())
 
     def _extra_for(self, metadata: VolumeBackupMetadata) -> list[str]:
         """
@@ -2419,7 +2439,15 @@ class VolumeBackupManager:
         """
         if not metadata.owner:
             return
-        owner = f"{metadata.owner['uid']}:{metadata.owner['gid']}"
+        held = metadata.owner if isinstance(metadata.owner, dict) else {}
+        ids = (held.get("uid"), held.get("gid"))
+        if not all(type(value) is int and value >= 0 for value in ids):
+            self.logger.warning(
+                f"The backup does not say who owned {destination} with two numbers; it was left "
+                "to the account that restored it"
+            )
+            return
+        owner = f"{ids[0]}:{ids[1]}"
         result = self.runner.run(
             ["chown", "-R", owner, str(destination)], timeout=_SIGNAL_TIMEOUT * 10
         )

@@ -123,7 +123,7 @@ def restore(ctx: Context, source: Path, yes: bool) -> None:
         ctx.logger.info("Cancelled")
         return
     try:
-        result = _manager(ctx).restore_globals(source)
+        result = _manager(ctx).restore_globals(source, vouched=True)
     except NoustError as exc:
         ctx.logger.error(str(exc))
         click.get_current_context().exit(1)

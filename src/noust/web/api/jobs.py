@@ -958,16 +958,19 @@ def _schema_changes_since_backup(domain: str, backup_id: str | None, confirmed: 
 
     Returns:
         The deployments gone back past that changed the schema; empty when
-        there is no backup to name (the job reports that).
+        there is no backup to pick (the job reports that).
 
     Raises:
+        HTTPException: 404 when the backup asked for is not one of the application's.
         SchemaChangedError: 409 ``schema_changed`` naming them, when not confirmed.
     """
     from noust.managers.rollback_manager import RollbackManager
 
     try:
         target = RollbackManager(verbose=False).rollback_target(domain, backup_id)
-    except NoustError:
+    except NoustError as exc:
+        if backup_id is not None:
+            raise refusal(404, say("backup_manager.backup_found", backup_id=backup_id)) from exc
         return []
     return require_schema_change_confirmed(
         domain,

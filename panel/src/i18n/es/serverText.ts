@@ -4980,6 +4980,14 @@ export const serverText: Catalog<typeof en> = {
       text: "Se pidió una copia de bases de datos pero los gestores de bases de datos no están disponibles",
       hint: "{exc}. Instala los extras de bases de datos o quita --include-databases.",
     },
+    database_name_unusable: {
+      text: "La copia nombra una base de datos cuyo nombre no es válido: {database}",
+      hint: "No se ha cambiado nada. El archivo se ha alterado o no lo escribió Noust.",
+    },
+    database_not_own: {
+      text: "La copia escribiría en la base de datos {database} de {engine}, que no consta como de {domain}",
+      hint: "No se ha cambiado nada. Si es de la aplicación, enlázala antes con 'noust db link'; si quedó de una restauración anterior, bórrala. Después, vuelve a restaurar.",
+    },
     directory: {
       text: "No es un directorio: {source}",
       hint: "Pasa el directorio que contiene los directorios de copia <app>/ mal colocados.",
@@ -5071,6 +5079,14 @@ export const serverText: Catalog<typeof en> = {
     unpacking_needs_about_bytes: {
       text: "Descomprimir {backup_id} necesita unos {declared} bytes en {workspace} y solo hay {free} libres",
       hint: "Libera espacio, o apunta TMPDIR a un sistema de archivos mayor.",
+    },
+    volume_name_unusable: {
+      text: "La copia nombra un volumen de Docker cuyo nombre no es válido: {volume}",
+      hint: "No se ha cambiado nada. El archivo se ha alterado o no lo escribió Noust.",
+    },
+    volume_not_own: {
+      text: "La copia escribiría en el volumen de Docker {volume}, que no es de {domain}",
+      hint: "No se ha cambiado nada. Si es de la aplicación, decláralo en su archivo de Compose y despliégala; si quedó de una restauración anterior, bórralo. Después, vuelve a restaurar.",
     },
     write_metadata_after_sealing: {
       text: "No se pudieron escribir los metadatos de {id} tras sellarla",

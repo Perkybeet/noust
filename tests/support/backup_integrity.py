@@ -120,6 +120,9 @@ class FakeDatabaseManager:
     #: The options each restore was told, in order: a dump Noust itself kept is loaded as the
     #: superuser (checklist H-19), and the double has to see that to be able to say so.
     restore_options: ClassVar[list[dict[str, Any]]] = []
+    #: The databases the server holds before a restore; empty is a new one.
+    present: ClassVar[set[str]] = set()
+    SYSTEM_DATABASES = frozenset({"postgres", "mysql"})
 
     def __init__(self, engine: str = "postgresql") -> None:
         """
@@ -135,6 +138,25 @@ class FakeDatabaseManager:
             Always True; installation is not what these tests exercise.
         """
         return True
+
+    def list_databases(self) -> list[Any]:
+        """
+        Returns:
+            What :attr:`present` says is there, each slot of Redis with keys in it.
+        """
+        from noust.managers.database.base import DatabaseInfo
+
+        return [DatabaseInfo(name=name, engine=self.engine, keys=1) for name in self.present]
+
+    def database_exists(self, name: str) -> bool:
+        """
+        Args:
+            name: Database name.
+
+        Returns:
+            Whether it is there.
+        """
+        return name in self.present
 
     def backup(self, database: str, output_path: Path | None = None, compress: bool = True) -> Any:
         """
@@ -219,6 +241,7 @@ def manager(
 
     FakeDatabaseManager.restored = []
     FakeDatabaseManager.restore_options = []
+    FakeDatabaseManager.present = set()
     backup_manager = BackupManager(verbose=False, runner=runner)
     backup_manager.backup_dir = tmp_path / "backups"
 
