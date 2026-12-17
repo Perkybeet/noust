@@ -24,13 +24,16 @@ from noust.core.teams import ownership_target
 from noust.core.teams.ownership import bound_target
 from noust.web.api import app_promote, private_access
 from noust.web.api.databases import databases
+from noust.web.auth import FLEET_ACTOR_INSTANCE_PERMISSIONS_HEADER
+from noust.web.jobs import CancelOutcome, Job, JobType, get_job_manager
+from noust.web.server import get_token_manager
 from tests.support.node_bridge import Bridge, build_bridge
 from tests.support.node_teams_api import (  # noqa: F401
     StoreManager,
     fleet,
     served,
 )
-from tests.support.teams_support import World, build_world, make_person
+from tests.support.teams_support import World, build_world, make_operator, make_person
 
 # A fixture imported from the support module is found by pytest in this module's namespace, and a
 # test that asks for it by name looks like a redefinition of an import that is never used.
@@ -56,6 +59,22 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, runner: Any) -> World
 @pytest.fixture
 def bridge(world: World, fleet: StoreManager, monkeypatch: pytest.MonkeyPatch) -> Bridge:
     return build_bridge(world, monkeypatch)
+
+
+def everyone_who_runs_the_server(world: World, role: str) -> list[dict[str, str]]:
+    """
+    Args:
+        world: The world.
+        role: A role on the server besides the administrator's.
+
+    Returns:
+        The headers of an administrator, of that role, of the master token, of the owner and of a
+        token issued to nobody, which the first administrator takes as its own.
+    """
+    people = [make_operator(world, name, name).headers for name in (role, "owner")]
+    issued = get_token_manager().create_api_token("old", "admin", None)
+    adopted = {"Authorization": f"Bearer {issued['token']}"}
+    return [world.as_("admin"), world.master, *people, adopted]
 
 
 def frozen(world: World, who: str, domain: str) -> int:
@@ -291,3 +310,74 @@ class TestWhatACallTakesFromTheServerThroughACentral:
         # a port, whose a deploy key is) are of applications the same person already lists.
         listed = bridge("alice", "GET", "/api/apps")[1].json()["apps"]
         assert {SHOP, BLOG} <= {app["domain"] for app in listed}
+
+
+class TestCancellingAJob:
+    @pytest.fixture(autouse=True)
+    def waiting(self, world: World, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+        """Jobs that wait: one of each team's application, one of a new one, and the server's."""
+        manager = get_job_manager()
+        for job_id, domain in (("a1", SHOP), ("a2", BLOG), ("a3", "new.example.com"), ("a4", None)):
+            metadata = {"domain": domain} if domain else {}
+            manager._jobs[job_id] = Job(
+                id=job_id, type=JobType.DEPLOY, name="Job", description="", metadata=metadata
+            )
+            world.store.create_job(
+                JobRecord(id=job_id, type="deploy", name="Job", domain=domain, status="pending")
+            )
+        cancelled: list[str] = []
+
+        def cancel(job_id: str, **_: Any) -> CancelOutcome:
+            cancelled.append(job_id)
+            return CancelOutcome(job_id, "cancelled")
+
+        monkeypatch.setattr(manager, "cancel", cancel)
+        return cancelled
+
+    def test_one_of_the_servers_is_cancelled_by_who_acts_on_it(
+        self, world: World, bridge: Bridge, waiting: list[str]
+    ) -> None:
+        path = "/api/jobs/a4/cancel"
+        assert world.client.post(path, headers=world.as_("alice")).status_code == 404
+        assert world.client.post(path, headers=world.as_("dora")).status_code == 403
+        assert bridge("alice", "POST", path)[1].status_code == 403
+        assert bridge("dora", "POST", path)[1].status_code == 403
+        assert waiting == []
+        assert bridge("admin", "POST", path)[1].status_code == 200
+        for headers in everyone_who_runs_the_server(world, "operator"):
+            assert world.client.post(path, headers=headers).status_code == 200
+        assert waiting == ["a4"] * 6
+
+    def test_one_account_alone_cancels_any(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, waiting: list[str]
+    ) -> None:
+        world = build_world(tmp_path / "alone", monkeypatch, teams=(), people=False)
+        headers = make_person(world.teams, "olga", "owner").headers
+        for job_id in ("a3", "a4"):
+            world.store.create_job(
+                JobRecord(id=job_id, type="deploy", name="Job", domain=None, status="pending")
+            )
+            path = f"/api/jobs/{job_id}/cancel"
+            assert world.client.post(path, headers=headers).status_code == 200
+        assert waiting == ["a3", "a4"]
+
+    def test_a_central_that_does_not_say_what_is_held_over_the_server(
+        self, world: World, bridge: Bridge, waiting: list[str]
+    ) -> None:
+        make_operator(world, "olivia")
+        path = "/api/jobs/a4/cancel"
+        with bridge.central_without(FLEET_ACTOR_INSTANCE_PERMISSIONS_HEADER.lower()):
+            assert bridge("admin", "POST", path)[1].status_code == 200
+            assert bridge("olivia", "POST", path)[1].status_code == 403
+            assert bridge("olivia", "POST", "/api/jobs/a1/cancel")[1].status_code == 200
+        assert bridge("olivia", "POST", path)[1].status_code == 200
+
+    def test_one_of_an_application_is_its_teams(
+        self, world: World, bridge: Bridge, waiting: list[str]
+    ) -> None:
+        assert world.client.post("/api/jobs/a1/cancel", headers=world.as_("dora")).is_success
+        assert world.client.post("/api/jobs/a2/cancel", headers=world.as_("dora")).is_error
+        # On a server given to its team, the first deployment of an application too.
+        for job_id in ("a1", "a3"):
+            assert bridge("alice", "POST", f"/api/jobs/{job_id}/cancel")[1].is_success
+        assert waiting == ["a1", "a1", "a3"]
