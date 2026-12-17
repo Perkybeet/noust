@@ -41,6 +41,7 @@ from typing import TYPE_CHECKING, Any
 
 from noust.core.backup_files import is_sealed
 from noust.core.exceptions import NoustError
+from noust.core.store import get_store
 from noust.core.utils import domain_to_app_name
 
 if TYPE_CHECKING:
@@ -83,6 +84,9 @@ MAX_SIDECAR_BYTES = 1024 * 1024
 #: Tags of an application's or a volume's copy that say a restore or an update made it for its own
 #: safety.
 _SAFETY_TAGS = frozenset({"safety", "pre-deploy", "pre-restore", "pre-update"})
+
+#: What a database's copy names its application with.
+META_APPLICATION = "application"
 
 #: What listing one kind may fail with: the manager's own errors, the disk and the store.
 _LISTING_ERRORS = (NoustError, OSError, sqlite3.Error)
@@ -489,6 +493,12 @@ class BackupCatalogue:
             engine = str(info.engine)
             database = (record.db_name if record and record.db_name else None) or info.database
             kind = record.origin if record else "unknown"
+            meta = {"engine": engine, "database": database}
+            domain = _application_of(engine, database)
+            if domain:
+                # Whose it is, for the central, which shows a team the copies of its applications. Not
+                # ``domain``, which says where a copy goes when it is given back.
+                meta[META_APPLICATION] = domain
             yield CopyItem(
                 kind=KIND_DATABASE,
                 id=f"{engine}:{info.path.name}",
@@ -502,7 +512,7 @@ class BackupCatalogue:
                 else "manual",
                 sealed=bool(is_sealed(info.path)),
                 files=(main,),
-                meta={"engine": engine, "database": database},
+                meta=meta,
             )
 
     def _bundle_items(self) -> Iterator[CopyItem]:
@@ -530,6 +540,23 @@ class BackupCatalogue:
                 files=tuple(item for item in (main, sidecar) if item is not None),
                 meta={"host": entry.host or ""},
             )
+
+
+def _application_of(engine: str, database: str) -> str | None:
+    """
+    Say which application a database is of.
+
+    Args:
+        engine: Its engine.
+        database: Its name.
+
+    Returns:
+        The application's domain; None for a database that is of none, or that Noust does not know.
+    """
+    store = get_store()
+    row = store.get_database(database, engine)
+    app = store.get_app_by_id(row.app_id) if row is not None and row.app_id else None
+    return app.domain if app is not None else None
 
 
 def _slug(text: str) -> str:

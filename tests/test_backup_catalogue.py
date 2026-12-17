@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from noust.core.exceptions import BackupError
+from noust.core.store import App, Database, get_store
 from noust.managers.backup_catalogue import (
     KINDS,
     MAX_SIDECAR_BYTES,
@@ -76,6 +77,23 @@ class TestEveryKindOfCopy:
 
         assert item.files[0].sha256 is None
         assert item.origin == "manual"
+
+    def test_a_dump_says_which_application_its_database_is_of(self, disk: Disk) -> None:
+        store = get_store()
+        app = store.create_app(App(domain="shop.example.com", app_type="nodejs"))
+        store.create_database(Database(name="shop", engine="postgresql", app_id=app.id))
+        store.create_database(Database(name="loose", engine="postgresql"))
+        for name in ("shop", "loose", "unknown"):
+            disk.databases.add(database=name)
+
+        items = disk.catalogue().build(["database"]).items
+
+        assert all("domain" not in item.meta for item in items)
+        assert {item.meta["database"]: item.meta.get("application") for item in items} == {
+            "shop": "shop.example.com",
+            "loose": None,
+            "unknown": None,
+        }
 
     def test_times_are_utc_whatever_zone_the_manager_wrote(self, disk: Disk) -> None:
         disk.volumes.add(stamp="20261110_030000")

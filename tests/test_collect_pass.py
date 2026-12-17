@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +28,7 @@ import pytest
 
 from noust.core import audit
 from noust.core.exceptions import NodeRefusedError, NodeUnreachableError
-from noust.core.store import NodeRecord, NoustStore
+from noust.core.store import App, Database, NodeRecord, NoustStore
 from noust.fleet.collect.collector import NOTIFY_AFTER, NodeCollector
 from noust.fleet.collect.layout import Layout
 from noust.fleet.collect.names import MAX_PLAUSIBLE_BYTES
@@ -158,6 +159,23 @@ class TestTheCopiesArrive:
         second = runner.collect(NODE, force=True)
 
         assert second.fetched == 0 and second.held == 4 and api.reads == []
+
+    def test_a_dump_taken_before_its_server_said_whose_it_is_learns_it_once(
+        self, store: NoustStore, disk: Disk, api: FakeApi, central: Path, said: Said
+    ) -> None:
+        disk.databases.add()
+        collector(store, api, central, said).collect(NODE)
+        (before,) = CollectedStore(store).list(node=NODE)
+        row = store.create_database(Database(name="shop", engine="postgresql"))
+        for domain in ("shop.example.com", "other.example.com"):
+            app = store.create_app(App(domain=domain, app_type="nodejs"))
+            row.app_id = app.id
+            store.update_database(row)
+            result = collector(store, api, central, said).collect(NODE, force=True)
+
+        (after,) = CollectedStore(store).list(node=NODE)
+        assert result.fetched == 0 and "application" not in before.meta
+        assert after == replace(before, meta={**before.meta, "application": "shop.example.com"})
 
     def test_a_server_whose_list_did_not_change_costs_one_look(
         self, store: NoustStore, disk: Disk, api: FakeApi, central: Path, said: Said

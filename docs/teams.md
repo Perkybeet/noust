@@ -391,7 +391,9 @@ What a member does on a team's server is held twice, by the central, before the 
   applications of its team's server and hears of them in its event stream, and what is the server's (the
   log of a container, the journal of a unit by its name, the machine's figures) is for who reads the server.
 - **A copy the central holds** is given back by who manages backups in the team of the server it goes to, as
-  well as in the one it came from.
+  well as in the one it came from. A member sees, deletes and gives back the copies of the applications on
+  the team's servers, a database's into the database it was taken from; the rest of the copies (Noust's own
+  state, and what is of no application) are for who manages the backups of the central.
 
 How the central reaches a server (its key, SSH options, bastion, inventory, monitoring pause), adding and
 removing servers, labels, placements across servers and the fleet's aggregate views stay the

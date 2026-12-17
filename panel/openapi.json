@@ -101193,7 +101193,7 @@
     },
     "/api/central-backups": {
       "get": {
-        "description": "List the copies the central holds.\n\nA person of a team sees the copies of the servers assigned to their teams, and a server that is\nnot one of those is as if it had none.\n\nArgs:\n    session: The authenticated session.\n    node: Only this server's.\n    kind: Only this kind.\n    owner: Only copies of this application, database or ``noust``.\n    limit: The most to return.\n\nReturns:\n    The copies, newest first.",
+        "description": "List the copies the central holds.\n\nA person of a team sees the copies of the applications on the servers assigned to their teams. A\nserver that is not one of those is as if it had none, and the copies of Noust itself, or of\nsomething no application has, are for whoever reads the backups of the server.\n\nArgs:\n    session: The authenticated session.\n    node: Only this server's.\n    kind: Only this kind.\n    owner: Only copies of this application, database or ``noust``.\n    limit: The most to return.\n\nReturns:\n    The copies, newest first.",
         "operationId": "list_copies_api_central_backups_get",
         "parameters": [
           {
@@ -101524,7 +101524,7 @@
     },
     "/api/central-backups/{node}/{kind}/restore": {
       "post": {
-        "description": "Give a copy back to a server and restore it there, as a job.\n\nTo the server it came from, or to another of the fleet. The copy is checked whole on the central\nbefore a byte leaves, the file travels as an upload that resumes, and the server restores it with\nthe manager of its kind, as the person who asked. Moving a copy between two servers passes it\nthrough this central's line; that is why it is asked for and never done by itself.\n\nArgs:\n    node: The server the copy is of.\n    kind: The kind of copy.\n    body: Which copy, where it goes and what is confirmed.\n    request: The incoming request, for the audit record of a refusal.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job.\n\nRaises:\n    ResourceNotFoundError: The central holds no such copy, or the target is not a server the\n        caller sees.\n    PermissionDenied: 403 when the caller may not manage backups in the team of the server it\n        goes to.",
+        "description": "Give a copy back to a server and restore it there, as a job.\n\nTo the server it came from, or to another of the fleet. The copy is checked whole on the central\nbefore a byte leaves, the file travels as an upload that resumes, and the server restores it with\nthe manager of its kind, as the person who asked. Moving a copy between two servers passes it\nthrough this central's line; that is why it is asked for and never done by itself.\n\nArgs:\n    node: The server the copy is of.\n    kind: The kind of copy.\n    body: Which copy, where it goes and what is confirmed.\n    request: The incoming request, for the audit record of a refusal.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job.\n\nRaises:\n    ResourceNotFoundError: The central holds no such copy, or the target is not a server the\n        caller sees.\n    PermissionDenied: 403 when the caller may not manage backups in the team of the server it\n        goes to, or gives a database's copy to another database than its application's without\n        managing the backups of the server.",
         "operationId": "restore_copy_api_central_backups__node___kind__restore_post",
         "parameters": [
           {

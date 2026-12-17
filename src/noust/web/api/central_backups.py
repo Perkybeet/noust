@@ -12,7 +12,8 @@ gives one back (to its server, or to another of the fleet):
 - ``GET /api/central-backups`` lists the copies held, and ``/status`` says how collecting is going
   for each server: whether it is followed (the fleet's answer, or its own), how its last pass ended,
   what is held, what is moving and, for the instance, the knobs and the disk. A person of a team
-  sees the servers assigned to their teams and what is held of them, never the central's disk.
+  sees the servers assigned to their teams and the copies of the applications on them; the copies of
+  Noust itself, and of what is of no application, are the instance's, as the central's disk is.
 - ``PUT /settings`` and ``PUT /nodes/{node}`` change who is followed and how (the instance's, with
   sudo mode), ``POST /collect`` asks for a pass now.
 - ``DELETE /{node}/{kind}?item=`` lets a copy go; ``POST /{node}/{kind}/restore`` gives it back as a
@@ -25,6 +26,7 @@ never offered for download to a browser: it is every application's data.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import asdict
 from typing import Annotated, Any
 
@@ -36,23 +38,23 @@ from noust.core.accounts.approvals import DATABASE_LOAD_RULE, loads_a_database
 from noust.core.exceptions import ValidationError
 from noust.core.server_text import say
 from noust.core.store import get_store
-from noust.core.teams import Target, scoped_store
+from noust.core.teams import Target, current_scope, scoped_store
 from noust.core.teams.model import ResourceNotFoundError
 from noust.fleet.collect.collector import NodeCollector
 from noust.fleet.collect.layout import Layout
-from noust.fleet.collect.records import HELD, CollectedStore
+from noust.fleet.collect.records import HELD, Collected, CollectedStore
 from noust.fleet.collect.restore import GiveBack, RestoreError
 from noust.fleet.collect.settings import KEYS, Follows, SettingsStore
 from noust.fleet.collect.status import status_of
 from noust.fleet.collect.throttle import Throttle
 from noust.fleet.collect.worker import get_worker
-from noust.managers.backup_catalogue import KINDS
+from noust.managers.backup_catalogue import KIND_DATABASE, KINDS
 from noust.web.api.approvals import central_approval_headers, ensure_second_person
 from noust.web.api.auth import get_current_session
 from noust.web.api.databases.common import session_actor
 from noust.web.api.deps import JobAcceptedResponse, NoustErrorRoute, require_elevated
 from noust.web.api.fleet import asker_for
-from noust.web.api.scope import ensure_permission_at
+from noust.web.api.scope import ensure_permission_at, require_instance_scope
 from noust.web.auth import actor_label
 from noust.web.jobs import JobContext, JobType, get_job_manager
 from noust.web.permissions import Permission
@@ -192,9 +194,16 @@ def _visible() -> set[str] | None:
     return {node.name for node in scoped.list_nodes()}
 
 
-def _sees_all() -> bool:
-    """Returns: Whether the caller sees every team: the instance's own."""
-    return bool(scoped_store().scope.sees_all)
+def _status() -> StatusOut:
+    """Returns: How collecting is going, as the caller may see it."""
+    scope = scoped_store().scope
+    return StatusOut(
+        **status_of(
+            visible=_visible(),
+            instance=bool(scope.sees_all),
+            whole=scope.holds_on_server(Permission.BACKUPS_READ),
+        )
+    )
 
 
 def _kind(kind: str) -> str:
@@ -216,9 +225,9 @@ def _kind(kind: str) -> str:
     return kind
 
 
-def _copy(node: str, kind: str, item: str) -> Any:
+def _held(node: str, kind: str, item: str) -> Collected:
     """
-    Find a copy the central holds.
+    Find a copy the central holds, whoever asks: what a job does was decided when it was queued.
 
     Args:
         node: The server.
@@ -239,6 +248,74 @@ def _copy(node: str, kind: str, item: str) -> Any:
     return found
 
 
+def _judge() -> Callable[[Collected], bool]:
+    """
+    The one answer to whose a copy is: of the list, of letting one go and of giving one back.
+
+    The copy of what an application has is of the team its server is in. Noust's own state, and what is
+    of no application, is the server's: the instance's, whoever the server was assigned to.
+
+    Returns:
+        What says whether the caller may know of a copy.
+    """
+    visible = _visible()
+    whole = current_scope().holds_on_server(Permission.BACKUPS_READ)
+
+    def sees(copy: Collected) -> bool:
+        return (visible is None or copy.node in visible) and (whole or copy.of_an_application)
+
+    return sees
+
+
+def _copy(node: str, kind: str, item: str) -> Collected:
+    """
+    Find a copy the caller may change.
+
+    Args:
+        node: The server.
+        kind: The kind of copy.
+        item: The server's identifier of it.
+
+    Returns:
+        The copy.
+
+    Raises:
+        ResourceNotFoundError: The central holds no such copy, or the caller does not see it: the
+            same 404.
+        PermissionDenied: 403 for one of the server's, when the caller reads the server's copies and
+            does not manage them.
+    """
+    found = _held(node, kind, item)
+    if not _judge()(found):
+        raise ResourceNotFoundError.from_text(
+            say("central_backups.central_holds_copy", item=f"{item!r}", node=node)
+        )
+    if not found.of_an_application:
+        require_instance_scope(Permission.BACKUPS_MANAGE)
+    return found
+
+
+def _into_its_own(copy: Collected, target_node: str, target: dict[str, Any]) -> bool:
+    """
+    Say whether a copy goes into what the application it is of has.
+
+    An application's copy, and its data, name an application where they go. A database's names any
+    database of the server, and only the one it was taken from is known to be the application's.
+
+    Args:
+        copy: The copy.
+        target_node: The server it goes to.
+        target: Where it goes there, as the caller wrote it.
+
+    Returns:
+        Whether it does; False for a database's that goes into another one, or to another server.
+    """
+    if copy.kind != KIND_DATABASE:
+        return True
+    same = all(target.get(key) in (None, "", copy.meta.get(key)) for key in ("engine", "database"))
+    return target_node == copy.node and same and not target.get("new_name")
+
+
 @router.get("", response_model=CollectedListOut)
 def list_copies(
     session: Annotated[dict[str, Any], Depends(get_current_session)],
@@ -250,8 +327,9 @@ def list_copies(
     """
     List the copies the central holds.
 
-    A person of a team sees the copies of the servers assigned to their teams, and a server that is
-    not one of those is as if it had none.
+    A person of a team sees the copies of the applications on the servers assigned to their teams. A
+    server that is not one of those is as if it had none, and the copies of Noust itself, or of
+    something no application has, are for whoever reads the backups of the server.
 
     Args:
         session: The authenticated session.
@@ -267,8 +345,8 @@ def list_copies(
     if node is not None and visible is not None and node not in visible:
         return CollectedListOut(items=[], total=0)
     copies = CollectedStore().list(node=node, nodes=visible, kind=_kind(kind) if kind else None)
-    if owner:
-        copies = [c for c in copies if c.owner == owner]
+    sees = _judge()
+    copies = [c for c in copies if sees(c) and (not owner or c.owner == owner)]
     return CollectedListOut(
         items=[CollectedOut(**c.to_dict()) for c in copies[:limit]], total=len(copies)
     )
@@ -288,7 +366,7 @@ def collecting_status(
         Who is followed (``N of M``), how each server is doing and what is moving; for the instance,
         also the knobs and the disk.
     """
-    return StatusOut(**status_of(visible=_visible(), instance=_sees_all()))
+    return _status()
 
 
 @router.put("/settings", response_model=StatusOut)
@@ -382,7 +460,7 @@ def collect_now(
             say("central_backups.server_named_managed_central", node=str(body.node)), field="node"
         )
     get_worker().wake(body.node, force=body.force)
-    return StatusOut(**status_of(visible=_visible(), instance=_sees_all()))
+    return _status()
 
 
 @router.delete("/{node}/{kind}", response_model=CollectedListOut)
@@ -420,7 +498,7 @@ def delete_copy(
             "reason": "operator",
         },
     )
-    held = CollectedStore().list(node=node)
+    held = list(filter(_judge(), CollectedStore().list(node=node)))
     return CollectedListOut(items=[CollectedOut(**c.to_dict()) for c in held], total=len(held))
 
 
@@ -457,7 +535,7 @@ def give_back_job(
     """
     from noust.fleet.aggregate import Asker
 
-    copy = _copy(node, kind, item)
+    copy = _held(node, kind, item)
     settings = SettingsStore().get()
 
     def step(what: str, percent: int) -> None:
@@ -508,7 +586,8 @@ def restore_copy(
         ResourceNotFoundError: The central holds no such copy, or the target is not a server the
             caller sees.
         PermissionDenied: 403 when the caller may not manage backups in the team of the server it
-            goes to.
+            goes to, or gives a database's copy to another database than its application's without
+            managing the backups of the server.
     """
     copy = _copy(node, kind, body.item)
     target_node = body.target_node or node
@@ -520,6 +599,8 @@ def restore_copy(
     # the copy came from; the server is told what the person may do in its own team.
     placed = scoped_store().placement_of_node(target_node) or Target(0, 0, 0)
     ensure_permission_at(request, session, placed, Permission.BACKUPS_MANAGE)
+    if not _into_its_own(copy, target_node, body.target):
+        require_instance_scope(Permission.BACKUPS_MANAGE)
     if loads_a_database(copy.kind):
         # The server asks the same of its central, so it is told who approved it here.
         ensure_second_person(request, session, DATABASE_LOAD_RULE)

@@ -12297,8 +12297,9 @@ export interface paths {
          * List Copies
          * @description List the copies the central holds.
          *
-         *     A person of a team sees the copies of the servers assigned to their teams, and a server that is
-         *     not one of those is as if it had none.
+         *     A person of a team sees the copies of the applications on the servers assigned to their teams. A
+         *     server that is not one of those is as if it had none, and the copies of Noust itself, or of
+         *     something no application has, are for whoever reads the backups of the server.
          *
          *     Args:
          *         session: The authenticated session.
@@ -12507,7 +12508,8 @@ export interface paths {
          *         ResourceNotFoundError: The central holds no such copy, or the target is not a server the
          *             caller sees.
          *         PermissionDenied: 403 when the caller may not manage backups in the team of the server it
-         *             goes to.
+         *             goes to, or gives a database's copy to another database than its application's without
+         *             managing the backups of the server.
          */
         post: operations["restore_copy_api_central_backups__node___kind__restore_post"];
         delete?: never;
