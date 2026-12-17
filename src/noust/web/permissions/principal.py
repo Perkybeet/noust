@@ -202,7 +202,7 @@ def scope_of(payload: Mapping[str, Any] | None) -> Scope:
     What it may do to the server (:meth:`~noust.core.teams.scope.Scope.holds_on_server`) is another
     question. For an account it is what its role on the server holds, never more than the credential
     in hand does (a token may be narrower than its owner), and nothing while a team is hidden from
-    it. For a central's token it is what the central was admitted with for whoever it speaks for
+    it. For the master token, and a token nobody owns, it is what that credential holds. For a central's token it is what the central was admitted with for whoever it speaks for
     (:func:`noust.web.auth.fleet.admit_fleet`): a central sees every application here, and the
     person behind it may be a team's.
 
@@ -227,7 +227,11 @@ def scope_of(payload: Mapping[str, Any] | None) -> Scope:
     if account is None:
         account = payload.get("owner_account_id")
     if roles is None:
-        return Scope.everything() if account is None else Scope.nothing(int(account))
+        if account is not None:
+            return Scope.nothing(int(account))
+        # The master token holds everything; a token nobody owns sees every team and still does no
+        # more to the server than it was given.
+        return Scope(sees_all=True, instance_permissions=permissions_of(payload))
     sees_all = bool(payload.get("sees_all_teams"))
     held = permissions_of(payload)
     declared = payload.get("instance_permissions")
