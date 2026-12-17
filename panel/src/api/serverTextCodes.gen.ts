@@ -1329,6 +1329,7 @@ export const SERVER_TEXT = {
   "roles.offer_unknown": { text: ["name", "permission"], hint: ["command"], commands: ["command"] },
   "roles.owner_by_owner": { text: [], hint: [], commands: [] },
   "roles.owner_protected": { text: [], hint: [], commands: [] },
+  "roles.owner_source": { text: [], hint: [], commands: [] },
   "roles.permissions_many": { text: ["max"], hint: null, commands: [] },
   "roles.permissions_none": { text: [], hint: [], commands: [] },
   "roles.permissions_unknown": { text: ["names"], hint: ["command"], commands: ["command"] },

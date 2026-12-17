@@ -33,7 +33,7 @@ from noust.web.api.auth import (
     login_failure,
     refuse_locked_sign_in,
 )
-from noust.web.api.deps import NoustErrorRoute, require_elevated
+from noust.web.api.deps import NoustErrorRoute, caller_account, require_elevated
 from noust.web.api.federation_models import CheckInfo, Mapping, TestResponse
 from noust.web.auth import (
     actor_label,
@@ -408,6 +408,7 @@ def put_directory(
         changes,
         bind_password=password,
         clear_bind_password=clear,
+        by=caller_account(session),
         actor=actor_label(session),
     )
     audit_event(

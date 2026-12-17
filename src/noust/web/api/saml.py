@@ -50,7 +50,7 @@ from noust.core.accounts.saml import (
 )
 from noust.core.accounts.saml_store import SamlProvider
 from noust.core.exceptions import DependencyError, ValidationError
-from noust.web.api.deps import NoustErrorRoute, require_elevated
+from noust.web.api.deps import NoustErrorRoute, caller_account, require_elevated
 from noust.web.api.federation_models import CheckInfo, Mapping, TestResponse
 from noust.web.api.sso_flow import (
     BINDING_COOKIE,
@@ -548,7 +548,9 @@ def put_provider(
         ]
     saml = saml_manager()
     existed = saml.provider(provider) is not None
-    saved = saml.configure(provider, changes, actor=actor_label(session))
+    saved = saml.configure(
+        provider, changes, by=caller_account(session), actor=actor_label(session)
+    )
     audit_event(
         "auth.saml.config",
         "success",

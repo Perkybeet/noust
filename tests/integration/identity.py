@@ -715,6 +715,7 @@ def saml_with_keycloak(workdir: Path, containers: Containers, keep: bool) -> Non
                 "group_sync": True,
                 "group_mappings": [{"group": "noust-ops", "role": "operator"}],
             },
+            by=None,
         )
         REPORT.check(
             "Noust is configured from Keycloak's own metadata",
@@ -1246,7 +1247,7 @@ def ldap_with_openldap(workdir: Path, containers: Containers, keep: bool) -> Non
             "group_sync": True,
             "group_mappings": [{"group": f"cn=ops,ou=groups,{base}", "role": "operator"}],
         }
-        plain.configure("ad", settings, bind_password=passwords["service"])
+        plain.configure("ad", settings, bind_password=passwords["service"], by=None)
         checks = plain.test("ad")
         REPORT.check(
             "the directory's test connects, binds and searches",
@@ -1315,6 +1316,7 @@ def ldap_with_openldap(workdir: Path, containers: Containers, keep: bool) -> Non
                     "provisioning": "off",
                 },
                 bind_password=passwords["service"],
+                by=None,
             )
             found = secure.test(f"ad-{mode}")
             REPORT.check(
@@ -1339,6 +1341,7 @@ def ldap_with_openldap(workdir: Path, containers: Containers, keep: bool) -> Non
                     "ca_file": str(other),
                 },
                 bind_password=passwords["service"],
+                by=None,
             )
             found = wrong.test("ad-wrong")
             REPORT.check(

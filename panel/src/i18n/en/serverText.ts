@@ -2441,6 +2441,10 @@ export const serverText = {
       text: "The owner role cannot be changed or deleted",
       hint: "It holds every permission there is, so that the server always has somebody who can do everything. To give a person all of it, give them the owner role.",
     },
+    owner_source: {
+      text: "An owner signs in through this source and has no second factor yet",
+      hint: "Who answers for the source decides who signs in as them. An owner makes this change, or that owner sets up a second factor first.",
+    },
     permissions_many: {
       text: "A role holds at most {max} permissions",
     },

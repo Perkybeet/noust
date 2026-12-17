@@ -414,6 +414,11 @@ CATALOG: dict[str, str] = {
     "roles.owner_by_owner.hint": (
         "Ask an account that has it. On the server itself, root can: noust user roles."
     ),
+    "roles.owner_source": "An owner signs in through this source and has no second factor yet",
+    "roles.owner_source.hint": (
+        "Who answers for the source decides who signs in as them. An owner makes this change, or "
+        "that owner sets up a second factor first."
+    ),
     "roles.last_owner": "{username} is the last account that can use the owner role",
     "roles.last_owner.hint": (
         "A server always keeps somebody who can do everything. Give the owner role to another "

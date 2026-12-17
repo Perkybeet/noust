@@ -49,6 +49,7 @@ from noust.core.accounts.federation import (
     apply_admission_setting,
     check_references,
     name_in_use,
+    refuse_to_answer_for_an_owner,
     settle,
 )
 from noust.core.accounts.manager import AccountManager
@@ -104,6 +105,9 @@ SETTINGS: tuple[str, ...] = (
     "clock_skew_seconds",
     *ADMISSION_SETTINGS,
 )
+
+#: The settings that say who answers for its people (:func:`refuse_to_answer_for_an_owner`).
+TRUSTED_SETTINGS: tuple[str, ...] = ("idp_entity_id", "certificates", "subject_attribute")
 
 MAX_ATTRIBUTE_VALUES = 2000
 MAX_CERTIFICATES = 6
@@ -784,7 +788,12 @@ class SamlManager:
         ]
 
     def configure(
-        self, name: str, changes: Mapping[str, object], *, actor: str | None = None
+        self,
+        name: str,
+        changes: Mapping[str, object],
+        *,
+        by: Account | None,
+        actor: str | None = None,
     ) -> SamlProvider:
         """
         Add a provider, or change one: only the settings named are touched.
@@ -794,6 +803,7 @@ class SamlManager:
             changes: Setting to value, from :data:`SETTINGS`. ``idp_metadata`` (the provider's
                 metadata XML) fills the entity id, the sign-in address and the certificates,
                 which the settings given beside it override.
+            by: The account asking (a token's owner); None for root and the master token.
             actor: Who is making the change, for the record.
 
         Returns:
@@ -843,6 +853,9 @@ class SamlManager:
             )
         provider = replace(provider, updated_at=now, updated_by=actor)
         check_references(provider, self.accounts)
+        refuse_to_answer_for_an_owner(
+            self.accounts, provider, existing, by=by, trusted=TRUSTED_SETTINGS
+        )
         if existing is not None and existing.enabled and not provider.enabled:
             from noust.core.accounts.local_login import refuse_to_lose_a_way_in
 

@@ -131,9 +131,7 @@ def settings(server: FakeDirectory, **more: Any) -> dict[str, Any]:
 
 def add(directories: DirectoryManager, server: FakeDirectory, **more: Any) -> Any:
     return directories.configure(
-        "corp",
-        settings(server, bind_dn=SERVICE, **more),
-        bind_password="service password",
+        "corp", settings(server, bind_dn=SERVICE, **more), bind_password="service password", by=None
     )
 
 
@@ -169,14 +167,14 @@ class TestConfiguration:
         self, directories: DirectoryManager, server: FakeDirectory
     ) -> None:
         with pytest.raises(ValidationError, match="needs its password"):
-            directories.configure("corp", settings(server, bind_dn=SERVICE))
+            directories.configure("corp", settings(server, bind_dn=SERVICE), by=None)
 
         assert directories.directories() == []
 
     def test_a_directory_searched_anonymously_needs_none(
         self, directories: DirectoryManager, server: FakeDirectory
     ) -> None:
-        directories.configure("corp", settings(server))
+        directories.configure("corp", settings(server), by=None)
 
         assert not directories.data.has_secret("corp")
 
@@ -185,13 +183,13 @@ class TestConfiguration:
     ) -> None:
         add(directories, server)
 
-        directories.configure("corp", {"bind_dn": ""}, clear_bind_password=True)
+        directories.configure("corp", {"bind_dn": ""}, clear_bind_password=True, by=None)
 
         assert not directories.data.has_secret("corp")
 
     def test_a_new_directory_needs_a_host_and_a_base(self, directories: DirectoryManager) -> None:
         with pytest.raises(ValidationError, match="host and a user base"):
-            directories.configure("corp", {"host": "ldap.acme.test"})
+            directories.configure("corp", {"host": "ldap.acme.test"}, by=None)
 
     @pytest.mark.parametrize(
         ("setting", "value", "message"),
@@ -222,7 +220,7 @@ class TestConfiguration:
         message: str,
     ) -> None:
         with pytest.raises(ValidationError, match=message):
-            directories.configure("corp", settings(server, **{setting: value}))
+            directories.configure("corp", settings(server, **{setting: value}), by=None)
 
         assert directories.directories() == []
 
@@ -238,13 +236,14 @@ class TestConfiguration:
                     "user_base": "dc=acme",
                     "user_filter": USER_FILTER,
                 },
+                by=None,
             )
 
     def test_the_default_port_follows_the_mode(self, directories: DirectoryManager) -> None:
         base = {"host": "ldap.acme.test", "user_base": "dc=acme", "user_filter": USER_FILTER}
 
-        ldaps = directories.configure("corp", base)
-        starttls = directories.configure("corp", {"tls": "starttls"})
+        ldaps = directories.configure("corp", base, by=None)
+        starttls = directories.configure("corp", {"tls": "starttls"}, by=None)
 
         assert (ldaps.port, starttls.port) == (636, 389)
 
@@ -252,10 +251,12 @@ class TestConfiguration:
         base = {"host": "ldap.acme.test", "user_base": "dc=acme", "user_filter": USER_FILTER}
 
         with pytest.raises(ValidationError, match="group filter"):
-            directories.configure("corp", {**base, "group_base": "ou=groups,dc=acme"})
+            directories.configure("corp", {**base, "group_base": "ou=groups,dc=acme"}, by=None)
         with pytest.raises(ValidationError, match="group base"):
             directories.configure(
-                "corp", {**base, "group_filter": "(&(objectClass=groupOfNames)(member={dn}))"}
+                "corp",
+                {**base, "group_filter": "(&(objectClass=groupOfNames)(member={dn}))"},
+                by=None,
             )
 
     def test_a_name_another_way_of_signing_in_has_is_refused(
@@ -272,24 +273,24 @@ class TestConfiguration:
         )
 
         with pytest.raises(ValidationError, match="already a sign-in provider"):
-            directories.configure("corp", settings(server))
+            directories.configure("corp", settings(server), by=None)
         with pytest.raises(ValidationError, match="already a sign-in provider"):
             OidcManager(store, accounts=accounts).configure(
                 "other", {"issuer": "https://sso.acme.test", "client_id": "x"}
             )
-            directories.configure("other", settings(server))
+            directories.configure("other", settings(server), by=None)
 
     def test_a_team_that_does_not_exist_is_refused(
         self, directories: DirectoryManager, server: FakeDirectory
     ) -> None:
         with pytest.raises(ValidationError):
-            directories.configure("corp", settings(server, default_team="ghost"))
+            directories.configure("corp", settings(server, default_team="ghost"), by=None)
 
     def test_a_setting_that_does_not_exist_is_refused(
         self, directories: DirectoryManager, server: FakeDirectory
     ) -> None:
         with pytest.raises(ValidationError, match="Unknown setting"):
-            directories.configure("corp", settings(server, redirect_uri="x"))
+            directories.configure("corp", settings(server, redirect_uri="x"), by=None)
 
 
 class TestWhatTheOperatorReadsWhenTheDirectoryRefuses:
@@ -361,7 +362,7 @@ class TestSigningIn:
         ]
 
     def test_an_anonymous_directory_is_searched_without_a_service_account(self) -> None:
-        self.directories.configure("corp", settings(self.server, provisioning="auto"))
+        self.directories.configure("corp", settings(self.server, provisioning="auto"), by=None)
 
         sign_in(self.directories)
 
@@ -481,7 +482,7 @@ class TestSigningIn:
     def test_a_disabled_directory_is_not_there(self, accounts: AccountManager) -> None:
         add(self.directories, self.server, provisioning="auto")
         accounts.create("root2", "admin", password="correct horse battery staple")
-        self.directories.configure("corp", {"enabled": False})
+        self.directories.configure("corp", {"enabled": False}, by=None)
 
         with pytest.raises(OidcError) as caught:
             sign_in(self.directories)
@@ -513,7 +514,7 @@ class TestSigningIn:
             guard=local_guard,
             resolver=lambda _n: ("127.0.0.1",),
         )
-        manager.configure("corp", settings(server, provisioning="auto"))
+        manager.configure("corp", settings(server, provisioning="auto"), by=None)
 
         with pytest.raises(OidcRefused) as caught:
             manager.authenticate("corp", "maria", "correct horse", IP)
@@ -566,6 +567,7 @@ class TestGroups:
                 "group_filter": "(&(objectClass=groupOfNames)(member={dn}))",
                 "group_mappings": [{"group": "ops", "role": "operator"}],
             },
+            by=None,
         )
 
         sign_in(self.directories, "olga", "other secret")
@@ -609,7 +611,7 @@ class TestTesting:
         self, directories: DirectoryManager, server: FakeDirectory
     ) -> None:
         directories.configure(
-            "corp", settings(server, bind_dn=SERVICE), bind_password="not the password"
+            "corp", settings(server, bind_dn=SERVICE), bind_password="not the password", by=None
         )
 
         checks = directories.test("corp")
@@ -622,7 +624,7 @@ class TestTesting:
     def test_a_directory_that_is_down_fails_at_the_connection(
         self, directories: DirectoryManager, server: FakeDirectory
     ) -> None:
-        directories.configure("corp", settings(server, port=1))
+        directories.configure("corp", settings(server, port=1), by=None)
 
         checks = directories.test("corp")
 
@@ -655,7 +657,7 @@ class TestTheLastWayIn:
         with pytest.raises(LocalLoginRefused):
             directories.remove("corp")
         with pytest.raises(LocalLoginRefused):
-            directories.configure("corp", {"enabled": False})
+            directories.configure("corp", {"enabled": False}, by=None)
 
         real_config.set("auth.local_login.enabled", True)
         directories.remove("corp")

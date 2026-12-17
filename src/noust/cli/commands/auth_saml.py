@@ -309,7 +309,7 @@ def set_command(
 
     manager = _manager()
     existed = manager.provider(name) is not None
-    provider = manager.configure(name, changes, actor="cli")
+    provider = manager.configure(name, changes, by=None, actor="cli")
     record_audit(
         "auth.saml.config",
         f"provider:{provider.name}",

@@ -75,14 +75,17 @@ JUDGED = frozenset(
         ("POST", "/api/auth/accounts/{username}/reset-mfa"),
         ("PATCH", "/api/auth/accounts/{username}"),
         ("PUT", "/api/auth/accounts/{username}/roles"),
+        # Who answers for the people of a source that an owner signs in through.
+        ("PUT", "/api/auth/saml/config/{provider}"),
+        ("PUT", "/api/auth/ldap/directories/{name}"),
     }
 )
 
 _BY_ROLE = "gives the owner role only when an owner asks (test_web_roles.py)"
 _SHUTS = "takes a way in away and never the last one"
 _SOURCE = (
-    "says how a source works and links nobody: the account's own second factor is asked whatever "
-    "the source answers, and one without it is not linked by its e-mail"
+    "links nobody: its people are filed under the address it answers at, so another provider's are "
+    "other people; the account's own second factor is asked whatever it answers"
 )
 _ROLE = "says what a role other than the owner's holds"
 
@@ -99,13 +102,14 @@ NOT_A_WAY_IN: dict[tuple[str, str], str] = {
     ("PUT", "/api/auth/oidc/config/{provider}"): _SOURCE,
     ("DELETE", "/api/auth/oidc/config/{provider}"): _SHUTS,
     ("POST", "/api/auth/oidc/config/{provider}/test"): "tries the source and changes nothing",
-    ("PUT", "/api/auth/saml/config/{provider}"): _SOURCE,
     ("DELETE", "/api/auth/saml/config/{provider}"): _SHUTS,
     ("POST", "/api/auth/saml/config/{provider}/test"): "tries the source and changes nothing",
-    ("PUT", "/api/auth/ldap/directories/{name}"): _SOURCE,
     ("DELETE", "/api/auth/ldap/directories/{name}"): _SHUTS,
     ("POST", "/api/auth/ldap/directories/{name}/test"): "tries the source and changes nothing",
-    ("PUT", "/api/auth/scim/sources/{name}"): _SOURCE,
+    (
+        "PUT",
+        "/api/auth/scim/sources/{name}",
+    ): "says whose accounts it provisions; nobody signs in by it",
     ("DELETE", "/api/auth/scim/sources/{name}"): _SHUTS,
     ("POST", "/api/auth/exceptions"): "lets one person hold two roles; the owner's rule reads none",
     ("DELETE", "/api/auth/exceptions/{exception_id}"): "ends one",
@@ -131,6 +135,7 @@ def sources(app: Any, idp: FakeIdP, real_config: Any) -> Iterator[None]:  # noqa
             "certificates": [pem],
             "label": "Paper",
         },
+        by=None,
     )
     real_config.set("security.allow_private_hosts", ["localhost"])
     with FakeDirectory([]) as directory:
@@ -144,6 +149,7 @@ def sources(app: Any, idp: FakeIdP, real_config: Any) -> Iterator[None]:  # noqa
                 "user_filter": "(uid={username})",
                 "label": "Tree",
             },
+            by=None,
         )
         yield
 
@@ -284,6 +290,65 @@ def test_a_second_person_approves_it_where_the_server_asks_for_one(
 
     assert held.status_code == 202, held.text
     assert get_token_manager().accounts.require("vera").has_mfa
+
+
+def _other_keys() -> dict[str, Any]:
+    return {"certificates": [make_identity("rsa", "another.acme.test")[1]]}
+
+
+#: What says who answers for the people of a source, and what does not.
+SOURCES = {
+    "a SAML provider": ("/api/auth/saml/config/paper", "link at a SAML provider", _other_keys),
+    "a directory": (
+        "/api/auth/ldap/directories/tree",
+        "link at a directory",
+        lambda: {"user_base": "ou=others,dc=acme,dc=test"},
+    ),
+}
+
+
+@pytest.mark.parametrize("source", SOURCES)
+def test_who_answers_for_an_owner_with_no_second_factor_is_an_owner_s_decision(
+    app: Any,  # noqa: F811
+    sources: None,
+    source: str,
+) -> None:
+    path, door, change = SOURCES[source]
+    again = {"subject_attribute": "uid"}
+    accounts = get_token_manager().accounts
+    root = {"Authorization": f"Bearer {get_token_manager().generate_master_token()}"}
+    assert ask(browser(app), door, "olga", root).status_code == 201
+    sara = as_session(app, "sara")
+
+    # The second factor of olga is asked whatever the source answers.
+    assert sara.put(path, json=change()).status_code == 200
+
+    accounts.reset_mfa("olga", by=None)
+    refused = sara.put(path, json=again)
+    assert refused.status_code == 400, refused.text
+    assert code_of(refused) == "roles.owner_source"
+    assert sara.put(path, json={"label": "Another name"}).status_code == 200
+
+    assert as_session(app, "ona").put(path, json=again).status_code == 200
+
+
+def test_a_second_provider_does_not_answer_for_the_first_one_s_owner(
+    app: Any,  # noqa: F811
+    sources: None,
+) -> None:
+    root = {"Authorization": f"Bearer {get_token_manager().generate_master_token()}"}
+    assert ask(browser(app), "link at a SAML provider", "olga", root).status_code == 201
+    get_token_manager().accounts.reset_mfa("olga", by=None)
+    body = {
+        "idp_entity_id": "https://idp.acme.test/metadata",
+        "sso_url": "https://idp.acme.test/sso",
+        "label": "Copy",
+        **_other_keys(),
+    }
+
+    refused = as_session(app, "sara").put("/api/auth/saml/config/copy", json=body)
+
+    assert refused.status_code == 400 and code_of(refused) == "roles.owner_source", refused.text
 
 
 def test_every_route_that_governs_accounts_is_judged_or_opens_nothing() -> None:

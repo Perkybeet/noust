@@ -2430,6 +2430,10 @@ export const serverText: Catalog<typeof en> = {
       text: "El rol de propietario no se puede cambiar ni eliminar",
       hint: "Tiene todos los permisos que existen, para que el servidor siempre conserve a alguien que pueda hacerlo todo. Para dar todo eso a una persona, dale el rol de propietario.",
     },
+    owner_source: {
+      text: "Un propietario inicia sesión con este proveedor y todavía no tiene segundo factor",
+      hint: "Quien responde por el proveedor decide quién entra como él. Haz este cambio desde una cuenta de propietario, o pídele que active antes su segundo factor.",
+    },
     permissions_many: {
       text: "Un rol tiene como máximo {max} permisos",
     },

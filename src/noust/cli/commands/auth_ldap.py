@@ -283,6 +283,7 @@ def set_command(
         changes,
         bind_password=password,
         clear_bind_password=clear_bind_password,
+        by=None,
         actor="cli",
     )
     record_audit(
