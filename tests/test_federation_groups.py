@@ -230,7 +230,7 @@ class TestTheSignInRecomputesThem:
         self, manager: OidcManager, idp: FakeIdP, accounts: AccountManager
     ) -> None:
         secure(accounts, "maria", "security", person_ref="maria@acme.test")
-        manager.link("corp", "maria", "sub-maria")
+        manager.link("corp", "maria", "sub-maria", by=None)
 
         run(manager, idp, groups=["acme-release"])
 

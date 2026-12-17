@@ -465,12 +465,28 @@ class TestNobodyChangesTheirOwnAccount:
 
     def test_it_holds_where_the_roles_are_split_too(self, app: Any) -> None:
         sam = Person(app, "sam", "security")
+        ana = Person(app, "ana", "security")
         sam.put({"enable": ["ens-media"], "acknowledge": True})
         sam.elevate()
+        ana.elevate()
 
-        response = sam.client.post("/api/auth/accounts/sam/reset-mfa", headers=sam.headers())
+        def reset(**headers: str) -> Any:
+            return sam.client.post(
+                "/api/auth/accounts/sam/reset-mfa",
+                headers={**sam.headers(), "X-Noust-Reason": "A new phone", **headers},
+            )
 
-        assert response.status_code == 400 and "your own account" in response.json()["detail"]
+        asked = reset()
+        request_id = asked.headers["X-Noust-Approval-Request"]
+        decided = ana.client.post(
+            f"/api/approvals/{request_id}/approve", json={}, headers=ana.headers()
+        )
+        response = reset(**{"X-Noust-Approval": request_id})
+
+        # A second person agrees, and it is still the account of the one who asks.
+        assert decided.status_code == 200, decided.text
+        assert response.status_code == 400, response.text
+        assert "your own account" in response.json()["detail"]
 
     def test_a_display_name_is_not_a_change_of_duty(self, app: Any) -> None:
         maria = self.mine(app)
