@@ -61,6 +61,8 @@ SENTENCES: dict[str, str] = {
     "deploy_nextjs.assets_not_copied.hint": "Both have to be directories of the project the build can write: a link there that leads out of it is not followed.\n\n{output}",
     "deploy_release.release_built": "No release is being built",
     "deploy_release.release_built.hint": "The fetch step stages the release; it has to run first.",
+    "deploy_release.served_outside": "The site would answer with files that are not the application's",
+    "deploy_release.served_outside.hint": "These lead out of it:\n\n{links}\n\nCommit or build the files themselves, or keep them in shared/ and link to them there.",
     "deploy_site_service.active_release_serve": "{domain} has no active release to serve",
     "deploy_site_service.active_release_serve.hint": "Build one first: noust update {domain}",
     "deploy_site_service.build_start_names_none": "build.start names {program}, which is in none of the project's tools, the pinned runtime or the system's directories",

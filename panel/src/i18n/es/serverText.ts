@@ -4101,6 +4101,10 @@ export const serverText: Catalog<typeof en> = {
       text: "No se está compilando ninguna release",
       hint: "El paso de obtención prepara la release; tiene que ejecutarse antes.",
     },
+    served_outside: {
+      text: "El sitio respondería con ficheros que no son de la aplicación",
+      hint: "Esto lleva fuera de ella:\n\n{links}\n\nIncluye los propios ficheros en el repositorio o en la compilación, o guárdalos en shared/ y enlázalos ahí.",
+    },
   },
   deploy_site_service: {
     active_release_serve: {

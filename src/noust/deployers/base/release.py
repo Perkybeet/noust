@@ -7,10 +7,12 @@ The pipeline of a deploy and the activation of a release: steps, health gate, re
 
 from __future__ import annotations
 
+import itertools
 import shlex
 import sqlite3
 from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 
 from noust.core import cancellation, delivery
 from noust.core.appdir.permissions import hand_over_tree
@@ -44,10 +46,14 @@ from noust.deployers.helpers.release_build import (
 )
 from noust.deployers.helpers.sandbox import BuildPhase
 from noust.deployers.helpers.seed_files import seed_files
+from noust.deployers.helpers.served_files import links_leading_out
 from noust.deployers.pipeline import DeployStep
 from noust.deployers.recorder import DeploymentRecorder, note_source, recorder_for
 from noust.managers.app_processes import Declaration, ProcessManager
 from noust.managers.source_manager import git_tree_owner
+
+#: How many links that lead out of the application a refusal names.
+_LINKS_NAMED = 5
 
 
 class ReleaseMixin(SiteServiceMixin):
@@ -787,6 +793,7 @@ class ReleaseMixin(SiteServiceMixin):
         the ``.env`` live; the repository cache and the application directory
         itself stay root's, because the service never writes there.
         """
+        self._check_served_files()
         # Written first, so that the hand-over below covers it: a file created after it is
         # root's, the one thing in the tree the service account does not own.
         self._write_release_env()
@@ -814,6 +821,39 @@ class ReleaseMixin(SiteServiceMixin):
                 logger=self.logger,
                 env_files=_dotenv_files(tree),
             )
+
+    def served_directory(self) -> Path | None:
+        """
+        Name the directory of the tree the web server answers from, when it answers from files.
+
+        Returns:
+            The directory, in the tree being deployed; None for an application that is proxied.
+        """
+        return None
+
+    def _check_served_files(self) -> None:
+        """
+        Keep what the web server answers with to the application's own files.
+
+        Before the release takes traffic, and after the last command that could change it. In
+        place the tree already serves and the link may be the operator's own, put there by
+        hand, so it is said and left.
+
+        Raises:
+            DeploymentError: On releases, when the directory or a link in it leads out of the
+                application.
+        """
+        served = self.served_directory()
+        if served is None or not served.is_dir():
+            return
+        found = list(itertools.islice(links_leading_out(served, self.app_path), _LINKS_NAMED))
+        if not found:
+            return
+        links = "\n".join(f"{link} -> {place}" for link, place in found)
+        refused = DeploymentError.from_text(say("deploy_release.served_outside", links=links))
+        if self.uses_releases:
+            raise refused
+        self.logger.warning(f"{refused.message}\n{refused.details}")
 
     def _write_release_env(self) -> None:
         """

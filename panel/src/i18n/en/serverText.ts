@@ -4112,6 +4112,10 @@ export const serverText = {
       text: "No release is being built",
       hint: "The fetch step stages the release; it has to run first.",
     },
+    served_outside: {
+      text: "The site would answer with files that are not the application's",
+      hint: "These lead out of it:\n\n{links}\n\nCommit or build the files themselves, or keep them in shared/ and link to them there.",
+    },
   },
   deploy_site_service: {
     active_release_serve: {
