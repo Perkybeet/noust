@@ -22,8 +22,8 @@ A change that costs something is refused until it is confirmed (`--yes`, or `con
 whose refusal lists every warning in `warnings`); nothing is written before that:
 
 - listening beyond the loopback, including removing a listen setting (`listen_addresses=default`)
-  when what the engine falls back to is not known to be the loopback. Under the `ens-medium`
-  profile it is refused outright, and an engine that turns out to listen beyond the loopback once
+  when what the engine falls back to is not known to be the loopback. Where the control `database_remote_listen`
+  is refused it is refused outright, and an engine that turns out to listen beyond the loopback once
   it restarts is put back on its previous settings;
 - a Redis `maxmemory` below what Redis holds now: with `noeviction` writes start failing, with any
   other policy keys are dropped at once;
@@ -106,7 +106,7 @@ ones when a later one fails:
 
 Everything it will do, and what you accept by going ahead (anyone who can reach the port can try the
 account's password; a Redis account reaches every key), is printed first and asked about (`--yes`;
-`confirm` in the API). It is refused whatever you confirm under the `ens-medium` profile, for an engine in a
+`confirm` in the API). It is refused whatever you confirm where the control `database_remote_listen` is refused, for an engine in a
 container Noust did not make (its compose file publishes its ports), for Redis without a password and
 MongoDB without authorization (a public port in front of them would be an open door), and for a port that
 is taken.

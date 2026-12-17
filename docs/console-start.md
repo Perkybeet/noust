@@ -120,7 +120,8 @@ it checks, and refuses with what to do:
   stops it (before any account exists, the access token's own second factor must be on);
 - **the name**: not an application's (no application site is edited), not a site Noust did not
   write, and resolving to this server's addresses (`--skip-dns-check` for a server behind NAT);
-- **the ENS profile**: the console stays on loopback unless `--force-ens` is given, confirmed,
+- **the control `console_exposure`**: where it is refused (a framework asks for it, or
+  `noust compliance set console_exposure refused`) the console stays on loopback unless `--force-ens` is given, confirmed,
   with `--allow-ip`; the override is audited (`console.expose` records `forced_ens`);
 - **the console is a service** (`noust web enable`), and this is not a hub (a hub has no nginx;
   it serves its own TLS, see [CENTRAL.md](CENTRAL.md#the-consoles-certificate)).
@@ -190,10 +191,10 @@ you to confirm it is you: a dialog titled "Confirm it's you" asks for your passk
 your authenticator app or one of your backup codes (for the access token, its code, or the token
 itself when it has none). You already gave your password and a code when you signed in, so one
 factor is enough, unless the server asks for the password again (`auth.sudo.require_password`,
-always under the ENS profile), in which case the dialog also shows the password field. The
+always where the control `sudo_password` is on), in which case the dialog also shows the password field. The
 confirmation stays open while you keep working: every destructive action extends it, for up to 2
 hours from when you confirmed (15 minutes without one, 2 hours at most, under `auth.sudo.*`; 10 and
-30 under the ENS profile), and the dialog says so with the server's numbers. The action you were
+30 where a framework asks for it), and the dialog says so with the server's numbers. The action you were
 taking is retried once confirmed. Flows that already know they need it, such as deleting an
 application, ask before their own confirmation dialog, so only one is ever on screen.
 

@@ -405,8 +405,8 @@ def bind(body: BindRequest, session: Annotated[dict, Depends(require_elevated)])
 
     Raises:
         AccessNotFoundError: 404 for an account or a role that does not exist.
-        AccessError: 400 when separation of duties, the ENS profile, or an
-            instance-only account refuses it.
+        AccessError: 400 when the control ``separation_of_duties`` or
+            ``single_role_per_account``, or an instance-only account, refuses it.
     """
     binding = AccessManager().bind(
         body.username,

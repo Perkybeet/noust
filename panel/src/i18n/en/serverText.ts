@@ -4491,7 +4491,7 @@ export const serverText = {
     },
     server_lets_copy_leave: {
       text: "This server lets a copy leave only encrypted, and this one is not",
-      hint: "The ens-medium profile (or backup.encryption: required) refuses it. Seal the backups here: noust backup encryption enable, then noust backup encryption seal-existing.",
+      hint: "The control backup_encryption refuses it: a framework you turned on asks for it, or backup.encryption is set to required. Seal the backups here: noust backup encryption enable, then noust backup encryption seal-existing.",
     },
     server_lists_such_copy: {
       text: "This server lists no such copy file",
@@ -4650,7 +4650,7 @@ export const serverText = {
     },
     encrypted_backups_leave_server: {
       text: "{name} is not encrypted, and backups leave this server only encrypted",
-      hint: "The ens-medium security profile (or backup.encryption: required) refuses unencrypted uploads. Encrypt it: noust backup destination update {name} --encrypt, then keep its key safe: noust backup destination show-key {name}.",
+      hint: "The control backup_encryption refuses unencrypted uploads: a framework you turned on asks for it, or backup.encryption is set to required. Encrypt it: noust backup destination update {name} --encrypt, then keep its key safe: noust backup destination show-key {name}.",
     },
     encryption_key_given_destination: {
       text: "An encryption key was given for a destination that is not encrypted",

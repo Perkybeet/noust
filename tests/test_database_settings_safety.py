@@ -113,7 +113,7 @@ def test_removing_the_listen_setting_falls_back_to_the_distribution_s_wildcard(
     assert restarts(scripted) == 0
 
 
-def test_the_ens_profile_refuses_removing_a_listen_setting_that_exposes(
+def test_the_control_refuses_removing_a_listen_setting_that_exposes(
     postgres: PostgresSettings, root: Path
 ) -> None:
     (root / MAIN).write_text("listen_addresses = '*'\ninclude_dir = 'conf.d'\n")
@@ -122,7 +122,7 @@ def test_the_ens_profile_refuses_removing_a_listen_setting_that_exposes(
     with pytest.raises(ValidationError) as excinfo:
         postgres.apply({"listen_addresses": "default"}, confirm=True, remote_listen_allowed=False)
 
-    assert "ENS profile" in excinfo.value.message
+    assert "database_remote_listen" in excinfo.value.message
 
 
 def test_a_fallback_noust_cannot_read_counts_as_an_exposure(

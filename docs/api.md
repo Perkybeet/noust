@@ -98,8 +98,8 @@ the sets a job usually needs, `deploy_only` among them; `GET /api/auth/roles` li
 `token_presets`, and what no token holds, whatever its owner holds, as `token_never`: `assistant.use`, since the
 built-in assistant is for people; a token made by the master token is narrowed the same way), `allowed_cidrs` (the
 networks it is accepted from) and `allow_elevated` (whether it may call routes that need sudo
-mode; off by default, refused wherever the `restricted_tokens` control is on, as the ENS frameworks
-do). A token cannot confirm sudo mode, so one made for an account is refused on those routes unless
+mode; off by default, refused wherever the `restricted_tokens` control is on, as every framework that asks
+for restricted tokens does). A token cannot confirm sudo mode, so one made for an account is refused on those routes unless
 it was made to be an exception, and that is a decision of whoever governs accounts: only an account
 with `accounts.manage` (in sudo mode, as every issue of a token from a browser session is) can set
 `allow_elevated`, `noust token create NAME --owner USER --elevated` is the same from the terminal,
@@ -107,8 +107,8 @@ with `accounts.manage` (in sudo mode, as every issue of a token from a browser s
 token takes where sudo mode is asked is recorded in the audit trail as `auth.token.elevated`, with
 the token's name, the method and the path. A token acts for its owner and never holds
 more than the owner's permissions, whatever its scope; if the owner's role changes or the owner
-is disabled, the token follows at its next request. Under the `ens-medium` profile every token
-expires within `auth.tokens.max_days` (90).
+is disabled, the token follows at its next request. Where the control `token_max_days` is on (a
+framework asks for it) every token expires within `auth.tokens.max_days` (90).
 
 `team`, `project` and `environment` (slugs) bind the token to one of them: it sees that and nothing
 else of the server, even when its owner is an administrator, and never reaches the machine. A bound
@@ -194,7 +194,7 @@ to be handed over), and refused before anything is made when the server cannot s
 forgot the password asks for a link at `POST /api/auth/password-reset/request` (`identifier`: the name or
 the address; always `202`, the same whoever asks) and finishes at `POST /api/auth/password-reset/confirm`
 (`code`, `password`, `second_factor`), both without a credential. They answer `404 reset_unavailable`
-when the server has no mail channel or runs the ENS profile; `GET /api/auth/oidc/providers` says
+when the server has no mail channel or an ENS framework is on; `GET /api/auth/oidc/providers` says
 whether the sign-in page offers it (`password_reset`).
 
 Since 4.0 a person can also sign in through an identity provider (OpenID Connect), under
@@ -271,7 +271,7 @@ token are not asked; a token issued since is refused on these routes unless it h
 
 ### Approvals
 
-When four-eyes approvals apply (`approval.enabled`, or the `ens-medium` profile;
+When four-eyes approvals apply (`approval.enabled`, or a framework that asks for them;
 `GET /api/approvals/policy` says), the routes marked `x-noust-requires-approval` in the schema
 do not run on the first call. The schema publishes the mark whether approvals are on or not,
 with the rule's `action`, `kind` and `when` (always, or the condition on the body, such as
@@ -297,8 +297,8 @@ holds every permission is asked all the same. The same holds for the `400 approv
 of a call sent without `X-Noust-Reason` and for the `403 approval_required` of a server that was
 called by a central that did not vouch for an approval.
 
-Send `X-Noust-Reason` (percent-encoded UTF-8) with the first call to say why; the `ens-medium`
-profile requires it. Another person decides with `POST /api/approvals/{id}/approve` or
+Send `X-Noust-Reason` (percent-encoded UTF-8) with the first call to say why; the control `change_reasons`
+requires it where it is on. Another person decides with `POST /api/approvals/{id}/approve` or
 `/reject` (sudo mode), or `noust approval approve ID` as root. Then the requester sends the same
 call again, byte for byte, with `X-Noust-Approval: 17`; it runs once. `GET /api/approvals` lists
 requests (`state=requested|approved|rejected|expired|executed|all`, and `caller=token|assistant`,
@@ -1403,7 +1403,7 @@ Lists of applications, sites, databases and backup schedules take `team`, `proje
 | `/api/alerts/rules/{name}` | PUT `server.manage`; DELETE `server.manage` | Create or replace a rule (a limit as a number or as text such as `90%` or `512MB`); replacing it forgets what the old limit had decided |
 | `/api/alerts/rules/{name}/disable` | POST `server.manage` |  |
 | `/api/alerts/rules/{name}/enable` | POST `server.manage` |  |
-| `/api/console/exposure` | GET `server.read`; POST `server.host_access`, sudo, four-eyes; DELETE `server.host_access`, sudo | Whether the console is published on a name of its own over TLS; publish it, or take it off (each a job: the nginx site, the certificate, the console's trusted proxy and its restart, undone exactly). Refused for want of a second factor on every account, and under the ENS profile unless forced |
+| `/api/console/exposure` | GET `server.read`; POST `server.host_access`, sudo, four-eyes; DELETE `server.host_access`, sudo | Whether the console is published on a name of its own over TLS; publish it, or take it off (each a job: the nginx site, the certificate, the console's trusted proxy and its restart, undone exactly). Refused for want of a second factor on every account, and where the control `console_exposure` is refused unless forced |
 | `/api/console/exposure/preview` | POST `server.host_access` | The same checks, and the steps it would take, changing nothing |
 | `/api/secret-providers` | GET `settings.read` | The secret managers variables can refer to (Vault, Doppler, Infisical); a token is never in the answer ([variables.md](variables.md)) |
 | `/api/secret-providers/kinds` | GET `settings.read` | The kinds and the settings each takes |

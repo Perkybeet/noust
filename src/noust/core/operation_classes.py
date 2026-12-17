@@ -126,7 +126,7 @@ NEUTRAL_PERMISSIONS: frozenset[str] = frozenset({Permission.SELF, "assistant.use
 #: being taken for a read because of the permission it needs.
 READS_BY_POST: dict[tuple[str, str], str] = {
     ("POST", "/api/audit/reviews"): (
-        "Records that the log was reviewed (ENS evidence): it writes one audit event and changes nothing else."
+        "Records that the log was reviewed, as evidence for the frameworks that ask for it: it writes one audit event and changes nothing else."
     ),
     ("POST", "/api/cron/preview"): "Says when a schedule would run; nothing is created.",
     ("DELETE", "/api/databases/console/history"): (

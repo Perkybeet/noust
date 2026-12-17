@@ -40,8 +40,8 @@ anything is written: opening an engine beyond loopback (removing a listen
 setting included, unless what the engine falls back to is known to be
 loopback; and what the engine reports once it answers is held to the same
 rule), a Redis ``maxmemory`` below what it holds, and Redis persistence
-turned off. Opening an engine is refused outright under the ENS profile
-(:func:`noust.core.ens.profile.database_remote_listen_allowed`).
+turned off. Opening an engine is refused outright while the control ``database_remote_listen``
+is refused (:func:`noust.core.ens.profile.database_remote_listen_allowed`).
 
 **What keeps it safe.** One change per engine at a time (the applications'
 lock, under a name no domain has). No path Noust reads or writes the
@@ -76,6 +76,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal
 import yaml  # type: ignore[import-untyped]
 
 from noust.core.applock import AppBusyError, app_lock
+from noust.core.compliance import explain
 from noust.core.exceptions import (
     ConfirmationRequired,
     DatabaseEngineError,
@@ -1249,20 +1250,19 @@ class EngineSettings(ABC):
 
     def _ens_refusal(self, key: str) -> ValidationError:
         """
-        Build the refusal of an exposure under the ENS profile.
+        Build the refusal of an exposure while the control ``database_remote_listen`` is refused.
 
         Args:
             key: The listen setting.
 
         Returns:
-            The error.
+            The error, naming the control, who holds it and the command that allows it.
         """
+        tunnel = "so engines are reached through an SSH tunnel: 'noust db connect' prints one"
         return ValidationError(
-            f"The ENS profile does not let {self.display_name()} listen beyond this server",
-            details=(
-                "Under security.profile ens-medium engines are reached through an SSH "
-                "tunnel: 'noust db connect' prints one."
-            ),
+            f"The control database_remote_listen does not let {self.display_name()} listen "
+            "beyond this server",
+            details=explain.why_on("database_remote_listen").refusal(tunnel),
             field=key,
         )
 

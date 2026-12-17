@@ -540,7 +540,7 @@ class MountManager:
             domain: The application.
             source: The path on this server.
             target: Where it appears in the container.
-            read_only: Mount it read-only. A writable bind is refused under the ENS profile.
+            read_only: Mount it read-only. A writable bind is refused where the control ``mounts_read_only`` is on.
             actor: Who asked, for the audit trail.
 
         Returns:

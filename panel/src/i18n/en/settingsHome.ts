@@ -23,7 +23,7 @@ export const settingsHome = {
     registries: "Logins to pull private images.",
     "secret-managers": "Vaults your variables can read from.",
     cloud: "Cloud accounts that create servers for you.",
-    compliance: "The frameworks you follow, such as ENS, and how you stand.",
+    compliance: "The frameworks you follow, such as ISO/IEC 27001 or the ENS, and how you stand.",
     "access-security": "Second factor, sessions and the token for emergencies.",
     audit: "Who did what, and when.",
     tokens: "Keys for scripts and CI.",

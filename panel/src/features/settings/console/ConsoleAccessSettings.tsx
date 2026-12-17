@@ -24,6 +24,7 @@ import { useT } from "../../../i18n";
 import type { T } from "../../../i18n";
 import { useNode } from "../../../nodes/useNode";
 import { useJobInHand } from "../../jobs/useJobInHand";
+import { useControl } from "../compliance/useControl";
 import { accountsQuery } from "../accounts/api";
 import { SettingsPrimaryAction } from "../SettingsShell";
 import { accountsWithoutSecondFactor } from "./data";
@@ -37,6 +38,9 @@ function madeWords(t: T, made: boolean): string {
 
 function Prerequisites({ exposure, lacking }: { exposure: ConsoleExposure; lacking: readonly string[] | null }) {
   const t = useT();
+  // Who keeps the console on loopback is read from the control, never assumed: any framework asks for it, and the operator may too.
+  const held = useControl("console_exposure");
+  const blocked = held.frameworks.length > 0 ? t("consoleAccess.prerequisites.ensBlocked", { frameworks: held.frameworks.join(", ") }) : t("consoleAccess.prerequisites.ownBlocked");
   return (
     <Section title={t("consoleAccess.prerequisites.title")} description={t("consoleAccess.prerequisites.description")}>
       <Card padding="sm">
@@ -75,7 +79,7 @@ function Prerequisites({ exposure, lacking }: { exposure: ConsoleExposure; lacki
           <li className="flex min-w-0 flex-col gap-1 py-3">
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <p className="text-13 font-medium text-fg">{t("consoleAccess.prerequisites.ens")}</p>
-              <StatusPill appearance="inline" size="sm" state={exposure.ensAllows ? "running" : "warning"} label={exposure.ensAllows ? t("consoleAccess.prerequisites.ensOk") : t("consoleAccess.prerequisites.ensBlocked")} />
+              <StatusPill appearance="inline" size="sm" state={exposure.ensAllows ? "running" : "warning"} label={exposure.ensAllows ? t("consoleAccess.prerequisites.ensOk") : blocked} />
             </div>
           </li>
           <li className="flex min-w-0 flex-col gap-1 py-3 last:pb-0">

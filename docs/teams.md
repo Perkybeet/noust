@@ -109,13 +109,13 @@ noust access role duplicate operator night-shift
   and `backups.*` can be given on an environment, a project or a team; one that also governs a team's
   members (`teams.manage`) only on a team or the server; anything that reaches the machine, only on the
   server. The console says where a role will be usable while it is defined.
-* Where the separation of duties is asked for (ENS, ISO/IEC 27001 or `security.separation_of_duties`;
+* Where the separation of duties is asked for (ISO/IEC 27001, SOC 2, the ENS or `security.separation_of_duties`;
   see [COMPLIANCE.md](COMPLIANCE.md)), a role is never *defined or edited* to mix **governing**
   (`accounts.manage`, `security.manage`, `audit.manage`) with **running** the server, and an account is
   never given roles that together do although none does alone. An `auditor` holds nothing more. A role
   that already joins them (the administrator Noust ships) is reported, not refused to the accounts that
   hold it, until you split it.
-* Where the `single_role_per_account` control is on (ENS), an account has one *function*: it may hold
+* Where the `single_role_per_account` control is on (a framework asks for it, or `security.single_role_per_account`), an account has one *function*: it may hold
   several roles, as long as together they do not join governing with running.
 * A role someone holds cannot be deleted: take it from them first. Redefining it re-checks its holders.
 * Every change is an audit event (`access.role.create`, `access.role.update`, `access.role.delete`,

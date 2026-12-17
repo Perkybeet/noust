@@ -103,7 +103,7 @@ def list_command(ctx: Context, state: str) -> None:
     if not manager.policy().enabled:
         ctx.logger.info(
             "Approvals are off: turn them on with 'noust config set approval.enabled true', "
-            "or with a framework that asks for it, such as ENS (noust compliance enable ens-media)."
+            "or with a framework that asks for it (noust compliance controls says which)."
         )
     if not found:
         ctx.logger.info("No approval requests" + ("" if state == "all" else f" {state}") + ".")
@@ -283,9 +283,12 @@ def policy_show(ctx: Context, caller: str | None, changed: bool) -> None:
         return
     ctx.logger.table(["Permission", "Caller", "Production", "Other"], lines)
     if policy.floor_on:
+        from noust.core.compliance import explain
+
         ctx.logger.info(
-            "The security profile of this server asks that what a token changes in production "
-            "waits for a person, so a token's cells there are propose or never."
+            "The control token_production_approval is on, by "
+            f"{explain.why_on('token_production_approval').holder()}: what a token changes in "
+            "production waits for a person, so a token's cells there are propose or never."
         )
 
 

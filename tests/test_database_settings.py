@@ -43,6 +43,7 @@ from noust.managers.database.settings import (
     format_size,
     parse_value,
 )
+from tests.support.cli_tree_support import commands_named, names_a_command
 from tests.support.database_settings import (  # noqa: F401
     EIGHT_GB,
     GB,
@@ -375,11 +376,18 @@ def test_opening_an_engine_needs_a_confirmation(
     assert outcome.exposed and any("firewall" in warning for warning in outcome.warnings)
 
 
-def test_the_ens_profile_refuses_opening_an_engine(postgres: PostgresSettings) -> None:
+def test_the_control_that_refuses_opening_an_engine_is_named(
+    postgres: PostgresSettings, real_config: Any
+) -> None:
+    real_config.set("security.frameworks", ["iso-27001"])
+
     with pytest.raises(ValidationError) as excinfo:
         postgres.apply({"listen_addresses": "10.0.0.5"}, confirm=True, remote_listen_allowed=False)
 
-    assert "ENS profile" in excinfo.value.message
+    said = f"{excinfo.value.message} {excinfo.value.details}"
+    assert "database_remote_listen" in excinfo.value.message
+    assert "iso-27001" in said and "ens" not in said.lower()
+    assert [one for one in commands_named(said) if not names_a_command(one)] == []
 
 
 def test_loopback_needs_no_confirmation(postgres: PostgresSettings) -> None:

@@ -22,8 +22,8 @@ export const assistantSettings: Catalog<typeof en> = {
       decidesBody: "Nada que cambie algo se hace sin que lo apruebes, salvo lo que tú dejes en la política. Todo queda en la auditoría con su nombre.",
     },
     ens: {
-      title: "El perfil ENS limita dónde puede estar el modelo",
-      body: "Solo se enciende con un modelo de esta máquina o de tu red, o con un servicio que declares como flujo autorizado, con su razón escrita.",
+      title: "Dónde puede estar el modelo está limitado",
+      body: "Está activado el ajuste «Asistente: modelos de tu lado»: el asistente solo se enciende con un modelo de esta máquina o de tu red, o con un servicio que declares como flujo autorizado, con su razón escrita.",
     },
   },
   turnOn: {
@@ -68,8 +68,8 @@ export const assistantSettings: Catalog<typeof en> = {
     locationLabel: "Dónde guarda el servicio lo que recibe",
     locationHelp: "Solo si su documentación lo dice y tienes contrato con él. Una dirección pública nunca es esta máquina ni tu red.",
     flowReason: "Por qué es un flujo autorizado",
-    flowReasonHelp: "Lo pide el perfil de seguridad: queda escrito en la auditoría.",
-    flowTitle: "El perfil de seguridad te pide decir por qué",
+    flowReasonHelp: "Lo pide el ajuste «Asistente: modelos de tu lado»: queda escrito en la auditoría.",
+    flowTitle: "Di por qué este proveedor es un flujo autorizado",
     flowBody: "Un servicio que no está en esta máquina ni en tu red solo se enciende como flujo autorizado, con su razón escrita.",
     probe: {
       ok: "Contesta",

@@ -23,7 +23,7 @@ test("the console is published on a name of its own, with an allow-list, and mad
   await expect(page.locator("[data-state]").getByText("Private", { exact: true })).toBeVisible();
   // What it checks first is on the page before anything is asked.
   await expect(page.getByText("A second factor on every account that can sign in")).toBeVisible();
-  await expect(page.getByText("The ENS profile")).toBeVisible();
+  await expect(page.getByText("What this server allows")).toBeVisible();
   await expect(page.getByText("A name that points at this server")).toBeVisible();
   await settle(page);
   await expectNoA11yViolations(page, "Server, Console, private");

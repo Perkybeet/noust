@@ -59,14 +59,14 @@ const TABLE: PolicyTable = {
 
 const ADMIN = { ...SESSION, grant: null, role: "admin", permissions: ["self", "apps.read", "settings.read", "settings.manage", "security.manage", "accounts.read"] };
 
-function serve() {
+function serve(table: PolicyTable = TABLE) {
   return fakeBackend({
     ...signedInRoutes(ADMIN),
     // What the Approvals page asks: whether approvals apply and who decides. No rows, and no cells.
     "GET /api/approvals/policy": () => json(200, { enabled: true, approvers: ["security"], request_hours: 24, execute_minutes: 30, reason_required: false, rules: [] }),
     "GET /api/approvals": () => json(200, { approvals: [], pending: 0 }),
     // What the Approval policy page asks: the table of who calls.
-    "GET /api/config/approval-policy": () => json(200, TABLE),
+    "GET /api/config/approval-policy": () => json(200, table),
   });
 }
 
@@ -89,5 +89,22 @@ describe("Approval policy, reached from Approvals in the same tab", () => {
     await act(() => router.navigate({ to: "/settings/approvals" }));
     await findLoadedRegion("Approval requests");
     expect(screen.queryByText("This page broke")).not.toBeInTheDocument();
+  });
+});
+
+describe("the note about the factory values, which is the control's and no framework's", () => {
+  it("says what the control does where it is on, and names no framework", { timeout: 30_000 }, async () => {
+    serve({ ...TABLE, profile: { token_production_approval: true } });
+    renderConsole("/settings/approval-policy");
+    expect(await screen.findByText("By default, a token proposes its changes in production")).toBeInTheDocument();
+    expect(screen.getByText(/Token changes in production wait for a person/)).toBeInTheDocument();
+    expect(screen.queryByText(/ENS/)).not.toBeInTheDocument();
+  });
+
+  it("says nothing of it where the control is off", { timeout: 30_000 }, async () => {
+    serve();
+    renderConsole("/settings/approval-policy");
+    expect((await screen.findAllByText("Update, roll back and rebuild")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("By default, a token proposes its changes in production")).not.toBeInTheDocument();
   });
 });

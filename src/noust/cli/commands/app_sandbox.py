@@ -167,8 +167,8 @@ def enable_command(
 @click.option(
     "--reason",
     default=None,
-    help="Why it cannot build in the sandbox; recorded. Required under the ENS profile "
-    "or with security.exception_reasons on.",
+    help="Why it cannot build in the sandbox; recorded. Required where the control "
+    "exception_reasons is on (a framework asks for it, or security.exception_reasons is set).",
 )
 @click.option("--yes", "-y", is_flag=True, default=False, help="Do not ask for confirmation.")
 @json_option("Print the new regime as JSON.")

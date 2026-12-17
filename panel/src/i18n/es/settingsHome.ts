@@ -21,7 +21,7 @@ export const settingsHome: Catalog<typeof en> = {
     registries: "Cuentas para descargar imágenes privadas.",
     "secret-managers": "Cajas fuertes de las que leer variables.",
     cloud: "Cuentas en la nube que crean servidores por ti.",
-    compliance: "Las normativas que sigues, como el ENS, y cómo vas.",
+    compliance: "Las normativas que sigues, como ISO/IEC 27001 o el ENS, y cómo vas.",
     "access-security": "Segundo factor, sesiones y el token para emergencias.",
     audit: "Quién hizo qué y cuándo.",
     tokens: "Claves para scripts e integración continua.",

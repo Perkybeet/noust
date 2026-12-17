@@ -25,8 +25,8 @@ export const assistantSettings = {
       decidesBody: "Nothing that changes something is done without your approval, except what you leave in the policy. All of it is written to the audit trail under its name.",
     },
     ens: {
-      title: "The ENS profile limits where the model can be",
-      body: "It only turns on with a model from this machine or your network, or with a service you declare as an authorised flow, with its reason written down.",
+      title: "Where the model can be is limited",
+      body: "The setting “Assistant: models on your side” is on: the assistant only turns on with a model from this machine or your network, or with a service you declare as an authorised flow, with its reason written down.",
     },
   },
   turnOn: {
@@ -71,8 +71,8 @@ export const assistantSettings = {
     locationLabel: "Where the service keeps what it receives",
     locationHelp: "Only if its documentation says so and you have a contract with it. A public address is never this machine or your network.",
     flowReason: "Why this is an authorised flow",
-    flowReasonHelp: "The security profile asks for it: it is written in the audit trail.",
-    flowTitle: "The security profile asks you to say why",
+    flowReasonHelp: "The setting “Assistant: models on your side” asks for it: it is written in the audit trail.",
+    flowTitle: "Say why this provider is an authorised flow",
     flowBody: "A service that is not on this machine or your network is turned on only as an authorised flow, with its reason written down.",
     probe: {
       ok: "It answers",

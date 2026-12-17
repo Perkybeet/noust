@@ -36,7 +36,7 @@ export const roles = {
   permissionCount: { one: "{count} permission", other: "{count} permissions" },
   joins: {
     label: "Governs and runs",
-    help: "This role can both run the server and govern it. A framework such as ENS asks for those apart.",
+    help: "This role can both run the server and govern it. Frameworks such as ISO/IEC 27001, SOC 2 or the ENS ask for those apart.",
     governing: "Governs",
     running: "Runs",
   },
@@ -125,7 +125,7 @@ export const roles = {
     backups_manage: "Restore, delete, and configure destinations",
     backups_read: "See backups, schedules and destinations",
     backups_run: "Create and verify backups",
-    compliance_read: "Read the ENS compliance check and its evidence report",
+    compliance_read: "Read the compliance check and its evidence report",
     databases_manage: "Install engines, drop databases, restore dumps",
     databases_read: "See database engines, databases and users",
     databases_write: "Create databases and users, run queries",

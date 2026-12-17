@@ -137,7 +137,7 @@ For a person never seen before, in this order:
 4. **`--provisioning auto`**: an account is created, active, with no password, as `--default-role`
    (never `security` or `auditor`: a person gives those), in the default team or `--default-team`.
    Its name comes from `preferred_username`, or the e-mail before the `@`, and is made unique
-   with a number. Under the ENS profile it is never `admin`. An address that already belongs to an
+   with a number. Where the control `sso_no_admin` is on it is never `admin`. An address that already belongs to an
    account that is not linked is refused rather than answered with a second account.
 5. **`--provisioning off`** (the default), or nothing above applied: refused. An administrator
    links the person by hand. The refusal is in the audit log with the subject:
@@ -159,8 +159,8 @@ noust auth oidc set corp --group-sync \
 ```
 
 * **Role**: the first `--map-role` whose group the person is in decides, in the order written. A
-  group can give `viewer`, `operator` or `admin`; never `security` or `auditor`, and under the ENS
-  profile never `admin`. An account that is a security officer or an auditor is not touched.
+  group can give `viewer`, `operator` or `admin`; never `security` or `auditor`, and where the control
+  `sso_no_admin` is on never `admin`. An account that is a security officer or an auditor is not touched.
 * **Teams**: each `--map-team` the person is in adds a membership, the strongest role if several name
   one team. A team that does not exist is skipped and said.
 * **Taking back**: leaving a group at the provider takes back what it gave at the next sign-in. Only
@@ -422,7 +422,7 @@ passkey.** That was decided, not left open, for four reasons:
   anything destructive, and would block publishing the console.
 * A provider that is compromised or misconfigured to claim MFA for everybody would otherwise
   disable the second factor of every account that signs in through it.
-* The ENS profile asks for authentication controls the audited system enforces.
+* A framework such as ISO/IEC 27001 or the ENS asks for authentication controls the audited system enforces itself.
 
 What follows:
 
@@ -432,16 +432,16 @@ What follows:
 * `--require-amr mfa` is available for the opposite: refuse a sign-in the provider did not make with
   a method you name. It can only make the sign-in stricter.
 * `noust user reset-mfa NAME` works for these accounts as for any: the next sign-in enrols again.
-* **Sudo mode** confirms with the account's own second factor. Where the profile also asks for the
-  password again (`auth.sudo.require_password`, always under ENS), an account that has no password
+* **Sudo mode** confirms with the account's own second factor. Where the control `sudo_password` is on
+  (`auth.sudo.require_password`, always where a framework asks for it), an account that has no password
   (it came in through the provider) is told how to get one, `noust user invite NAME`, which lets its owner
   set a password and an authenticator: it keeps the password only for this.
 * An account made by the provider has **no password** and cannot be signed in to with one. It is not an
   invitation waiting to be accepted: `noust user disable NAME` and `enable` bring it back active.
 
-## ENS and the rest of the security model
+## Frameworks and the rest of the security model
 
-* The ENS profile (`security.profile: ens-medium`) limits what a provider may hand out: never `admin`,
+* Where the control `sso_no_admin` is on (ISO/IEC 27001 and the ENS ask for it) a provider may not hand out `admin`,
   by default role or by group. Idle and absolute session limits, the lockout of an address on every
   wrong guess at the answer, the audit trail and the notice apply to a sign-in through a provider
   exactly as to any other.
@@ -510,7 +510,7 @@ a short list is the point).
   break-glass administrators. The refusal is decided as soon as the password is right, so a wrong
   password and a refused one cannot be told apart by an attacker.
 * The provider's sign-in, **the master token** and the command line as root work exactly as before.
-  Under the ENS profile the master token only recovers accounts, so the rule below is stricter there.
+  Where the control `master_token` is set to `recovery` the master token only recovers accounts, so the rule below is stricter there.
 * **It refuses to leave nobody able to administer.** Turning it off is refused while no administrator
   could still sign in: one who keeps a password, or one linked to an enabled provider. The same rule is
   checked where the last way in would be taken away: removing or disabling a provider, unlinking a
@@ -527,7 +527,7 @@ a short list is the point).
   `noust auth local-login exempt add NAME` once passwords are off), and the access token
   (`noust web token`) for recovery.
 * **Taking somebody out.** Removing them at the provider stops them at their next sign-in, but a session
-  they already hold lasts until it expires (`auth.session.absolute_hours`, 12 by default, 8 under ENS).
+  they already hold lasts until it expires (`auth.session.absolute_hours`, 12 by default, 8 where a framework asks for it).
   `noust user disable NAME` ends their sessions and tokens at once, and so does a
   [SCIM](#provisioning-scim) source when the provider deactivates the person.
 * **Rotating the client secret**: `noust auth oidc set corp --prompt-secret`. Changing the client id

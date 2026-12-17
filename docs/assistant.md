@@ -335,11 +335,11 @@ acted with. Deleting it does not give the month's spending back.
 every token it holds at once**. What a conversation in progress tries next fails with a sentence that says the
 assistant was turned off.
 
-## Under a security profile
+## Where a framework asks for declared flows
 
-With the `assistant_flows` control on (the ENS profile turns it on; see [COMPLIANCE.md](COMPLIANCE.md)) the
+With the `assistant_flows` control on (ENS MEDIA and ALTA turn it on; see [COMPLIANCE.md](COMPLIANCE.md)) the
 assistant is turned on only with a model on this machine or your network, or with a provider **declared an
-authorized flow with its reason recorded** (`--flow-reason`). It is off by default whatever the profile says.
+authorized flow with its reason recorded** (`--flow-reason`). It is off by default whatever the controls say.
 
 ## What it does not promise
 

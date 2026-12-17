@@ -89,7 +89,7 @@
     { "route": "/settings/approvals", "slug": "guides/security/approvals", "source": "docs/security-approvals.md", "anchor": "four-eyes-approvals" },
     { "route": "/settings/audit", "slug": "guides/security/audit", "source": "docs/security-audit.md", "anchor": "audit-log" },
     { "route": "/settings/central", "slug": "guides/fleet", "source": "docs/CENTRAL.md" },
-    { "route": "/settings/compliance", "slug": "guides/ens", "source": "docs/ENS.md" },
+    { "route": "/settings/compliance", "slug": "guides/compliance", "source": "docs/COMPLIANCE.md" },
     { "route": "/settings/console", "slug": "reference/console/start", "source": "docs/console-start.md", "anchor": "reaching-it" },
     { "route": "/settings/integrations", "slug": "guides/sources", "source": "docs/sources.md", "anchor": "github-and-github-enterprise" },
     { "route": "/settings/notifications", "slug": "guides/notifications", "source": "docs/notifications.md" },

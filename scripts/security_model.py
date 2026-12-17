@@ -289,11 +289,11 @@ GUARANTEES: tuple[Guarantee, ...] = (
         "Five roles with least privilege. Actions that are destructive or root-equivalent need "
         "sudo mode, a fresh proof of who is asking: a code from their authenticator (or a backup "
         "code), or a passkey, and the account's password as well where the policy asks for it "
-        "(always under the ENS profile), for every kind of identity (a single-sign-on user's "
+        "(always where a framework asks for it), for every kind of identity (a single-sign-on user's "
         "provider never stands in for the second factor). "
         "Where approvals are on, a root-equivalent change waits for a second person, and the "
         "approver cannot be the requester. The master token is break-glass, not the normal way "
-        "in, and is reduced to account recovery under the ENS profile. An API token never opens "
+        "in, and is reduced to account recovery where a framework asks for it. An API token never opens "
         "sudo mode, so one made for an account is refused wherever it is asked; the one way "
         "round is explicit (`noust token create --elevated`, `allow_elevated` in the API), "
         "issued only by whoever governs accounts, listed as such, refused wherever the "
@@ -405,7 +405,7 @@ GUARANTEES: tuple[Guarantee, ...] = (
         "lines are shipped to journald, syslog or standard output as they are written. **When "
         "the log cannot be written the action still happens** (an action must not fail for "
         "being recorded), the failure is kept, and `noust health` and the console report it as "
-        "an *issue*, not a warning: under the ENS profile an action that leaves no record is a "
+        "an *issue*, not a warning: where a framework asks for it an action that leaves no record is a "
         "failure of its own.",
         "`core/audit/` (`record`, `chain`, `catalog`, `sinks`, `status`); `docs/security-audit.md#audit-log`.",
         (
@@ -433,8 +433,8 @@ GUARANTEES: tuple[Guarantee, ...] = (
         "the audit trail. Files that hold one are `0600`. A central can seal its keys and "
         "tokens under a passphrase that is never stored (scrypt, then AES-256-CBC with an "
         "HMAC). A remote destination made with `noust backup destination add` is encrypted "
-        "unless `--no-encrypt` says otherwise; with `backup.encryption: required` or the ENS "
-        "profile nothing leaves for an unencrypted destination, and the refusal comes before "
+        "unless `--no-encrypt` says otherwise; with `backup.encryption: required` or a framework "
+        "that asks for it nothing leaves for an unencrypted destination, and the refusal comes before "
         "`rclone` runs. A backup's metadata is signed and a scheduled backup is deep-verified "
         "before it is sent. `noust health` names the destinations that send in clear.",
         "`core/redact.py`, `core/sealing.py`, `managers/backup_destinations.py`, "
@@ -500,16 +500,19 @@ GUARANTEES: tuple[Guarantee, ...] = (
     ),
     Guarantee(
         11,
-        "A compliance profile is one module that every area reads",
+        "Compliance is one module that every area reads",
         "A hardening profile that each area applies for itself drifts: the profile is whatever "
-        "the last area decided. A profile that is one module every area reads can be checked "
+        "the last area decided. A set of controls that is one module every area reads can be checked "
         "in one place.",
-        "`security.profile: ens-medium` fixes, in one module, the values Spain's Esquema Nacional "
-        "de Seguridad (RD 311/2022) expects of a category MEDIUM system: sessions, lockout, "
-        "passwords, token lifetimes, audit retention, approvals, reasons for changes, backup "
-        "encryption, the console's certificate. `noust ens check` compares the server with "
-        "it and `noust ens report` writes the evidence.",
-        "`core/ens/profile.py`; the mapping control by control is `docs/ENS.md`.",
+        "Each control (a session limit, a reason for every change, encrypted backups, the console "
+        "kept on loopback, passwords, token lifetimes, audit retention, approvals) is decided in "
+        "one table, and every area reads it. Nine frameworks (the ENS in three categories, "
+        "ISO/IEC 27001, NIS2, CIS in two groups, SOC 2 and the GDPR) are presets over it, and "
+        "`security.profile: ens-medium`, the form from before them, still means ENS MEDIA. "
+        "`noust compliance check` compares the server with each framework that is on; "
+        "`noust ens check` and `noust ens report` do it for Spain's Esquema Nacional de "
+        "Seguridad (RD 311/2022) and write its evidence.",
+        "`core/compliance/` (`controls`, `frameworks`, `resolve`); the mapping control by control is `docs/COMPLIANCE.md`, and for the ENS `docs/ENS.md`.",
         (
             "tests/test_ens_profile.py::TestEveryAreaReadsTheOneModule",
             "tests/test_ens_profile.py::TestTheProfilesNumbers::test_outside_the_profile_nothing_is_forced",
@@ -882,12 +885,12 @@ def block_roles() -> str:
     from noust.web.permissions.roles import ROLE_PERMISSIONS
 
     # What a server is seeded with (the administrator holds the three duties: one person running
-    # their own servers needs one account, item 83), the administrator as the ENS review decided it
-    # (what a framework that keeps duties apart asks of it, and what a server that ran the
+    # their own servers needs one account, item 83), the administrator as a framework that keeps duties apart
+    # decides it (what it asks of the role, and what a server that ran the
     # roles_split control saved it as when it moved to editable roles), and the protected owner.
     columns = {
         **{role: SHIPPED[role].permissions for role in SHIPPED},
-        "admin (ENS review)": ROLE_PERMISSIONS["admin"],
+        "admin (roles split)": ROLE_PERMISSIONS["admin"],
         "owner": ALL_PERMISSIONS,
     }
     headers = {"admin": "admin (ships)"}

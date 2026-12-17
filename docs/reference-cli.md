@@ -27,7 +27,7 @@ noust 2fa backup-codes [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `-f`, `--force` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust 2fa confirm
 
@@ -41,7 +41,7 @@ Arguments: `code`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust 2fa disable
 
@@ -55,7 +55,7 @@ Arguments: `code`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust 2fa enroll
 
@@ -67,7 +67,7 @@ noust 2fa enroll [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust 2fa status
 
@@ -80,7 +80,7 @@ noust 2fa status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust access
 
@@ -109,7 +109,7 @@ Arguments: `username`
 | `--project` | The project of that team. |  |
 | `--env` | The environment of that project. |  |
 | `--scope` | Where; the narrowest of --team, --project and --env by default. 'instance' is the whole server: one more role of the account, as 'noust user roles' sets them. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust access list
 
@@ -124,7 +124,7 @@ noust access list [OPTIONS]
 | `--user` | Only this account's. |  |
 | `--team` | Only what is held in this team. |  |
 | `--json` | Print the bindings as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust access permissions
 
@@ -137,7 +137,7 @@ noust access permissions [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the permissions as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust access revoke
 
@@ -151,7 +151,7 @@ Arguments: `binding_id`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust access role
 
@@ -178,7 +178,7 @@ Arguments: `name`
 | `--permission` | A permission the role holds (repeat). 'noust access permissions' lists them. |  |
 | `--label` | What the console shows; the name by default. |  |
 | `--description` | What the role is for. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust access role duplicate
 
@@ -193,7 +193,7 @@ Arguments: `name`, `new_name`
 | Option | What it does | Default |
 |---|---|---|
 | `--label` | Its label; the original's by default. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust access role list
 
@@ -206,7 +206,7 @@ noust access role list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the roles as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust access role offers
 
@@ -223,7 +223,7 @@ Arguments: `name`
 | `--accept` | An offered permission to add (repeat). |  |
 | `--dismiss` | An offered permission to leave out (repeat). |  |
 | `--json` | Print the role as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust access role remove
 
@@ -238,7 +238,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--yes`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust access role reset
 
@@ -252,7 +252,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust access role set
 
@@ -269,7 +269,7 @@ Arguments: `name`
 | `--permission` | Replace its permissions (repeat). |  |
 | `--label` | Its new label. |  |
 | `--description` | Its new description. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust access role show
 
@@ -284,7 +284,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the role as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust alert
 
@@ -310,7 +310,7 @@ Arguments: `name`
 |---|---|---|
 | `--app` | The application the alert is about; leave out for the server's. | `` |
 | `--by` | Who is taking it, as the channels will say. | `cli` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust alert disable
 
@@ -324,7 +324,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust alert enable
 
@@ -338,7 +338,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust alert list
 
@@ -354,7 +354,7 @@ noust alert list [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the rules as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust alert metrics
 
@@ -370,7 +370,7 @@ noust alert metrics [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the metrics as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust alert remove
 
@@ -384,7 +384,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust alert set
 
@@ -410,7 +410,7 @@ Arguments: `name`
 | `--remind` | Say it again every cooldown while it keeps firing. |  |
 | `--disabled` | Create it switched off. |  |
 | `--note` | Free text for whoever reads the rule later. | `` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust alert status
 
@@ -426,7 +426,7 @@ noust alert status [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the firing alerts as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust alert unack
 
@@ -441,7 +441,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--app` | The application the alert is about; leave out for the server's. | `` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust app
 
@@ -475,7 +475,7 @@ Arguments: `domain`
 | `--accept-host-access` | Adopt although the stack runs with what gives this server to a container (a device, the Docker socket, a path of the server): recorded as accepted, with your name, as the application's compose exception. |  |
 | `--yes`, `-y` | Adopt without asking. |  |
 | `--json` | Print what was adopted as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app adopt-site
 
@@ -494,7 +494,7 @@ Arguments: `domain`
 | `--path` | The directory of its files (the unit's WorkingDirectory or the site's root otherwise). |  |
 | `--yes`, `-y` | Adopt without asking. |  |
 | `--json` | Print what was adopted as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app apply
 
@@ -515,7 +515,7 @@ Arguments: `domain`, `file`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the plan and what was applied as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app backup-before-update
 
@@ -530,7 +530,7 @@ Arguments: `domain`, `state`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the setting as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app backup-required
 
@@ -545,7 +545,7 @@ Arguments: `domain`, `state`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the setting as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app branch
 
@@ -564,7 +564,7 @@ Arguments: `domain`, `branch`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the branch as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app build
 
@@ -598,7 +598,7 @@ Arguments: `domain`
 | `--timeout` | How long the install and the build may each take before they are stopped (the server's deploy.install_timeout and deploy.build_timeout otherwise). |  |
 | `--file` | Replace the whole block with a YAML file holding 'build:'; '-' reads stdin. |  |
 | `--json` | Print the build block now in force as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app build show
 
@@ -613,7 +613,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the build block as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app build unset
 
@@ -627,7 +627,7 @@ Arguments: `domain`, `keys`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app cache
 
@@ -652,7 +652,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was freed as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app cache show
 
@@ -667,7 +667,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the cache as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app clone
 
@@ -691,7 +691,7 @@ Arguments: `domain`, `new_domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print what was applied as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app compose
 
@@ -716,7 +716,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the document and where Noust keeps it as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app compose replace
 
@@ -734,7 +734,7 @@ Arguments: `domain`
 | `--check` | Only judge it: write nothing and run nothing. |  |
 | `--apply` | Update the stack to run it now, behind the health gate; without it the stack runs it at its next update. |  |
 | `--json` | Print the outcome as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app compose reset
 
@@ -748,7 +748,7 @@ Arguments: `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app compose set
 
@@ -770,7 +770,7 @@ Arguments: `domain`
 | `--service` | Build and start only this service (and what it depends on); repeat it. |  |
 | `--all-services` | Build and start every service again. |  |
 | `--json` | Print the settings now in force as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app compose show
 
@@ -785,7 +785,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the settings as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app compose variables
 
@@ -800,7 +800,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the variables as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app container
 
@@ -825,7 +825,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the finding as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app container set
 
@@ -860,7 +860,7 @@ Arguments: `domain`
 | `--clear` | Go back to the default of a setting: it is read from the Dockerfile or the image again. |  |
 | `--clear-registry` | Remove the registry account. |  |
 | `--json` | Print the settings now as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app container show
 
@@ -875,7 +875,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the settings as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app deploy-key
 
@@ -902,7 +902,7 @@ Arguments: `domain`, `key`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app deploy-key forget-host
 
@@ -920,7 +920,7 @@ Arguments: `host`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app deploy-key generate
 
@@ -939,7 +939,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the key as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app deploy-key hosts
 
@@ -955,7 +955,7 @@ noust app deploy-key hosts [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the pinned host keys as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app deploy-key import
 
@@ -975,7 +975,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the key as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app deploy-key list
 
@@ -991,7 +991,7 @@ noust app deploy-key list [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the keys as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app deploy-key pin-host
 
@@ -1010,7 +1010,7 @@ Arguments: `host`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the pinned host key as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app deploy-key prune
 
@@ -1025,7 +1025,7 @@ noust app deploy-key prune [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app deploy-key remove
 
@@ -1043,7 +1043,7 @@ Arguments: `domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app deploy-key rotate
 
@@ -1063,7 +1063,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the key as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app deploy-key show
 
@@ -1081,7 +1081,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the key (never its private half) as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app deploy-key test
 
@@ -1098,7 +1098,7 @@ Arguments: `domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app deploy-log
 
@@ -1118,7 +1118,7 @@ Arguments: `domain`, `deployment_id`
 | `--sanitize` | Mask what looks like a credential and strip control sequences, to share the log. |  |
 | `--tail` | Only this many bytes, from the end. |  |
 | `--json` | Print the log and whether it was cut as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app discover
 
@@ -1131,7 +1131,7 @@ noust app discover [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the sites as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app disk
 
@@ -1150,7 +1150,7 @@ Arguments: `domain`
 | `--no-limit` | Remove the limit. |  |
 | `--kernel`, `--no-kernel` | Give the limit to the kernel as a project quota (XFS or ext4 mounted with prjquota), or take it off. The writes themselves are then refused at the limit. |  |
 | `--json` | Print the disk as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app exec
 
@@ -1167,7 +1167,7 @@ Arguments: `domain`, `command`
 | `--service` | The Compose service to run it in, for a stack that runs several. |  |
 | `--timeout` | Seconds it may run; 300 by default, at most terminal.exec.max_seconds. |  |
 | `--json` | Print how it went as JSON, after its output. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app export
 
@@ -1188,7 +1188,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | The export is JSON already; accepted for scripts that always pass it. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app files
 
@@ -1212,7 +1212,7 @@ Arguments: `domain`, `path`, `destination`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app files list
 
@@ -1227,7 +1227,7 @@ Arguments: `domain`, `path`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the listing as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app files mkdir
 
@@ -1241,7 +1241,7 @@ Arguments: `domain`, `path`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app files move
 
@@ -1256,7 +1256,7 @@ Arguments: `domain`, `source`, `destination`
 | Option | What it does | Default |
 |---|---|---|
 | `--replace` | Replace what is at DESTINATION. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app files put
 
@@ -1271,7 +1271,7 @@ Arguments: `domain`, `source`, `path`
 | Option | What it does | Default |
 |---|---|---|
 | `--replace` | Replace a file that is there. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app files remove
 
@@ -1287,7 +1287,7 @@ Arguments: `domain`, `path`
 |---|---|---|
 | `--recursive`, `-r` | Delete a directory and what is in it. |  |
 | `--yes`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app follow-tags
 
@@ -1306,7 +1306,7 @@ Arguments: `domain`, `pattern`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print what the application follows as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app git-credential
 
@@ -1334,7 +1334,7 @@ Arguments: `domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app git-credential set
 
@@ -1353,7 +1353,7 @@ Arguments: `domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app git-credential show
 
@@ -1371,7 +1371,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the state (never the token) as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app hardening
 
@@ -1400,7 +1400,7 @@ Arguments: `domain`, `profile`
 | `--no-restart` | Write the unit but do not restart: the running process keeps its sandbox. |  |
 | `--yes`, `-y` | Do not ask for confirmation. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app hardening status
 
@@ -1415,7 +1415,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app headless
 
@@ -1432,7 +1432,7 @@ Arguments: `domain`
 | `--remove-site`, `--keep-site` | Also remove the site Noust wrote for it (asked when not given). |  |
 | `--yes`, `-y` | Remove the site without asking. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app health
 
@@ -1463,7 +1463,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the health check settings as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app hooks
 
@@ -1487,7 +1487,7 @@ Arguments: `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app hooks set
 
@@ -1503,7 +1503,7 @@ Arguments: `domain`
 |---|---|---|
 | `--file` | YAML with 'hooks:' and its phases, the shape of a noust.yaml; '-' reads stdin. |  |
 | `--json` | Print the hooks now in force as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app hooks show
 
@@ -1518,7 +1518,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the hooks as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app identity
 
@@ -1546,7 +1546,7 @@ Arguments: `domain`
 | `--shared-group` | Let the new account join this group, for an application that writes outside its own folder into one the group can write (an upload directory the web server serves). |  |
 | `--yes`, `-y` | Do not ask for confirmation. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app identity status
 
@@ -1561,7 +1561,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the account as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app import
 
@@ -1584,7 +1584,7 @@ Arguments: `file`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the plan and what was applied as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app limits
 
@@ -1603,7 +1603,7 @@ Arguments: `domain`
 | `--tasks` | Processes and threads it may run, or none. |  |
 | `--restart` | Restart now so the new limits apply. |  |
 | `--json` | Print the limits as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app migrate
 
@@ -1620,7 +1620,7 @@ Arguments: `domain`
 | `--persist` | Keep this path in shared/ across releases. Repeat for each; replaces detection. |  |
 | `--yes`, `-y` | Do not ask for confirmation. |  |
 | `--json` | Print the migration plan (or, with --yes, its result) as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app mount
 
@@ -1645,7 +1645,7 @@ Arguments: `domain`, `source`, `target`
 | Option | What it does | Default |
 |---|---|---|
 | `--writable` | Mount it read-write. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app mount file
 
@@ -1661,7 +1661,7 @@ Arguments: `domain`, `target`
 |---|---|---|
 | `--from` | Read the text from this file instead of standard input. |  |
 | `--mode` | Permissions in octal digits. | `600` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app mount list
 
@@ -1676,7 +1676,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the mounts as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app mount remove
 
@@ -1691,7 +1691,7 @@ Arguments: `domain`, `target`
 | Option | What it does | Default |
 |---|---|---|
 | `--yes`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app mount show
 
@@ -1705,7 +1705,7 @@ Arguments: `domain`, `target`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app move
 
@@ -1726,7 +1726,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print where it is now as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app networks
 
@@ -1741,7 +1741,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the networks as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app packages
 
@@ -1767,7 +1767,7 @@ Arguments: `domain`, `names`
 |---|---|---|
 | `--no-install` | Only record the list: the next update installs. |  |
 | `--json` | Print the packages as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app packages install
 
@@ -1782,7 +1782,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the packages as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app packages remove
 
@@ -1797,7 +1797,7 @@ Arguments: `domain`, `names`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the packages as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app packages set
 
@@ -1813,7 +1813,7 @@ Arguments: `domain`, `names`
 |---|---|---|
 | `--no-install` | Only record the list: the next update installs. |  |
 | `--json` | Print the packages as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app packages show
 
@@ -1828,7 +1828,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the packages as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app pending
 
@@ -1843,7 +1843,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the changes as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy
 
@@ -1877,7 +1877,7 @@ Arguments: `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy clients issue
 
@@ -1894,7 +1894,7 @@ Arguments: `domain`, `name`
 | `--days` | How long the certificate is valid. | `365` |
 | `--out` | Where the files go: NAME.p12 (for a browser), NAME.crt, NAME.key and ca.crt. | `.` |
 | `--json` | Print the password and the files written as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy clients list
 
@@ -1909,7 +1909,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the certificates as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy clients revoke
 
@@ -1925,7 +1925,7 @@ Arguments: `domain`, `serial`
 |---|---|---|
 | `--accept-lockout` | Go ahead although it is the last valid certificate of a site that asks for one. |  |
 | `--json` | Print the answer as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy http3
 
@@ -1940,7 +1940,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the answer as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy private
 
@@ -1965,7 +1965,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the certificate as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy private disable
 
@@ -1981,7 +1981,7 @@ Arguments: `domain`
 |---|---|---|
 | `--accept-lockout` | Go ahead although the list refuses the address you are connected from. |  |
 | `--json` | Print the answer as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy private enable
 
@@ -1999,7 +1999,7 @@ Arguments: `domain`
 | `--cidr` | A private range to allow as well. |  |
 | `--accept-lockout` | Go ahead although the list refuses the address you are connected from. |  |
 | `--json` | Print the answer as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy private networks
 
@@ -2012,7 +2012,7 @@ noust app policy private networks [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the networks as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy private show
 
@@ -2027,7 +2027,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the answer as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy ranges
 
@@ -2041,7 +2041,7 @@ noust app policy ranges [OPTIONS]
 |---|---|---|
 | `--refresh` | Fetch Cloudflare's published ranges and apply them. |  |
 | `--json` | Print the ranges as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy reset
 
@@ -2056,7 +2056,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the policy now in force as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy route
 
@@ -2089,7 +2089,7 @@ Arguments: `domain`, `path`
 | `--code` | Redirect status. | `301` |
 | `--drop-path` | Redirect without the rest of the path. |  |
 | `--json` | Print the policy now in force as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy route list
 
@@ -2104,7 +2104,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the routes as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy route remove
 
@@ -2119,7 +2119,7 @@ Arguments: `domain`, `path`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the policy now in force as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy set
 
@@ -2166,7 +2166,7 @@ Arguments: `domain`
 | `--clear-waf-exclusions` | Leave no rule out for the site. |  |
 | `--accept-lockout` | Go ahead although the lists refuse the address you are connected from. |  |
 | `--json` | Print the policy now in force as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy show
 
@@ -2181,7 +2181,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the policy as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy user
 
@@ -2207,7 +2207,7 @@ Arguments: `domain`, `username`
 |---|---|---|
 | `--password-stdin` | Read the password from standard input. |  |
 | `--json` | Print the policy as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy user remove
 
@@ -2222,7 +2222,7 @@ Arguments: `domain`, `username`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the policy as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy waf
 
@@ -2248,7 +2248,7 @@ Arguments: `domain`
 |---|---|---|
 | `--limit` |  | `20` |
 | `--json` | Print the events as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy waf install
 
@@ -2261,7 +2261,7 @@ noust app policy waf install [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app policy waf show
 
@@ -2276,7 +2276,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the answer as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app process
 
@@ -2301,7 +2301,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the processes as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app process logs
 
@@ -2316,7 +2316,7 @@ Arguments: `domain`, `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--lines`, `-n` |  | `100` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app process remove
 
@@ -2331,7 +2331,7 @@ Arguments: `domain`, `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--yes`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app process scale
 
@@ -2346,7 +2346,7 @@ Arguments: `domain`, `name`, `instances`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app process set
 
@@ -2365,7 +2365,7 @@ Arguments: `domain`, `name`, `command`
 | `--cpu` | CPUQuota of each copy. |  |
 | `--tasks` | TasksMax of each copy. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app process-types
 
@@ -2390,7 +2390,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the process types as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app promote
 
@@ -2411,7 +2411,7 @@ Arguments: `domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app promotion
 
@@ -2426,7 +2426,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the targets as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app reclaim
 
@@ -2443,7 +2443,7 @@ Arguments: `domain`
 | `--accept-recreate` | Hand it back even if starting the unit would recreate a container. |  |
 | `--yes`, `-y` | Hand it back without asking. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app replicas
 
@@ -2458,7 +2458,7 @@ Arguments: `domain`, `copies`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the copies as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app replication
 
@@ -2473,7 +2473,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the verdict as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app sandbox
 
@@ -2513,7 +2513,7 @@ Arguments: `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why it cannot build in the sandbox; recorded. Required under the ENS profile or with security.exception_reasons on. |  |
+| `--reason` | Why it cannot build in the sandbox; recorded. Required where the control exception_reasons is on (a framework asks for it, or security.exception_reasons is set). |  |
 | `--yes`, `-y` | Do not ask for confirmation. |  |
 | `--json` | Print the new regime as JSON. |  |
 
@@ -2533,7 +2533,7 @@ Arguments: `domain`
 | `--network` | strict: install without the application's variables, build without a network. |  |
 | `--pty`, `--no-pty` | Build on a terminal, for build scripts that reopen /dev/stderr. |  |
 | `--json` | Print the new regime as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app sandbox self-test
 
@@ -2546,7 +2546,7 @@ noust app sandbox self-test [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the checks as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app sandbox status
 
@@ -2561,7 +2561,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the build regime as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app sandbox test
 
@@ -2576,7 +2576,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the trial's outcome as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app source
 
@@ -2604,7 +2604,7 @@ Arguments: `domain`, `new_source`
 | `--no-check` | Do not ask the remote whether it can be read and has the branch (needs --branch). |  |
 | `-y`, `--yes` | Change it without asking. |  |
 | `--json` | Print the plan, or what was changed, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app source reset
 
@@ -2618,7 +2618,7 @@ Arguments: `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app source set
 
@@ -2639,7 +2639,7 @@ Arguments: `domain`
 | `--clear-watch-paths` | Remove every watch path. |  |
 | `--skip-markers`, `--no-skip-markers` | Skip a push whose commits all say [skip ci] or [skip cd]. |  |
 | `--json` | Print the options now in force as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app source show
 
@@ -2654,7 +2654,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the source options as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app stop-grace
 
@@ -2672,7 +2672,7 @@ Arguments: `domain`
 | `--signal` | The signal that asks it to stop (default SIGTERM). |  |
 | `--reset` | Go back to systemd's own: 90 seconds and SIGTERM. |  |
 | `--json` | Print the stop policy now in force as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app tag
 
@@ -2696,7 +2696,7 @@ Arguments: `domain`, `tags`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app tag deploy
 
@@ -2713,7 +2713,7 @@ Arguments: `tag_name`
 | `--force` | Rebuild applications even when their branch has nothing new. |  |
 | `--stop-on-failure` | Leave the rest alone after the first one that fails. |  |
 | `--json` | Print what came of each application as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app tag list
 
@@ -2729,7 +2729,7 @@ Arguments: `domain`
 |---|---|---|
 | `--tag` | Only the applications with this tag. |  |
 | `--json` | Print the tags as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app tag remove
 
@@ -2743,7 +2743,7 @@ Arguments: `domain`, `tags`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app tag restart
 
@@ -2758,7 +2758,7 @@ Arguments: `tag_name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what came of each as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app tag set
 
@@ -2772,7 +2772,7 @@ Arguments: `domain`, `tags`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app traffic
 
@@ -2789,7 +2789,7 @@ Arguments: `domain`
 | `--window` | How far back to look. | `24h` |
 | `--top` | Entries in each ranking. | `10` |
 | `--json` | Print the traffic as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app tuning
 
@@ -2816,7 +2816,7 @@ Arguments: `domain`
 | `--no-restart` | Write the unit but do not restart. |  |
 | `--yes`, `-y` | Do not ask for confirmation. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app tuning set
 
@@ -2846,7 +2846,7 @@ Arguments: `domain`
 | `--no-restart` | Write the unit but do not restart: the running process keeps what it has. |  |
 | `--yes`, `-y` | Do not ask for confirmation. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app tuning status
 
@@ -2861,7 +2861,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app webhook
 
@@ -2890,7 +2890,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the deliveries as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app webhook disable
 
@@ -2907,7 +2907,7 @@ Arguments: `domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app webhook registry
 
@@ -2926,7 +2926,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the addresses as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app webhook rotate
 
@@ -2945,7 +2945,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the new secret and the payload URL as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app webhook show
 
@@ -2964,7 +2964,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the state as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust app zero-downtime
 
@@ -2983,7 +2983,7 @@ Arguments: `domain`, `mode`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the mode (or what was changed) as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust approval
 
@@ -3008,7 +3008,7 @@ Arguments: `approval_id`
 | Option | What it does | Default |
 |---|---|---|
 | `--comment` | What you say to the requester. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust approval list
 
@@ -3022,7 +3022,7 @@ noust approval list [OPTIONS]
 |---|---|---|
 | `--state` | Which requests to list. | `requested` |
 | `--json` | Print the requests as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust approval policy
 
@@ -3047,7 +3047,7 @@ Arguments: `permission`, `caller`, `environment`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust approval policy set
 
@@ -3062,7 +3062,7 @@ Arguments: `permission`, `caller`, `environment`, `value`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust approval policy show
 
@@ -3077,7 +3077,7 @@ noust approval policy show [OPTIONS]
 | `--caller` | Only this class of caller. |  |
 | `--changed` | Only the cells somebody chose. |  |
 | `--json` | Print the table as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust approval reject
 
@@ -3092,7 +3092,7 @@ Arguments: `approval_id`
 | Option | What it does | Default |
 |---|---|---|
 | `--comment` | Why, shown to the requester. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust approval show
 
@@ -3107,7 +3107,7 @@ Arguments: `approval_id`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the request as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust assistant
 
@@ -3135,7 +3135,7 @@ Arguments: `question`
 | `--server` | The server it is about: a name, or 'all' (a central's servers). |  |
 | `--page` | The page the question is asked from: deployment:ID, diagnosis:DOMAIN, alert:RULE or page:/ROUTE. |  |
 | `--json` | Print the turn as JSON instead of the text. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust assistant configure
 
@@ -3152,14 +3152,14 @@ noust assistant configure [OPTIONS]
 | `--model` | The model's name, as the provider calls it. |  |
 | `--key-stdin` | Read the provider's key from one line of standard input. NOUST_ASSISTANT_API_KEY is read when this is not given. Never an argument. |  |
 | `--location` | Where a public provider keeps what it is sent, when you have a contract that says so. An address on this machine or your network says it itself. |  |
-| `--flow-reason` | Why a provider outside is an authorized flow (the contract, the data processing agreement). The ENS profile asks for it before the assistant is turned on with one. |  |
+| `--flow-reason` | Why a provider outside is an authorized flow (the contract, the data processing agreement). Needed before the assistant is turned on with one where the control assistant_flows is on. |  |
 | `--allow-private-host` | Say that this server may call the provider's host and port though they are on this machine or your network. It is kept with the assistant's settings and holds for the assistant alone: it goes with the provider and with turning the assistant off. |  |
 | `--personal-data`, `--no-personal-data` | Disguise emails and addresses with markers before they are sent (always on for a provider that is not on this machine or your network). |  |
 | `--limit` | Change a limit: steps_per_turn, input_tokens_per_conversation, spend_per_conversation, spend_per_month, actions_per_hour. Never removed. |  |
 | `--price` | What a model costs per million tokens, in the currency below. Replaces the price table. Without one there is no limit on spending, only on tokens. |  |
 | `--currency` | What the prices are in, such as EUR. |  |
 | `--no-probe` | Do not ask the provider what it can do afterwards. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust assistant disable
 
@@ -3171,7 +3171,7 @@ noust assistant disable [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust assistant enable
 
@@ -3188,14 +3188,14 @@ noust assistant enable [OPTIONS]
 | `--model` | The model's name, as the provider calls it. |  |
 | `--key-stdin` | Read the provider's key from one line of standard input. NOUST_ASSISTANT_API_KEY is read when this is not given. Never an argument. |  |
 | `--location` | Where a public provider keeps what it is sent, when you have a contract that says so. An address on this machine or your network says it itself. |  |
-| `--flow-reason` | Why a provider outside is an authorized flow (the contract, the data processing agreement). The ENS profile asks for it before the assistant is turned on with one. |  |
+| `--flow-reason` | Why a provider outside is an authorized flow (the contract, the data processing agreement). Needed before the assistant is turned on with one where the control assistant_flows is on. |  |
 | `--allow-private-host` | Say that this server may call the provider's host and port though they are on this machine or your network. It is kept with the assistant's settings and holds for the assistant alone: it goes with the provider and with turning the assistant off. |  |
 | `--personal-data`, `--no-personal-data` | Disguise emails and addresses with markers before they are sent (always on for a provider that is not on this machine or your network). |  |
 | `--limit` | Change a limit: steps_per_turn, input_tokens_per_conversation, spend_per_conversation, spend_per_month, actions_per_hour. Never removed. |  |
 | `--price` | What a model costs per million tokens, in the currency below. Replaces the price table. Without one there is no limit on spending, only on tokens. |  |
 | `--currency` | What the prices are in, such as EUR. |  |
 | `--no-probe` | Do not ask the provider what it can do afterwards. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust assistant probe
 
@@ -3208,7 +3208,7 @@ noust assistant probe [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was found as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust assistant status
 
@@ -3221,7 +3221,7 @@ noust assistant status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the settings as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust assistant usage
 
@@ -3234,7 +3234,7 @@ noust assistant usage [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the usage as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust audit
 
@@ -3257,7 +3257,7 @@ noust audit events [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--markdown` | Print the Markdown table docs/ENS.md includes. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust audit export
 
@@ -3280,7 +3280,7 @@ noust audit export [OPTIONS]
 | `--search` | Only events with these words in their event, actor, target, detail or address. |  |
 | `-o`, `--output` | Write to this file (created 0600) instead of standard output. |  |
 | `--format` | NDJSON keeps every field and the chain; CSV is for a spreadsheet. | `ndjson` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust audit list
 
@@ -3300,7 +3300,7 @@ noust audit list [OPTIONS]
 | `--correlation` | Only the events of one request, command or job. |  |
 | `--since` | Only events from this date (YYYY-MM-DD) on. |  |
 | `--json` | Print the events as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust audit prune
 
@@ -3313,7 +3313,7 @@ noust audit prune [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was deleted as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust audit recording
 
@@ -3330,7 +3330,7 @@ Arguments: `recording_id`
 | `--format` | text: what was printed and typed, with the programs' escape sequences removed. cast: the asciicast file, which any asciinema player plays. | `text` |
 | `--no-input` | With --format text, leave out what was typed. |  |
 | `--json` | Print the recording, its events and its verdict as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust audit recordings
 
@@ -3347,7 +3347,7 @@ noust audit recordings [OPTIONS]
 | `--actor` | Only the sessions of this person, as the Actor column shows them. |  |
 | `--kind` | Only an application's or the server's. |  |
 | `--json` | Print the recordings as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust audit review
 
@@ -3364,7 +3364,7 @@ noust audit review [OPTIONS]
 | `--notes` | What was looked at and what was found. | `` |
 | `--list` | List the reviews recorded so far. |  |
 | `--json` | Print the review as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust audit ship
 
@@ -3377,7 +3377,7 @@ noust audit ship [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was shipped as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust audit show
 
@@ -3392,7 +3392,7 @@ Arguments: `event`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the event as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust audit status
 
@@ -3405,7 +3405,7 @@ noust audit status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the report as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust audit verify
 
@@ -3418,7 +3418,7 @@ noust audit verify [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust auth
 
@@ -3453,7 +3453,7 @@ Arguments: `name`, `username`
 | Option | What it does | Default |
 |---|---|---|
 | `--subject` | The directory's stable identifier for the person (entryUUID, objectGUID). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth ldap remove
 
@@ -3468,7 +3468,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `-f`, `--force` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth ldap set
 
@@ -3520,7 +3520,7 @@ Arguments: `name`
 | `--map-binding` | GROUP=ROLE@TEAM[/PROJECT[/ENVIRONMENT]]: members hold this role there, a built-in one on a project or a custom one anywhere (repeat). |  |
 | `--clear-mappings` | Forget every group mapping. |  |
 | `--json` | Print the directory as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth ldap show
 
@@ -3535,7 +3535,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the directories as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth ldap test
 
@@ -3550,7 +3550,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the checks as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth local-login
 
@@ -3584,7 +3584,7 @@ Arguments: `username`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth local-login exempt remove
 
@@ -3598,7 +3598,7 @@ Arguments: `username`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth local-login off
 
@@ -3610,7 +3610,7 @@ noust auth local-login off [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth local-login on
 
@@ -3622,7 +3622,7 @@ noust auth local-login on [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth local-login status
 
@@ -3635,7 +3635,7 @@ noust auth local-login status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the setting as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth oidc
 
@@ -3659,7 +3659,7 @@ noust auth oidc identities [OPTIONS]
 |---|---|---|
 | `--user` | Only this account's. |  |
 | `--json` | Print the links as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth oidc link
 
@@ -3674,7 +3674,7 @@ Arguments: `name`, `username`
 | Option | What it does | Default |
 |---|---|---|
 | `--subject` | The provider's id (sub) for the person: it is in the audit log of a refused sign-in. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth oidc remove
 
@@ -3689,7 +3689,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `-f`, `--force` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth oidc set
 
@@ -3736,7 +3736,7 @@ Arguments: `name`
 | `--map-binding` | GROUP=ROLE@TEAM[/PROJECT[/ENVIRONMENT]]: members hold this role there, a built-in one on a project or a custom one anywhere (repeat). |  |
 | `--clear-mappings` | Forget every group mapping. |  |
 | `--redirect-uri` | The callback address, when it cannot be worked out ('' to clear). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth oidc show
 
@@ -3751,7 +3751,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the providers as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth oidc test
 
@@ -3766,7 +3766,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the checks as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth oidc unlink
 
@@ -3780,7 +3780,7 @@ Arguments: `identity_id`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth saml
 
@@ -3805,7 +3805,7 @@ Arguments: `name`, `username`
 | Option | What it does | Default |
 |---|---|---|
 | `--subject` | The provider's identifier for the person: their NameID, or the subject attribute. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth saml metadata
 
@@ -3820,7 +3820,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--origin` | The console's address, https://host (default: web.public_url). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth saml remove
 
@@ -3835,7 +3835,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `-f`, `--force` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth saml set
 
@@ -3883,7 +3883,7 @@ Arguments: `name`
 | `--clear-mappings` | Forget every group mapping. |  |
 | `--origin` | The console's address, to show what to register. |  |
 | `--json` | Print the provider as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth saml show
 
@@ -3899,7 +3899,7 @@ Arguments: `name`
 |---|---|---|
 | `--origin` | The console's address, to show what to register. |  |
 | `--json` | Print the providers as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth saml test
 
@@ -3915,7 +3915,7 @@ Arguments: `name`
 |---|---|---|
 | `--origin` | The console's address (default: web.public_url). |  |
 | `--json` | Print the checks as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth scim
 
@@ -3940,7 +3940,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `-f`, `--force` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth scim set
 
@@ -3972,7 +3972,7 @@ Arguments: `name`
 | `--map-binding` | GROUP=ROLE@TEAM[/PROJECT[/ENVIRONMENT]]: members hold this role there, a built-in one on a project or a custom one anywhere (repeat). |  |
 | `--clear-mappings` | Forget every group mapping. |  |
 | `--json` | Print the source as JSON, with its token when one was issued. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth scim show
 
@@ -3987,7 +3987,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the sources as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust auth scim users
 
@@ -4002,7 +4002,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the roster as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust backup
 
@@ -4037,7 +4037,7 @@ Arguments: `domain`
 | `--retention-count` | Keep at most this many backups of the application. |  |
 | `--retention-days` | Delete backups of the application older than this many days. |  |
 | `-t`, `--tags` | Comma-separated tags to file the backup under. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup delete
 
@@ -4052,7 +4052,7 @@ Arguments: `backup_id`
 | Option | What it does | Default |
 |---|---|---|
 | `-f`, `-y`, `--force` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup destination
 
@@ -4083,7 +4083,7 @@ Arguments: `name`
 | `--encrypt`, `--no-encrypt` | Wrap the remote in an rclone crypt backend; run 'show-key' once to keep a copy. On unless the backend is 'local' or backup.encrypt_new_destinations is false: a backup holds the .env and the database dumps, so it leaves this server encrypted unless you say --no-encrypt. |  |
 | `--key-stdin` | Encrypt with an existing key read from standard input, as 'show-key' printed it (its text, its --json, or the two passphrases on two lines). Implies --encrypt. |  |
 | `--skip-test` | Keep the destination without trying the connection first. By default one that does not connect is not saved, and an object store's bucket must exist. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup destination list
 
@@ -4096,7 +4096,7 @@ noust backup destination list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the destinations as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup destination protect
 
@@ -4108,7 +4108,7 @@ noust backup destination protect [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup destination remove
 
@@ -4123,7 +4123,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `-f`, `--force` | Do not ask for confirmation, and remove it even if a schedule references it. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup destination show-key
 
@@ -4138,7 +4138,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the keys as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup destination test
 
@@ -4152,7 +4152,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup destination update
 
@@ -4171,7 +4171,7 @@ Arguments: `name`
 | `--prompt` | Prompt for the backend's secret field. |  |
 | `--encrypt`, `--no-encrypt` | Turn encryption on or off. |  |
 | `--skip-test` | Keep the change without trying the connection first. By default a change that does not connect leaves the destination as it was. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup drill
 
@@ -4187,7 +4187,7 @@ Arguments: `domain`
 |---|---|---|
 | `--backup` | Rehearse this backup instead of the newest. |  |
 | `--json` | Print the report as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup drills
 
@@ -4203,7 +4203,7 @@ Arguments: `domain`
 |---|---|---|
 | `--limit` | How many reports to list. | `10` |
 | `--json` | Print the reports as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup encryption
 
@@ -4226,7 +4226,7 @@ noust backup encryption disable [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--yes`, `-y` | Do not ask. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup encryption enable
 
@@ -4239,7 +4239,7 @@ noust backup encryption enable [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--yes`, `-y` | Do not ask. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup encryption import-key
 
@@ -4254,7 +4254,7 @@ Arguments: `key_id`
 | Option | What it does | Default |
 |---|---|---|
 | `--passphrase-file` | Read the key from this file instead of asking for it. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup encryption rotate
 
@@ -4267,7 +4267,7 @@ noust backup encryption rotate [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--yes`, `-y` | Do not ask. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup encryption seal-existing
 
@@ -4281,7 +4281,7 @@ noust backup encryption seal-existing [OPTIONS]
 |---|---|---|
 | `--yes`, `-y` | Do not ask. |  |
 | `--json` | Print the report as JSON (needs --yes: nothing is asked). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup encryption show-key
 
@@ -4295,7 +4295,7 @@ Arguments: `key_id`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup encryption status
 
@@ -4308,7 +4308,7 @@ noust backup encryption status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup failures
 
@@ -4333,7 +4333,7 @@ noust backup failures list [OPTIONS]
 | `--subject` | Only the failures about this (a domain, Noust, engine/database). |  |
 | `--limit` | How many to list, newest first. | `20` |
 | `--json` | Print the list as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup failures show
 
@@ -4349,7 +4349,7 @@ Arguments: `failure_id`
 |---|---|---|
 | `--raw` | Print only the output, exactly as it was recorded. |  |
 | `--json` | Print the record, output included, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup import
 
@@ -4366,7 +4366,7 @@ Arguments: `directory`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup info
 
@@ -4381,7 +4381,7 @@ Arguments: `backup_id`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the backup's metadata as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup list
 
@@ -4399,7 +4399,7 @@ Arguments: `domain`
 | `-n`, `--limit` | Show at most this many backups. |  |
 | `--open` | Print the panel URL for the backup list, opening it if a display is available. |  |
 | `--json` | Print the backup list as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup priority
 
@@ -4422,7 +4422,7 @@ noust backup priority apply [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the units that changed as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup priority set
 
@@ -4439,7 +4439,7 @@ noust backup priority set [OPTIONS]
 | `--io-priority` | Priority inside best-effort: 0 first, 7 last. |  |
 | `--cpu-quota` | Ceiling in percent of one CPU (50 is half a core, 200 two), or 'none' for no ceiling. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup priority show
 
@@ -4452,7 +4452,7 @@ noust backup priority show [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the settings as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup push
 
@@ -4466,7 +4466,7 @@ Arguments: `backup_id`, `destination`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup remote-list
 
@@ -4482,7 +4482,7 @@ Arguments: `destination`
 |---|---|---|
 | `--app` | List this application's backups instead of the destination's. |  |
 | `--json` | Print the listing as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup resend
 
@@ -4496,7 +4496,7 @@ noust backup resend [OPTIONS]
 |---|---|---|
 | `--now` | Try every copy that is owed, not only the ones whose time has come. |  |
 | `--json` | Print the report as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup restore
 
@@ -4518,7 +4518,7 @@ Arguments: `backup_id`
 | `--databases-only` | Put back only the databases of a Compose stack the backup holds, leaving every file as it is. The application is stopped meanwhile. |  |
 | `--schema-changed-ok` | Put back only the files even past deployments that changed the database schema. |  |
 | `-f`, `--force` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup schedule
 
@@ -4550,7 +4550,7 @@ Arguments: `domain`
 | `--remote-only` | Keep nothing on this server: delete each backup here once every destination holds it and its upload was checked. For a small disk; needs a --destination. |  |
 | `--max-runtime` | Stop a run that takes longer than this: 90m, 2h, 1d or a number of seconds (1 minute to 7 days). No limit by default. |  |
 | `--timezone` | Read the schedule in this time zone, such as Europe/Madrid (timedatectl list-timezones lists them). The server's clock by default. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup schedule delete
 
@@ -4564,7 +4564,7 @@ Arguments: `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup schedule list
 
@@ -4579,7 +4579,7 @@ noust backup schedule list [OPTIONS]
 | `--team` | Only this team's. |  |
 | `--project` | Only what lives in the projects with this name. |  |
 | `--env` | Only what lives in the environments with this name. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup schedule update
 
@@ -4601,7 +4601,7 @@ Arguments: `domain`
 | `--remote-only`, `--keep-local` | Keep nothing on this server (delete each backup here once every destination holds it), or keep the local copies. Kept as it is when not given. |  |
 | `--max-runtime` | Stop a run that takes longer than this: 90m, 2h, 1d or a number of seconds (1 minute to 7 days). No limit by default. |  |
 | `--timezone` | Read the schedule in this time zone, such as Europe/Madrid (timedatectl list-timezones lists them). The server's clock by default. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup storage
 
@@ -4614,7 +4614,7 @@ noust backup storage [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the storage usage as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup sweep
 
@@ -4627,7 +4627,7 @@ noust backup sweep [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the report as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup verify
 
@@ -4641,7 +4641,7 @@ Arguments: `backup_id`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup volumes
 
@@ -4670,7 +4670,7 @@ Arguments: `domain`
 | `--consistency` | live copies while it runs (SQLite files are still taken whole), pause freezes the application for the copy, stop stops it. | `live` |
 | `-m`, `--description` | A note to keep with the backups. | `` |
 | `--json` | Print the backups as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup volumes delete
 
@@ -4685,7 +4685,7 @@ Arguments: `backup_id`
 | Option | What it does | Default |
 |---|---|---|
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup volumes list
 
@@ -4701,7 +4701,7 @@ Arguments: `domain`
 |---|---|---|
 | `--target` | Only this target. |  |
 | `--json` | Print the backups as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup volumes push
 
@@ -4716,7 +4716,7 @@ Arguments: `backup_id`
 | Option | What it does | Default |
 |---|---|---|
 | `--to` | A backup destination. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup volumes remote
 
@@ -4732,7 +4732,7 @@ Arguments: `domain`
 |---|---|---|
 | `--from` | A backup destination. |  |
 | `--json` | Print the listing as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup volumes restore
 
@@ -4753,7 +4753,7 @@ Arguments: `backup_id`
 | `--no-safety-copy` | Do not archive the current data first. Nothing is then left to go back to. |  |
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
 | `--json` | Print what the restore did as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup volumes run
 
@@ -4768,7 +4768,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what the run did as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup volumes schedule
 
@@ -4793,7 +4793,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup volumes schedule set
 
@@ -4820,7 +4820,7 @@ Arguments: `domain`
 | `--max-runtime` | Stop a run that takes longer than this: 90m, 2h, 1d or a number of seconds (1 minute to 7 days). No limit by default. |  |
 | `--timezone` | Read the schedule in this time zone, such as Europe/Madrid (timedatectl list-timezones lists them). The server's clock by default. |  |
 | `--json` | Print the policy as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup volumes schedule show
 
@@ -4835,7 +4835,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the policies as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup volumes targets
 
@@ -4851,7 +4851,7 @@ Arguments: `domain`
 |---|---|---|
 | `--path` | Also consider this data directory. |  |
 | `--json` | Print the targets as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust backup volumes verify
 
@@ -4867,7 +4867,7 @@ Arguments: `backup_id`
 |---|---|---|
 | `--deep` | Also extract it as a restore would. |  |
 | `--json` | Print the verdict as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust central
 
@@ -4894,7 +4894,7 @@ noust central backup [OPTIONS]
 | `--decrypt` | Decrypt an existing backup to its .tar.gz (give the file with --to), to restore it. |  |
 | `--to` | Where --decrypt writes the archive (created 0600). |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust central deploy-here
 
@@ -4917,7 +4917,7 @@ noust central deploy-here check [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the report as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust central run
 
@@ -4931,7 +4931,7 @@ noust central run [OPTIONS]
 |---|---|---|
 | `--host` | Address to listen on. The console is served over TLS whatever it is. | `0.0.0.0` |
 | `--port` | Port to listen on. | `8443` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust central schedule
 
@@ -4954,7 +4954,7 @@ noust central schedule status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the schedules as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust central schedule tick
 
@@ -4966,7 +4966,7 @@ noust central schedule tick [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust central seal
 
@@ -4978,7 +4978,7 @@ noust central seal [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust central status
 
@@ -4991,7 +4991,7 @@ noust central status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust central unlock
 
@@ -5003,7 +5003,7 @@ noust central unlock [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust central unseal
 
@@ -5015,7 +5015,7 @@ noust central unseal [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust cert
 
@@ -5044,7 +5044,7 @@ noust cert acme [OPTIONS]
 | `--eab-hmac-key-stdin` | Read the external account's HMAC key from standard input. An argument would be in ps. |  |
 | `--register` | Register the account with the authority now. |  |
 | `--json` | Print the settings as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert ca
 
@@ -5073,7 +5073,7 @@ noust cert ca init [OPTIONS]
 | `--name` | What the authority is called on a device. |  |
 | `--trust-here` | Also trust it on this server (programs here use it). |  |
 | `--json` | Print the authority as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert ca issue
 
@@ -5089,7 +5089,7 @@ Arguments: `label`, `hosts`
 |---|---|---|
 | `--days` | How long the certificate is valid. | `90` |
 | `--json` | Print the certificate as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert ca list
 
@@ -5102,7 +5102,7 @@ noust cert ca list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the certificates as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert ca remove
 
@@ -5116,7 +5116,7 @@ noust cert ca remove [OPTIONS]
 |---|---|---|
 | `--force` | Also when certificates it signed are still kept. |  |
 | `-y`, `--yes` | Do not ask. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert ca renew
 
@@ -5132,7 +5132,7 @@ Arguments: `name`
 |---|---|---|
 | `--due` | Renew every certificate that is within its window. |  |
 | `--json` | Print what was renewed as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert ca root
 
@@ -5147,7 +5147,7 @@ noust cert ca root [OPTIONS]
 | `--der` | The binary form Windows, Android and Java import. |  |
 | `--out` | Write it to this file instead of printing it (needed with --der). |  |
 | `--json` | Print the certificate and its fingerprint as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert ca status
 
@@ -5160,7 +5160,7 @@ noust cert ca status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the authority as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert ca trust
 
@@ -5178,7 +5178,7 @@ Arguments: `target`
 | `--here` | Trust the authority on this server. |  |
 | `--remove` | With --here: stop trusting it on this server. |  |
 | `--json` | Print the steps as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert create
 
@@ -5197,7 +5197,7 @@ noust cert create [OPTIONS]
 | `--nginx` | Answer the challenge through the running Nginx. |  |
 | `--apache` | Answer the challenge through the running Apache. |  |
 | `--expand` | Add these domains to the existing certificate instead of leaving it alone. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert delete
 
@@ -5212,7 +5212,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `-f`, `--force` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert info
 
@@ -5227,7 +5227,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the certificate's details as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert list
 
@@ -5241,7 +5241,7 @@ noust cert list [OPTIONS]
 |---|---|---|
 | `--open` | Print the panel URL for the certificate list, opening it if a display is available. |  |
 | `--json` | Print the certificate list as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert remove-upload
 
@@ -5256,7 +5256,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `-y`, `--yes` | Do not ask. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert renew
 
@@ -5270,7 +5270,7 @@ noust cert renew [OPTIONS]
 |---|---|---|
 | `-d`, `--domain` | Renew only this certificate. Default: every certificate that is due. |  |
 | `--force` | Renew even when the certificate is not near expiry. Counts against the rate limit. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert revoke
 
@@ -5285,7 +5285,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--delete`, `--keep-files` | Also remove the certificate files afterwards. Default: remove them. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert source
 
@@ -5300,7 +5300,7 @@ Arguments: `app_domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the description as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert upload
 
@@ -5318,7 +5318,7 @@ Arguments: `name`
 | `--key` | Its private key (PEM, no passphrase); '-' reads stdin. |  |
 | `--chain` | The intermediates (PEM), when they come apart. |  |
 | `--json` | Print the record as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert uploads
 
@@ -5331,7 +5331,7 @@ noust cert uploads [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the uploads as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cert use
 
@@ -5352,11 +5352,11 @@ Arguments: `app_domain`
 | `--dns` | Prove control with a DNS record in this account's zone (needed for a wildcard). |  |
 | `--no-order` | Only keep the choice; the next order uses it. |  |
 | `--json` | Print the certificate as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust compliance
 
-Choose compliance frameworks (ENS, ISO 27001, NIS2, CIS, SOC 2, GDPR) and their controls.
+Choose compliance frameworks (CIS, ENS, GDPR, ISO 27001, NIS2, SOC 2) and their controls.
 
 ```bash
 noust compliance [OPTIONS] COMMAND [ARGS]...
@@ -5378,7 +5378,7 @@ noust compliance check [OPTIONS]
 | `--all` | Also show the controls that pass. |  |
 | `--settings-only` | Judge the settings without reading the server's state. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust compliance controls
 
@@ -5391,7 +5391,7 @@ noust compliance controls [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the controls as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust compliance disable
 
@@ -5407,7 +5407,7 @@ Arguments: `frameworks_`
 |---|---|---|
 | `--yes`, `-y` | Do not ask for confirmation. |  |
 | `--json` | Print the plan as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust compliance enable
 
@@ -5423,7 +5423,7 @@ Arguments: `frameworks_`
 |---|---|---|
 | `--yes`, `-y` | Do not ask for confirmation. |  |
 | `--json` | Print the plan as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust compliance frameworks
 
@@ -5436,7 +5436,7 @@ noust compliance frameworks [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the frameworks as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust compliance set
 
@@ -5452,7 +5452,7 @@ Arguments: `control`, `value`
 |---|---|---|
 | `--yes`, `-y` | Do not ask for confirmation. |  |
 | `--json` | Print the plan as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust compliance show
 
@@ -5467,7 +5467,7 @@ Arguments: `framework`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the framework and its whole mapping as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust compliance status
 
@@ -5480,7 +5480,7 @@ noust compliance status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the state as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust compose
 
@@ -5505,7 +5505,7 @@ Arguments: `file`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the analysis as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust compose import
 
@@ -5525,7 +5525,7 @@ Arguments: `file`
 | `--port` | The host port of the web service on 127.0.0.1 (a free one by default). |  |
 | `--out` | Write docker-compose.yml and .env (0600, with the generated secrets) into this folder, and the files a Dokploy template mounts. |  |
 | `--json` | Print what was made as JSON (never the secrets). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust config
 
@@ -5557,7 +5557,7 @@ noust config clean [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust config get
 
@@ -5574,7 +5574,7 @@ Arguments: `key`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust config path
 
@@ -5589,7 +5589,7 @@ noust config path [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust config protect
 
@@ -5604,7 +5604,7 @@ noust config protect [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust config set
 
@@ -5624,7 +5624,7 @@ Arguments: `key`, `value`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust config show
 
@@ -5640,7 +5640,7 @@ noust config show [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the configuration as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust config upgrade
 
@@ -5656,7 +5656,7 @@ noust config upgrade [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust console
 
@@ -5680,11 +5680,11 @@ noust console expose [OPTIONS]
 |---|---|---|
 | `--domain` | The public name, already pointing at this server (console.example.com). |  |
 | `--allow-ip` | Only these addresses or networks may reach the console. Repeatable. Without it anyone can open the sign-in page; the second factor is then all that stops them. |  |
-| `--force-ens` | Publish although the ENS profile is on (it keeps the console on loopback). Asks for confirmation, needs --allow-ip, and is audited. |  |
+| `--force-ens` | Publish although the control console_exposure is refused (it keeps the console on loopback). Asks for confirmation, needs --allow-ip, and is audited. |  |
 | `--skip-dns-check` | Do not require the name to resolve to this server's addresses (a server behind NAT). |  |
 | `-y`, `--yes` | Do not ask for confirmation. |  |
 | `--json` | Print the outcome as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust console sign-in-image
 
@@ -5710,7 +5710,7 @@ noust console sign-in-image remove [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the outcome as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust console sign-in-image set
 
@@ -5730,7 +5730,7 @@ Arguments: `file`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the outcome as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust console sign-in-image show
 
@@ -5743,7 +5743,7 @@ noust console sign-in-image show [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what is there as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust console status
 
@@ -5756,7 +5756,7 @@ noust console status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the state as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust console unexpose
 
@@ -5770,7 +5770,7 @@ noust console unexpose [OPTIONS]
 |---|---|---|
 | `-y`, `--yes` | Do not ask for confirmation. |  |
 | `--json` | Print the outcome as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust context
 
@@ -5800,7 +5800,7 @@ Arguments: `name`
 | `--token-env` | A variable that holds the token. |  |
 | `--ca-file` | Trust this certificate authority. |  |
 | `--use` | Also make it the server commands run on. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust context current
 
@@ -5812,7 +5812,7 @@ noust context current [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust context list
 
@@ -5825,7 +5825,7 @@ noust context list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the contexts as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust context remove
 
@@ -5839,7 +5839,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust context use
 
@@ -5853,7 +5853,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust context verify
 
@@ -5868,7 +5868,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the answer as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust create
 
@@ -5931,7 +5931,7 @@ noust create [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust cron
 
@@ -5963,7 +5963,7 @@ Arguments: `name`, `command`
 | `--service` | Run the command in this service of the --app application's Compose stack (docker compose exec) instead of on this server. |  |
 | `--once` | Run it once, at the moment --at gives, and retire it: it leaves its result in 'cron history'. |  |
 | `--at` | With --once: when to run it, 'YYYY-MM-DD HH:MM' in this server's time (or with an offset). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cron delete
 
@@ -5978,7 +5978,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `-f`, `-y`, `--force` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cron disable
 
@@ -5992,7 +5992,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cron enable
 
@@ -6006,7 +6006,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cron history
 
@@ -6021,7 +6021,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the history as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cron ledger
 
@@ -6037,7 +6037,7 @@ Arguments: `name`
 |---|---|---|
 | `--days` | How far back to look. | `7` |
 | `--json` | Print the ledger as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cron list
 
@@ -6050,7 +6050,7 @@ noust cron list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the jobs as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cron run
 
@@ -6064,7 +6064,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cron runs
 
@@ -6080,7 +6080,7 @@ Arguments: `name`
 |---|---|---|
 | `--limit` | Most runs to show. | `10` |
 | `--json` | Print the runs as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust cron settle
 
@@ -6097,7 +6097,7 @@ Arguments: `name`
 | `--result` |  |  |
 | `--exit-kind` |  |  |
 | `--exit-status` |  |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust db
 
@@ -6126,7 +6126,7 @@ Arguments: `database`
 | `--profile` | The account's new profile. |  |
 | `--host` | The account's host. | `localhost` |
 | `--json` | Print the access list as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db adopt
 
@@ -6141,7 +6141,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--engine`, `-e` | Only this engine. Defaults to all of them. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db backup
 
@@ -6159,7 +6159,7 @@ Arguments: `database`
 | `--output`, `-o` | Where to write the file. Defaults to the engine's backup directory. A name ending in .gz is gzipped; any other is written as the engine dumps it. |  |
 | `--no-compress` | Write the dump without gzip. |  |
 | `--format` | PostgreSQL's dump format. custom (pg_dump -Fc) by default. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db backup-delete
 
@@ -6177,7 +6177,7 @@ Arguments: `file`
 | `--from` | Delete the copy on this destination instead of the local file. |  |
 | `--database`, `-d` | The database the dump is of; needed with --from. |  |
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db backup-push
 
@@ -6193,7 +6193,7 @@ Arguments: `file`
 |---|---|---|
 | `--engine`, `-e` | Engine the dump is of. |  |
 | `--to` | A backup destination. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db backup-remote
 
@@ -6209,7 +6209,7 @@ noust db backup-remote [OPTIONS]
 | `--from` | A backup destination. |  |
 | `--database`, `-d` | List this database's dumps instead of the databases. |  |
 | `--json` | Print the listing as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db backup-run
 
@@ -6227,7 +6227,7 @@ Arguments: `database`
 | `--all` | Run the policy that covers every database. |  |
 | `--manual` | Keep the dump as one of your own: retention never deletes it. The timer does not pass this. |  |
 | `--json` | Print what the run did as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db backup-schedule
 
@@ -6254,7 +6254,7 @@ Arguments: `database`
 | `--engine`, `-e` | Engine the database is on. |  |
 | `--all` | The policy that covers every database. |  |
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db backup-schedule set
 
@@ -6285,7 +6285,7 @@ Arguments: `database`
 | `--max-runtime` | Stop a run that takes longer than this: 90m, 2h, 1d or a number of seconds (1 minute to 7 days). No limit by default. |  |
 | `--timezone` | Read the schedule in this time zone, such as Europe/Madrid (timedatectl list-timezones lists them). The server's clock by default. |  |
 | `--json` | Print the policy as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db backup-schedule show
 
@@ -6302,7 +6302,7 @@ Arguments: `database`
 | `--engine`, `-e` | Engine the database is on. |  |
 | `--all` | The policy that covers every database. |  |
 | `--json` | Print the policies as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db backup-verify
 
@@ -6319,7 +6319,7 @@ Arguments: `file`
 | `--engine`, `-e` | Engine the dump is of. |  |
 | `--restore-test` | Also load it into a temporary database, dropped afterwards. |  |
 | `--json` | Print the dump and its evidence as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db backups
 
@@ -6334,7 +6334,7 @@ noust db backups [OPTIONS]
 | `--engine`, `-e` | Only this engine. Defaults to all of them. |  |
 | `--database`, `-d` | Only backups of this database. |  |
 | `--json` | Print the backup list as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db catalog
 
@@ -6347,7 +6347,7 @@ noust db catalog [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the catalog as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db choices
 
@@ -6360,7 +6360,7 @@ noust db choices [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the choices as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db config
 
@@ -6375,7 +6375,7 @@ noust db config [OPTIONS]
 | `--engine`, `-e` | Engine the credentials are for. |  |
 | `--user`, `-u` | Administrative user, such as root. |  |
 | `--password`, `-p` | Administrative password. Alone, it is asked for without echo, so it never reaches the shell history or the process list. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db connect
 
@@ -6390,7 +6390,7 @@ noust db connect [OPTIONS]
 | `--engine`, `-e` | Engine to connect to. |  |
 | `--database`, `-d` | Database to open. |  |
 | `--username`, `-u` | User to connect as. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db connect-info
 
@@ -6409,7 +6409,7 @@ Arguments: `database`
 | `--server` | This server's address as you reach it. Detected by default. |  |
 | `--ssh-user` | Account to sign in to the server as. root by default. |  |
 | `--json` | Print everything as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db connection-string
 
@@ -6426,7 +6426,7 @@ Arguments: `database`, `username`
 | `--engine`, `-e` | Engine the database is on. |  |
 | `--password`, `-p` | Password. A placeholder is printed when omitted. |  |
 | `--host` | Host the application uses. | `localhost` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db create
 
@@ -6444,7 +6444,7 @@ Arguments: `name`
 | `--owner`, `-o` | User that will own the database. |  |
 | `--encoding` | Character encoding. Defaults to UTF8. |  |
 | `--app` | Application it belongs to, so its backups include it. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db describe
 
@@ -6461,7 +6461,7 @@ Arguments: `database`, `table`
 | `--engine`, `-e` | Engine the database is on. |  |
 | `--schema` | Schema. Defaults to public, or the database on MySQL. |  |
 | `--json` | Print the structure as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db drop
 
@@ -6479,7 +6479,7 @@ Arguments: `name`
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
 | `--no-backup` | Do not take a last dump before dropping. |  |
 | `--unlink` | Also remove its variables from the applications using it. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db engines
 
@@ -6492,7 +6492,7 @@ noust db engines [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the engine list as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db explain
 
@@ -6510,7 +6510,7 @@ Arguments: `database`, `query`
 | `--analyze` | Run the statement to time it, as the superuser, inside a transaction rolled back. |  |
 | `--timeout` | Seconds. | `30` |
 | `--json` | Print the plan as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db export
 
@@ -6528,7 +6528,7 @@ Arguments: `database`, `query`
 | `--format` |  | `csv` |
 | `--max-rows` |  | `50000` |
 | `--timeout` | Seconds. | `30` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db exposure
 
@@ -6541,7 +6541,7 @@ noust db exposure [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the open ports as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db extension
 
@@ -6571,7 +6571,7 @@ Arguments: `database`, `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the extension as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db extension list
 
@@ -6591,7 +6591,7 @@ Arguments: `database`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the extensions as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db extension remove
 
@@ -6612,7 +6612,7 @@ Arguments: `database`, `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the extension as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db fix-owner
 
@@ -6631,7 +6631,7 @@ Arguments: `name`
 | `--apply` | Make the change; only show it without. |  |
 | `--force`, `-f`, `-y` | Do not ask before applying. |  |
 | `--json` | Print the plan as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db forget
 
@@ -6646,7 +6646,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--engine`, `-e` | Engine the database was on. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db globals
 
@@ -6670,7 +6670,7 @@ noust db globals dump [OPTIONS]
 |---|---|---|
 | `--output`, `-o` | Write the file here instead of the backup directory. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db globals list
 
@@ -6683,7 +6683,7 @@ noust db globals list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the files as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db globals restore
 
@@ -6699,7 +6699,7 @@ Arguments: `source`
 |---|---|---|
 | `--yes`, `-y` | Do not ask for confirmation. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db grant
 
@@ -6716,7 +6716,7 @@ Arguments: `username`, `database`
 | `--engine`, `-e` | Engine the database is on. |  |
 | `--privileges` | Comma-separated privileges. Defaults to the engine's full set. |  |
 | `--host` | Host the grant applies to. | `localhost` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db history
 
@@ -6733,7 +6733,7 @@ noust db history [OPTIONS]
 | `--limit` |  | `20` |
 | `--clear` | Forget them instead of listing them. |  |
 | `--json` | Print the history as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db import
 
@@ -6756,7 +6756,7 @@ Arguments: `database`, `file`
 | `--inspect` | Say what the file is and whether the engine can load it, and stop. |  |
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
 | `--json` | Print what the import did as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db import-all
 
@@ -6780,7 +6780,7 @@ Arguments: `file`
 | `--plan` | Say what would be created, loaded over, replaced or left out, and stop. |  |
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
 | `--json` | Print the plan or what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db info
 
@@ -6796,7 +6796,7 @@ Arguments: `name`
 |---|---|---|
 | `--engine`, `-e` | Engine the database is on. |  |
 | `--json` | Print the database's details as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db install
 
@@ -6811,7 +6811,7 @@ Arguments: `engine`
 | Option | What it does | Default |
 |---|---|---|
 | `--version` | Version to install (see 'noust db catalog'); the distribution's by default. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance
 
@@ -6838,7 +6838,7 @@ noust db instance catalog [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the catalog as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance create
 
@@ -6868,7 +6868,7 @@ Arguments: `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the instance as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance health
 
@@ -6891,7 +6891,7 @@ Arguments: `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the settings, the plan or what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance launch
 
@@ -6915,7 +6915,7 @@ Arguments: `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the command, the plan or what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance limits
 
@@ -6938,7 +6938,7 @@ Arguments: `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the settings, the plan or what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance list
 
@@ -6954,7 +6954,7 @@ noust db instance list [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the instances and the memory they hold as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance migrate
 
@@ -6978,7 +6978,7 @@ Arguments: `source`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the plan or what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance migrations
 
@@ -6994,7 +6994,7 @@ noust db instance migrations [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the moves as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance remove
 
@@ -7013,7 +7013,7 @@ Arguments: `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print what was removed as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance renew-tls
 
@@ -7032,7 +7032,7 @@ Arguments: `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the new status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance rollback
 
@@ -7051,7 +7051,7 @@ Arguments: `migration`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance show
 
@@ -7069,7 +7069,7 @@ Arguments: `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the instance as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance start
 
@@ -7087,7 +7087,7 @@ Arguments: `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the instance as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance stop
 
@@ -7105,7 +7105,7 @@ Arguments: `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the instance as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance tls
 
@@ -7126,7 +7126,7 @@ Arguments: `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the status, the plan or what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance tls-ca
 
@@ -7142,7 +7142,7 @@ noust db instance tls-ca [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the authority's certificate as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db instance upgrade
 
@@ -7163,7 +7163,7 @@ Arguments: `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print what changed as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db key
 
@@ -7180,7 +7180,7 @@ Arguments: `slot`, `key`
 | `--engine`, `-e` |  | `redis` |
 | `--hex` | KEY is the key's bytes in hexadecimal. |  |
 | `--json` | Print the preview as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db keys
 
@@ -7200,7 +7200,7 @@ Arguments: `slot`
 | `--count` |  | `100` |
 | `--type` |  |  |
 | `--json` | Print the keys as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db limits
 
@@ -7221,7 +7221,7 @@ Arguments: `engine`
 | `--remove` | Take a limit away; repeat it for several. |  |
 | `--yes`, `-y` | Accept a memory limit below what the engine uses now. |  |
 | `--json` | Print the limits or the outcome as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db link
 
@@ -7241,7 +7241,7 @@ Arguments: `domain`, `database`
 | `--extra-vars` | Also write DB_HOST, DB_PORT, DB_NAME, ... |  |
 | `--tls` | Make the application encrypt the connection and, with verify-ca or verify-full, check the engine's certificate against Noust's authority. Needs an engine that serves TLS (noust db instance tls). |  |
 | `--no-restart` | Write the variables without restarting. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db links
 
@@ -7256,7 +7256,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the list as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db list
 
@@ -7275,7 +7275,7 @@ noust db list [OPTIONS]
 | `--project` | Only what lives in the projects with this name. |  |
 | `--env` | Only what lives in the environments with this name. |  |
 | `--json` | Print the database list as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db metrics
 
@@ -7290,7 +7290,7 @@ Arguments: `engine`, `database`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the metrics as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db move
 
@@ -7311,7 +7311,7 @@ Arguments: `database`
 | `--plan` | Only say what it would do. |  |
 | `--yes`, `-y` | Do not ask before moving. |  |
 | `--json` | Print the plan or what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db pitr
 
@@ -7334,7 +7334,7 @@ noust db pitr base [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the base backup as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db pitr disable
 
@@ -7348,7 +7348,7 @@ noust db pitr disable [OPTIONS]
 |---|---|---|
 | `--delete-archive` | Also delete the archived log, the base backups and what the destinations hold of them. |  |
 | `--yes`, `-y` | Do not ask before restarting PostgreSQL. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db pitr enable
 
@@ -7367,7 +7367,7 @@ noust db pitr enable [OPTIONS]
 | `--plan` | Say what it would do and change nothing. |  |
 | `--yes`, `-y` | Do not ask before restarting PostgreSQL. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db pitr fetch
 
@@ -7382,7 +7382,7 @@ Arguments: `destination`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was downloaded as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db pitr restore
 
@@ -7400,7 +7400,7 @@ noust db pitr restore [OPTIONS]
 | `--plan` | Say what it would do and change nothing. |  |
 | `--yes`, `-y` | Do not ask before replacing the cluster. |  |
 | `--json` | Print the plan or the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db pitr run
 
@@ -7413,7 +7413,7 @@ noust db pitr run [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what the run did as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db pitr status
 
@@ -7426,7 +7426,7 @@ noust db pitr status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db pitr sync
 
@@ -7439,7 +7439,7 @@ noust db pitr sync [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was sent as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db provision
 
@@ -7461,7 +7461,7 @@ Arguments: `domain`
 | `--version` | The version of the engine the database is for, such as 17 or 11.4 ('noust db choices' lists them). The installed one when omitted. |  |
 | `--install` | Install the engine, in --version, first when it is not installed: the same as 'noust db install'. |  |
 | `--instance` | Make it on this instance Noust runs ('noust db instance list') instead of the host's engine. One is also chosen by itself when --version is what an instance runs and the host does not. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db public
 
@@ -7491,7 +7491,7 @@ Arguments: `database`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print what was removed as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db public list
 
@@ -7507,7 +7507,7 @@ noust db public list [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the databases as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db public open
 
@@ -7532,7 +7532,7 @@ Arguments: `database`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the outcome (with the password, once) as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db public show
 
@@ -7552,7 +7552,7 @@ Arguments: `database`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the exposure (and, with --reveal, the connection) as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db query
 
@@ -7568,7 +7568,7 @@ Arguments: `database`, `query`
 |---|---|---|
 | `--engine`, `-e` | Engine the database is on. |  |
 | `--write` | Allow the statement to change data. Without it the engine runs one statement as the database's read-only account. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db replica
 
@@ -7597,7 +7597,7 @@ Arguments: `code`
 | `--discard-previous` | Delete this server's old data directory once the replica streams (it is kept otherwise). |  |
 | `--plan` | Check everything and say what would be done. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db replica prepare
 
@@ -7621,7 +7621,7 @@ Arguments: `name`
 | `--plan` | Check everything and say what would be done. |  |
 | `--yes`, `-y` | Do not ask before restarting PostgreSQL. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db replica promote
 
@@ -7636,7 +7636,7 @@ noust db replica promote [OPTIONS]
 | `--engine`, `-e` | The engine: postgresql, or mysql for MySQL and MariaDB. | `postgresql` |
 | `--yes`, `-y` | Do not ask. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db replica remove
 
@@ -7654,7 +7654,7 @@ Arguments: `name`
 | `--restore-listen` | Put the address the engine listens on back as it was before the replica was prepared (restarts the engine; for MySQL and MariaDB it takes Noust's settings file off). |  |
 | `--yes`, `-y` | Do not ask. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db replica status
 
@@ -7668,7 +7668,7 @@ noust db replica status [OPTIONS]
 |---|---|---|
 | `--engine`, `-e` | Only this engine's. Without it, every engine installed. |  |
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db replica token
 
@@ -7684,7 +7684,7 @@ Arguments: `name`
 |---|---|---|
 | `--engine`, `-e` | The engine: postgresql, or mysql for MySQL and MariaDB. | `postgresql` |
 | `--token-file` | Write the join code to this file (0600) instead of printing it. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db restart
 
@@ -7698,7 +7698,7 @@ Arguments: `engine`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db restore
 
@@ -7718,7 +7718,7 @@ Arguments: `database`, `file`
 | `--no-safety-copy` | Do not dump the database first when nothing is dropped. |  |
 | `--as-superuser` | PostgreSQL: load a file Noust did not write as the server's superuser instead of the database's owner. A dump can run programs on this server (COPY ... FROM PROGRAM) with that account: use it only for a dump you made or have read, when the error says the owner may not do what it asks. Audited. |  |
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db restore-remote
 
@@ -7738,7 +7738,7 @@ Arguments: `database`, `file`
 | `--drop` | Drop the database before restoring it. A safety copy is taken first and put back if the restore fails. |  |
 | `--no-safety-copy` | Do not dump the database first when nothing is dropped. |  |
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db revoke
 
@@ -7755,7 +7755,7 @@ Arguments: `username`, `database`
 | `--engine`, `-e` | Engine the database is on. |  |
 | `--privileges` | Comma-separated privileges. Defaults to the engine's full set. |  |
 | `--host` | Host the grant applies to. | `localhost` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db row
 
@@ -7784,7 +7784,7 @@ Arguments: `database`, `table`
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
 | `--key` | column=value of the primary key. |  |
 | `--json` | Print the change as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db row insert
 
@@ -7803,7 +7803,7 @@ Arguments: `database`, `table`
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
 | `--set` | column=value, or column:=<json>; repeatable. |  |
 | `--json` | Print the change as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db row update
 
@@ -7823,7 +7823,7 @@ Arguments: `database`, `table`
 | `--key` | column=value of the primary key. |  |
 | `--set` | column=value, or column:=<json>. |  |
 | `--json` | Print the change as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db rows
 
@@ -7847,7 +7847,7 @@ Arguments: `database`, `table`
 | `--count` | Also count every matching row. |  |
 | `--timeout` | Seconds. | `30` |
 | `--json` | Print the page as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db saved
 
@@ -7873,7 +7873,7 @@ Arguments: `name`, `query`
 |---|---|---|
 | `--engine`, `-e` | Engine it is for. |  |
 | `--database`, `-d` | Database it is for; any when omitted. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db saved list
 
@@ -7888,7 +7888,7 @@ noust db saved list [OPTIONS]
 | `--engine`, `-e` | Only this engine's. |  |
 | `--database`, `-d` | Only those for this database or for any. |  |
 | `--json` | Print them as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db saved remove
 
@@ -7902,7 +7902,7 @@ Arguments: `saved_id`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db servers
 
@@ -7936,7 +7936,7 @@ Arguments: `key`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the server as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db servers list
 
@@ -7953,7 +7953,7 @@ noust db servers list [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the servers as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db settings
 
@@ -7969,7 +7969,7 @@ Arguments: `engine`, `assignments`
 |---|---|---|
 | `--yes`, `-y` | Accept what the change costs: listening beyond this server, a Redis that refuses writes or drops keys, persistence turned off. |  |
 | `--json` | Print the settings or the outcome as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db slow-queries
 
@@ -7986,7 +7986,7 @@ Arguments: `database`
 | `--engine`, `-e` | Engine the database is on. |  |
 | `--limit` |  | `20` |
 | `--json` | Print them as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db sqlite
 
@@ -8016,7 +8016,7 @@ Arguments: `domain`, `path`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db sqlite copy
 
@@ -8035,7 +8035,7 @@ Arguments: `domain`, `path`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the copy as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db sqlite list
 
@@ -8053,7 +8053,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the databases as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db start
 
@@ -8067,7 +8067,7 @@ Arguments: `engine`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db status
 
@@ -8082,7 +8082,7 @@ Arguments: `engine`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the statuses as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db stop
 
@@ -8096,7 +8096,7 @@ Arguments: `engine`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db tables
 
@@ -8115,7 +8115,7 @@ Arguments: `database`
 | `--search` | Only names containing this. |  |
 | `--kind` |  |  |
 | `--json` | Print the tables as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db tag
 
@@ -8140,7 +8140,7 @@ Arguments: `name`, `tags`
 | Option | What it does | Default |
 |---|---|---|
 | `--engine`, `-e` | The engine the database is on (postgresql, ...). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db tag list
 
@@ -8157,7 +8157,7 @@ Arguments: `name`
 | `--tag` | Only the databases with this tag. |  |
 | `--engine`, `-e` | The engine the database is on (postgresql, ...). |  |
 | `--json` | Print the tags as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db tag remove
 
@@ -8172,7 +8172,7 @@ Arguments: `name`, `tags`
 | Option | What it does | Default |
 |---|---|---|
 | `--engine`, `-e` | The engine the database is on (postgresql, ...). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db tag set
 
@@ -8187,7 +8187,7 @@ Arguments: `name`, `tags`
 | Option | What it does | Default |
 |---|---|---|
 | `--engine`, `-e` | The engine the database is on (postgresql, ...). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db tls
 
@@ -8211,7 +8211,7 @@ noust db tls disable [OPTIONS]
 |---|---|---|
 | `--engine`, `-e` | The engine. |  |
 | `--yes`, `-y` | Do not ask before restarting the engine. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db tls enable
 
@@ -8230,7 +8230,7 @@ noust db tls enable [OPTIONS]
 | `--plan` | Check the certificate and say what would be done. |  |
 | `--yes`, `-y` | Do not ask before restarting the engine. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db tls refresh
 
@@ -8243,7 +8243,7 @@ noust db tls refresh [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db tls status
 
@@ -8256,7 +8256,7 @@ noust db tls status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db transfer
 
@@ -8281,7 +8281,7 @@ Arguments: `database`
 | `--plan` | Only show what would happen. |  |
 | `-y`, `--yes` | Do not ask first. |  |
 | `--json` | Print the plan, then the job's result, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db uninstall
 
@@ -8297,7 +8297,7 @@ Arguments: `engine`
 |---|---|---|
 | `--purge` | Also delete the data and the configuration. |  |
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db unlink
 
@@ -8315,7 +8315,7 @@ Arguments: `domain`, `database`
 | `--drop` | Also drop the database, after a last dump. |  |
 | `--no-restart` | Remove the variables without restarting. |  |
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db user-create
 
@@ -8334,7 +8334,7 @@ Arguments: `username`
 | `--database`, `-d` | Database to give the new user access to. |  |
 | `--profile` | Access profile on that database. |  |
 | `--host` | Host the user may connect from. | `localhost` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db user-delete
 
@@ -8351,7 +8351,7 @@ Arguments: `username`
 | `--engine`, `-e` | Engine the user is on. |  |
 | `--host` | Host the user was created for. | `localhost` |
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db user-list
 
@@ -8365,7 +8365,7 @@ noust db user-list [OPTIONS]
 |---|---|---|
 | `--engine`, `-e` | Engine to list the users of. |  |
 | `--json` | Print the user list as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust db user-password
 
@@ -8384,7 +8384,7 @@ Arguments: `username`
 | `--no-propagate` | Do not give the new password to the applications that sign in as the user. |  |
 | `--first-password` | Give a Redis instance that has no password its first one; every client connecting without one gets NOAUTH. |  |
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust delete
 
@@ -8408,7 +8408,7 @@ Arguments: `domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust deploy
 
@@ -8434,7 +8434,7 @@ Arguments: `target`
 |---|---|---|
 | `--all` | With an application: also cancel what waits in the queue for it. |  |
 | `--wait` | Seconds to wait for the build to stop (0 to ask and return). | `30` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust deploy freeze
 
@@ -8466,7 +8466,7 @@ noust deploy freezes [OPTIONS]
 |---|---|---|
 | `--all` | Also the ones that ended or were lifted. |  |
 | `--json` | Print the freezes as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust deploy held
 
@@ -8481,7 +8481,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the answer as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust deploy keep
 
@@ -8496,7 +8496,7 @@ Arguments: `domain`, `count`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the setting as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust deploy pause
 
@@ -8526,7 +8526,7 @@ Arguments: `domain`, `choice`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the setting as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust deploy queue
 
@@ -8541,7 +8541,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the queue as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust deploy resume
 
@@ -8556,7 +8556,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what resuming did as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust deploy schedule
 
@@ -8579,7 +8579,7 @@ noust deploy schedule list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the schedules as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust deploy schedule remove
 
@@ -8593,7 +8593,7 @@ Arguments: `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust deploy schedule run
 
@@ -8607,7 +8607,7 @@ Arguments: `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust deploy schedule set
 
@@ -8626,7 +8626,7 @@ Arguments: `domain`
 | `--only-if-new`, `--always` | Do nothing when the branch (or the tags it follows) has nothing new. |  |
 | `--off` | Keep the schedule and stop its timer. |  |
 | `--json` | Print the schedule as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust deploy schedule show
 
@@ -8641,7 +8641,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the schedule as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust deploy unfreeze
 
@@ -8657,7 +8657,7 @@ Arguments: `domain`
 |---|---|---|
 | `--id` | Lift this freeze, by its number. |  |
 | `--json` | Print the freezes that were lifted as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust diagnose
 
@@ -8697,7 +8697,7 @@ Arguments: `name`
 |---|---|---|
 | `--resolver` | Ask this resolver instead of dns.resolvers. |  |
 | `--json` | Print the verdict as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns ensure
 
@@ -8718,7 +8718,7 @@ Arguments: `app_domain`, `hostname`
 | `--replace-record` | Replace the record in the way: its id, as the conflict named it. |  |
 | `--replace-current` | What that record held when you looked. |  |
 | `--json` | Print the outcome as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns provider
 
@@ -8747,7 +8747,7 @@ Arguments: `name`
 | `--token-stdin` | Read the credential from one line of standard input. |  |
 | `--credentials-stdin` | Read every field from a JSON object on standard input. |  |
 | `--automatic`, `--ask` | Create the records of a domain when it is added, without asking (providers Noust speaks to). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns provider kinds
 
@@ -8760,7 +8760,7 @@ noust dns provider kinds [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the providers as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns provider list
 
@@ -8773,7 +8773,7 @@ noust dns provider list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the accounts as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns provider remove
 
@@ -8788,7 +8788,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `-y`, `--yes` | Do not ask. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns provider set
 
@@ -8804,7 +8804,7 @@ Arguments: `name`
 |---|---|---|
 | `--automatic`, `--ask` | Create records without asking. |  |
 | `--propagation` | Seconds to wait for a challenge record. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns provider verify
 
@@ -8819,7 +8819,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the zones as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns records
 
@@ -8832,7 +8832,7 @@ noust dns records [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the records as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns release
 
@@ -8848,7 +8848,7 @@ Arguments: `app_domain`, `hostname`
 |---|---|---|
 | `--keep` | Only forget that APP uses the records; delete nothing. |  |
 | `--json` | Print the outcomes as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns server
 
@@ -8874,7 +8874,7 @@ Arguments: `address`
 |---|---|---|
 | `--hostname` | The name it has as a name server. |  |
 | `--json` | Print the secondary as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns server install
 
@@ -8888,7 +8888,7 @@ noust dns server install [OPTIONS]
 |---|---|---|
 | `--epel` | Agree to enable EPEL, where Knot comes from on RHEL. |  |
 | `--json` | Print the state as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns server key
 
@@ -8901,7 +8901,7 @@ noust dns server key [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the key as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns server remove
 
@@ -8914,7 +8914,7 @@ noust dns server remove [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--delete-zones` | Also delete the zones and records this server serves. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns server remove-secondary
 
@@ -8928,7 +8928,7 @@ Arguments: `address`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns server setup
 
@@ -8947,7 +8947,7 @@ noust dns server setup [OPTIONS]
 | `--key-stdin` | A secondary: read the primary's transfer key from one line of standard input. |  |
 | `--epel` | Agree to enable EPEL, where Knot comes from on RHEL. |  |
 | `--json` | Print the state as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns server status
 
@@ -8960,7 +8960,7 @@ noust dns server status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the state as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns sweep
 
@@ -8973,7 +8973,7 @@ noust dns sweep [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the outcomes as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns zone
 
@@ -8998,7 +8998,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns zone create
 
@@ -9018,7 +9018,7 @@ Arguments: `name`
 | `--glue` | The address of a name server inside the zone. Repeatable. |  |
 | `--dnssec` | Sign the zone. |  |
 | `--json` | Print the zone as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns zone delegation
 
@@ -9033,7 +9033,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the steps as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns zone delete
 
@@ -9048,7 +9048,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--yes` | Do not ask. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns zone dnssec
 
@@ -9067,7 +9067,7 @@ Arguments: `name`
 | `--ds-removed` | With --disable: the DS record is already gone from the registrar. |  |
 | `--ds-published` | Tell the server the registrar now has the DS record. |  |
 | `--json` | Print the state as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns zone list
 
@@ -9080,7 +9080,7 @@ noust dns zone list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the zones as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns zone record
 
@@ -9106,7 +9106,7 @@ Arguments: `zone_name`, `name`, `record_type`, `content`
 |---|---|---|
 | `--ttl` | Seconds to live. The zone's by default. |  |
 | `--json` | Print the record as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns zone record remove
 
@@ -9120,7 +9120,7 @@ Arguments: `zone_name`, `record_id`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns zone record set
 
@@ -9138,7 +9138,7 @@ Arguments: `zone_name`, `record_id`
 | `--ttl` | Seconds to live. |  |
 | `--default-ttl` | Go back to the zone's TTL. |  |
 | `--json` | Print the record as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns zone set
 
@@ -9157,7 +9157,7 @@ Arguments: `name`
 | `--ttl` | The default TTL. |  |
 | `--glue` | The address of a name server inside the zone. |  |
 | `--json` | Print the zone as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust dns zone show
 
@@ -9172,7 +9172,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the zone as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust docker
 
@@ -9206,7 +9206,7 @@ noust docker images check [OPTIONS]
 |---|---|---|
 | `--pull` | Download what moved to compare: what a Docker without buildx needs. Without it nothing is downloaded. |  |
 | `--json` | Print what was found as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust docker images list
 
@@ -9220,7 +9220,7 @@ noust docker images list [OPTIONS]
 |---|---|---|
 | `--owner` |  |  |
 | `--json` | Print the images and what updating each does as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust docker images plan
 
@@ -9235,7 +9235,7 @@ Arguments: `image`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the plan as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust docker images update
 
@@ -9252,7 +9252,7 @@ Arguments: `image`
 | `--accept-major` | Take a new major version. |  |
 | `--yes`, `-y` | Update without asking. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust docker stack
 
@@ -9282,7 +9282,7 @@ Arguments: `name`
 | `--preview` | Say what would be registered and register nothing. |  |
 | `--yes`, `-y` | Bring it without asking. |  |
 | `--json` | Print what was found, or done, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust docker stack compose
 
@@ -9323,7 +9323,7 @@ Arguments: `name`, `file`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the judgement as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust docker stack compose diff
 
@@ -9337,7 +9337,7 @@ Arguments: `name`, `version`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust docker stack compose history
 
@@ -9352,7 +9352,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the versions as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust docker stack compose restore
 
@@ -9382,7 +9382,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust docker stack list
 
@@ -9395,7 +9395,7 @@ noust docker stack list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the stacks as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust docker stack restart
 
@@ -9410,7 +9410,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust docker stack start
 
@@ -9425,7 +9425,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust docker stack stop
 
@@ -9440,7 +9440,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust domain
 
@@ -9472,7 +9472,7 @@ Arguments: `app_domain`, `domain`
 | `--own-certificate` | Give DOMAIN a certificate of its own instead of covering it with APP's. |  |
 | `--dns` | With --own-certificate: prove it with a DNS record in ACCOUNT (a wildcard needs it). |  |
 | `--http` | With --own-certificate: prove it over HTTP (the default). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust domain canonical
 
@@ -9487,7 +9487,7 @@ Arguments: `app_domain`, `spelling`
 | Option | What it does | Default |
 |---|---|---|
 | `--no-cert` | Do not extend the certificate to cover both names now. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust domain certificate
 
@@ -9506,7 +9506,7 @@ Arguments: `app_domain`, `name`
 | `--dns` | With --own: prove it with a DNS record in ACCOUNT (a wildcard needs it). |  |
 | `--http` | With --own: prove it over HTTP. |  |
 | `--reduce` | Order it again with only the names the application answers on (after a removal). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust domain disable
 
@@ -9520,7 +9520,7 @@ Arguments: `app_domain`, `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust domain enable
 
@@ -9535,7 +9535,7 @@ Arguments: `app_domain`, `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--no-cert` | Do not extend the certificate now. Run the command again to. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust domain expiry
 
@@ -9551,7 +9551,7 @@ Arguments: `app_domain`
 |---|---|---|
 | `--refresh` | Ask the registries now: the domain name goes to each one (docs/PRIVACY.md). |  |
 | `--json` | Print the registrations as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust domain list
 
@@ -9566,7 +9566,7 @@ Arguments: `app_domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the domains as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust domain port
 
@@ -9580,7 +9580,7 @@ Arguments: `app_domain`, `domain`, `port`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust domain remove
 
@@ -9594,7 +9594,7 @@ Arguments: `app_domain`, `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust domain temporary
 
@@ -9612,7 +9612,7 @@ Arguments: `app_domain`
 | `--prefix` | Make the name of one application (shop.203-0-113-10.sslip.io) instead of the server's own, numbered when another application has it. |  |
 | `--no-cert` | Do not extend the certificate now. Run the same command again to extend it. |  |
 | `--json` | Print the name as JSON (with --show). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust ens
 
@@ -9646,7 +9646,7 @@ noust ens access-review attest [OPTIONS]
 |---|---|---|
 | `--notes` | What was looked at and what was changed. | `` |
 | `--json` | Print what was recorded as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust ens access-review list
 
@@ -9659,7 +9659,7 @@ noust ens access-review list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the list and its digest as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust ens check
 
@@ -9674,7 +9674,7 @@ noust ens check [OPTIONS]
 | `--cached` | Reuse the last hardening checks instead of probing the server again (faster). |  |
 | `--all` | Also show the checks that pass. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust ens inventory
 
@@ -9699,7 +9699,7 @@ noust ens inventory list [OPTIONS]
 | `--format` | How to print it. | `table` |
 | `-o`, `--output` | Write to this file (created 0600) instead of standard output. |  |
 | `--json` | Same as --format json. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust ens inventory set
 
@@ -9718,7 +9718,7 @@ Arguments: `domain`
 | `--classification` | How its information is handled (mp.info.2). |  |
 | `--notes` | Anything else the organisation records. |  |
 | `--json` | Print the entry as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust ens profile
 
@@ -9731,7 +9731,7 @@ noust ens profile [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the profiles as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust ens report
 
@@ -9746,7 +9746,7 @@ noust ens report [OPTIONS]
 | `--output` | Directory to write the bundle to (default: ens-reports/ beside the store). |  |
 | `--cached` | Reuse the last hardening checks. |  |
 | `--json` | Print the report itself as JSON instead of writing files. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust env
 
@@ -9773,7 +9773,7 @@ Arguments: `domain`, `name`
 | `--build-only` | Only the install and the build. |  |
 | `--runtime-only` | Not the install or the build. |  |
 | `--both` | The build and the running application. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust env comment
 
@@ -9787,7 +9787,7 @@ Arguments: `domain`, `name`, `text`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust env configure
 
@@ -9801,7 +9801,7 @@ Arguments: `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust env export
 
@@ -9816,7 +9816,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `-o`, `--output` | Where to write the file. | `.env` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust env mark
 
@@ -9833,7 +9833,7 @@ Arguments: `domain`, `name`
 | `--secret` | Always treat this variable as a secret. |  |
 | `--not-secret` | Never treat this variable as a secret. |  |
 | `--auto` | Remove any override and judge this variable by its name and value again. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust env migrate
 
@@ -9848,7 +9848,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--all` | Every application whose unit still carries variables. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust env resolve
 
@@ -9862,7 +9862,7 @@ Arguments: `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust env set
 
@@ -9882,7 +9882,7 @@ Arguments: `domain`, `pairs`
 | `--both` | The build and the running application. |  |
 | `--file` | Set NAME to the content of the file at PATH (a private key, a certificate, a JSON document): a value of several lines. Repeat it. |  |
 | `--comment` | Keep this comment above each variable set here (empty takes the comment away). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust env show
 
@@ -9898,7 +9898,7 @@ Arguments: `domain`
 |---|---|---|
 | `--unmask` | Print secret values in clear instead of hiding them. |  |
 | `--json` | Print the variables as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust env sync
 
@@ -9918,7 +9918,7 @@ Arguments: `domain`
 | `--runtime-only` | Not the install or the build. |  |
 | `--both` | The build and the running application. |  |
 | `--json` | Print what changed (names, never values) as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust env unset
 
@@ -9932,7 +9932,7 @@ Arguments: `domain`, `names`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust environment
 
@@ -9959,7 +9959,7 @@ Arguments: `name`
 | `--team` | The team (default: the default team). |  |
 | `--project` | The project. | `default` |
 | `--slug` | Its short name; made from NAME when omitted. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust environment delete
 
@@ -9976,7 +9976,7 @@ Arguments: `environment`
 | `--team` | The team (default: the default team). |  |
 | `--project` | The project. | `default` |
 | `--yes`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust environment list
 
@@ -9991,7 +9991,7 @@ noust environment list [OPTIONS]
 | `--team` | Only this team's environments. |  |
 | `--project` | Only this project's environments. |  |
 | `--json` | Print the environments as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust environment rename
 
@@ -10007,7 +10007,7 @@ Arguments: `environment`, `name`
 |---|---|---|
 | `--team` | The team (default: the default team). |  |
 | `--project` | The project. | `default` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust fleet
 
@@ -10032,7 +10032,7 @@ noust fleet access [OPTIONS]
 | `--level` | The most any central may do here: read, deploy (operate and update applications) or admin. |  |
 | `--host-access` | Whether centrals may reach the host itself: SSH keys, sshd, firewall, accounts, and root-equivalent changes (raw units, cron commands, backup hooks, raw site configuration); only counts with admin. |  |
 | `--json` | Print the ceiling as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet activity
 
@@ -10047,7 +10047,7 @@ noust fleet activity [OPTIONS]
 | `--node` | Only this node (repeat for more). |  |
 | `--limit` | Events per node. | `20` |
 | `--json` | Print the view as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet apps
 
@@ -10062,7 +10062,7 @@ noust fleet apps [OPTIONS]
 | `--node` | Only this node (repeat for more). |  |
 | `--status` | Only applications in this state. |  |
 | `--json` | Print the view as JSON: every node's outcome and every application. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet authorize
 
@@ -10084,7 +10084,7 @@ noust fleet authorize [OPTIONS]
 | `--allow-self` | Authorize even though this server looks like the central that issued the key (testing only). |  |
 | `-y`, `--yes` | Replace an older token and move a background console to a service without asking. |  |
 | `--json` | Print the result, join code included, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet backups
 
@@ -10098,7 +10098,7 @@ noust fleet backups [OPTIONS]
 |---|---|---|
 | `--node` | Only this node (repeat for more). |  |
 | `--json` | Print the view as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet builder
 
@@ -10122,7 +10122,7 @@ Arguments: `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet builder list
 
@@ -10135,7 +10135,7 @@ noust fleet builder list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the builders as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet builder set
 
@@ -10150,7 +10150,7 @@ Arguments: `domain`, `node`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the builder as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet builder show
 
@@ -10165,7 +10165,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the builder as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet certs
 
@@ -10180,7 +10180,7 @@ noust fleet certs [OPTIONS]
 | `--node` | Only this node (repeat for more). |  |
 | `--expiring` | Only certificates expiring within DAYS. |  |
 | `--json` | Print the view as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud
 
@@ -10219,7 +10219,7 @@ Arguments: `name`
 | `--note` | A note, such as which project the token belongs to. |  |
 | `--no-verify` | Do not ask the provider whether it accepts the token. |  |
 | `--json` | Print the account as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud account list
 
@@ -10232,7 +10232,7 @@ noust fleet cloud account list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the accounts as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud account remove
 
@@ -10248,7 +10248,7 @@ Arguments: `name`
 |---|---|---|
 | `--force` | Remove it although servers made with it are on record. |  |
 | `--yes`, `-y` | Do not ask. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud account token
 
@@ -10264,7 +10264,7 @@ Arguments: `name`
 |---|---|---|
 | `--token-stdin` | Read the token from one line of standard input. |  |
 | `--no-verify` | Do not ask the provider whether it accepts the token. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud account verify
 
@@ -10278,7 +10278,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud catalog
 
@@ -10294,7 +10294,7 @@ Arguments: `account`
 |---|---|---|
 | `--only` | Show one list only. |  |
 | `--json` | Print the catalog as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud providers
 
@@ -10307,7 +10307,7 @@ noust fleet cloud providers [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the providers as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud script
 
@@ -10332,7 +10332,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--yes`, `-y` | Do not ask. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud script list
 
@@ -10345,7 +10345,7 @@ noust fleet cloud script list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the library as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud script preview
 
@@ -10359,7 +10359,7 @@ Arguments: `names`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud script save
 
@@ -10377,7 +10377,7 @@ Arguments: `name`
 | `--file` | Read it from this file (default: standard input). | `-` |
 | `--description` | What it does, in a line. | `` |
 | `--json` | Print the entry as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud script show
 
@@ -10391,7 +10391,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud server
 
@@ -10431,7 +10431,7 @@ Arguments: `name`
 | `--delete-on-failure` | Delete the machine when it does not join the fleet. |  |
 | `--yes`, `-y` | Do not ask: the machine costs money until it is deleted. |  |
 | `--json` | Print the node as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud server delete
 
@@ -10447,7 +10447,7 @@ Arguments: `name`
 |---|---|---|
 | `--remove-node` | Also remove the server from this central's fleet. |  |
 | `--yes`, `-y` | Do not ask. The machine and its disk are destroyed. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud server link
 
@@ -10465,7 +10465,7 @@ Arguments: `name`
 | `--id` | The provider's id for the machine. |  |
 | `--force` | Link even when the machine is not at the address the server is reached on. |  |
 | `--json` | Print the machine as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud server list
 
@@ -10478,7 +10478,7 @@ noust fleet cloud server list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the machines as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud server power-on
 
@@ -10492,7 +10492,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud server show
 
@@ -10508,7 +10508,7 @@ Arguments: `name`
 |---|---|---|
 | `--live` | Ask the provider for the machine's state too. |  |
 | `--json` | Print the machine as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet cloud server unlink
 
@@ -10522,7 +10522,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet collect
 
@@ -10547,7 +10547,7 @@ Arguments: `node`, `kind`, `item`
 | Option | What it does | Default |
 |---|---|---|
 | `--yes`, `-y` | Do not ask. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet collect disable
 
@@ -10559,7 +10559,7 @@ noust fleet collect disable [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet collect enable
 
@@ -10571,7 +10571,7 @@ noust fleet collect enable [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet collect follow
 
@@ -10585,7 +10585,7 @@ Arguments: `node`, `answer`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet collect list
 
@@ -10600,7 +10600,7 @@ noust fleet collect list [OPTIONS]
 | `--node` | Only this server's copies. |  |
 | `--kind` | Only this kind: app, database, volume or noust. |  |
 | `--json` | Print the copies as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet collect restore
 
@@ -10620,7 +10620,7 @@ Arguments: `node`, `kind`, `item`
 | `--engine` | The engine of that database. |  |
 | `--new-name` | Load a dump into a new database of this name. |  |
 | `--yes`, `-y` | Do not ask. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet collect run
 
@@ -10636,7 +10636,7 @@ Arguments: `node`
 |---|---|---|
 | `--force` | Read the whole list even when nothing changed. |  |
 | `--json` | Print how each pass went as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet collect set
 
@@ -10650,7 +10650,7 @@ Arguments: `knob`, `value`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet collect status
 
@@ -10663,7 +10663,7 @@ noust fleet collect status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet deauthorize
 
@@ -10678,7 +10678,7 @@ noust fleet deauthorize [OPTIONS]
 | `--name` | The central's name. |  |
 | `--ssh-user` | Only this account's key file. By default every file Noust writes: the tunnel account's and root's. |  |
 | `--json` | Print what was removed as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet enroll
 
@@ -10704,7 +10704,7 @@ Arguments: `name`
 | `--no-install` | Do not install Noust on the server: fail when it is not there. |  |
 | `--replace-token` | The server may already trust a token of this central: revoke it and issue a new one. |  |
 | `--json` | Print the registered node as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet jobs
 
@@ -10720,7 +10720,7 @@ Arguments: `job_id`
 |---|---|---|
 | `--limit` | How many jobs. | `20` |
 | `--json` | Print the jobs, or the job, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet link
 
@@ -10743,7 +10743,7 @@ noust fleet link [OPTIONS]
 | `--allow-host-access`, `--no-host-access` | Let centrals reach the host itself (SSH keys, sshd, firewall); off unless set. |  |
 | `-y`, `--yes` | Replace an older token and move a background console to a service without asking. |  |
 | `--json` | Print the result, link code included, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet logs
 
@@ -10763,7 +10763,7 @@ Arguments: `words`
 | `--level` | The worst level kept: err, warning, info... |  |
 | `--limit` | Lines per node. | `100` |
 | `--json` | Print the view as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet metrics
 
@@ -10779,7 +10779,7 @@ noust fleet metrics [OPTIONS]
 | `--metric` | What to compare. | `cpu` |
 | `--window` | How far back. | `24h` |
 | `--json` | Print the view as JSON, with every point. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet placement
 
@@ -10810,7 +10810,7 @@ Arguments: `domain`
 | `--canary` | The server that goes first and alone. |  |
 | `--rollback`, `--no-rollback` | Put the servers already moved back when an update stops (the default). |  |
 | `--json` | Print the placement as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet placement copy
 
@@ -10832,7 +10832,7 @@ Arguments: `domain`
 | `--plan` | Only show what would happen. |  |
 | `-y`, `--yes` | Do not ask first. |  |
 | `--json` | Print the plan, then the job's result, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet placement list
 
@@ -10845,7 +10845,7 @@ noust fleet placement list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the placements as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet placement remove
 
@@ -10860,7 +10860,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `-y`, `--yes` | Do not ask. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet placement rollout
 
@@ -10886,7 +10886,7 @@ Arguments: `domain`
 | `--plan` | Only show what would happen. |  |
 | `-y`, `--yes` | Do not ask first. |  |
 | `--json` | Print the plan, then the job's result, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet placement ship
 
@@ -10914,7 +10914,7 @@ Arguments: `domain`
 | `--plan` | Only show what would happen. |  |
 | `-y`, `--yes` | Do not ask first. |  |
 | `--json` | Print the plan, then the job's result, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet placement status
 
@@ -10929,7 +10929,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the placement and its status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet placement upstreams
 
@@ -10945,7 +10945,7 @@ Arguments: `domain`
 |---|---|---|
 | `--format` | nginx: an upstream block. list: address:port per serving server. json: everything. | `nginx` |
 | `--port` |  | `443` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet retry
 
@@ -10962,7 +10962,7 @@ Arguments: `job_id`
 | `--plan` | Only show what would happen. |  |
 | `-y`, `--yes` | Do not ask before running. |  |
 | `--json` | Print the plan, then the job's result, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet run
 
@@ -10989,7 +10989,7 @@ Arguments: `action`
 | `--plan` | Only show what would happen. |  |
 | `-y`, `--yes` | Do not ask before running. |  |
 | `--json` | Print the plan, then the job's result, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet status
 
@@ -11002,7 +11002,7 @@ noust fleet status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print every node's summary as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet unlink
 
@@ -11016,7 +11016,7 @@ noust fleet unlink [OPTIONS]
 |---|---|---|
 | `--name` | The central's name. |  |
 | `--json` | Print what was removed as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust fleet updates
 
@@ -11030,7 +11030,7 @@ noust fleet updates [OPTIONS]
 |---|---|---|
 | `--node` | Only this node (repeat for more). |  |
 | `--json` | Print the view as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust github
 
@@ -11063,7 +11063,7 @@ noust github host reset [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--force` | Change it although the server has an App. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust github host set
 
@@ -11078,7 +11078,7 @@ Arguments: `host`
 | Option | What it does | Default |
 |---|---|---|
 | `--force` | Change it although the server has an App. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust github host show
 
@@ -11091,7 +11091,7 @@ noust github host show [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the host as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust github installations
 
@@ -11105,7 +11105,7 @@ noust github installations [OPTIONS]
 |---|---|---|
 | `--sync` | Ask GitHub first and record what it lists. |  |
 | `--json` | Print the installations as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust github remove
 
@@ -11119,7 +11119,7 @@ noust github remove [OPTIONS]
 |---|---|---|
 | `-y`, `--yes` | Do not ask for confirmation. |  |
 | `--json` | Print the outcome as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust github repos
 
@@ -11132,7 +11132,7 @@ noust github repos [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the repositories as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust github setup
 
@@ -11146,7 +11146,7 @@ noust github setup [OPTIONS]
 |---|---|---|
 | `--print-manifest` | Print the manifest the console would post to GitHub. |  |
 | `--origin` | The console's address as your browser reaches it. | `http://localhost:8080` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust github status
 
@@ -11159,7 +11159,7 @@ noust github status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust gitlab
 
@@ -11184,7 +11184,7 @@ Arguments: `name`, `project`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the branches as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust gitlab connect
 
@@ -11201,7 +11201,7 @@ Arguments: `name`
 | `--host` | The GitLab host: gitlab.com or git.example.com. |  |
 | `--token-stdin` | Read the access token from standard input (else NOUST_GITLAB_TOKEN). |  |
 | `--json` | Print the connection as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust gitlab groups
 
@@ -11216,7 +11216,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the groups as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust gitlab list
 
@@ -11229,7 +11229,7 @@ noust gitlab list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the connections as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust gitlab oauth-app
 
@@ -11252,7 +11252,7 @@ noust gitlab oauth-app remove [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--host` |  |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust gitlab oauth-app set
 
@@ -11267,7 +11267,7 @@ noust gitlab oauth-app set [OPTIONS]
 | `--host` | The GitLab host it is registered on. |  |
 | `--client-id` | The application's id. |  |
 | `--client-secret-stdin` | Read the application's secret from standard input (else NOUST_GITLAB_CLIENT_SECRET). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust gitlab projects
 
@@ -11285,7 +11285,7 @@ Arguments: `name`
 | `--search` | Only projects whose name contains this. |  |
 | `--limit` |  | `200` |
 | `--json` | Print the projects as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust gitlab remove
 
@@ -11299,7 +11299,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust gitlab test
 
@@ -11314,7 +11314,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the connection as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust health
 
@@ -11354,7 +11354,7 @@ Arguments: `path`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the proposal (or, with --deploy, what was done) as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust incident
 
@@ -11381,7 +11381,7 @@ noust incident freeze [OPTIONS]
 | `--hours` | How far back the journal excerpts go. | `24` |
 | `--output` | Directory to create the package in (default: incidents/ beside the store). |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust incident status
 
@@ -11394,7 +11394,7 @@ noust incident status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the lockdown as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust incident unfreeze
 
@@ -11407,7 +11407,7 @@ noust incident unfreeze [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the lockdown that was lifted as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust list
 
@@ -11428,7 +11428,7 @@ noust list [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust log
 
@@ -11460,7 +11460,7 @@ noust log retention clear [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust log retention set
 
@@ -11475,7 +11475,7 @@ noust log retention set [OPTIONS]
 | `--days` | Drop entries older than this many days. |  |
 | `--max-use` | Use at most this many megabytes of disk. |  |
 | `--persistent`, `--volatile` | Keep the journal across reboots (or only in memory). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust log retention show
 
@@ -11491,7 +11491,7 @@ noust log retention show [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the retention as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust log search
 
@@ -11515,7 +11515,7 @@ Arguments: `words`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust logdrain
 
@@ -11556,7 +11556,7 @@ Arguments: `name`
 | `--app` | Only this application; repeat it. Without any, all. |  |
 | `--token-stdin` | Read the token or password from standard input. |  |
 | `--disabled` | Make it, but do not ship to it yet. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust logdrain disable
 
@@ -11570,7 +11570,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust logdrain enable
 
@@ -11584,7 +11584,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust logdrain list
 
@@ -11597,7 +11597,7 @@ noust logdrain list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the destinations as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust logdrain remove
 
@@ -11612,7 +11612,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--yes`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust logdrain run
 
@@ -11626,7 +11626,7 @@ noust logdrain run [OPTIONS]
 |---|---|---|
 | `--once` | Do one cycle and exit. |  |
 | `--interval` |  | `5.0` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust logdrain service
 
@@ -11648,7 +11648,7 @@ noust logdrain service install [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust logdrain service remove
 
@@ -11660,7 +11660,7 @@ noust logdrain service remove [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust logdrain service status
 
@@ -11673,7 +11673,7 @@ noust logdrain service status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the state as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust logdrain test
 
@@ -11687,7 +11687,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust logs
 
@@ -11708,7 +11708,7 @@ Arguments: `domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust manifest
 
@@ -11737,7 +11737,7 @@ Arguments: `file`
 | `--timeout` |  | `1800.0` |
 | `--restart` | Restart the applications whose variables changed, so they use them. |  |
 | `--json` | Print the outcome of each change as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust manifest export
 
@@ -11750,7 +11750,7 @@ noust manifest export [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--output`, `-o` |  |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust manifest plan
 
@@ -11766,7 +11766,7 @@ Arguments: `file`
 |---|---|---|
 | `--check` | Exit 2 when there is something to apply (for a pipeline). |  |
 | `--json` | Print the plan as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust manifest validate
 
@@ -11781,7 +11781,7 @@ Arguments: `file`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what the manifest holds as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust map
 
@@ -11797,7 +11797,7 @@ noust map [OPTIONS]
 | `--environment` | Only the environments with this slug. |  |
 | `--team` | Only this team's. |  |
 | `--json` | Print the graph as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust mcp
 
@@ -11819,7 +11819,7 @@ noust mcp disable [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust mcp enable
 
@@ -11831,7 +11831,7 @@ noust mcp enable [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust mcp groups
 
@@ -11845,7 +11845,7 @@ Arguments: `groups`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust mcp status
 
@@ -11858,7 +11858,7 @@ noust mcp status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the setting as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust mcp token
 
@@ -11878,7 +11878,7 @@ Arguments: `name`
 | `--project` | Bind it to this project of the team. |  |
 | `--env` | Bind it to this environment. |  |
 | `--expires-hours` | Lifetime in hours. A client's credential should not live forever. | `720` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust mcp tools
 
@@ -11891,7 +11891,7 @@ noust mcp tools [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the tools as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust monitor
 
@@ -11913,7 +11913,7 @@ noust monitor autoenable [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust monitor config
 
@@ -11925,7 +11925,7 @@ noust monitor config [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust monitor disable
 
@@ -11937,7 +11937,7 @@ noust monitor disable [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust monitor enable
 
@@ -11949,7 +11949,7 @@ noust monitor enable [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust monitor export
 
@@ -11962,7 +11962,7 @@ noust monitor export [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--format` | The text format to write. | `prometheus` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust monitor install
 
@@ -11974,7 +11974,7 @@ noust monitor install [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust monitor run
 
@@ -11986,7 +11986,7 @@ noust monitor run [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust monitor scan
 
@@ -12000,7 +12000,7 @@ noust monitor scan [OPTIONS]
 |---|---|---|
 | `--force-ai` | Retired. The monitor analyses nothing off this machine; it only reports. |  |
 | `--all` | Retired. Every scan already walks the whole process table. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust monitor status
 
@@ -12014,7 +12014,7 @@ noust monitor status [OPTIONS]
 |---|---|---|
 | `--open` | Print the panel URL for the dashboard, opening it if a display is available. |  |
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust monitor test-email
 
@@ -12026,7 +12026,7 @@ noust monitor test-email [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust monitor uninstall
 
@@ -12039,7 +12039,7 @@ noust monitor uninstall [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `-y`, `--yes` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust node
 
@@ -12072,7 +12072,7 @@ Arguments: `name`
 | `--inventory` | An inventory exported by the central the server comes from (noust node export): its labels, placements and the rest are recorded here once the server is added. |  |
 | `--include-ssh` | With --inventory: also apply how that central reached the server (its wait, its bastion). |  |
 | `--json` | Print the registered node as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node assign
 
@@ -12088,7 +12088,7 @@ Arguments: `name`
 |---|---|---|
 | `--team` | The team's short name ('noust team list'). |  |
 | `--json` | Print the assignment as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node export
 
@@ -12103,7 +12103,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `-o`, `--output` | Write the inventory to this file instead of printing it. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node host-key
 
@@ -12120,7 +12120,7 @@ Arguments: `name`
 | `--show` | Only show the fingerprint that is pinned and the one NAME presents now; change nothing. |  |
 | `--fingerprint` | The fingerprint of NAME's key as read on NAME itself (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub), for a script. The key is taken only when it is the one NAME presents. Without it the two are shown and the fingerprint is asked. |  |
 | `--json` | Print what NAME presents, or what was pinned, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node inventory
 
@@ -12136,7 +12136,7 @@ Arguments: `name`, `file`
 |---|---|---|
 | `--include-ssh` | Also apply how the other central reached the server (its wait, its bastion). |  |
 | `--json` | Print what was applied as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node key
 
@@ -12151,7 +12151,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the key and the authorize command as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node label
 
@@ -12166,7 +12166,7 @@ Arguments: `name`, `changes`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the node's labels as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node link
 
@@ -12192,7 +12192,7 @@ Arguments: `name`
 |---|---|---|
 | `--link-code` | The code 'noust fleet link' printed on the server; '-' reads it from stdin. Omitted, it is asked for without echo. |  |
 | `--json` | Print the registered node as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node link cancel
 
@@ -12206,7 +12206,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node link invite
 
@@ -12224,7 +12224,7 @@ Arguments: `name`
 | `--ssh-port` | The SSH port it dials. Default: the port sshd listens on here. |  |
 | `--port` | The loopback port its link listens on, on this machine. Default: a free one. |  |
 | `--json` | Print the invitation as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node link setup
 
@@ -12237,7 +12237,7 @@ noust node link setup [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node link status
 
@@ -12250,7 +12250,7 @@ noust node link status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node list
 
@@ -12263,7 +12263,7 @@ noust node list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the nodes as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node migrate-tunnel
 
@@ -12279,7 +12279,7 @@ Arguments: `name`
 |---|---|---|
 | `--join-code` | The code NAME printed; '-' reads it from stdin. Omitted, the command to run on NAME is printed. |  |
 | `--json` | Print the command, or the node, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node pause
 
@@ -12309,7 +12309,7 @@ Arguments: `name`
 |---|---|---|
 | `--join-code` | The code NAME printed for the new key; '-' reads it from stdin. Omitted, the rotation starts and the command to run on NAME is printed. |  |
 | `--json` | Print the command, or the node, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node remove
 
@@ -12326,7 +12326,7 @@ Arguments: `name`
 | `--no-revoke` | Do not ask the node to revoke this central's token. |  |
 | `-f`, `--force` | Do not ask for confirmation. |  |
 | `--json` | Print the warnings as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node resume
 
@@ -12340,7 +12340,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node show
 
@@ -12355,7 +12355,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the node and its tunnel as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node ssh
 
@@ -12378,7 +12378,7 @@ Arguments: `name`
 | `--no-test` | Keep the change without opening the tunnel first (a node that is down now). |  |
 | `--show` | Print the authorized_keys line to add on the bastion: one stream to the node, no shell. With --bastion it is the line for that bastion, and nothing is changed: ask for it first, then change the bastion once it lets the central in. |  |
 | `--json` | Print the options as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node test
 
@@ -12393,7 +12393,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust node unassign
 
@@ -12408,7 +12408,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust notify
 
@@ -12443,7 +12443,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--team` | Remove this team's channel NAME. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust notify channel set
 
@@ -12486,7 +12486,7 @@ Arguments: `name`
 | `--summary-days` | The days it goes out on, such as mon,wed,fri (every day by default). |  |
 | `--clear-summary` | Remove the channel's summary. |  |
 | `--team` | Make it the channel of this team: it hears only that team's applications. NAME is then what the team calls it. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust notify deliveries
 
@@ -12505,7 +12505,7 @@ noust notify deliveries [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the deliveries as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust notify events
 
@@ -12521,7 +12521,7 @@ noust notify events [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the events as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust notify list
 
@@ -12537,7 +12537,7 @@ noust notify list [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the channels as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust notify retry
 
@@ -12551,7 +12551,7 @@ Arguments: `delivery_id`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust notify telegram-chats
 
@@ -12568,7 +12568,7 @@ noust notify telegram-chats [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the chats as a JSON array. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust notify telegram-topics
 
@@ -12587,7 +12587,7 @@ noust notify telegram-topics [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the topics as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust notify test
 
@@ -12601,7 +12601,7 @@ Arguments: `channel`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust passkey
 
@@ -12627,7 +12627,7 @@ Arguments: `username`
 |---|---|---|
 | `--master` | Only the master token's own passkeys. |  |
 | `--json` | Print the passkeys as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust passkey remove
 
@@ -12642,7 +12642,7 @@ Arguments: `passkey_id`
 | Option | What it does | Default |
 |---|---|---|
 | `-f`, `--force` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust passkey reset
 
@@ -12658,7 +12658,7 @@ Arguments: `username`
 |---|---|---|
 | `--master` | The master token's own passkeys. |  |
 | `-f`, `--force` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust preview
 
@@ -12687,7 +12687,7 @@ Arguments: `preview_domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the preview as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview create
 
@@ -12710,7 +12710,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the preview as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview disable
 
@@ -12729,7 +12729,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the previews removed as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview dns
 
@@ -12744,7 +12744,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the verdict as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview enable
 
@@ -12775,7 +12775,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the settings as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview list
 
@@ -12790,7 +12790,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the settings and previews as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview logs
 
@@ -12806,7 +12806,7 @@ Arguments: `preview_domain`
 |---|---|---|
 | `--lines` | Journal lines. | `100` |
 | `--build` | Show the log of its last build instead. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview pulls
 
@@ -12821,7 +12821,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the pull requests as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview redeploy
 
@@ -12838,7 +12838,7 @@ Arguments: `preview_domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview reject
 
@@ -12855,7 +12855,7 @@ Arguments: `preview_domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview remove
 
@@ -12872,7 +12872,7 @@ Arguments: `preview_domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview start
 
@@ -12889,7 +12889,7 @@ Arguments: `preview_domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview stop
 
@@ -12906,7 +12906,7 @@ Arguments: `preview_domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview sweep
 
@@ -12922,7 +12922,7 @@ noust preview sweep [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the previews removed as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview vars
 
@@ -12947,7 +12947,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the variables as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview vars set
 
@@ -12964,7 +12964,7 @@ Arguments: `domain`, `name`, `value`
 | `--stdin` | Read the value from standard input. |  |
 | `--secret`, `--not-secret` | Say whether it is a secret. |  |
 | `--audience` | Who sees it. | `both` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust preview vars unset
 
@@ -12978,7 +12978,7 @@ Arguments: `domain`, `names`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust probe
 
@@ -13006,7 +13006,7 @@ Arguments: `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the history as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust probe list
 
@@ -13022,7 +13022,7 @@ noust probe list [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the probes as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust probe remove
 
@@ -13036,7 +13036,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust probe run
 
@@ -13054,7 +13054,7 @@ Arguments: `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the answers as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust probe set
 
@@ -13078,7 +13078,7 @@ Arguments: `name`
 | `--public`, `--private` | Show it on the status page. |  |
 | `--title` | What the status page calls it. |  |
 | `--enable`, `--disable` | Ask it, or stop asking. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust probe status-page
 
@@ -13103,7 +13103,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--skip-dns-check` | Do not require the name to resolve to this server (behind NAT). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust probe status-page set
 
@@ -13118,7 +13118,7 @@ noust probe status-page set [OPTIONS]
 | `--enable`, `--disable` | Let the monitor write the page. |  |
 | `--title` | What the page is called. |  |
 | `--directory` | Where the files go (empty: /var/lib/noust/status-page). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust probe status-page show
 
@@ -13134,7 +13134,7 @@ noust probe status-page show [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the settings as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust probe status-page unpublish
 
@@ -13146,7 +13146,7 @@ noust probe status-page unpublish [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust probe status-page write
 
@@ -13158,7 +13158,7 @@ noust probe status-page write [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust project
 
@@ -13184,7 +13184,7 @@ Arguments: `name`
 |---|---|---|
 | `--team` | The team it belongs to (default: the default team). |  |
 | `--slug` | Its short name; made from NAME when omitted. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust project delete
 
@@ -13200,7 +13200,7 @@ Arguments: `project`
 |---|---|---|
 | `--team` | The team it belongs to (default: the default team). |  |
 | `--yes`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust project list
 
@@ -13214,7 +13214,7 @@ noust project list [OPTIONS]
 |---|---|---|
 | `--team` | Only this team's projects. |  |
 | `--json` | Print the projects as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust project rename
 
@@ -13229,7 +13229,7 @@ Arguments: `project`, `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--team` | The team it belongs to (default: the default team). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust push
 
@@ -13255,7 +13255,7 @@ Arguments: `domain`
 |---|---|---|
 | `--delete-repository` | Also delete the repository (the code pushed to it). |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust push enable
 
@@ -13275,7 +13275,7 @@ Arguments: `domain`
 | `--label` | What to call that key: laptop, ci... |  |
 | `--host` | The server's name, for the remote (default: DOMAIN). |  |
 | `--json` | Print the deployment as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust push key
 
@@ -13302,7 +13302,7 @@ Arguments: `domain`, `label`
 | `--key-file` | The public key (a .pub file; '-' reads stdin). |  |
 | `--key` | The public key, as its line. |  |
 | `--json` | Print the keys as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust push key list
 
@@ -13317,7 +13317,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the keys as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust push key remove
 
@@ -13332,7 +13332,7 @@ Arguments: `domain`, `which`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the keys that are left as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust push list
 
@@ -13345,7 +13345,7 @@ noust push list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the applications as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust push refresh
 
@@ -13360,7 +13360,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the deployment as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust push setup
 
@@ -13373,7 +13373,7 @@ noust push setup [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust push show
 
@@ -13389,7 +13389,7 @@ Arguments: `domain`
 |---|---|---|
 | `--host` | The server's name, for the remote (default: DOMAIN). |  |
 | `--json` | Print the deployment as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust push status
 
@@ -13402,7 +13402,7 @@ noust push status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust recipe
 
@@ -13430,7 +13430,7 @@ Arguments: `path`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust recipe catalog
 
@@ -13458,7 +13458,7 @@ Arguments: `url`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust recipe catalog import
 
@@ -13476,7 +13476,7 @@ Arguments: `package`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust recipe catalog remove
 
@@ -13491,7 +13491,7 @@ noust recipe catalog remove [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust recipe catalog show
 
@@ -13504,7 +13504,7 @@ noust recipe catalog show [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the package as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust recipe catalog trust
 
@@ -13521,7 +13521,7 @@ Arguments: `name`, `public_key`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust recipe check
 
@@ -13536,7 +13536,7 @@ Arguments: `path`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was checked as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust recipe install
 
@@ -13564,7 +13564,7 @@ Arguments: `name`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust recipe list
 
@@ -13598,7 +13598,7 @@ noust recipe outdated [OPTIONS]
 |---|---|---|
 | `--all` | Also list the ones that are up to date. |  |
 | `--json` | Print the statuses as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust recipe remove
 
@@ -13615,7 +13615,7 @@ Arguments: `name`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust recipe requirements
 
@@ -13630,7 +13630,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the requirements as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust recipe show
 
@@ -13645,7 +13645,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the recipe as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust recipe update
 
@@ -13664,7 +13664,7 @@ Arguments: `domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust registry
 
@@ -13693,7 +13693,7 @@ Arguments: `name`
 | `--server` | The registry host. Needed for ecr, acr, gar and custom; the other kinds have their own. |  |
 | `--password-stdin` | Read the password or token from standard input. |  |
 | `--json` | Print the account as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust registry attach
 
@@ -13708,7 +13708,7 @@ Arguments: `domain`, `names`
 | Option | What it does | Default |
 |---|---|---|
 | `--none` | Use no account: pull anonymously again. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust registry list
 
@@ -13721,7 +13721,7 @@ noust registry list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the accounts as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust registry remove
 
@@ -13736,7 +13736,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--yes`, `-y` | Remove it without asking. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust registry show
 
@@ -13751,7 +13751,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the account as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust registry test
 
@@ -13766,7 +13766,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the account, with how the test went, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust registry update
 
@@ -13785,7 +13785,7 @@ Arguments: `name`
 | `--server` |  |  |
 | `--password-stdin` | Replace the password from standard input. |  |
 | `--json` | Print the account as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust releases
 
@@ -13814,7 +13814,7 @@ Arguments: `domain`
 | `--release` | Pack this release, already built here, instead of building one. |  |
 | `--keep` | Keep the release this built in releases/. |  |
 | `--json` | Print the bundle and its checksum as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust releases keep
 
@@ -13832,7 +13832,7 @@ Arguments: `domain`, `count`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the retention and what was pruned as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust releases list
 
@@ -13847,7 +13847,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the releases as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust releases promote
 
@@ -13864,7 +13864,7 @@ Arguments: `domain`, `release`
 | `--schema-changed-ok` | Switch even though later deployments changed the database schema. |  |
 | `--during-freeze` | Switch although deploys are frozen for the application (noust deploy freeze). |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust releases receive
 
@@ -13882,7 +13882,7 @@ Arguments: `domain`, `bundle`
 | `--schema-changed-ok` | Take a release older than a deployment that changed the database schema. |  |
 | `--during-freeze` | Switch although deploys are frozen for the application (noust deploy freeze). |  |
 | `--json` | Print the outcome as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust releases rollback
 
@@ -13897,7 +13897,7 @@ Arguments: `domain`, `release`
 | Option | What it does | Default |
 |---|---|---|
 | `--schema-changed-ok` | Go back even past deployments that changed the database schema. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust restart
 
@@ -13914,7 +13914,7 @@ Arguments: `domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust restore-server
 
@@ -13941,7 +13941,7 @@ noust restore-server [OPTIONS]
 | `--yes`, `-y` | Do not ask for confirmation. |  |
 | `--passphrase-file` | Read the bundle's passphrase from this file (mode 600). |  |
 | `--json` | Print the report as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust rollback
 
@@ -13957,7 +13957,7 @@ Arguments: `domain`, `backup_id`
 |---|---|---|
 | `--no-rebuild` | Do not rebuild after the files are back. |  |
 | `--schema-changed-ok` | Go back even past deployments that changed the database schema. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust runtime
 
@@ -13982,7 +13982,7 @@ Arguments: `spec`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the runtime as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust runtime list
 
@@ -13995,7 +13995,7 @@ noust runtime list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the runtimes as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust runtime remove
 
@@ -14009,7 +14009,7 @@ Arguments: `spec`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust secrets
 
@@ -14039,7 +14039,7 @@ Arguments: `name`
 | `--team` | Only this team's applications may name it. |  |
 | `--token-stdin` | Read the token from stdin. |  |
 | `--keep-token` | Change its settings and keep the token it has. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust secrets kinds
 
@@ -14052,7 +14052,7 @@ noust secrets kinds [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the kinds as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust secrets list
 
@@ -14065,7 +14065,7 @@ noust secrets list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the providers as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust secrets remove
 
@@ -14079,7 +14079,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust secrets test
 
@@ -14093,7 +14093,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust self-backup
 
@@ -14117,7 +14117,7 @@ noust self-backup create [OPTIONS]
 |---|---|---|
 | `--passphrase-file` | Read the passphrase from this file (mode 600), not from a prompt. |  |
 | `--json` | Print the bundle as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust self-backup delete
 
@@ -14132,7 +14132,7 @@ Arguments: `bundle`
 | Option | What it does | Default |
 |---|---|---|
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust self-backup fetch
 
@@ -14148,7 +14148,7 @@ Arguments: `name`
 |---|---|---|
 | `--from` | A backup destination. |  |
 | `--host` | The server's folder there; this server's by default. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust self-backup list
 
@@ -14161,7 +14161,7 @@ noust self-backup list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the bundles as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust self-backup push
 
@@ -14176,7 +14176,7 @@ Arguments: `bundle`
 | Option | What it does | Default |
 |---|---|---|
 | `--to` | A backup destination. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust self-backup remote
 
@@ -14191,7 +14191,7 @@ noust self-backup remote [OPTIONS]
 | `--from` | A backup destination. |  |
 | `--host` | List the bundles of another server (its folder name there). |  |
 | `--json` | Print the listing as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust self-backup restore
 
@@ -14211,7 +14211,7 @@ Arguments: `bundle`
 | `--yes`, `-y` | Do not ask for confirmation. |  |
 | `--passphrase-file` | Read the passphrase from this file (mode 600), not from a prompt. |  |
 | `--json` | Print what the restore did as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust self-backup run
 
@@ -14224,7 +14224,7 @@ noust self-backup run [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what the run did as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust self-backup schedule
 
@@ -14247,7 +14247,7 @@ noust self-backup schedule remove [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--force`, `-f`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust self-backup schedule set
 
@@ -14271,7 +14271,7 @@ noust self-backup schedule set [OPTIONS]
 | `--timezone` | Read the schedule in this time zone, such as Europe/Madrid (timedatectl list-timezones lists them). The server's clock by default. |  |
 | `--passphrase-file` | Read the passphrase from this file (mode 600), not from a prompt. |  |
 | `--json` | Print the schedule as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust self-backup schedule show
 
@@ -14284,7 +14284,7 @@ noust self-backup schedule show [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the schedule as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust self-backup verify
 
@@ -14300,7 +14300,7 @@ Arguments: `bundle`
 |---|---|---|
 | `--passphrase-file` | Read the passphrase from this file (mode 600), not from a prompt. |  |
 | `--json` | Print the verdict as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust self-update
 
@@ -14324,7 +14324,7 @@ noust self-update run [OPTIONS]
 |---|---|---|
 | `--scheduled` | Run as the timer does: only inside the window, on a chosen day, once per window. |  |
 | `--json` | Print the run as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust self-update set
 
@@ -14341,7 +14341,7 @@ noust self-update set [OPTIONS]
 | `--window` | The hours it may start in, on the server's clock. |  |
 | `--days` | The days the window opens on. |  |
 | `--json` | Print the settings as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust self-update show
 
@@ -14354,7 +14354,7 @@ noust self-update show [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the settings and the last run as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust server
 
@@ -14389,7 +14389,7 @@ Arguments: `action`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server cleanup-schedule
 
@@ -14413,7 +14413,7 @@ noust server cleanup-schedule history [OPTIONS]
 |---|---|---|
 | `--limit` | How many runs. | `20` |
 | `--json` | Print the runs as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server cleanup-schedule run
 
@@ -14427,7 +14427,7 @@ noust server cleanup-schedule run [OPTIONS]
 |---|---|---|
 | `--scheduled` | Run as the timer does: only when the disk is as full as the policy asks. |  |
 | `--json` | Print the run as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server cleanup-schedule set
 
@@ -14446,7 +14446,7 @@ noust server cleanup-schedule set [OPTIONS]
 | `--journal-mb` | Vacuum the journal to this size. |  |
 | `--allow-docker`, `--no-docker` | Accept that the Docker actions delete build cache and images with no name. |  |
 | `--json` | Print the policy as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server cleanup-schedule show
 
@@ -14459,7 +14459,7 @@ noust server cleanup-schedule show [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the policy as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server hostname
 
@@ -14478,7 +14478,7 @@ Arguments: `name`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the names as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server logs
 
@@ -14506,7 +14506,7 @@ Arguments: `unit`
 | `--before` |  | `25` |
 | `--after` |  | `25` |
 | `--json` | Print the entries as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server migrate
 
@@ -14529,7 +14529,7 @@ noust server migrate check [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the report as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server migrate plan
 
@@ -14543,7 +14543,7 @@ noust server migrate plan [OPTIONS]
 |---|---|---|
 | `--to` | A backup destination both servers reach. |  |
 | `--json` | Print the plan as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server migrate prepare
 
@@ -14562,7 +14562,7 @@ noust server migrate prepare [OPTIONS]
 | `--passphrase-file` | Read the passphrase from this file (mode 600), not from a prompt. |  |
 | `--yes`, `-y` | Do not ask first. |  |
 | `--json` | Print the report as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server processes
 
@@ -14578,7 +14578,7 @@ noust server processes [OPTIONS]
 | `--by-unit` | Add the processes up by the unit they belong to. |  |
 | `-n`, `--limit` |  | `20` |
 | `--json` | Print the processes as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server reboot
 
@@ -14602,7 +14602,7 @@ noust server reboot [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security
 
@@ -14626,11 +14626,11 @@ Arguments: `check_id`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--why` | Why the risk is acceptable (10 to 500 characters); required under the ENS profile or with security.exception_reasons on. |  |
+| `--why` | Why the risk is acceptable (10 to 500 characters); required where the control exception_reasons is on (a framework asks for it, or security.exception_reasons is set). |  |
 | `--until` | Until when: 2026-12-31. |  |
 | `--days` | For this many days. |  |
 | `--json` | Print the acceptance as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security checks
 
@@ -14645,7 +14645,7 @@ noust server security checks [OPTIONS]
 | `--all` | Also list the checks that pass. |  |
 | `--quick` | Skip the package manager and system checks (seconds faster). |  |
 | `--json` | Print every check as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security confirm
 
@@ -14661,7 +14661,7 @@ Arguments: `change_id`
 |---|---|---|
 | `--yes`, `-y` | Accepted like the other commands of the group take it; keeping a change asks nothing. |  |
 | `--json` | Print the change as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security fail2ban
 
@@ -14686,7 +14686,7 @@ noust server security fail2ban install [OPTIONS]
 | `--epel` | Allow enabling EPEL, where fail2ban comes from on RHEL rebuilds. |  |
 | `-y`, `--yes` | Do not ask. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security fail2ban status
 
@@ -14699,7 +14699,7 @@ noust server security fail2ban status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print fail2ban's state as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security fail2ban unban
 
@@ -14715,7 +14715,7 @@ Arguments: `address`
 |---|---|---|
 | `--jail` | Only this jail. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security fail2ban web
 
@@ -14731,7 +14731,7 @@ Arguments: `state`
 |---|---|---|
 | `-y`, `--yes` | Do not ask. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security firewall
 
@@ -14759,7 +14759,7 @@ Arguments: `port`
 | `--from` | An address or network. | `any` |
 | `--comment` | A note on the rule. | `` |
 | `--json` | Print the pending change as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security firewall change-source
 
@@ -14775,7 +14775,7 @@ Arguments: `rule_id`
 |---|---|---|
 | `--from` | The address or network the rule should now admit, or 'any'. |  |
 | `--json` | Print the pending change as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security firewall delete
 
@@ -14790,7 +14790,7 @@ Arguments: `rule_id`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the pending change as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security firewall deny
 
@@ -14808,7 +14808,7 @@ Arguments: `port`
 | `--from` | An address or network. | `any` |
 | `--comment` | A note on the rule. | `` |
 | `--json` | Print the pending change as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security firewall disable
 
@@ -14822,7 +14822,7 @@ noust server security firewall disable [OPTIONS]
 |---|---|---|
 | `-y`, `--yes` | Do not ask. |  |
 | `--json` | Print the pending change as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security firewall enable
 
@@ -14836,7 +14836,7 @@ noust server security firewall enable [OPTIONS]
 |---|---|---|
 | `-y`, `--yes` | Do not ask. |  |
 | `--json` | Print the pending change as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security firewall status
 
@@ -14849,7 +14849,7 @@ noust server security firewall status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the firewall and the ports as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security fix
 
@@ -14866,7 +14866,7 @@ Arguments: `check_id`
 | `--epel` | Allow enabling EPEL (fail2ban on RHEL rebuilds). |  |
 | `-y`, `--yes` | Do not ask. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security pending
 
@@ -14879,7 +14879,7 @@ noust server security pending [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the changes as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security revert
 
@@ -14894,7 +14894,7 @@ Arguments: `change_id`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the change as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security risks
 
@@ -14907,7 +14907,7 @@ noust server security risks [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the acceptances as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security ssh
 
@@ -14934,7 +14934,7 @@ Arguments: `public_key`
 | `--user` | The account. | `root` |
 | `--file` | A .pub file. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security ssh harden
 
@@ -14953,7 +14953,7 @@ Arguments: `fix`
 |---|---|---|
 | `-y`, `--yes` | Do not ask. |  |
 | `--json` | Print the pending change as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security ssh keys
 
@@ -14966,7 +14966,7 @@ noust server security ssh keys [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the keys as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security ssh plan
 
@@ -14984,7 +14984,7 @@ Arguments: `fix`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the plan as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security ssh remove-key
 
@@ -15002,7 +15002,7 @@ Arguments: `fingerprint`
 | `--force` | Remove it even when the guard refuses. |  |
 | `-y`, `--yes` | Do not ask. |  |
 | `--json` | Print what was removed as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security ssh status
 
@@ -15015,7 +15015,7 @@ noust server security ssh status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print sshd's state as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security status
 
@@ -15028,7 +15028,7 @@ noust server security status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the summary as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server security unaccept
 
@@ -15042,7 +15042,7 @@ Arguments: `check_id`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server shutdown
 
@@ -15063,7 +15063,7 @@ noust server shutdown [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server software
 
@@ -15090,7 +15090,7 @@ Arguments: `component`
 | `--epel` | Allow enabling EPEL, where Knot DNS and fail2ban come from on RHEL and its rebuilds. |  |
 | `-y`, `--yes` | Do not ask. |  |
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server software list
 
@@ -15103,7 +15103,7 @@ noust server software list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the software as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server software remove
 
@@ -15121,7 +15121,7 @@ Arguments: `component`
 | `--confirm-unknown-origin` | Remove something Noust did not install: other things on the system may use it. |  |
 | `-y`, `--yes` | Do not ask. |  |
 | `--json` | Print the plan, or what was done, as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server status
 
@@ -15134,7 +15134,7 @@ noust server status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the summary as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server storage
 
@@ -15148,7 +15148,7 @@ noust server storage [OPTIONS]
 |---|---|---|
 | `--analyze` | Also measure caches, releases, backups and logs (slow). |  |
 | `--json` | Print the storage report as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server swap
 
@@ -15176,7 +15176,7 @@ noust server swap create [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server swap remove
 
@@ -15192,7 +15192,7 @@ noust server swap remove [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server swap status
 
@@ -15205,7 +15205,7 @@ noust server swap status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the state as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server swap swappiness
 
@@ -15222,7 +15222,7 @@ Arguments: `value`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server time
 
@@ -15250,7 +15250,7 @@ Arguments: `state`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server time status
 
@@ -15263,7 +15263,7 @@ noust server time status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the clock as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server time timezone
 
@@ -15280,7 +15280,7 @@ Arguments: `zone`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server updates
 
@@ -15310,7 +15310,7 @@ noust server updates apply [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server updates auto
 
@@ -15335,7 +15335,7 @@ noust server updates auto disable [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server updates auto enable
 
@@ -15351,7 +15351,7 @@ noust server updates auto enable [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server updates auto status
 
@@ -15364,7 +15364,7 @@ noust server updates auto status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the state as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server updates history
 
@@ -15380,7 +15380,7 @@ Arguments: `update_id`
 |---|---|---|
 | `-n`, `--limit` |  | `10` |
 | `--json` | Print the runs as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server updates list
 
@@ -15393,7 +15393,7 @@ noust server updates list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the pending updates as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server updates refresh
 
@@ -15408,7 +15408,7 @@ noust server updates refresh [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server updates repair
 
@@ -15423,7 +15423,7 @@ noust server updates repair [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust server updates restart-services
 
@@ -15441,7 +15441,7 @@ Arguments: `units`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust service
 
@@ -15468,7 +15468,7 @@ noust service create [OPTIONS]
 | `--directory`, `-d` | Directory the command runs in. |  |
 | `--user`, `-u` | Account to run as. | `www-data` |
 | `--description` | Short description shown by systemd. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust service delete
 
@@ -15483,7 +15483,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--force`, `-f`, `-y` | Delete without asking for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust service list
 
@@ -15499,7 +15499,7 @@ noust service list [OPTIONS]
 | `--state` | Only the units in this state; failed also keeps the ones systemd keeps restarting, and scheduled the ones a timer starts, between two runs. |  |
 | `--tag` | Only the units that carry this tag. |  |
 | `--json` | Print the service list as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust service logs
 
@@ -15515,7 +15515,7 @@ Arguments: `name`
 |---|---|---|
 | `--follow`, `-f` | Keep printing new entries until interrupted. |  |
 | `--lines`, `-n` | How many past entries to show. | `50` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust service restart
 
@@ -15529,7 +15529,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust service start
 
@@ -15543,7 +15543,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust service status
 
@@ -15558,7 +15558,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust service stop
 
@@ -15572,7 +15572,7 @@ Arguments: `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust service tag
 
@@ -15596,7 +15596,7 @@ Arguments: `name`, `tags`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust service tag list
 
@@ -15612,7 +15612,7 @@ Arguments: `name`
 |---|---|---|
 | `--tag` | Only the services with this tag. |  |
 | `--json` | Print the tags as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust service tag remove
 
@@ -15626,7 +15626,7 @@ Arguments: `name`, `tags`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust service tag set
 
@@ -15640,7 +15640,7 @@ Arguments: `name`, `tags`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust sessions
 
@@ -15663,7 +15663,7 @@ noust sessions list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the sessions as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust sessions revoke
 
@@ -15677,7 +15677,7 @@ Arguments: `prefix`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust sessions revoke-others
 
@@ -15690,7 +15690,7 @@ noust sessions revoke-others [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `-f`, `--force` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust setup
 
@@ -15724,7 +15724,7 @@ noust setup completions [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust setup compose-gate
 
@@ -15741,7 +15741,7 @@ noust setup compose-gate [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust setup doctor
 
@@ -15756,7 +15756,7 @@ noust setup doctor [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust setup init
 
@@ -15772,7 +15772,7 @@ noust setup init [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust setup move-store
 
@@ -15788,7 +15788,7 @@ noust setup move-store [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust setup permissions
 
@@ -15803,7 +15803,7 @@ noust setup permissions [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust setup railpack
 
@@ -15819,7 +15819,7 @@ noust setup railpack [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust setup rename
 
@@ -15834,7 +15834,7 @@ noust setup rename [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust setup retire-links
 
@@ -15849,7 +15849,7 @@ noust setup retire-links [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust setup ssh
 
@@ -15868,7 +15868,7 @@ noust setup ssh [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust site
 
@@ -15896,7 +15896,7 @@ noust site create [OPTIONS]
 | `--port`, `-p` | Port the application listens on behind the proxy. | `3000` |
 | `--no-ssl` | Serve plain HTTP and request no certificate. |  |
 | `--www` | Also serve www.<domain> and cover it with the certificate. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust site delete
 
@@ -15911,7 +15911,7 @@ Arguments: `domain`
 | Option | What it does | Default |
 |---|---|---|
 | `--force`, `-f`, `-y` | Delete without asking for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust site diff
 
@@ -15927,7 +15927,7 @@ Arguments: `domain`, `version`
 |---|---|---|
 | `--against` | Compare with this version instead of the file now. |  |
 | `--webserver`, `-w` | The web server. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust site disable
 
@@ -15941,7 +15941,7 @@ Arguments: `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust site enable
 
@@ -15955,7 +15955,7 @@ Arguments: `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust site history
 
@@ -15971,7 +15971,7 @@ Arguments: `domain`
 |---|---|---|
 | `--webserver`, `-w` | The web server. |  |
 | `--json` | Print the versions as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust site list
 
@@ -15988,7 +15988,7 @@ noust site list [OPTIONS]
 | `--project` | Only what lives in the projects with this name. |  |
 | `--env` | Only what lives in the environments with this name. |  |
 | `--json` | Print the site list as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust site logs
 
@@ -16006,7 +16006,7 @@ Arguments: `domain`
 | `-n`, `--lines` |  | `100` |
 | `--contains` | Only lines with this text, whatever its case. |  |
 | `--json` | Print the log as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust site restore
 
@@ -16022,7 +16022,7 @@ Arguments: `domain`, `version`
 |---|---|---|
 | `--reload` | Reload the web server after. |  |
 | `--webserver`, `-w` | The web server. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust site show
 
@@ -16036,7 +16036,7 @@ Arguments: `domain`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust site unknown-hosts
 
@@ -16060,7 +16060,7 @@ noust site unknown-hosts reset [OPTIONS]
 |---|---|---|
 | `--webserver`, `-w` | The web server. |  |
 | `--json` | Print the status now in force as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust site unknown-hosts set
 
@@ -16078,7 +16078,7 @@ Arguments: `action`
 | `--switch-off-default-site` | Switch off the web server's own default site if it is in the way (put back on reset). |  |
 | `--webserver`, `-w` | The web server. |  |
 | `--json` | Print the status now in force as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust site unknown-hosts show
 
@@ -16092,7 +16092,7 @@ noust site unknown-hosts show [OPTIONS]
 |---|---|---|
 | `--webserver`, `-w` | The web server. |  |
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust start
 
@@ -16109,7 +16109,7 @@ Arguments: `domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust status
 
@@ -16128,7 +16128,7 @@ Arguments: `domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust stop
 
@@ -16145,7 +16145,7 @@ Arguments: `domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust store
 
@@ -16169,7 +16169,7 @@ noust store compat [OPTIONS]
 |---|---|---|
 | `--to` | The release you want to go back to, such as 3.3.1. |  |
 | `--json` | Print the answer as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust store export
 
@@ -16183,7 +16183,7 @@ noust store export [OPTIONS]
 |---|---|---|
 | `-o`, `--output` | Write to this file instead of stdout. |  |
 | `--with-secrets` | Keep the values of secret variables and the credentials of source addresses (needed to move a server; audited). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust store import
 
@@ -16195,7 +16195,7 @@ noust store import [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust store init
 
@@ -16207,7 +16207,7 @@ noust store init [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust store path
 
@@ -16219,7 +16219,7 @@ noust store path [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust store stats
 
@@ -16232,7 +16232,7 @@ noust store stats [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the counts as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust store sync
 
@@ -16244,7 +16244,7 @@ noust store sync [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust stream
 
@@ -16276,7 +16276,7 @@ Arguments: `name`
 | `--app` | The application it is for. |  |
 | `--plan` | Say what would be done and change nothing. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust stream check
 
@@ -16289,7 +16289,7 @@ noust stream check [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the answer as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust stream list
 
@@ -16302,7 +16302,7 @@ noust stream list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the ports as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust stream remove
 
@@ -16317,7 +16317,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `-y`, `--yes` | Do not ask. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust stream repair
 
@@ -16329,7 +16329,7 @@ noust stream repair [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust support
 
@@ -16356,7 +16356,7 @@ noust support report [OPTIONS]
 | `--hide-domains` | Replace domains, application names and this host's name (app-1, host). |  |
 | `--output`, `-o` | Write the report to this file (owner-only) instead of printing it. |  |
 | `--json` | Print the report as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust team
 
@@ -16381,7 +16381,7 @@ Arguments: `team`, `username`
 | Option | What it does | Default |
 |---|---|---|
 | `--role` | The role in the team: viewer reads, operator also deploys, admin also changes, owner also governs the team. | `viewer` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust team create
 
@@ -16396,7 +16396,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `--slug` | Its short name; made from NAME when omitted. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust team delete
 
@@ -16411,7 +16411,7 @@ Arguments: `team`
 | Option | What it does | Default |
 |---|---|---|
 | `--yes`, `-y` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust team list
 
@@ -16424,7 +16424,7 @@ noust team list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the teams as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust team members
 
@@ -16439,7 +16439,7 @@ Arguments: `team`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the members as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust team remove-member
 
@@ -16453,7 +16453,7 @@ Arguments: `team`, `username`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust team rename
 
@@ -16467,7 +16467,7 @@ Arguments: `team`, `name`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust token
 
@@ -16497,7 +16497,7 @@ Arguments: `name`, `intervention`
 | `--app` | Only this application (repeat). |  |
 | `--confirm-schema` | Confirm going back past a deployment that changed the database's schema, for this application. |  |
 | `--json` | Print the activity as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust token create
 
@@ -16513,7 +16513,7 @@ Arguments: `name`
 |---|---|---|
 | `--scope` | What the token may do. | `read` |
 | `--expires-hours` | Lifetime in hours. Omitted: the token only dies by revocation. |  |
-| `--owner` | Account the token acts for, with at most its role. Required under the ENS profile. |  |
+| `--owner` | Account the token acts for, with at most its role. Required where the control restricted_tokens is on. |  |
 | `--permission` | Narrow the token to this permission (repeat). The owner must hold it. |  |
 | `--preset` | Narrow the token to what a job needs, by name: it holds those permissions and nothing else of its scope. Instead of --permission. |  |
 | `--team` | Bind the token to this team: it sees nothing else (needs --owner). |  |
@@ -16521,7 +16521,7 @@ Arguments: `name`
 | `--env` | Bind it to this environment. |  |
 | `--allow-ip` | Accept the token only from this address or network (repeat). Omitted: from anywhere. |  |
 | `--elevated` | Let the token act where sudo mode is asked, with nobody confirming each time (needs --owner). Every action it takes there is in the audit trail. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust token list
 
@@ -16534,7 +16534,7 @@ noust token list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the tokens as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust token revoke
 
@@ -16549,7 +16549,7 @@ Arguments: `token_id`
 | Option | What it does | Default |
 |---|---|---|
 | `-f`, `-y`, `--force`, `--yes` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust token set
 
@@ -16565,7 +16565,7 @@ Arguments: `token_id`
 |---|---|---|
 | `--allow-ip` | Accept the token only from this address or network (repeat); replaces the list. |  |
 | `--any-ip` | Accept the token from anywhere again. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust tunnel
 
@@ -16588,7 +16588,7 @@ noust tunnel check [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the answer as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust tunnel create
 
@@ -16604,7 +16604,7 @@ Arguments: `name`
 |---|---|---|
 | `--account` | The Cloudflare account of 'noust dns provider' to create it through. |  |
 | `--cloudflare-account` | The Cloudflare account id, when the token reaches several. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust tunnel install-cloudflared
 
@@ -16617,7 +16617,7 @@ noust tunnel install-cloudflared [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what was done as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust tunnel list
 
@@ -16630,7 +16630,7 @@ noust tunnel list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the tunnels as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust tunnel remove
 
@@ -16645,7 +16645,7 @@ Arguments: `name`
 | Option | What it does | Default |
 |---|---|---|
 | `-y`, `--yes` | Do not ask. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust tunnel repair
 
@@ -16657,7 +16657,7 @@ noust tunnel repair [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust tunnel route
 
@@ -16687,7 +16687,7 @@ Arguments: `tunnel`, `hostname`
 | `--replace-record` | Replace the record in the way: its id, as the conflict named it. |  |
 | `--replace-current` | What that record held when you looked. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust tunnel route remove
 
@@ -16703,7 +16703,7 @@ Arguments: `tunnel`, `hostname`
 |---|---|---|
 | `--keep-dns` | Do not touch the name's CNAME. |  |
 | `--json` | Print the result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust update
 
@@ -16731,7 +16731,7 @@ Arguments: `domain`
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust upload
 
@@ -16757,7 +16757,7 @@ Arguments: `archive`
 |---|---|---|
 | `--dockerfile` | The file is a Dockerfile, not an archive (- reads it from standard input): a project of that one file, with nothing for COPY to read. |  |
 | `--json` | Print the upload as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust upload list
 
@@ -16770,7 +16770,7 @@ noust upload list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the uploads as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust upload prune
 
@@ -16782,7 +16782,7 @@ noust upload prune [OPTIONS]
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust upload remove
 
@@ -16796,7 +16796,7 @@ Arguments: `upload_id`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust user
 
@@ -16826,7 +16826,7 @@ Arguments: `username`
 | `--stdin` | Read the password from standard input. |  |
 | `--team` | Put the account in this team instead of the default one. |  |
 | `--team-role` | Its role in --team (viewer when omitted). |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust user disable
 
@@ -16854,7 +16854,7 @@ Arguments: `username`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust user exception
 
@@ -16892,7 +16892,7 @@ noust user exception list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the exceptions as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust user exception revoke
 
@@ -16906,7 +16906,7 @@ Arguments: `exception_id`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust user invite
 
@@ -16928,7 +16928,7 @@ Arguments: `username`
 | `--team-role` | Their role in --team (viewer when omitted). |  |
 | `--email` | Mail the invitation to this address, which is also who the person is. Needs mail set up and web.public_url; without them the invitation is still made and the code is yours to hand over. |  |
 | `--json` | Print the account, the code and whether it was mailed as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust user list
 
@@ -16941,7 +16941,7 @@ noust user list [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the accounts as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust user remove
 
@@ -16956,7 +16956,7 @@ Arguments: `username`
 | Option | What it does | Default |
 |---|---|---|
 | `-f`, `--force` | Do not ask for confirmation. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust user reset-mfa
 
@@ -16970,7 +16970,7 @@ Arguments: `username`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust user roles
 
@@ -16984,7 +16984,7 @@ Arguments: `username`, `roles`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust user set-email
 
@@ -16999,7 +16999,7 @@ Arguments: `username`, `address`
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print the account as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust user set-role
 
@@ -17013,7 +17013,7 @@ Arguments: `username`, `role`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust user unlock
 
@@ -17027,7 +17027,7 @@ Arguments: `username`
 
 | Option | What it does | Default |
 |---|---|---|
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust variables
 
@@ -17056,7 +17056,7 @@ Arguments: `scope`
 | `--environment` | The environment. |  |
 | `--unmask` | Print secret values in clear. |  |
 | `--json` | Print the variables as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust variables set
 
@@ -17077,7 +17077,7 @@ Arguments: `scope`, `name`, `value`
 | `--stdin` | Read the value from standard input (not argv). |  |
 | `--secret`, `--not-secret` | Say whether it is a secret. |  |
 | `--audience` | Which part of a deployment an application that uses it hands it to. | `both` |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust variables unset
 
@@ -17095,7 +17095,7 @@ Arguments: `scope`, `names`
 | `--team` | The team. |  |
 | `--project` | The project. |  |
 | `--environment` | The environment. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust variables used-by
 
@@ -17114,7 +17114,7 @@ Arguments: `scope`, `name`
 | `--project` | The project. |  |
 | `--environment` | The environment. |  |
 | `--json` | Print the applications as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust web
 
@@ -17145,7 +17145,7 @@ noust web disable [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust web enable
 
@@ -17170,7 +17170,7 @@ noust web enable [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust web expose-hooks
 
@@ -17191,7 +17191,7 @@ Arguments: `domain`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the outcome as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust web install
 
@@ -17209,7 +17209,7 @@ noust web install [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust web refresh-unit
 
@@ -17224,7 +17224,7 @@ noust web refresh-unit [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust web restart
 
@@ -17249,7 +17249,7 @@ noust web restart [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust web start
 
@@ -17276,7 +17276,7 @@ noust web start [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust web status
 
@@ -17292,7 +17292,7 @@ noust web status [OPTIONS]
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print the status as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust web stop
 
@@ -17307,7 +17307,7 @@ noust web stop [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust web token
 
@@ -17325,7 +17325,7 @@ noust web token [OPTIONS]
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust webserver
 
@@ -17354,7 +17354,7 @@ Arguments: `domains`
 | `--accept-losses` | Go ahead although the new sites will not do everything the old ones did. |  |
 | `--yes`, `-y` | Do not ask for confirmation. |  |
 | `--json` | Print the plan (or, with --yes, its result) as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust webserver plan
 
@@ -17372,7 +17372,7 @@ Arguments: `domains`
 | `--all` | Every application and site behind the other web server: what a handover of ports 80 and 443 moves. |  |
 | `--show` | Print the translated site of this one in full. |  |
 | `--json` | Print the plan as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust webserver status
 
@@ -17385,7 +17385,7 @@ noust webserver status [OPTIONS]
 | Option | What it does | Default |
 |---|---|---|
 | `--json` | Print what is behind each web server as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ## noust workspace
 
@@ -17416,7 +17416,7 @@ Arguments: `source`
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 | `--json` | Print each application's plan and result as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
 
 ### noust workspace detect
 
@@ -17432,4 +17432,4 @@ Arguments: `source`
 |---|---|---|
 | `--branch` | The branch to read; the repository's default otherwise. |  |
 | `--json` | Print the workspaces as JSON. |  |
-| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where a compliance framework asks for it (ENS) or security.change_reasons is on. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |

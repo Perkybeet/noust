@@ -109,7 +109,8 @@ class AssistantSettingsOut(BaseModel):
         key_set_at: When the key was set.
         location: Where the data ends up: ``machine``, ``network``, ``eu``, ``outside`` or
             ``unknown`` (the provider's documentation does not say).
-        flow_reason: Why a provider outside is an authorized flow, under the ENS profile.
+        flow_reason: Why a provider outside is an authorized flow, where the control
+            ``assistant_flows`` is on.
         mask_personal: Emails and addresses are disguised with markers before they are sent: always
             for a provider that is not on this machine or the operator's network.
         limits: The ceilings, each always a number.

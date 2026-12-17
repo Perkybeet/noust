@@ -1,0 +1,1 @@
+import{r as e}from"./SecurityPages-Dq-s94bn.js";var t=e;export{t as component};

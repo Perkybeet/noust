@@ -1,0 +1,1 @@
+import{t as e}from"./GeneralSettings-D9GGUXOE.js";var t=e;export{t as component};

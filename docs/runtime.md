@@ -5,8 +5,8 @@ shell: the work it does beside the web process, how many copies serve it, what i
 allowed to do, the files it is given, the files it has, where its logs go, and what has been
 changed but not applied yet. Deploying and going back are in [releases.md](releases.md).
 
-Every command here takes `--reason` (recorded in the audit log, required under the ENS
-profile) and, where it changes something, `--dry-run`. Every one has a route in the API
+Every command here takes `--reason` (recorded in the audit log, required where the control `change_reasons`
+is on) and, where it changes something, `--dry-run`. Every one has a route in the API
 ([api.md](api.md)) and a place in the console, which is a client of that API. Over the API
 and in the console every change needs [sudo mode](security-approvals.md#sudo-mode), and so does reading
 what may be a secret: the text of a file, of a mount, or a download.
@@ -333,7 +333,7 @@ noust app mount remove shop.example.com config/production.json
   A running application reads it at its next restart.
 - **A path of the server** bound into a container application (`noust app mount bind
   /srv/data /data`), read-only unless `--writable`. It is root-equivalent, so the server's own
-  state and the Docker socket are refused, and under the ENS profile only read-only is accepted.
+  state and the Docker socket are refused, and where the control `mounts_read_only` is on only read-only is accepted.
 - An `.env` file is not a mount: the environment has its own validation, masking and audit.
   A static site and a Compose stack take no mounts (the stack's own compose file mounts what it
   needs).
@@ -436,8 +436,8 @@ noust logdrain service              # the unit that runs the shipper
   destination accepted a batch, so the next cycle sends the same lines again instead of losing
   them.
 - **Destinations are not trusted by accident.** An address has no user or password in it. A
-  plaintext `http` destination is allowed only on this machine (elsewhere it is refused under
-  the ENS profile, and otherwise warned about: the console says **Not encrypted**). A syslog over
+  plaintext `http` destination is allowed only on this machine (elsewhere it is refused where
+  the control `log_shipping_tls` is on, and otherwise warned about: the console says **Not encrypted**). A syslog over
   `tls` checks the certificate and the name, with a CA file (`--ca`) or a pin (`--pin-sha256`).
 
 Over the API: `GET /api/log-drains` (`settings.read`), and `PUT` and `DELETE

@@ -4,7 +4,7 @@ Part of [Security](security.md).
 
 **Accounts.** People sign in with a username, a password and a second factor. Passwords are
 hashed with scrypt from the standard library, with fixed, versioned parameters; the shortest
-accepted is `auth.password.min_length` (12; 14 under the ENS profile). Every account enrols a
+accepted is `auth.password.min_length` (12; 14 where a framework asks for more, the control `password_min_length`). Every account enrols a
 second factor, an authenticator app (TOTP) or a passkey, at its first sign-in and can do nothing
 else until it has. Setting up the first factor asks for a recent proof of who is asking: the
 session signed in (by password or through an identity provider) at most ten minutes ago, or the
@@ -26,8 +26,8 @@ spends the one before it, an account is sent at most three an hour, and it is is
 account that has a password, an address and a second factor. Using it needs a code of that second factor
 as well, so an inbox alone is not an account, and it changes the password and leaves the authenticator
 as it was; it signs the account's other sessions out. The request is answered the same whether the
-account exists, and the mail is sent after the answer. The address is never a way to sign in. Under the
-ENS profile accounts are recovered by a security officer's invitation, and password reset by mail is off.
+account exists, and the mail is sent after the answer. The address is never a way to sign in. Where an
+ENS framework is on, accounts are recovered by a security officer's invitation, and password reset by mail is off.
 
 **Passkeys.** WebAuthn with attestation `none`, ES256 and RS256 (and EdDSA when the installed
 `cryptography` supports it), resident keys and user verification required, several per account,
@@ -41,7 +41,7 @@ passkey is lost. Browsers offer passkeys only on a certificate they trust.
 account's own second factor: what the provider says about its MFA is not trusted to skip ours. A
 person is identified by the provider's issuer and subject, never by e-mail alone; an account that has
 no second factor is never linked by e-mail; the first account of a server is never made by a
-provider; the ENS profile never lets a provider hand out `admin`.
+provider; where the control `sso_no_admin` is on, a provider never hands out `admin`.
 
 **Two steps.** The console signs a person in with their username (or the email of the person,
 when it names exactly one account that may sign in) and password first. When the account has a
@@ -82,7 +82,7 @@ also invalidates every one of those - issue new ones afterwards with `noust toke
 While no account exists, the master token is the whole console, as in 3.0. Once one does, it
 is **emergency access** (break-glass): it still signs in, with its own second factor or passkey
 when it has one (a master token with a passkey no longer signs in alone), every use is audited,
-and it cannot manage the audit trail it leaves. Under `security.profile: ens-medium` it can only
+and it cannot manage the audit trail it leaves. Where the control `master_token` is set to `recovery` it can only
 recover access to accounts. `noust incident freeze` leaves it as the only way into the console.
 
 **API tokens.** `noust token create NAME --scope read|deploy|admin [--expires-hours N]
@@ -91,8 +91,8 @@ A token acts for its owner and holds at most the owner's permissions, whatever i
 can be narrowed to a list of permissions and to networks (`allowed_cidrs`), and it follows its
 owner: a changed role applies at its next request, a disabled owner stops it. A token issued
 from 3.1 on is not accepted where sudo mode is asked unless it was issued with
-`allow_elevated` (refused under the ENS profile, where tokens also expire within
-`auth.tokens.max_days`, 90). Tokens issued before accounts existed keep their 3.0 scope and
+`allow_elevated` (refused where the control `restricted_tokens` is on, and where `token_max_days` is
+asked tokens also expire within `auth.tokens.max_days`, 90). Tokens issued before accounts existed keep their 3.0 scope and
 behaviour and are adopted by the first `admin` account; fleet tokens belong to a central and are
 never adopted. Tokens start with `noust_tok_` (those issued before 3.0 start with the old product's
 prefix and keep working; `noust health` names the ones still in use), are
@@ -118,9 +118,8 @@ cannot be read leaves the API on rather than lock scripts out over a typo.
 
 - Cookie `noust_session`: `HttpOnly`, `SameSite=Strict`, `Secure` whenever the request arrived
   over TLS (directly or through a declared proxy).
-- 30 minutes without activity end a session (`auth.session.idle_minutes`; 15 under the ENS
-  profile), and no session lasts more than 12 hours from sign-in
-  (`auth.session.absolute_hours`; 8 under the profile), however active. Activity renews it,
+- 30 minutes without activity end a session (`auth.session.idle_minutes`; 15 where a framework asks for it), and no session lasts more than 12 hours from sign-in
+  (`auth.session.absolute_hours`; 8 there), however active. Activity renews it,
   rotating its id. A rotated id keeps working for 30 seconds so requests in flight do
   not fail, and each of those requests is handed the same successor: a session renews into
   one new session, never several. Signing out or revoking a session also ends the id it was

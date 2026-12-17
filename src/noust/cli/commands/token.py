@@ -210,7 +210,8 @@ def list_command(ctx: Context) -> None:
 @click.option(
     "--owner",
     default=None,
-    help="Account the token acts for, with at most its role. Required under the ENS profile.",
+    help="Account the token acts for, with at most its role. Required where the control "
+    "restricted_tokens is on.",
 )
 @click.option(
     "--permission",

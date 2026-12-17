@@ -1,6 +1,6 @@
 /**
  * Strings of Settings > Console access: publishing the console on a name of its own over TLS,
- * with what it checks first (a second factor on every account, the ENS profile, the name),
+ * with what it checks first (a second factor on every account, what the server allows, the name),
  * what it will do before it does it, and taking it down again. What the server refuses with is
  * shown as it wrote it.
  */
@@ -47,9 +47,10 @@ export const consoleAccess = {
     twoFactorFix: "Each owner enrolls an authenticator or a passkey in Security after signing in, or the account is disabled.",
     twoFactorUnknown: "Noust checks it again when you preview, and says which accounts lack one.",
     accountsLink: "Open accounts",
-    ens: "The ENS profile",
-    ensOk: "It allows publishing the console.",
-    ensBlocked: "The ENS profile keeps the console on loopback. Publishing needs the override, an allow-list and a confirmation, and is audited.",
+    ens: "What this server allows",
+    ensOk: "Publishing the console is allowed.",
+    ensBlocked: "The setting “Publishing the console” keeps the console on loopback: a framework you turned on asks for it ({frameworks}). Publishing needs the override, an allow-list and a confirmation, and is audited.",
+    ownBlocked: "The setting “Publishing the console” keeps the console on loopback. Publishing needs the override, an allow-list and a confirmation, and is audited.",
     name: "A name that points at this server",
     nameBody: "Not an application's, not a site Noust did not write, and resolving to this server's addresses (a server behind NAT can skip that check).",
   },
@@ -67,9 +68,9 @@ export const consoleAccess = {
     more: "More options",
     skipDns: "Do not require the name to resolve to this server",
     skipDnsHelp: "For a server behind NAT, which sees only its private address.",
-    forceEns: "Publish although the ENS profile keeps the console on loopback",
+    forceEns: "Publish although this server keeps the console on loopback",
     forceEnsHelp: "It needs an allow-list, it is audited as forced, and you confirm it here.",
-    forceEnsNeedsList: "Forcing the ENS profile needs an allow-list: name who may reach it.",
+    forceEnsNeedsList: "Forcing it needs an allow-list: name who may reach it.",
     previewFailed: "The console cannot be published",
     reviewTitle: "What Noust will do",
     reviewNote: "The console restarts a few seconds after the job ends, to trust nginx's headers. The access token still signs in at the new address.",

@@ -41,7 +41,7 @@ _EXIT = {"ok": 0, "n/a": 0, "warning": 1, "fail": 2}
 
 @click.group("compliance", cls=NoustGroup)
 def cli() -> None:
-    """Choose compliance frameworks (ENS, ISO 27001, NIS2, CIS, SOC 2, GDPR) and their controls."""
+    """Choose compliance frameworks (CIS, ENS, GDPR, ISO 27001, NIS2, SOC 2) and their controls."""
 
 
 class FrameworkName(click.ParamType):

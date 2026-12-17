@@ -217,7 +217,7 @@ class TestTheFingerprint:
 
 
 class TestWhenACopyMayLeaveOnlyEncrypted:
-    """The ens-medium profile (or ``backup.encryption: required``) lets a copy leave sealed."""
+    """The control ``backup_encryption`` (a framework's, or ``backup.encryption: required``) lets a copy leave sealed."""
 
     def required(self, disk: Disk, tmp_path: Path) -> BackupCatalogue:
         return BackupCatalogue(

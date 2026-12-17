@@ -177,7 +177,7 @@ The documentation is at [noust.dev/docs](https://noust.dev/docs/), arranged by t
 | Keep data safe | [Databases](https://noust.dev/docs/guides/databases/) and [back up applications and databases](https://noust.dev/docs/guides/backups/) |
 | Be told when something fails | [Notifications and alerts](https://noust.dev/docs/guides/notifications/) and [the resource monitor](https://noust.dev/docs/guides/monitor/) |
 | Manage several servers from one console | [Run a central](https://noust.dev/docs/guides/fleet/) |
-| Give people access, and publish the console safely | [Security of the console and the server](https://noust.dev/docs/guides/security/) and [ENS, category MEDIUM](https://noust.dev/docs/guides/ens/) (in Spanish) |
+| Give people access, and publish the console safely | [Security of the console and the server](https://noust.dev/docs/guides/security/), [Compliance, framework by framework](https://noust.dev/docs/guides/compliance/) and [ENS, category MEDIUM](https://noust.dev/docs/guides/ens/) (in Spanish) |
 | Move from another platform | [From Coolify](https://noust.dev/docs/guides/from-coolify/), [Dokploy](https://noust.dev/docs/guides/from-dokploy/), [CapRover](https://noust.dev/docs/guides/from-caprover/) or [Dokku](https://noust.dev/docs/guides/from-dokku/) |
 | Look up a command, an API operation or a setting | [Every command](https://noust.dev/docs/reference/cli/), [the API](https://noust.dev/docs/reference/api/) and [every setting](https://noust.dev/docs/reference/configuration/) |
 | Fix something that is wrong | [Troubleshooting](https://noust.dev/docs/guides/troubleshooting/), one page per symptom, with the messages word for word |

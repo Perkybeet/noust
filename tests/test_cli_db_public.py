@@ -138,7 +138,7 @@ class TestOpen:
         )
         result = run("open", "appdb", "-e", "postgresql", "--yes")
         assert result.exit_code != 0
-        assert "ENS profile" in str(result.exception)
+        assert "database_remote_listen" in str(result.exception)
 
     def test_a_database_that_does_not_exist_is_named(self, world: World) -> None:
         result = run("open", "ghost", "-e", "postgresql", "--yes")

@@ -189,8 +189,8 @@ def open_command(
     Make DATABASE reachable from the network: a public port, an account of its own, the firewall.
 
     The engine is not reconfigured or restarted: a proxy on the port forwards
-    to its loopback port, and 'noust db public close' removes it. The ENS
-    profile refuses this. Everything it will do and everything you accept is
+    to its loopback port, and 'noust db public close' removes it. It is
+    refused while the control database_remote_listen is refused. Everything it will do and everything you accept is
     printed first and asked about.
     """
     manager = _access(ctx)

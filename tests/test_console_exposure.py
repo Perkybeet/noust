@@ -50,6 +50,7 @@ from noust.managers.console_exposure import (
     second_factor_refusal,
 )
 from noust.managers.webserver import NGINX_BACKEND, WebServerManager
+from tests.support.cli_tree_support import commands_named, names_a_command
 from tests.support.console_exposure import DOMAIN, FakeCerts
 
 PORT = 8080
@@ -507,9 +508,45 @@ def test_the_ens_profile_keeps_the_console_on_loopback_unless_forced(
     with pytest.raises(SecurityError) as raised:
         exposure.expose(DOMAIN, allow_ips=["203.0.113.7"])
 
-    assert "ENS profile" in raised.value.message
+    assert "console_exposure" in raised.value.message
     assert "--force-ens" in (raised.value.details or "")
+    # The framework is named as the one that is in force, read from what is enabled.
+    assert "ens-media" in (raised.value.details or "")
     assert not nginx.site_exists(DOMAIN)
+
+
+def test_any_framework_that_holds_the_control_keeps_the_console_on_loopback_and_is_the_one_named(
+    exposure: ConsoleExposure, config_file: Path, nginx: WebServerManager
+) -> None:
+    config = Config()
+    config.set("security.frameworks", ["iso-27001"])
+    config.write()
+
+    with pytest.raises(SecurityError) as raised:
+        exposure.expose(DOMAIN, allow_ips=["203.0.113.7"])
+
+    said = f"{raised.value.message} {raised.value.details}"
+    assert "console_exposure" in said and "iso-27001" in said
+    assert "noust compliance disable iso-27001" in said
+    assert "ens" not in said.lower().replace("--force-ens", "")
+    assert [one for one in commands_named(said) if not names_a_command(one)] == []
+    assert not nginx.site_exists(DOMAIN)
+
+
+def test_the_operators_own_setting_is_named_when_no_framework_holds_the_control(
+    exposure: ConsoleExposure, config_file: Path
+) -> None:
+    config = Config()
+    config.set("security.console_exposure", "refused")
+    config.write()
+
+    with pytest.raises(SecurityError) as raised:
+        exposure.expose(DOMAIN, allow_ips=["203.0.113.7"])
+
+    said = f"{raised.value.message} {raised.value.details}"
+    assert "this server's own setting" in said
+    assert "noust compliance set console_exposure allowed" in said
+    assert "ens" not in said.lower().replace("--force-ens", "")
 
 
 def test_a_forced_exposure_under_ens_still_needs_an_allow_list(
@@ -523,6 +560,8 @@ def test_a_forced_exposure_under_ens_still_needs_an_allow_list(
         exposure.expose(DOMAIN, force_ens=True)
 
     assert "allow-list" in raised.value.message
+    assert "console_exposure" in raised.value.message
+    assert "ENS" not in raised.value.message
 
 
 def test_a_forced_exposure_under_ens_with_an_allow_list_goes_through_and_is_audited(

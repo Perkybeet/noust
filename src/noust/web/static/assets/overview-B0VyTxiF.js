@@ -1,0 +1,1 @@
+import{Jo as e,bo as t}from"./routes-PuVWajG2.js";var n={all:[`overview`]},r=15e3,i=()=>e({queryKey:n.all,queryFn:({signal:e})=>t(`get`,`/api/overview`,{signal:e}),refetchInterval:r});export{i as n,n as t};

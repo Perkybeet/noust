@@ -491,8 +491,8 @@ class AcceptRiskRequest(BaseModel):
     """
     Accept a finding: why and until when (ISO date or date-time).
 
-    The reason (10 to 500 characters) is required only under the ENS profile or with
-    ``security.exception_reasons`` on.
+    The reason (10 to 500 characters) is required only where the control
+    ``exception_reasons`` is on (a framework asks for it, or ``security.exception_reasons`` is set).
     """
 
     reason: str | None = None

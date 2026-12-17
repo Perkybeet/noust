@@ -243,7 +243,7 @@ class RolesReviewResponse(BaseModel):
         controls: Which controls do (``roles_split``, ``separation_of_duties``,
             ``single_role_per_account``).
         owners: Accounts that hold the owner role and can sign in.
-        suggestion: A command that splits the administrator the way the ENS review decided it,
+        suggestion: A command that splits the administrator the way the controls in force ask for it,
             when the administrator joins the duties; null otherwise.
         roles: Every role, judged.
         accounts: The accounts whose roles together join the duties.

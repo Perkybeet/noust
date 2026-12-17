@@ -302,7 +302,7 @@ what it made, and says why with the container's own words.
 application is given a database on it. `noust db instance remove NAME` cleans one up.
 
 **What an instance needs.** Docker with its Compose plugin (`docker compose version`), root, and
-`systemd`. It is not available on a hub. Under the `ens-medium` profile making a database public is
+`systemd`. It is not available on a hub. Where the control `database_remote_listen` is refused, making a database public is
 refused, an instance's included.
 
 **What it does not do yet.** The engine's own settings are the ones above (`noust db settings` is for

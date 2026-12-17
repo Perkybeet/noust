@@ -738,7 +738,7 @@ def request_password_reset(
 
     Raises:
         HTTPException: 404 ``reset_unavailable`` when the server has no mail channel,
-            has local sign-in off, or runs the ENS profile.
+            has local sign-in off, or an ENS framework is on.
     """
     if not password_reset_offered():
         raise refusal(404, say("signin.reset_unavailable"), error="reset_unavailable")

@@ -104,7 +104,7 @@ class TestPlan:
         )
         response = plain.post("/api/databases/public/plan", json=BODY)
         assert response.status_code == 400
-        assert "ENS profile" in response.text
+        assert "database_remote_listen" in response.text
 
     def test_a_port_out_of_range_is_a_validation_error(self, plain: TestClient) -> None:
         response = plain.post("/api/databases/public/plan", json={**BODY, "port": 70000})

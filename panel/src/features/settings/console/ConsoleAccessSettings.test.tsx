@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { setLocale } from "../../../app/locale";
 import { expectNoAxeViolations } from "../../../test/axe";
+import { COMPLIANCE, control } from "../../../test/compliance";
 import { renderConsole } from "../../../test/console";
 import { fakeBackend, json, problem, signedInRoutes } from "../../../test/fakes";
 import type { RouteHandler } from "../../../test/fakes";
@@ -93,7 +94,7 @@ describe("Server > Console", () => {
     expect(screen.getByText("dani")).toBeInTheDocument();
     expect(screen.queryByText("ana")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open accounts" })).toHaveAttribute("href", "/settings/accounts");
-    expect(screen.getByText("It allows publishing the console.")).toBeInTheDocument();
+    expect(screen.getByText("Publishing the console is allowed.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Publish the console…" })).toBeInTheDocument();
     await expectNoAxeViolations(screen.getByRole("main"));
   });
@@ -152,15 +153,28 @@ describe("Server > Console", () => {
     expect(backend.callsTo("POST /api/console/exposure")).toHaveLength(0);
   });
 
-  it("offers to force the ENS profile only where it blocks, and asks for an allow-list with it", async () => {
+  it("offers to force it only where the control keeps the console on loopback, and asks for an allow-list with it", async () => {
     const { user } = await pageAt({ ...PRIVATE, ens_allows: false });
-    expect(await screen.findByText("The ENS profile keeps the console on loopback. Publishing needs the override, an allow-list and a confirmation, and is audited.")).toBeInTheDocument();
+    expect(await screen.findByText(/keeps the console on loopback\. Publishing needs the override/)).toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: "Publish the console…" }));
     const dialog = await screen.findByRole("dialog", { name: "Publish the console" });
     await user.type(within(dialog).getByLabelText(/^Name/), "console.example.com");
-    await user.click(within(dialog).getByRole("checkbox", { name: /Publish although the ENS profile/ }));
+    await user.click(within(dialog).getByRole("checkbox", { name: /Publish although this server keeps the console on loopback/ }));
     await user.click(within(dialog).getByRole("button", { name: "Preview" }));
-    expect(await within(dialog).findByText("Forcing the ENS profile needs an allow-list: name who may reach it.")).toBeInTheDocument();
+    expect(await within(dialog).findByText("Forcing it needs an allow-list: name who may reach it.")).toBeInTheDocument();
+  });
+
+  it("names the framework that holds it, whichever it is, and not the ENS when it is another", async () => {
+    const held = { ...COMPLIANCE, controls: [...COMPLIANCE.controls.filter((entry) => entry.id !== "console_exposure"), control("console_exposure", { kind: "choice", choices: ["allowed", "refused"], value: "refused", enabled: true, forced_by: ["iso-27001"], locked: true })] };
+    await pageAt({ ...PRIVATE, ens_allows: false }, { "GET /api/compliance": () => json(200, held) });
+    expect(await screen.findByText(/a framework you turned on asks for it \(ISO\/IEC 27001:2022\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/ENS/)).not.toBeInTheDocument();
+  });
+
+  it("names nobody while the server has not said who holds it", async () => {
+    await pageAt({ ...PRIVATE, ens_allows: false }, { "GET /api/compliance": () => json(403, { error: "forbidden", message: "Not allowed" }) });
+    expect(await screen.findByText(/keeps the console on loopback\. Publishing needs the override/)).toBeInTheDocument();
+    expect(screen.queryByText(/a framework you turned on/)).not.toBeInTheDocument();
   });
 
   it("shows what is published and what Noust made, and takes it down after asking", async () => {

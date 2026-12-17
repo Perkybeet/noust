@@ -8,6 +8,7 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { AssistantSettings } from "../../../api/queries/assistant";
+import { COMPLIANCE, control } from "../../../test/compliance";
 import { renderConsole } from "../../../test/console";
 import { SESSION, fakeBackend, json, problem, signedInRoutes } from "../../../test/fakes";
 import type { RouteHandler } from "../../../test/fakes";
@@ -141,5 +142,35 @@ describe("the address you allowed, and the key that stays with its provider", ()
     expect(screen.getByText(/the assistant is off until you give this provider's key\. Nothing failed\./)).toBeInTheDocument();
     expect(screen.queryByText("Could not test the connection")).not.toBeInTheDocument();
     expect(backend.callsTo("PUT /api/assistant/settings")[0]?.body).not.toHaveProperty("api_key");
+  });
+});
+
+/** The compliance answer with one control in the state a test needs, which is what the pages ask and the session's `security_profile` does not say. */
+function withControl(id: string, state: { enabled: boolean; forced_by?: string[] }) {
+  return { ...COMPLIANCE, controls: [...COMPLIANCE.controls, control(id, { enabled: state.enabled, forced_by: state.forced_by ?? [] })] };
+}
+
+describe("the limit on where the model can be, which is the control's and not a profile's", () => {
+  const OFF = { enabled: false, can_use: false, tools: false, reason: null };
+  const STILL_OFF = { "GET /api/assistant/settings": () => json(200, { ...SETTINGS, enabled: false }) };
+
+  it("says it where the control is on, whichever framework or setting turned it on, and names the setting", async () => {
+    open("/settings/assistant", administrator(OFF), { ...STILL_OFF, "GET /api/compliance": () => json(200, withControl("assistant_flows", { enabled: true })) });
+    expect(await screen.findByText("Where the model can be is limited")).toBeInTheDocument();
+    expect(screen.getByText(/Assistant: models on your side/)).toBeInTheDocument();
+    expect(screen.queryByText(/ENS/)).not.toBeInTheDocument();
+  });
+
+  it("says nothing of it on a server whose ENS framework does not ask for it, though the session says ens-medium", async () => {
+    open("/settings/assistant", administrator(OFF), { ...STILL_OFF, "GET /api/compliance": () => json(200, withControl("assistant_flows", { enabled: false })) });
+    await screen.findByText("What leaves the server");
+    expect(screen.queryByText("Where the model can be is limited")).not.toBeInTheDocument();
+  });
+
+  it("asks for the flow's reason as required where the control is on, and as optional where it is not", async () => {
+    const asked = open("/settings/assistant?step=model", { ...administrator(OFF), security_profile: "standard" }, { ...STILL_OFF, "GET /api/compliance": () => json(200, withControl("assistant_flows", { enabled: true })) });
+    await asked.user.click(await screen.findByRole("radio", { name: /A service/ }));
+    expect(await screen.findByText("Say why this provider is an authorised flow")).toBeInTheDocument();
+    expect(screen.queryByText(/The security profile/)).not.toBeInTheDocument();
   });
 });

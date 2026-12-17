@@ -133,7 +133,7 @@ export const ssoAdmin = {
       provisioningAuto: "Creates an account",
       provisioningAutoHelp: "The account has no password and the role below. Combine it with the allowed domains: anyone the provider vouches for gets in.",
       defaultRole: "Role of a created account",
-      defaultRoleHelp: "Never security or auditor: a person gives those. Under the ENS profile it is never admin.",
+      defaultRoleHelp: "Never security or auditor: a person gives those. Where the setting “Identity providers never grant admin” is on, it is never admin either.",
       defaultTeam: "Team of a created account",
       defaultTeamNone: "The default team",
       defaultTeamRole: "Role in that team",

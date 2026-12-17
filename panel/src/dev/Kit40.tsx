@@ -198,7 +198,7 @@ function Settings40() {
             />
             <Setting
               label="Require two-factor sign-in"
-              lockedBy="Set by the ENS profile."
+              lockedBy="Set by a framework you turned on."
               checked
               onCheckedChange={() => undefined}
             />

@@ -55,15 +55,15 @@ class PolicyCellInfo(BaseModel):
         caller: ``token`` or ``assistant``.
         environment: ``production`` or ``other``.
         value: What judges a call now: ``alone``, ``propose`` or ``never``.
-        default: What the release ships here (the security profile included).
+        default: What the release ships here (the control token_production_approval included).
         chosen: What the operator chose, or None when nobody did.
         offered: The values this cell may be given: a screen offers these and no other.
         fixed: Only one value is offered.
         reason: Why fewer than three are offered: ``assistant_floor`` (what the assistant never does: the
             padlock), ``confirm`` (the row asks you to confirm it is you: the key), ``assistant_narrow``
-            (it is left alone only where it is narrow and reversible) or ``profile_floor`` (the security
-            profile asks that a token's changes in production wait for a person); None when all three
-            are.
+            (it is left alone only where it is narrow and reversible) or ``profile_floor`` (the control
+            token_production_approval asks that a token's changes in production wait for a person);
+            None when all three are.
         legacy: ``alone`` is what ships for a token here, as it always was, though the row does not offer
             it (the key): a token issued to act in sudo mode keeps doing what it did until a value that
             is offered is chosen. A screen shows it as what it is and offers only ``offered``.
@@ -138,11 +138,11 @@ class PolicyFloor(BaseModel):
 
 class PolicyProfile(BaseModel):
     """
-    What the security profile asks of the table.
+    What the controls in force ask of the table.
 
     Attributes:
         token_production_approval: Whether what a token changes in production waits for a person (the
-            control of that name, by the operator or by a framework such as ENS): ``propose`` is then
+            control of that name, which the operator or a framework turns on): ``propose`` is then
             the least a token's cell in production can be.
     """
 
@@ -157,7 +157,7 @@ class ApprovalPolicyTable(BaseModel):
         values: The three values, from the one that asks for nothing to the strictest.
         callers: The classes of caller the table has cells for.
         environments: ``production`` and ``other``.
-        profile: What the security profile asks.
+        profile: What the controls in force ask of the table.
         floor: What no table lifts.
         rows: A row for each permission that changes something.
         chosen: How many cells the operator chose.

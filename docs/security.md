@@ -16,14 +16,17 @@ The rest of this guide is on pages of its own:
 - [Secrets, databases and backups](security-secrets.md)
 - [Threat model: what Noust defends, and what it does not](threat-model.md)
 
-## Compliance (ENS)
+## Compliance
 
-`security.profile: ens-medium` fixes the values Spain's Esquema Nacional de Seguridad, category
-MEDIUM, expects (sessions, lockout, passwords, token lifetimes, audit retention, approvals,
-`--reason`, backup encryption, the console's certificate), stated once in
-`noust.core.ens.profile` and read by every area. `noust ens check` compares the server with it
-(exit 0, 1 or 2), `noust ens report` writes the evidence bundle, and the console shows both under
-Settings > ENS report. Code can be restricted to named origins with
+What Noust does where a framework asks for it is a set of controls (sessions, lockout, passwords,
+token lifetimes, audit retention, approvals, `--reason`, backup encryption, the console's certificate),
+each with its own setting, stated once in `noust.core.compliance` and read by every area. A framework
+(CIS, the ENS, the GDPR, ISO/IEC 27001, NIS2, SOC 2) turns on the ones it names; `noust compliance` shows
+which are on and who asks for them, and `noust compliance check` compares the server with each one
+([COMPLIANCE.md](COMPLIANCE.md), Settings > Compliance in the console). `security.profile: ens-medium`,
+the form from before the frameworks, keeps working and means ENS MEDIA. For Spain's Esquema Nacional
+de Seguridad `noust ens check` compares the server with the measures (exit 0, 1 or 2) and
+`noust ens report` writes the evidence bundle. Code can be restricted to named origins with
 `security.allowed_sources`. The full mapping to the RD 311/2022 measures, and what stays the
 organisation's, is in [ENS.md](ENS.md).
 

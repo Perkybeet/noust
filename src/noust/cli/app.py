@@ -297,8 +297,8 @@ def json_option(help_text: str = "Print machine-readable JSON.") -> Callable[[_F
 
 REASON_HELP = (
     "Why this change is made (a change reference, a ticket). Recorded with the command in "
-    "the audit log; required only where a compliance framework asks for it (ENS) or "
-    "security.change_reasons is on."
+    "the audit log; required only where the control change_reasons is on, because a "
+    "framework you turned on asks for it or security.change_reasons is set."
 )
 
 

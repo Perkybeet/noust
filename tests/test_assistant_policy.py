@@ -26,6 +26,7 @@ from noust.core.ens.profile import assistant_needs_declared_flow
 from noust.core.exceptions import ValidationError
 from noust.core.fs import RealFileSystem, set_fs
 from noust.core.store import NoustStore
+from tests.support.cli_tree_support import commands_named, names_a_command
 
 PUBLIC = "203.0.113.9"
 
@@ -96,6 +97,28 @@ class TestTurningItOn:
             flow_reason="Processing agreement of 2026-10-01 with the provider", actor="a"
         )
         assert isolated.enable(actor="a").enabled is True
+
+    def test_the_refusal_names_the_control_and_whoever_holds_it_and_no_profile(
+        self, isolated: AssistantSettings
+    ) -> None:
+        Config().set("security.assistant_flows", True)
+        outside(isolated)
+
+        with pytest.raises(ValidationError) as own:
+            isolated.enable(actor="a")
+        Config().set("security.frameworks", ["ens-media"])
+        with pytest.raises(ValidationError) as framework:
+            isolated.enable(actor="a")
+
+        for caught in (own, framework):
+            assert "assistant_flows" in caught.value.message
+            assert "profile" not in caught.value.message.lower()
+        assert "this server's own setting" in own.value.details
+        assert "ens-media" in framework.value.details
+        assert "noust compliance disable ens-media" in framework.value.details
+        for caught in (own, framework):
+            named = commands_named(caught.value.details)
+            assert [one for one in named if not names_a_command(one)] == []
 
     def test_a_reason_that_is_blank_is_not_one(self, isolated: AssistantSettings) -> None:
         Config().set("security.assistant_flows", True)

@@ -163,3 +163,63 @@ class TestTheReasonTheCommandLineAsksFor:
 
         assert result.exit_code == 0, result.output
         assert not resolve.is_on("change_reasons", real_config)
+
+
+class TestWhoHoldsItOn:
+    """A refusal that is not a coded sentence still says who holds the control, in one phrase."""
+
+    def test_a_framework_other_than_the_ens_is_named_alone(self, real_config: Config) -> None:
+        real_config.set("security.frameworks", ["iso-27001"])
+
+        why = why_on("console_exposure", real_config)
+
+        assert why.holder() == "the framework in force (iso-27001)"
+        assert "ens" not in why.holder().lower()
+
+    def test_several_frameworks_are_all_named(self, real_config: Config) -> None:
+        real_config.set("security.frameworks", ["iso-27001", "nis2"])
+
+        holder = why_on("second_factor", real_config).holder()
+
+        assert holder.startswith("the frameworks in force (")
+        assert "iso-27001" in holder and "nis2" in holder
+
+    def test_the_operators_own_setting_is_that_and_no_framework(self, real_config: Config) -> None:
+        real_config.set("security.console_exposure", "refused")
+
+        why = why_on("console_exposure", real_config)
+
+        assert why.forced_by == ()
+        assert why.holder() == "this server's own setting"
+
+    def test_the_command_for_a_control_that_is_a_choice_works(self, real_config: Config) -> None:
+        real_config.set("security.console_exposure", "refused")
+        why = why_on("console_exposure", real_config)
+
+        result = run(shlex.split(why.command)[1:])
+
+        assert result.exit_code == 0, result.output
+        assert not resolve.restricts("console_exposure", real_config)
+
+    def test_the_command_for_a_framework_that_is_not_the_ens_works(
+        self, real_config: Config
+    ) -> None:
+        assert run(["compliance", "enable", "iso-27001", "--yes"]).exit_code == 0
+        why = why_on("console_exposure", real_config)
+
+        result = run(shlex.split(why.command)[1:])
+
+        assert result.exit_code == 0, result.output
+        assert not resolve.restricts("console_exposure", real_config)
+
+    def test_a_refusal_says_who_holds_it_what_follows_and_the_command_that_allows_it(
+        self, real_config: Config
+    ) -> None:
+        real_config.set("security.frameworks", ["iso-27001"])
+
+        said = why_on("database_remote_listen", real_config).refusal("so a tunnel is used")
+
+        assert said.startswith(
+            "It is refused on this server by the framework in force (iso-27001), so a tunnel is "
+            "used. To allow it: noust compliance disable iso-27001"
+        )

@@ -159,7 +159,7 @@ central that has been compromised, an application that has been compromised.
 
 **The failure it answers.** A confirmation that stays valid for hours is not a fresh proof. Coolify's password confirmation lasts three hours (`password_timeout` is 10800 in `config/auth.php:113`; 4.4.0, read on 2026-10-13); Noust's sudo mode closes fifteen minutes after the last elevated action, and a window it opened never outlives its ceiling.
 
-**The guarantee.** Five roles with least privilege. Actions that are destructive or root-equivalent need sudo mode, a fresh proof of who is asking: a code from their authenticator (or a backup code), or a passkey, and the account's password as well where the policy asks for it (always under the ENS profile), for every kind of identity (a single-sign-on user's provider never stands in for the second factor). Where approvals are on, a root-equivalent change waits for a second person, and the approver cannot be the requester. The master token is break-glass, not the normal way in, and is reduced to account recovery under the ENS profile. An API token never opens sudo mode, so one made for an account is refused wherever it is asked; the one way round is explicit (`noust token create --elevated`, `allow_elevated` in the API), issued only by whoever governs accounts, listed as such, refused wherever the `restricted_tokens` control is on, and every action it takes there is audited as `auth.token.elevated` with the token's name.
+**The guarantee.** Five roles with least privilege. Actions that are destructive or root-equivalent need sudo mode, a fresh proof of who is asking: a code from their authenticator (or a backup code), or a passkey, and the account's password as well where the policy asks for it (always where a framework asks for it), for every kind of identity (a single-sign-on user's provider never stands in for the second factor). Where approvals are on, a root-equivalent change waits for a second person, and the approver cannot be the requester. The master token is break-glass, not the normal way in, and is reduced to account recovery where a framework asks for it. An API token never opens sudo mode, so one made for an account is refused wherever it is asked; the one way round is explicit (`noust token create --elevated`, `allow_elevated` in the API), issued only by whoever governs accounts, listed as such, refused wherever the `restricted_tokens` control is on, and every action it takes there is audited as `auth.token.elevated` with the token's name.
 
 **How it is enforced.** `web/api/deps.py` (`require_elevated`, `ensure_elevated`), `web/auth/tokens.py` (`create_api_token`), `core/accounts/approvals.py`, `web/permissions/roles.py`.
 
@@ -231,7 +231,7 @@ central that has been compromised, an application that has been compromised.
 
 **The failure it answers.** An audit trail that is deleted, rewritable or lost with the machine cannot answer who did something after an incident. In the Coolify 4.4.0 tree (commit e793472 of 2026-10-06, read on 2026-10-21) the `audit_events` table has no hash or signature column (`database/migrations/2026_08_20_000000_create_audit_events_table.php`) and `AuditEvent::pruneExpired` deletes the rows older than ninety days (`app/Models/AuditEvent.php:231-236`).
 
-**The guarantee.** Every change made through the API and every command that changes something is an event from a closed catalogue (a test scans the code for undeclared ones). Each line carries the MAC of the previous one; `noust audit verify` finds the first broken link; lines are shipped to journald, syslog or standard output as they are written. **When the log cannot be written the action still happens** (an action must not fail for being recorded), the failure is kept, and `noust health` and the console report it as an *issue*, not a warning: under the ENS profile an action that leaves no record is a failure of its own.
+**The guarantee.** Every change made through the API and every command that changes something is an event from a closed catalogue (a test scans the code for undeclared ones). Each line carries the MAC of the previous one; `noust audit verify` finds the first broken link; lines are shipped to journald, syslog or standard output as they are written. **When the log cannot be written the action still happens** (an action must not fail for being recorded), the failure is kept, and `noust health` and the console report it as an *issue*, not a warning: where a framework asks for it an action that leaves no record is a failure of its own.
 
 **How it is enforced.** `core/audit/` (`record`, `chain`, `catalog`, `sinks`, `status`); `docs/security-audit.md#audit-log`.
 
@@ -251,7 +251,7 @@ central that has been compromised, an application that has been compromised.
 
 **The failure it answers.** A secret on a command line is readable by every local user in `ps`. In the 4.4.0 tree read on 2026-10-13, Coolify passes a PostgreSQL password to `docker exec` as `-e PGPASSWORD=...` and S3 keys to `mc alias set` (`app/Jobs/DatabaseBackupJob.php:687` and `:892`).
 
-**The guarantee.** A secret is never in a command line or a log: it travels in the environment or on standard input, and a value Noust knows is scrubbed from build output, job logs and the audit trail. Files that hold one are `0600`. A central can seal its keys and tokens under a passphrase that is never stored (scrypt, then AES-256-CBC with an HMAC). A remote destination made with `noust backup destination add` is encrypted unless `--no-encrypt` says otherwise; with `backup.encryption: required` or the ENS profile nothing leaves for an unencrypted destination, and the refusal comes before `rclone` runs. A backup's metadata is signed and a scheduled backup is deep-verified before it is sent. `noust health` names the destinations that send in clear.
+**The guarantee.** A secret is never in a command line or a log: it travels in the environment or on standard input, and a value Noust knows is scrubbed from build output, job logs and the audit trail. Files that hold one are `0600`. A central can seal its keys and tokens under a passphrase that is never stored (scrypt, then AES-256-CBC with an HMAC). A remote destination made with `noust backup destination add` is encrypted unless `--no-encrypt` says otherwise; with `backup.encryption: required` or a framework that asks for it nothing leaves for an unencrypted destination, and the refusal comes before `rclone` runs. A backup's metadata is signed and a scheduled backup is deep-verified before it is sent. `noust health` names the destinations that send in clear.
 
 **How it is enforced.** `core/redact.py`, `core/sealing.py`, `managers/backup_destinations.py`, `managers/security_posture.py`.
 
@@ -294,13 +294,13 @@ central that has been compromised, an application that has been compromised.
 
 **What it does not cover.** The pip and pipx update path trusts TLS and PyPI (and the attestations PyPI shows) without pinning hashes; the OBS repositories are signed by their own key. No independent review has been done.
 
-### 11. A compliance profile is one module that every area reads
+### 11. Compliance is one module that every area reads
 
-**The failure it answers.** A hardening profile that each area applies for itself drifts: the profile is whatever the last area decided. A profile that is one module every area reads can be checked in one place.
+**The failure it answers.** A hardening profile that each area applies for itself drifts: the profile is whatever the last area decided. A set of controls that is one module every area reads can be checked in one place.
 
-**The guarantee.** `security.profile: ens-medium` fixes, in one module, the values Spain's Esquema Nacional de Seguridad (RD 311/2022) expects of a category MEDIUM system: sessions, lockout, passwords, token lifetimes, audit retention, approvals, reasons for changes, backup encryption, the console's certificate. `noust ens check` compares the server with it and `noust ens report` writes the evidence.
+**The guarantee.** Each control (a session limit, a reason for every change, encrypted backups, the console kept on loopback, passwords, token lifetimes, audit retention, approvals) is decided in one table, and every area reads it. Nine frameworks (the ENS in three categories, ISO/IEC 27001, NIS2, CIS in two groups, SOC 2 and the GDPR) are presets over it, and `security.profile: ens-medium`, the form from before them, still means ENS MEDIA. `noust compliance check` compares the server with each framework that is on; `noust ens check` and `noust ens report` do it for Spain's Esquema Nacional de Seguridad (RD 311/2022) and write its evidence.
 
-**How it is enforced.** `core/ens/profile.py`; the mapping control by control is `docs/ENS.md`.
+**How it is enforced.** `core/compliance/` (`controls`, `frameworks`, `resolve`); the mapping control by control is `docs/COMPLIANCE.md`, and for the ENS `docs/ENS.md`.
 
 **What fails if it stops holding.**
 
@@ -379,12 +379,12 @@ server's own test: read it as you would read a site before deploying a repositor
 
 ### Who may do what
 
-The roles Noust ships, and the permissions each holds out of the box. A server has one list of roles, which its operator edits (`GET /api/roles`); the columns are what a server is seeded with, the administrator as the ENS review decided it, and the protected owner. The master token is not a role: while no account exists it
-holds every permission, afterwards (it is break-glass) all but `audit.manage`, and under the ENS profile
+The roles Noust ships, and the permissions each holds out of the box. A server has one list of roles, which its operator edits (`GET /api/roles`); the columns are what a server is seeded with, the administrator as a framework that keeps duties apart decides it, and the protected owner. The master token is not a role: while no account exists it
+holds every permission, afterwards (it is break-glass) all but `audit.manage`, and where the control `master_token` is set to `recovery`
 only what recovering an account takes.
 
 <!-- generated:roles -->
-| Permission | What it allows | viewer | operator | admin (ships) | security | auditor | admin (ENS review) | owner |
+| Permission | What it allows | viewer | operator | admin (ships) | security | auditor | admin (roles split) | owner |
 |---|---|---|---|---|---|---|---|---|
 | `accounts.manage` | Create, change, lock and remove accounts; others' sessions |  |  | yes | yes |  |  | yes |
 | `accounts.read` | See accounts and separation-of-duties exceptions |  |  | yes | yes | yes |  | yes |
@@ -400,7 +400,7 @@ only what recovering an account takes.
 | `backups.manage` | Restore, delete, and configure destinations |  |  | yes |  |  | yes | yes |
 | `backups.read` | See backups, schedules and destinations | yes | yes | yes | yes | yes | yes | yes |
 | `backups.run` | Create and verify backups |  | yes | yes |  |  | yes | yes |
-| `compliance.read` | Read the ENS compliance check and its evidence report |  |  | yes | yes | yes | yes | yes |
+| `compliance.read` | Read the compliance check and its evidence report |  |  | yes | yes | yes | yes | yes |
 | `databases.manage` | Install engines, drop databases, restore dumps |  |  | yes |  |  | yes | yes |
 | `databases.read` | See database engines, databases and users | yes | yes | yes | yes | yes | yes | yes |
 | `databases.write` | Create databases and users, run queries |  |  | yes |  |  | yes | yes |
@@ -621,7 +621,7 @@ These are the limits, stated before you find them.
   helps if the attacker is root on the same machine. What is guaranteed is about the copies: no read of the
   API, no `noust store export` and no incident package carries a secret value unless it was asked for and is
   audited ([docs/security.md](security-secrets.md#secrets-at-rest)).
-- **`security.profile: ens-medium` is a mapping, not a certification.**
+- **A framework is a mapping, not a certification.**
 - **Dated.** The counts of other products' advisories are those of 2026-10-13, read from GitHub's
   published advisories of each repository. Nothing here is a ranking: advisories count attention as
   much as flaws, and a fix in a release's notes without an advisory is invisible to a count.

@@ -2,7 +2,7 @@
  * Roles and where they are held (`/api/access/roles`, `/api/access/bindings`): the built-in team
  * roles, the roles an operator defines, and a role given to an account on the whole server, a
  * team, a project or an environment. Every rule - which permissions a role may mix, what a
- * project can carry, the one role of an account under the ENS profile - is the server's; the
+ * project can carry, the one role of an account where a framework asks for it - is the server's; the
  * console asks and shows its answer, and a refusal is shown as the server worded it.
  */
 

@@ -44,7 +44,7 @@ export function formProblem(form: PublishForm, ensAllows: boolean): { problem: F
   if (form.domain.trim() === "") return { problem: "domain", entries: [] };
   const parsed = parseAddresses(form.allow);
   if (parsed.invalid.length > 0) return { problem: "allow", entries: parsed.invalid };
-  // The profile refuses the console beyond loopback unless forced, and forcing needs a list.
+  // The control refuses the console beyond loopback unless forced, and forcing needs a list.
   if (!ensAllows && form.forceEns && parsed.entries.length === 0) return { problem: "ens", entries: [] };
   return null;
 }

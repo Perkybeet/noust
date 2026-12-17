@@ -135,7 +135,7 @@ export const ssoAdmin: Catalog<typeof en> = {
       provisioningAutoHelp:
         "La cuenta no tiene contraseña y tiene el rol de abajo. Combínalo con los dominios permitidos: entra cualquiera de quien responda el proveedor.",
       defaultRole: "Rol de una cuenta creada",
-      defaultRoleHelp: "Nunca security ni auditor: esos los da una persona. Con el perfil ENS nunca es admin.",
+      defaultRoleHelp: "Nunca security ni auditor: esos los da una persona. Con el ajuste «Los proveedores de identidad nunca dan admin» activado, tampoco admin.",
       defaultTeam: "Equipo de una cuenta creada",
       defaultTeamNone: "El equipo por defecto",
       defaultTeamRole: "Rol en ese equipo",

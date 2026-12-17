@@ -78,8 +78,8 @@ master token, which is break-glass and owns nothing.
 * **Let it enter sudo mode.** Deleting, and most in-place changes, are root-equivalent and ask for sudo mode,
   and a token enters it only when it was issued with `allow_elevated` ("Allow sudo mode" in the console's
   Settings, API tokens; `"allow_elevated": true` in `POST /api/auth/tokens`). Without it the provider stops
-  at the first such call and says so, with the permission and the way to fix it. The ENS profile refuses
-  `allow_elevated`: under it, what asks for sudo mode is done in the console by a person.
+  at the first such call and says so, with the permission and the way to fix it. Where the control
+  `restricted_tokens` is on, `allow_elevated` is refused: what asks for sudo mode is done in the console by a person.
 * **Bind it to what it manages.** A token bound to a project sees nothing else of the server
   ([teams.md](teams.md)), which is the right scope for a state that manages one project.
 * **Approvals.** On a server that asks a second person to approve root-equivalent changes (a backup

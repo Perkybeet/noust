@@ -61,6 +61,35 @@ class WhyOn:
             )
         return say("controls.asked_by_setting", control=self.control, command=self.command)
 
+    def holder(self) -> str:
+        """
+        Returns:
+            Who holds the control on, as a phrase to put inside a sentence that is not one of the
+            catalog's: ``the framework in force (iso-27001)``, ``the frameworks in force
+            (iso-27001, nis2)`` or ``this server's own setting``. The names are read from what is
+            enabled, never written by the caller.
+        """
+        if not self.forced_by:
+            return "this server's own setting"
+        names = ", ".join(self.forced_by)
+        label = "the framework" if len(self.forced_by) == 1 else "the frameworks"
+        return f"{label} in force ({names})"
+
+    def refusal(self, consequence: str) -> str:
+        """
+        Args:
+            consequence: What follows from it, starting with a conjunction (``so a tunnel is
+                used``), for the second half of the sentence.
+
+        Returns:
+            The details of a refusal that is not one of the catalog's: who holds the control, what
+            follows, and the command that allows it.
+        """
+        return (
+            f"It is refused on this server by {self.holder()}, {consequence}. "
+            f"To allow it: {self.command}"
+        )
+
     def sentence(self) -> str:
         """
         Returns:

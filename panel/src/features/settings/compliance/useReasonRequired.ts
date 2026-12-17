@@ -1,6 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
-
-import { complianceQuery } from "../../../api/queries/compliance";
+import { useControlOn } from "./useControl";
 
 /**
  * Whether a decision that lowers protection (building as root, accepting a risk, a privileged
@@ -10,9 +8,5 @@ import { complianceQuery } from "../../../api/queries/compliance";
  * reason is asked for, which is the stricter reading.
  */
 export function useReasonRequired(): boolean {
-  const { data } = useQuery({
-    ...complianceQuery(),
-    select: (state) => state.controls.find((control) => control.id === "exception_reasons")?.enabled ?? true,
-  });
-  return data ?? true;
+  return useControlOn("exception_reasons", true);
 }

@@ -22,6 +22,7 @@ import type { PlainKey, T } from "../../i18n";
 import { ChoiceCards } from "../../components/ui/ChoiceCards";
 import type { ChoiceCard } from "../../components/ui/ChoiceCards";
 import { rolesQuery } from "./accounts/api";
+import { useControlOn } from "./compliance/useControl";
 import type { RolesResponse } from "./accounts/api";
 import { focusFirstInvalid, splitErrors } from "./formErrors";
 import { NO_REACH, reachBody, reachReady } from "./tokenReach";
@@ -154,6 +155,8 @@ export function CreateTokenDialog({ open, onClose }: CreateTokenDialogProps) {
   const formId = useId();
   // Signed in with the access token: the token made here belongs to nobody, which is said before anything is filled in.
   const ownerless = session !== undefined && (session.account ?? null) === null;
+  // The control of restricted tokens, not the session's profile: ISO/IEC 27001 alone asks for it, and an ENS framework that does not ask leaves the access token able to make one.
+  const everyTokenHasAnOwner = useControlOn("restricted_tokens");
   const presets = roles.data?.token_presets ?? [];
   // The preset the form holds: the one chosen, or the first the server serves when this server does not have it.
   const chosenPreset = presets.some((item) => item.id === preset) ? preset : (presets[0]?.id ?? preset);
@@ -279,7 +282,7 @@ export function CreateTokenDialog({ open, onClose }: CreateTokenDialogProps) {
         ) : null}
         {ownerless ? (
           <Notice tone="info" title={t("settings.tokens.create.masterTitle")}>
-            {session.security_profile === "ens-medium" ? t("settings.tokens.create.masterEns") : t("settings.tokens.create.masterBody")}
+            {everyTokenHasAnOwner ? t("settings.tokens.create.masterEns") : t("settings.tokens.create.masterBody")}
           </Notice>
         ) : null}
         <Field label={t("settings.tokens.create.nameLabel")} description={t("settings.tokens.create.nameDescription")} error={errors.fields.name ?? (tried && name.trim() === "" ? t("settings.shared.required") : undefined)}>

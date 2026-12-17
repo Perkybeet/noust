@@ -98,7 +98,8 @@ class Settings:
         has_key: Whether a key is kept.
         key_set_at: When the key was set.
         location: Where the data ends up (:data:`noust.core.assistant.presets.LOCATIONS`).
-        flow_reason: Why a provider outside is an authorized flow, under the ENS profile.
+        flow_reason: Why a provider outside is an authorized flow, where the control
+            ``assistant_flows`` is on.
         mask_personal: What the operator chose for the disguise of personal data.
         limits: The ceilings.
         prices: What each model costs.
@@ -489,15 +490,16 @@ class AssistantSettings:
     @staticmethod
     def _require_declared_flow(current: Settings) -> None:
         """
-        Hold a provider outside to the security profile, which lists every flow beforehand.
+        Hold a provider outside to the control ``assistant_flows``, which lists every flow beforehand.
 
         Args:
             current: The settings about to be turned on.
 
         Raises:
-            ValidationError: The profile asks for it, the provider is not on this machine or the
+            ValidationError: The control is on, the provider is not on this machine or the
                 operator's network, and no reason is recorded for the flow.
         """
+        from noust.core.compliance import explain
         from noust.core.ens.profile import assistant_needs_declared_flow
 
         if (
@@ -505,12 +507,15 @@ class AssistantSettings:
             and current.location not in preset_table.OWN_SIDE
             and not current.flow_reason.strip()
         ):
+            why = explain.why_on("assistant_flows")
             raise ValidationError(
-                "The security profile lets the assistant send what it is told only to a model on "
-                "this machine or your network, or to a provider declared an authorized flow",
+                "The control assistant_flows lets the assistant send what it is told only to a "
+                "model on this machine or your network, or to a provider declared an authorized "
+                "flow",
                 details="Say why this provider is one (the contract, the data processing "
                 "agreement): noust assistant configure --flow-reason TEXT. It is kept and is "
-                "on the record.",
+                f"on the record. The control is on by {why.holder()}; to turn it off: "
+                f"{why.command}",
                 field="flow_reason",
             )
 

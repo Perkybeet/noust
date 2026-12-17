@@ -21,7 +21,7 @@ which runs as root, or with an application's secrets, and so is host access by a
 compromised central is held to the ceiling of each server; the server's own accounts, tokens
 and two-factor sign-in are never a central's to change.
 
-When a server requires four-eyes approvals (`approval.enabled`, or the ENS profile), a
+When a server requires four-eyes approvals (`approval.enabled`, or a framework that asks for them), a
 central's call that needs one is let through only with the central's word that it was approved
 there: `X-Noust-Approval` (the central's request number) and `X-Noust-Approved-By` (who
 approved it). The server cannot check the central's decision, only that one was taken: it
@@ -30,10 +30,10 @@ operator who asked, and its audit log records both people and the central's toke
 
 Sudo mode is confirmed on the central, not on the server. When a call needs it, the central asks
 its own operator and vouches for the answer with `X-Noust-Elevated`; the server accepts that and
-does not apply its own `auth.sudo.*` policy to the call, whatever profile the server runs
-(`ens-medium` included). The central's policy is therefore the one in force for what its
-operators do through it: a central that manages servers on the `ens-medium` profile has to run
-the `ens-medium` profile itself (see [ENS.md](ENS.md), section 5.2).
+does not apply its own `auth.sudo.*` policy to the call, whatever frameworks the server has
+turned on. The central's policy is therefore the one in force for what its operators do
+through it: a central that manages servers with a framework on has to turn the same framework
+on itself (for the ENS, see [ENS.md](ENS.md), section 5.2).
 
 ```bash
 noust fleet access                           # on the server: the ceiling in force

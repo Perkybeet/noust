@@ -41,7 +41,7 @@ class ExposeRequest(BaseModel):
     Attributes:
         domain: The public name, already pointing at this server.
         allow_ips: Addresses and networks allowed to connect; empty allows everyone.
-        force_ens: Publish although the ENS profile is on. The caller confirmed
+        force_ens: Publish although the control ``console_exposure`` is refused. The caller confirmed
             it in so many words; it needs an allow-list and is audited.
         skip_dns_check: Do not require the name to resolve to this server's
             addresses (a server behind NAT).
@@ -141,7 +141,7 @@ def get_exposure(session: Annotated[dict[str, Any], Depends(require_auth)]) -> d
 
     Returns:
         ``exposed``, the recorded exposure when there is one, ``ens_allows``
-        (whether the ENS profile lets it be published) and ``problems``.
+        (whether the control ``console_exposure`` lets it be published) and ``problems``.
     """
     return dict(_manager().status())
 
@@ -158,7 +158,7 @@ def preview_exposure(
         session: The authenticated session.
 
     Returns:
-        The steps. A refusal (the ENS profile, an account without a second
+        The steps. A refusal (the control ``console_exposure``, an account without a second
         factor, a name that does not point here) is the error's own message.
     """
     from noust.managers.console_exposure import normalise_domain
@@ -180,7 +180,7 @@ def expose_console(
     Publish the console on a name of its own, over TLS.
 
     The checks run before the job is queued, so a refusal is the response and
-    not a failed job: the ENS profile, an account without a second factor, a
+    not a failed job: the control ``console_exposure``, an account without a second factor, a
     name that is an application's or does not point at this server.
 
     Args:

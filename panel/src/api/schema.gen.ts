@@ -37,8 +37,8 @@ export interface paths {
          *
          *     Raises:
          *         AccessNotFoundError: 404 for an account or a role that does not exist.
-         *         AccessError: 400 when separation of duties, the ENS profile, or an
-         *             instance-only account refuses it.
+         *         AccessError: 400 when the control ``separation_of_duties`` or
+         *             ``single_role_per_account``, or an instance-only account, refuses it.
          */
         post: operations["bind_api_access_bindings_post"];
         delete?: never;
@@ -8903,8 +8903,8 @@ export interface paths {
          *     signed in, so an account confirms with one factor: a code from its
          *     authenticator or a backup code here, or a passkey at
          *     ``/api/auth/passkeys/elevate``. The password is asked as well only when
-         *     the policy says so (``auth.sudo.require_password``, always under the ENS
-         *     profile). An account without a second factor cannot enter sudo mode. The
+         *     the policy says so (``auth.sudo.require_password``, always where the
+         *     control ``sudo_password`` is on). An account without a second factor cannot enter sudo mode. The
          *     master token confirms as it signs in: the console's two-factor code when
          *     that is enabled, the master token otherwise. A wrong factor is counted by
          *     the same lockout a login failure is, through the same chokepoint.
@@ -10211,7 +10211,7 @@ export interface paths {
          *
          *     Raises:
          *         HTTPException: 404 ``reset_unavailable`` when the server has no mail channel,
-         *             has local sign-in off, or runs the ENS profile.
+         *             has local sign-in off, or an ENS framework is on.
          */
         post: operations["request_password_reset_api_auth_password_reset_request_post"];
         delete?: never;
@@ -14139,7 +14139,7 @@ export interface paths {
          *
          *     Returns:
          *         ``exposed``, the recorded exposure when there is one, ``ens_allows``
-         *         (whether the ENS profile lets it be published) and ``problems``.
+         *         (whether the control ``console_exposure`` lets it be published) and ``problems``.
          */
         get: operations["get_exposure_api_console_exposure_get"];
         put?: never;
@@ -14148,7 +14148,7 @@ export interface paths {
          * @description Publish the console on a name of its own, over TLS.
          *
          *     The checks run before the job is queued, so a refusal is the response and
-         *     not a failed job: the ENS profile, an account without a second factor, a
+         *     not a failed job: the control ``console_exposure``, an account without a second factor, a
          *     name that is an application's or does not point at this server.
          *
          *     Args:
@@ -14193,7 +14193,7 @@ export interface paths {
          *         session: The authenticated session.
          *
          *     Returns:
-         *         The steps. A refusal (the ENS profile, an account without a second
+         *         The steps. A refusal (the control ``console_exposure``, an account without a second
          *         factor, a name that does not point here) is the error's own message.
          */
         post: operations["preview_exposure_api_console_exposure_preview_post"];
@@ -18052,7 +18052,7 @@ export interface paths {
          * @description Say what making a database reachable would do and what it asks the operator to accept.
          *
          *     Changes nothing, and is what the console shows before it asks for sudo
-         *     mode. A request that could not succeed (the ENS profile, an engine without
+         *     mode. A request that could not succeed (the control ``database_remote_listen``, an engine without
          *     a password, a port that is taken, TLS the engine cannot require) is
          *     refused here, with the reason.
          *
@@ -18174,8 +18174,8 @@ export interface paths {
          *             one statement in read mode, or asks for read mode on an engine
          *             whose server cannot hold a session read-only.
          *         HTTPException: 403 ``permission_denied`` for a write without
-         *             ``databases.write`` (and ``root_equivalent`` under the ENS
-         *             profile); 403 ``elevation_required`` for a write from a session
+         *             ``databases.write`` (and ``root_equivalent`` where the control
+         *             ``db_write_root_equivalent`` is on); 403 ``elevation_required`` for a write from a session
          *             that has not confirmed recently.
          */
         post: operations["execute_query_api_databases_query_post"];
@@ -30341,7 +30341,7 @@ export interface paths {
          * @description Get the ticket that opens a root shell on the server itself.
          *
          *     Off until an administrator turns it on (``terminal.server.enabled``), and
-         *     under the ENS profile until it is forced too. Needs sudo mode, the
+         *     while the control ``server_terminal`` is refused until it is forced too. Needs sudo mode, the
          *     ``server.terminal`` permission and a principal that sees every team; with
          *     four-eyes approval on, a second person decides first.
          *
@@ -35458,8 +35458,8 @@ export interface components {
          * AcceptRiskRequest
          * @description Accept a finding: why and until when (ISO date or date-time).
          *
-         *     The reason (10 to 500 characters) is required only under the ENS profile or with
-         *     ``security.exception_reasons`` on.
+         *     The reason (10 to 500 characters) is required only where the control
+         *     ``exception_reasons`` is on (a framework asks for it, or ``security.exception_reasons`` is set).
          */
         AcceptRiskRequest: {
             /** Expires At */
@@ -36519,7 +36519,7 @@ export interface components {
          *         scope: ``read``, ``deploy`` or ``admin``; narrowed to what the
          *             issuing account holds.
          *         expires_hours: Lifetime in hours; omit for a token that only dies by
-         *             revocation (under the ENS profile, the longest allowed).
+         *             revocation (where the control ``token_max_days`` is set, the longest it allows).
          *         permissions: Permissions to narrow it to instead of its scope's; all
          *             must be held by the issuing account.
          *         preset: A named set of permissions to narrow it to instead (``GET /api/auth/roles``
@@ -37838,7 +37838,7 @@ export interface components {
          *         values: The three values, from the one that asks for nothing to the strictest.
          *         callers: The classes of caller the table has cells for.
          *         environments: ``production`` and ``other``.
-         *         profile: What the security profile asks.
+         *         profile: What the controls in force ask of the table.
          *         floor: What no table lifts.
          *         rows: A row for each permission that changes something.
          *         chosen: How many cells the operator chose.
@@ -38093,7 +38093,8 @@ export interface components {
          *         key_set_at: When the key was set.
          *         location: Where the data ends up: ``machine``, ``network``, ``eu``, ``outside`` or
          *             ``unknown`` (the provider's documentation does not say).
-         *         flow_reason: Why a provider outside is an authorized flow, under the ENS profile.
+         *         flow_reason: Why a provider outside is an authorized flow, where the control
+         *             ``assistant_flows`` is on.
          *         mask_personal: Emails and addresses are disguised with markers before they are sent: always
          *             for a provider that is not on this machine or the operator's network.
          *         limits: The ceilings, each always a number.
@@ -42721,7 +42722,7 @@ export interface components {
         ComposeExceptionRequest: {
             /**
              * Reason
-             * @description Why, recorded and shown; required under the ENS profile or with security.exception_reasons on
+             * @description Why, recorded and shown; required where the control exception_reasons is on (a framework asks for it, or security.exception_reasons is set)
              */
             reason?: string | null;
         };
@@ -49700,7 +49701,7 @@ export interface components {
          *             console's for the master token when two-factor is enabled. For an
          *             account this is the whole confirmation, unless the sign-in policy
          *             asks for the password again (``auth.sudo.require_password``, always
-         *             under the ENS profile).
+         *             where the control ``sudo_password`` is on).
          *         password: The account's password. Required with the code only when the
          *             policy asks for it; ignored otherwise.
          *         token: The master token, for a master token session without two-factor.
@@ -51282,7 +51283,7 @@ export interface components {
          *     Attributes:
          *         domain: The public name, already pointing at this server.
          *         allow_ips: Addresses and networks allowed to connect; empty allows everyone.
-         *         force_ens: Publish although the ENS profile is on. The caller confirmed
+         *         force_ens: Publish although the control ``console_exposure`` is refused. The caller confirmed
          *             it in so many words; it needs an allow-list and is audited.
          *         skip_dns_check: Do not require the name to resolve to this server's
          *             addresses (a server behind NAT).
@@ -60178,15 +60179,15 @@ export interface components {
          *         caller: ``token`` or ``assistant``.
          *         environment: ``production`` or ``other``.
          *         value: What judges a call now: ``alone``, ``propose`` or ``never``.
-         *         default: What the release ships here (the security profile included).
+         *         default: What the release ships here (the control token_production_approval included).
          *         chosen: What the operator chose, or None when nobody did.
          *         offered: The values this cell may be given: a screen offers these and no other.
          *         fixed: Only one value is offered.
          *         reason: Why fewer than three are offered: ``assistant_floor`` (what the assistant never does: the
          *             padlock), ``confirm`` (the row asks you to confirm it is you: the key), ``assistant_narrow``
-         *             (it is left alone only where it is narrow and reversible) or ``profile_floor`` (the security
-         *             profile asks that a token's changes in production wait for a person); None when all three
-         *             are.
+         *             (it is left alone only where it is narrow and reversible) or ``profile_floor`` (the control
+         *             token_production_approval asks that a token's changes in production wait for a person);
+         *             None when all three are.
          *         legacy: ``alone`` is what ships for a token here, as it always was, though the row does not offer
          *             it (the key): a token issued to act in sudo mode keeps doing what it did until a value that
          *             is offered is chosen. A screen shows it as what it is and offers only ``offered``.
@@ -60435,11 +60436,11 @@ export interface components {
         };
         /**
          * PolicyProfile
-         * @description What the security profile asks of the table.
+         * @description What the controls in force ask of the table.
          *
          *     Attributes:
          *         token_production_approval: Whether what a token changes in production waits for a person (the
-         *             control of that name, by the operator or by a framework such as ENS): ``propose`` is then
+         *             control of that name, which the operator or a framework turns on): ``propose`` is then
          *             the least a token's cell in production can be.
          */
         PolicyProfile: {
@@ -62177,7 +62178,7 @@ export interface components {
          *             account still signs in.
          *         password_reset: Whether the sign-in page offers "forgot your password": the
          *             server can send mail, the console has a public address for the link, local
-         *             sign-in exists and the ENS profile is not in force.
+         *             sign-in exists and no ENS framework is on.
          */
         ProviderChoices: {
             /**
@@ -66038,7 +66039,7 @@ export interface components {
          *         controls: Which controls do (``roles_split``, ``separation_of_duties``,
          *             ``single_role_per_account``).
          *         owners: Accounts that hold the owner role and can sign in.
-         *         suggestion: A command that splits the administrator the way the ENS review decided it,
+         *         suggestion: A command that splits the administrator the way the controls in force ask for it,
          *             when the administrator joins the duties; null otherwise.
          *         roles: Every role, judged.
          *         accounts: The accounts whose roles together join the duties.
@@ -67162,7 +67163,7 @@ export interface components {
         SandboxDisableRequest: {
             /**
              * Reason
-             * @description Why, recorded and shown; required under the ENS profile or with security.exception_reasons on
+             * @description Why, recorded and shown; required where the control exception_reasons is on (a framework asks for it, or security.exception_reasons is set)
              */
             reason?: string | null;
         };
@@ -68860,7 +68861,8 @@ export interface components {
          *             where the access token was shown, so the sign-in opens on it and
          *             says where to find it. None for everyone else, and once there is an
          *             account.
-         *         security_profile: ``standard`` or ``ens-medium``.
+         *         security_profile: ``ens-medium`` while an ENS framework is on, ``standard`` otherwise. It
+         *             does not say which controls are on: ``GET /api/compliance`` does.
          *         idle_minutes: How long the session may go unused.
          *         elevation_factors: What the credential can confirm sudo mode with:
          *             ``totp``, ``passkey`` and ``backup_code`` for an account, those it
@@ -68870,7 +68872,7 @@ export interface components {
          *             enter sudo mode.
          *         elevation_requires_password: Whether confirming with a code also asks
          *             for the account's password (``auth.sudo.require_password``, always
-         *             under ENS). A passkey confirms on its own either way.
+         *             where the control ``sudo_password`` is on). A passkey confirms on its own either way.
          *         elevation_idle_minutes: How long sudo mode stays open after the last
          *             elevated action.
          *         elevation_max_minutes: The longest it lasts from the confirmation.

@@ -341,8 +341,8 @@ def execute_query(
             one statement in read mode, or asks for read mode on an engine
             whose server cannot hold a session read-only.
         HTTPException: 403 ``permission_denied`` for a write without
-            ``databases.write`` (and ``root_equivalent`` under the ENS
-            profile); 403 ``elevation_required`` for a write from a session
+            ``databases.write`` (and ``root_equivalent`` where the control
+            ``db_write_root_equivalent`` is on); 403 ``elevation_required`` for a write from a session
             that has not confirmed recently.
     """
     if request.mode == "write":

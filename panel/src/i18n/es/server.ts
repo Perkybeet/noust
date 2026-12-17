@@ -391,7 +391,7 @@ export const server: Catalog<typeof en> = {
     whyLabel: "Por qué: {check}",
     notApplicable: { one: "{count} comprobación no se aplica a este sistema", other: "{count} comprobaciones no se aplican a este sistema" },
     notApplicableLabel: "Comprobaciones que no se aplican",
-    framework: "¿Te piden cumplir una normativa, como el ENS o NIS2? {link}",
+    framework: "¿Te piden cumplir una normativa, como NIS2, ISO/IEC 27001 o el ENS? {link}",
     frameworkLink: "Cumplimiento",
     places: {
       firewall: "Ver sus reglas",

@@ -175,13 +175,13 @@ def test_publishing_is_a_job_that_restarts_the_console_later(
 def test_a_refusal_is_the_response_not_a_failed_job(
     client: TestClient, manager: FakeManager
 ) -> None:
-    manager.refuse = SecurityError("The ENS profile keeps the console off the network")
+    manager.refuse = SecurityError("The control console_exposure keeps the console off the network")
     elevate(client, sign_in(client))
 
     response = client.post("/api/console/exposure", json=BODY)
 
     assert response.status_code in (400, 403, 409), response.text
-    assert "ENS profile" in response.text
+    assert "console_exposure" in response.text
     assert [name for name, _ in manager.calls] == ["plan"]
 
 

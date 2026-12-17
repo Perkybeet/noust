@@ -39,6 +39,7 @@ from noust.core.store import NoustStore
 from noust.core.stream_store import StreamExposure, StreamStore
 from noust.managers.database import public_access
 from noust.managers.database.public_access import remote_user_name
+from tests.support.cli_tree_support import commands_named, names_a_command
 from tests.support.database_public import ENGINE, PASSWORD, World, build_world
 from tests.support.database_public_support import PUBLIC_IP
 
@@ -129,17 +130,31 @@ class TestThePlan:
             NoustStore.reset_instance()
             set_runner(None)
 
-    def test_the_ens_profile_refuses_whatever_is_asked(
-        self, world: World, monkeypatch: pytest.MonkeyPatch
+    def test_the_control_that_refuses_it_is_named_whatever_is_asked(
+        self, world: World, real_config: Any
     ) -> None:
-        monkeypatch.setattr(
-            "noust.managers.database.public_access.security_profile.database_remote_listen_allowed",
-            lambda: False,
-        )
-        with pytest.raises(ValidationError, match="ENS profile") as caught:
+        real_config.set("security.frameworks", ["iso-27001"])
+
+        with pytest.raises(ValidationError, match="database_remote_listen") as caught:
             world.access.expose(ENGINE, DATABASE, confirm=True)
+
+        said = f"{caught.value.message} {caught.value.details}"
         assert "SSH tunnel" in caught.value.details
+        assert "iso-27001" in said and "noust compliance disable iso-27001" in said
+        assert "ens" not in said.lower()
+        assert [one for one in commands_named(said) if not names_a_command(one)] == []
         assert world.access.listing() == []
+
+    def test_the_operators_own_setting_is_named_when_no_framework_asks(
+        self, world: World, real_config: Any
+    ) -> None:
+        real_config.set("security.database_remote_listen", "refused")
+
+        with pytest.raises(ValidationError, match="database_remote_listen") as caught:
+            world.access.expose(ENGINE, DATABASE, confirm=True)
+
+        assert "this server's own setting" in caught.value.details
+        assert "noust compliance set database_remote_listen allowed" in caught.value.details
 
     def test_a_container_is_never_opened(self, world: World) -> None:
         world.engine.instance = type("I", (), {"container": "db"})()  # type: ignore[assignment]

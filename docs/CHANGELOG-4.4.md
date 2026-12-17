@@ -193,6 +193,21 @@ both (items 206 and 210).
   The lines about what a restart of the machine would leave down (a container stopped, or whose restart policy
   does not bring it back) are sentences too.
 
+## Compliance frameworks
+
+Noust has nine frameworks and works with none of them on. What changes how a server behaves is a control, which any
+framework or your own setting turns on, and what it says now tells them apart (item 215).
+
+- **A refusal names the control that decides it and who holds it**, with the command that lets it go: publishing the
+  console, opening a database to the network, the assistant's providers, unsealed backups, what a token
+  changes in production. They said "the ENS profile" on a server whose only framework was ISO/IEC 27001.
+- **The console reads those controls, and not whether an ENS framework is on**: with ISO/IEC 27001 alone a new token
+  is said to need an owner, and ENS BÁSICA no longer says that where the assistant's model can be is limited.
+- The help of `--reason`, the descriptions of roles and permissions, the settings and 22 pages of the documentation no
+  longer present a general function as the ENS's.
+- Nothing changes in the ENS itself or in what scripts use: its guide, `noust ens`, `/api/ens`,
+  `security.profile: ens-medium`, `--force-ens` and `ens_allows` are as they were, and no control changed its value.
+
 ## What the central's image and the examples carry
 
 - **The central's container image carries newer Docker programs**: Docker's command line 29.10.2, Compose 5.8.1 and

@@ -24,6 +24,7 @@ import { toast } from "../../../components/ui/toast";
 import { locationWord } from "../../../components/assistant/AiMark";
 import { RelativeTime } from "../../../components/page/RelativeTime";
 import { useT } from "../../../i18n";
+import { useControlOn } from "../compliance/useControl";
 import { SettingsMasterSwitch, SettingsPrimaryAction } from "../SettingsPrimaryAction";
 import { ProbeResult } from "./ProbeResult";
 import { TurnOnWizard } from "./TurnOnWizard";
@@ -35,7 +36,8 @@ const FACT_ICONS = [OBJECT_ICONS.diagnose, OBJECT_ICONS.logShipping, OBJECT_ICON
 function OffView({ canTurnOn }: { canTurnOn: boolean }) {
   const t = useT();
   const session = useQuery(sessionQuery());
-  const ens = session.data?.security_profile === "ens-medium";
+  // The control that limits where the model can be, not the profile: a server with another framework asks for it too, and one with ENS BASICA does not.
+  const flowsDeclared = useControlOn("assistant_flows");
   // Why there is no assistant for this person, as the session says it: its code and its words, nothing the console works out itself.
   const reason = session.data?.assistant?.reason ?? null;
   const facts = [
@@ -73,7 +75,7 @@ function OffView({ canTurnOn }: { canTurnOn: boolean }) {
           })}
         </ul>
       </Card>
-      {ens ? (
+      {flowsDeclared ? (
         <Notice title={t("assistantSettings.off.ens.title")}>{t("assistantSettings.off.ens.body")}</Notice>
       ) : null}
     </Sections>

@@ -387,7 +387,7 @@ noust domain expiry                           # what the registries said
 noust domain expiry shop.example.com --refresh   # ask now (the name goes to the registry)
 ```
 
-It is **off by default**, and no profile turns it on (the ENS one included): the domain name goes to a
+It is **off by default**, and no framework turns it on: the domain name goes to a
 third party, the registry, which is what the privacy statement says Noust does not do unasked
 ([PRIVACY.md](PRIVACY.md)). What is sent is the name and `User-Agent: noust/<version>`; it goes only to the
 registry that a table shipped with Noust names for the top-level domain (IANA is never asked), over

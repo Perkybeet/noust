@@ -348,7 +348,8 @@ class SessionInfo(BaseModel):
             where the access token was shown, so the sign-in opens on it and
             says where to find it. None for everyone else, and once there is an
             account.
-        security_profile: ``standard`` or ``ens-medium``.
+        security_profile: ``ens-medium`` while an ENS framework is on, ``standard`` otherwise. It
+            does not say which controls are on: ``GET /api/compliance`` does.
         idle_minutes: How long the session may go unused.
         elevation_factors: What the credential can confirm sudo mode with:
             ``totp``, ``passkey`` and ``backup_code`` for an account, those it
@@ -358,7 +359,7 @@ class SessionInfo(BaseModel):
             enter sudo mode.
         elevation_requires_password: Whether confirming with a code also asks
             for the account's password (``auth.sudo.require_password``, always
-            under ENS). A passkey confirms on its own either way.
+            where the control ``sudo_password`` is on). A passkey confirms on its own either way.
         elevation_idle_minutes: How long sudo mode stays open after the last
             elevated action.
         elevation_max_minutes: The longest it lasts from the confirmation.
@@ -402,7 +403,7 @@ class ElevateRequest(BaseModel):
             console's for the master token when two-factor is enabled. For an
             account this is the whole confirmation, unless the sign-in policy
             asks for the password again (``auth.sudo.require_password``, always
-            under the ENS profile).
+            where the control ``sudo_password`` is on).
         password: The account's password. Required with the code only when the
             policy asks for it; ignored otherwise.
         token: The master token, for a master token session without two-factor.
@@ -1291,8 +1292,8 @@ def elevate(
     signed in, so an account confirms with one factor: a code from its
     authenticator or a backup code here, or a passkey at
     ``/api/auth/passkeys/elevate``. The password is asked as well only when
-    the policy says so (``auth.sudo.require_password``, always under the ENS
-    profile). An account without a second factor cannot enter sudo mode. The
+    the policy says so (``auth.sudo.require_password``, always where the
+    control ``sudo_password`` is on). An account without a second factor cannot enter sudo mode. The
     master token confirms as it signs in: the console's two-factor code when
     that is enabled, the master token otherwise. A wrong factor is counted by
     the same lockout a login failure is, through the same chokepoint.
@@ -2216,7 +2217,7 @@ class ApiTokenRequest(BaseModel):
         scope: ``read``, ``deploy`` or ``admin``; narrowed to what the
             issuing account holds.
         expires_hours: Lifetime in hours; omit for a token that only dies by
-            revocation (under the ENS profile, the longest allowed).
+            revocation (where the control ``token_max_days`` is set, the longest it allows).
         permissions: Permissions to narrow it to instead of its scope's; all
             must be held by the issuing account.
         preset: A named set of permissions to narrow it to instead (``GET /api/auth/roles``

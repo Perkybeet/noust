@@ -331,7 +331,7 @@ def plan_public(
     Say what making a database reachable would do and what it asks the operator to accept.
 
     Changes nothing, and is what the console shows before it asks for sudo
-    mode. A request that could not succeed (the ENS profile, an engine without
+    mode. A request that could not succeed (the control ``database_remote_listen``, an engine without
     a password, a port that is taken, TLS the engine cannot require) is
     refused here, with the reason.
 

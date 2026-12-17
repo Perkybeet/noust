@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionInfo } from "../../api/queries/auth";
 import { setLocale } from "../../app/locale";
 import { expectNoAxeViolations } from "../../test/axe";
+import { COMPLIANCE, control } from "../../test/compliance";
 import { renderConsole } from "../../test/console";
 import { SESSION, fakeBackend, json, problem, signedInRoutes } from "../../test/fakes";
 import type { RecordedCall } from "../../test/fakes";
@@ -103,11 +104,20 @@ describe("Create an API token, signed in with the access token (item 133)", () =
   });
 
   it("says that a server that wants every token to belong to an account will refuse it, before the form is filled", { timeout: 30_000 }, async () => {
-    tokensBackend({ ...SESSION, security_profile: "ens-medium" });
+    tokensBackend(SESSION, ROLES, { "GET /api/compliance": () => json(200, { ...COMPLIANCE, controls: [...COMPLIANCE.controls, control("restricted_tokens", { enabled: true, forced_by: ["iso-27001"] })] }) });
     const { user } = renderConsole("/settings/tokens");
     const dialog = await openDialog(user);
 
-    expect(within(dialog).getByText(/every token belongs to an account/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/every token belongs to an account/)).toBeInTheDocument();
+  });
+
+  it("decides it by the control of restricted tokens: ISO/IEC 27001 alone asks for it, and an ENS framework that does not leaves the form as it was", { timeout: 30_000 }, async () => {
+    tokensBackend({ ...SESSION, security_profile: "ens-medium" }, ROLES, { "GET /api/compliance": () => json(200, COMPLIANCE) });
+    const { user } = renderConsole("/settings/tokens");
+    const dialog = await openDialog(user);
+
+    expect(await within(dialog).findByText(/has no owner/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/every token belongs to an account/)).not.toBeInTheDocument();
   });
 
   it("brings the server's refusal to the eye and the keyboard, with its words, when the form is longer than the window", { timeout: 30_000 }, async () => {

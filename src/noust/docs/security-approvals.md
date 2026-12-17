@@ -24,9 +24,9 @@ account's lockout and the address's, exactly as at sign-in, and a TOTP step is a
 sudo mode. Each confirmation is audited as `auth.elevate`, with what it was made with (never the
 code), and a refusal as `auth.elevate` `failure`.
 
-Under the `ens-medium` profile the window is 10 minutes idle and 30 in all, the password is always
-asked with the code, and an operator may tighten these values but not loosen them (see
-[ENS.md](ENS.md)).
+Where frameworks ask for it (the controls `sudo_idle_minutes`, `sudo_max_minutes` and
+`sudo_password`, see [COMPLIANCE.md](COMPLIANCE.md)) the window is 10 minutes idle and 30 in all, the
+password is always asked with the code, and an operator may tighten these values but not loosen them.
 
 A central vouches for its operator's sudo mode to a node with `X-Noust-Elevated`, and reads the
 window through the same `elevation_satisfied` the server uses for its own routes; a call the
@@ -65,7 +65,7 @@ never the header it arrived in.
 
 ## Four-eyes approvals
 
-With `approval.enabled: true`, and always under the `ens-medium` profile, the changes that are
+With `approval.enabled: true`, and always where a framework asks for approvals (the `approvals` control), the changes that are
 root on the host by another name need a second person: raw units, cron commands, backup hooks,
 raw site configuration, deploy hooks, moving an application to its own account and building as
 root (`root_equivalent`); SQL that writes, row edits
@@ -158,7 +158,7 @@ out. The model is not offered the two flags. A token is judged as it always was:
 freeze today does tomorrow. The table says how many operations of a row are a person's decision whole
 (`operations.person`).
 
-**ENS.** The control `token_production_approval` (asked by ENS MEDIA and ALTA, `security.token_production_approval`
+**What a token changes in production.** The control `token_production_approval` (asked by ENS MEDIA and ALTA, `security.token_production_approval`
 for anyone) makes `propose` the least a token's cell in production can be, and what the operator chose before
 is kept and applies again if it goes away.
 

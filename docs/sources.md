@@ -192,7 +192,7 @@ Data Center's event payloads differ and are not read.
 
 ## The allowed origins
 
-`security.allowed_sources` names the places code may be deployed from (ENS, and anyone who wants it).
+`security.allowed_sources` names the places code may be deployed from, for anyone who wants to limit them (the ENS measures on origins ask for it).
 Empty allows everything, as every earlier version did; once it has an entry, a source outside the list
 is refused before anything is fetched, whether it comes from a deploy, an update, a preview or a webhook.
 

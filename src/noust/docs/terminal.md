@@ -21,7 +21,7 @@ in front of the door, what is kept of everyone who goes through it, and how to c
 - [When the connection drops](#when-the-connection-drops)
 - [What the console's terminal does and refuses](#what-the-consoles-terminal-does-and-refuses)
 - [Configuration](#configuration)
-- [The ENS profile](#the-ens-profile)
+- [Where a framework asks for limits](#where-a-framework-asks-for-limits)
 - [The API](#the-api)
 - [What it is not](#what-it-is-not)
 
@@ -140,7 +140,7 @@ audit log is HMAC-chained, so a recording that no longer matches its digest was 
 fact, and `noust audit recording` says so first.
 
 They live in `terminal-recordings/` beside the store, `0600`, and are kept for
-`retention.terminal_days` (90 by default; under the ENS profile at least as long as the audit log).
+`retention.terminal_days` (90 by default; at least as long as the audit log where a framework keeps it longer).
 
 - **Bounded fairly.** A recording takes at most `terminal.recording.max_mb`. Output has 80% of it
   and what was typed the rest, so a flood of output (`yes`, `cat` of a large file) fills its share
@@ -196,7 +196,7 @@ noust config set terminal.server.enabled true
 The compliance control `server_terminal` can keep it off even then. A server where nobody chose a
 framework can have it `refused` on its own (`noust compliance set server_terminal refused`), and
 `noust compliance set server_terminal allowed` undoes that. A framework that holds the control
-(ENS, [ISO 27001](COMPLIANCE.md)) keeps it off unless you also force it, which is put on record, or
+([ISO 27001](COMPLIANCE.md), ENS) keeps it off unless you also force it, which is put on record, or
 turn the framework off:
 
 ```bash
@@ -266,25 +266,27 @@ theme changes, so a program's red is the console's failure red in both themes.
 | `terminal.max_sessions_per_user` | `3` | Terminals one person may have open. 1 to 16. |
 | `terminal.recording.max_mb` | `8` | The most one session's recording may take. 1 to 1024. |
 | `terminal.server.enabled` | `false` | A root shell on the server in the browser. |
-| `terminal.server.force_ens` | `false` | Allows it under the ENS profile, on record. |
+| `terminal.server.force_ens` | `false` | Allows it where the control `server_terminal` is refused, on record. |
 | `terminal.exec.max_seconds` | `1800` | The longest a one-off command may run. 1 to 86400. |
 | `retention.terminal_days` | `90` | Days recordings are kept. |
 
 A value that cannot be read falls back to its default: a limit is never the thing that fails closed
 into "no limit".
 
-## The ENS profile
+## Where a framework asks for limits
 
-Under `security.profile: ens-medium` the limits are capped and the server's shell is closed:
+Where a framework asks for them (the controls `terminal_idle_minutes`, `terminal_max_minutes` and
+`server_terminal` of [COMPLIANCE.md](COMPLIANCE.md); `noust compliance controls` says which are on and
+who asks) the limits are capped and the server's shell is closed:
 
-| | Standard | ENS |
+| | Without them | With them |
 |---|---|---|
 | Idle limit | as configured | 10 minutes at most |
 | Total limit | as configured | 60 minutes at most |
 | The server's root shell | when `terminal.server.enabled` | refused unless `terminal.server.force_ens` as well, which is audited; with approval |
-| Recordings kept | `retention.terminal_days` | at least as long as the audit log |
+| Recordings kept | `retention.terminal_days` | at least as long as the audit log, where a framework keeps it longer |
 
-Every session is recorded in either profile, so the controls op.acc.6.4 (session limits) and
+Every session is recorded either way, so the ENS measures op.acc.6.4 (session limits) and
 op.exp.8 (records of activity) are met by the terminal as they are by the console.
 
 ## The API

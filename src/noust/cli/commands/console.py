@@ -67,8 +67,8 @@ def _manager(ctx: Context) -> Any:
 @click.option(
     "--force-ens",
     is_flag=True,
-    help="Publish although the ENS profile is on (it keeps the console on loopback). Asks for "
-    "confirmation, needs --allow-ip, and is audited.",
+    help="Publish although the control console_exposure is refused (it keeps the console on "
+    "loopback). Asks for confirmation, needs --allow-ip, and is audited.",
 )
 @click.option(
     "--skip-dns-check",
@@ -94,7 +94,7 @@ def expose_command(
     forwarding headers (it restarts) and answer only that name. It refuses
     when an account can sign in without a second factor, when DOMAIN belongs
     to an application or to a site Noust did not write, when DOMAIN does not
-    point at this server, and under the ENS profile unless forced.
+    point at this server, and while the control console_exposure is refused unless forced.
     'noust console unexpose' removes exactly what this made.
     """
     manager = _manager(ctx)
@@ -143,7 +143,7 @@ def expose_command(
 
 def _confirm_ens_override(ctx: Context) -> bool:
     """
-    Ask the operator to confirm publishing the console under the ENS profile.
+    Ask the operator to confirm publishing the console while the control refuses it.
 
     Args:
         ctx: The command's context.
@@ -152,8 +152,8 @@ def _confirm_ens_override(ctx: Context) -> bool:
         True when they confirmed.
     """
     ctx.logger.warning(
-        "The ENS profile keeps the console on loopback because it is root-equivalent. "
-        "Publishing it is a deviation from the profile, and is audited."
+        "The control console_exposure keeps the console on loopback because it is "
+        "root-equivalent. Publishing it is a deviation from that control, and is audited."
     )
     return bool(
         click.confirm(
@@ -216,7 +216,8 @@ def status_command(ctx: Context) -> None:
         logger.info("The console is not published: it answers on loopback only.")
         if not status["ens_allows"]:
             logger.info(
-                "The ENS profile keeps it that way unless 'noust console expose --force-ens'."
+                "The control console_exposure keeps it that way unless "
+                "'noust console expose --force-ens'."
             )
         return
     logger.key_value("Address", status["url"])

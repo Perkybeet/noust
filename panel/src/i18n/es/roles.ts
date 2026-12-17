@@ -33,7 +33,7 @@ export const roles: Catalog<typeof en> = {
   permissionCount: { one: "{count} permiso", other: "{count} permisos" },
   joins: {
     label: "Gobierna y ejecuta",
-    help: "Este rol puede a la vez hacer funcionar el servidor y gobernarlo. Una normativa como el ENS pide tenerlos separados.",
+    help: "Este rol puede a la vez hacer funcionar el servidor y gobernarlo. Normativas como ISO/IEC 27001, SOC 2 o el ENS piden tenerlos separados.",
     governing: "Gobierna",
     running: "Ejecuta",
   },
@@ -122,7 +122,7 @@ export const roles: Catalog<typeof en> = {
     backups_manage: "Restaurar, eliminar y configurar destinos",
     backups_read: "Ver copias de seguridad, programaciones y destinos",
     backups_run: "Crear y verificar copias de seguridad",
-    compliance_read: "Leer la comprobación de cumplimiento del ENS y su informe de evidencias",
+    compliance_read: "Leer la comprobación de cumplimiento y su informe de evidencias",
     databases_manage: "Instalar motores, eliminar bases de datos, restaurar volcados",
     databases_read: "Ver motores de bases de datos, bases de datos y usuarios",
     databases_write: "Crear bases de datos y usuarios, ejecutar consultas",

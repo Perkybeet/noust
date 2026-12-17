@@ -99,8 +99,8 @@ class SandboxDisableRequest(BaseModel):
     reason: str | None = Field(
         default=None,
         max_length=500,
-        description="Why, recorded and shown; required under the ENS profile or with "
-        "security.exception_reasons on",
+        description="Why, recorded and shown; required where the control exception_reasons is on "
+        "(a framework asks for it, or security.exception_reasons is set)",
     )
 
 
@@ -110,8 +110,8 @@ class ComposeExceptionRequest(BaseModel):
     reason: str | None = Field(
         default=None,
         max_length=500,
-        description="Why, recorded and shown; required under the ENS profile or with "
-        "security.exception_reasons on",
+        description="Why, recorded and shown; required where the control exception_reasons is on "
+        "(a framework asks for it, or security.exception_reasons is set)",
     )
 
 

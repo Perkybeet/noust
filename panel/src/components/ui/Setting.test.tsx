@@ -235,10 +235,10 @@ describe("Setting", () => {
   describe("locked by policy", () => {
     it("shows the lock and who sets it, and cannot be pressed", () => {
       const { container } = render(
-        <Setting label="Require two-factor sign-in" help="Every account signs in with a second factor." lockedBy="Set by the ENS profile." checked onCheckedChange={() => undefined} />,
+        <Setting label="Require two-factor sign-in" help="Every account signs in with a second factor." lockedBy="Set by a framework you turned on." checked onCheckedChange={() => undefined} />,
       );
       expect(screen.getByRole("switch")).toHaveAttribute("aria-disabled", "true");
-      expect(screen.getByText("Set by the ENS profile.")).toBeInTheDocument();
+      expect(screen.getByText("Set by a framework you turned on.")).toBeInTheDocument();
       expect(screen.queryByText("Every account signs in with a second factor.")).not.toBeInTheDocument();
       expect(container.querySelector("svg.lucide-lock-keyhole")).not.toBeNull();
     });
@@ -313,7 +313,7 @@ describe("Setting", () => {
         <Setting label="Zero-downtime deploys" help="The new version starts beside the old one." risk="Two copies run at once." riskDetail="Detail." elevated checked={false} onCheckedChange={() => undefined} />
         <Setting label="Busy" checked busy onCheckedChange={() => undefined} />
         <Setting label="Needs a plan" help="A dry run first." action={<Button size="sm">Turn on…</Button>} />
-        <Setting label="Locked" lockedBy="Set by the ENS profile." checked onCheckedChange={() => undefined} />
+        <Setting label="Locked" lockedBy="Set by a framework you turned on." checked onCheckedChange={() => undefined} />
         <Setting label="Unavailable" disabled reason="Needs instant rollback first." checked={false} onCheckedChange={() => undefined} />
       </div>,
     );

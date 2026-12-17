@@ -176,7 +176,7 @@ a stack's Compose and the last look at the images, what each Compose stack was a
 was held back for, the registrations of domains, the first deployments that
 failed, what a task that runs once left, and how a job failed as a sentence of the catalog. The copy that going
 back restores holds none of it: 4.2 has no assistant, no policy (a token does what its permissions let it, also
-under the ENS profile), no copies of servers to take and no list of copies still owed to a destination (it fails the run that cannot send, as before), a stack keeps running the document it has, and a failed
+with a framework on), no copies of servers to take and no list of copies still owed to a destination (it fails the run that cannot send, as before), a stack keeps running the document it has, and a failed
 job shows its plain sentence. Outside the store, the settings 4.2 does not know stay in `config.yaml`, ignored and
 not cleaned; the copies a central took stay under `<backup directory>/.collected`, which 4.2 does not read; a task
 that runs once still runs, and 4.2 has no `noust cron settle` to retire it; and 4.2 sends the console's

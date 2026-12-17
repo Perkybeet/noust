@@ -1,6 +1,6 @@
 /**
  * The console on a public name over TLS: whether it is published and where, what publishing
- * made (so unpublishing removes exactly that), whether the ENS profile allows it, and what the
+ * made (so unpublishing removes exactly that), whether the server's controls allow it, and what the
  * checks say before anything is written. Publishing and unpublishing are jobs that ask for
  * sudo mode; the console restarts a few seconds after the job ends.
  */
@@ -17,7 +17,7 @@ export type ExposurePlan = ResponseOf<"/api/console/exposure/preview", "post">;
 export interface ConsoleExposure {
   /** The console answers on a public name now. */
   exposed: boolean;
-  /** The ENS profile lets it be published (it keeps it on loopback unless forced). */
+  /** The control `console_exposure` lets it be published (it keeps it on loopback unless forced). */
   ensAllows: boolean;
   /** What the record says exists and does not: a site someone removed by hand. */
   problems: string[];

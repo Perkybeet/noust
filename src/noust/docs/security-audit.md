@@ -15,7 +15,7 @@ written to it.
 Recorded:
 
 - every change made through the API and every command that changes something, with its
-  `--reason` when given (required under the ENS profile);
+  `--reason` when given (required where the control `change_reasons` is on);
 - sign-ins, sign-outs, failures, lockouts, refusals for a permission, CSRF or sudo mode;
 - accounts, roles, invitations, tokens, sessions, second factors and passkeys;
 - sensitive reads: revealing an `.env` or a secret, exporting with secrets, reading the audit
@@ -49,7 +49,7 @@ shows in the console and in `noust health`.
 cannot be opened) an action is never lost for it by default: `audit.on_failure: warn` makes the
 change and is loud, since the failure is kept as state, shown in the console and in `noust
 health`, and followed by an `audit.recovered` event when a write works again. Set
-`audit.on_failure: refuse` and, under `security.profile: ens-medium` always, no change goes
+`audit.on_failure: refuse` and, where the control `audit_fail_closed` is on (a framework asks for it) always, no change goes
 unrecorded instead: while the trail cannot take an event, every change through the API (and its
 webhooks, `POST /hooks/...`) answers `503 audit_unavailable` with the reason and the way out, and
 every command that changes something exits 1 before doing anything. Reading, signing in and out,

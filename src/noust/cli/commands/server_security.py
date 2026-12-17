@@ -427,8 +427,8 @@ def revert_command(ctx: Context, change_id: str | None) -> None:
     "--why",
     "why",
     default=None,
-    help="Why the risk is acceptable (10 to 500 characters); required under the ENS profile "
-    "or with security.exception_reasons on.",
+    help="Why the risk is acceptable (10 to 500 characters); required where the control "
+    "exception_reasons is on (a framework asks for it, or security.exception_reasons is set).",
 )
 @click.option("--until", "until", default=None, metavar="DATE", help="Until when: 2026-12-31.")
 @click.option("--days", type=click.IntRange(1, 365), default=None, help="For this many days.")

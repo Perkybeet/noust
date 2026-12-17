@@ -16,9 +16,9 @@ What makes it safe enough to offer is what it refuses to do:
 - **Without a second factor on every account.** Whoever signs in reaches
   everything this server can do, so an account that can sign in with a password
   alone stops the exposure (:func:`second_factor_refusal`).
-- **Under the ENS profile**, unless forced in so many words and then only with
-  an allow-list: the profile keeps the console on loopback
-  (:func:`~noust.core.ens.profile.console_exposure_allowed`).
+- **While the control ``console_exposure`` is refused** (a framework asks for it, or the
+  operator set it), unless forced in so many words and then only with an allow-list: the
+  console stays on loopback (:func:`~noust.core.ens.profile.console_exposure_allowed`).
 - **Over cleartext, ever.** There is no ``--no-ssl``: until a certificate
   exists the site answers 404 to everything but the certificate challenge.
 - **On a name that belongs to something else**: an application's name, or a
@@ -42,6 +42,7 @@ from typing import Any, Literal, Protocol
 
 from noust.central import require_server_role
 from noust.core import audit, server_text
+from noust.core.compliance import explain
 from noust.core.config import Config
 from noust.core.console_exposure_store import (
     STATE_ACTIVE,
@@ -847,33 +848,38 @@ class ConsoleExposure:
 
     def _guard_profile(self, networks: list[str], force_ens: bool) -> None:
         """
-        Refuse under the ENS profile unless forced, and then only with an allow-list.
+        Refuse while the control ``console_exposure`` is refused, unless forced with an allow-list.
+
+        Whoever holds the control (a framework in force, or the operator's own setting) is read
+        from what is enabled and named in the refusal, with the command that lets it go.
 
         Args:
             networks: The allow-list.
-            force_ens: The operator confirmed the override.
+            force_ens: The operator confirmed the override (``--force-ens``, a public name).
 
         Raises:
-            SecurityError: When the profile forbids it and it was not forced, or
-                was forced without an allow-list.
+            SecurityError: When the control forbids it and it was not forced, or was forced
+                without an allow-list.
         """
         if profile.console_exposure_allowed(self.config):
             return
         if not force_ens:
+            why = explain.why_on("console_exposure", self.config)
             raise SecurityError(
-                "The ENS profile keeps the console off the network",
+                "The control console_exposure keeps the console off the network",
                 details=(
-                    "security.profile is ens-medium: the console is root-equivalent and is "
-                    "reached through an SSH tunnel (ssh -L 8080:127.0.0.1:8080 root@server). "
-                    "To publish it anyway, repeat the command with --force-ens and an "
-                    "--allow-ip naming who may connect; the override is audited."
+                    f"It is refused on this server by {why.holder()}: the console is "
+                    "root-equivalent and is reached through an SSH tunnel "
+                    "(ssh -L 8080:127.0.0.1:8080 root@server). To publish it anyway, repeat the "
+                    "command with --force-ens and an --allow-ip naming who may connect; the "
+                    f"override is audited. To allow it for good: {why.command}"
                 ),
             )
         if not networks:
             raise SecurityError(
-                "Under the ENS profile the console is published only with an allow-list",
-                details="Add --allow-ip with the addresses or networks that may connect "
-                "(mp.com.1, op.acc.4.5).",
+                "While the control console_exposure is refused the console is published only "
+                "with an allow-list",
+                details="Add --allow-ip with the addresses or networks that may connect.",
             )
 
     def _require_dns(self, name: str) -> None:

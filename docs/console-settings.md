@@ -41,7 +41,7 @@ security**, in the avatar menu.
 | Roles | People and access | One list of roles: the five Noust ships and the owner, and yours. Each is edited, duplicated and put back as it comes, except the owner, which holds everything and cannot be changed; a role nobody has been changed follows new versions of Noust, and an edited one is offered the new permissions instead of getting them in silence. A person holds one role or several, and **See what they can do** shows every permission and which role gives it. Below, who holds which role where (an environment, a project, a team, the server) (with `accounts.read`; [teams.md](teams.md#roles-where-they-are-needed)) |
 | Image registries | Connections | The accounts the server pulls private images with, tested on demand; which application uses which is chosen in its Deploys settings |
 | Single sign-on | People and access | The identity providers (OpenID Connect, SAML), directories and SCIM provisioning sources (added, tested, removed), the people linked to them, and the switch that turns passwords and passkeys off, naming the accounts that keep theirs ([sso.md](sso.md)) |
-| Controls | Security and frameworks | The security profile in force and the sign-in policy; the compliance frameworks (ENS basic, medium and high, ISO/IEC 27001, NIS2, CIS, SOC 2, GDPR) and every control with its value and who forces it ([COMPLIANCE.md](COMPLIANCE.md)) |
+| Controls | Security and frameworks | The sign-in policy; the compliance frameworks (CIS, ENS basic, medium and high, GDPR, ISO/IEC 27001, NIS2, SOC 2) and every control with its value and who forces it ([COMPLIANCE.md](COMPLIANCE.md)) |
 | API tokens | API | Your tokens: issue (shown once), narrow, bind to a team, a project or an environment, list (with where each reaches and when it expires) and revoke |
 | Approvals | People and access | Four-eyes requests: yours, and those waiting for you to decide |
 | Audit log | Security and frameworks | The audit trail, its verification, destinations and reviews (with `audit.read`) |
@@ -81,8 +81,8 @@ central" where another shows its SSH address.
 **Server > Console** publishes the console at a name that points at this server: an nginx site, a
 Let's Encrypt certificate, the console told to trust nginx, and an allow-list if you give one;
 there is no plain-HTTP form. The page lists what is checked first (a second factor on every
-account that can sign in, with the accounts that lack one named; the ENS profile, which keeps the
-console on loopback unless you force it with an allow-list; a name that is not an application's
+account that can sign in, with the accounts that lack one named; the control `console_exposure`, which keeps the
+console on loopback where it is refused unless you force it with an allow-list; a name that is not an application's
 or a site Noust did not write), the dialog previews what will be done, and publishing and
 unpublishing are jobs followed in the page (sudo mode). Unpublishing removes exactly what
 publishing made and leaves what was already there. **Settings > Console address** is only the address the

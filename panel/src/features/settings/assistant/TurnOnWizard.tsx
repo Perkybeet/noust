@@ -4,7 +4,6 @@ import { useState } from "react";
 import { assistantKeys, assistantPresetsQuery, saveAssistantSettings } from "../../../api/queries/assistant";
 import type { AssistantSettings } from "../../../api/queries/assistant";
 import { rolesQuery } from "../../../api/queries/roles";
-import { sessionQuery } from "../../../api/queries/auth";
 import { useDocumentTitle } from "../../../app/documentTitle";
 import { useCan } from "../../../components/page/permissions";
 import { ErrorBlock } from "../../../components/page/QueryState";
@@ -29,6 +28,7 @@ import { TextLink } from "../../../components/ui/TextLink";
 import { Textarea } from "../../../components/ui/Textarea";
 import { locationWord } from "../../../components/assistant/AiMark";
 import { useT } from "../../../i18n";
+import { useControlOn } from "../compliance/useControl";
 import { LimitsFields } from "./LimitsFields";
 import { OTHER_ADDRESS, draftFrom, isOwn, keyWentWith, keyWouldGo, limitsBody, modelBody, modelMissing } from "./model";
 import type { Draft, Origin } from "./model";
@@ -53,8 +53,7 @@ function ModelStep({ draft, onDraft, settings, onTested }: { draft: Draft; onDra
   const t = useT();
   const presets = useQuery(assistantPresetsQuery());
   const queryClient = useQueryClient();
-  const session = useQuery(sessionQuery());
-  const ens = session.data?.security_profile === "ens-medium";
+  const flowsDeclared = useControlOn("assistant_flows");
   const own = isOwn(draft.origin);
   const preset = presets.data?.presets.find((candidate) => candidate.id === draft.preset);
   // The variable is whether a key was saved when the request was sent: the answer says only what is left, and a key that went is told as what happened.
@@ -116,13 +115,13 @@ function ModelStep({ draft, onDraft, settings, onTested }: { draft: Draft; onDra
           <Select value={probeModels.includes(draft.model) ? draft.model : null} options={probeModels.map((name) => ({ value: name, label: name }))} onValueChange={(name) => onDraft({ ...draft, model: name })} mono />
         </Field>
       ) : null}
-      {draft.origin === "service" && ens ? (
+      {draft.origin === "service" && flowsDeclared ? (
         <Notice tone="warning" title={t("assistantSettings.model.flowTitle")}>
           {t("assistantSettings.model.flowBody")}
         </Notice>
       ) : null}
       {draft.origin === "service" ? (
-        <Disclosure label={t("assistantSettings.model.locationLabel")} defaultOpen={ens}>
+        <Disclosure label={t("assistantSettings.model.locationLabel")} defaultOpen={flowsDeclared}>
           <div className="flex flex-col gap-5">
             <Field label={t("assistantSettings.model.locationLabel")} description={t("assistantSettings.model.locationHelp")} optional>
               <Select
@@ -131,7 +130,7 @@ function ModelStep({ draft, onDraft, settings, onTested }: { draft: Draft; onDra
                 onValueChange={(place) => onDraft({ ...draft, location: place })}
               />
             </Field>
-            <Field label={t("assistantSettings.model.flowReason")} description={t("assistantSettings.model.flowReasonHelp")} optional={!ens}>
+            <Field label={t("assistantSettings.model.flowReason")} description={t("assistantSettings.model.flowReasonHelp")} optional={!flowsDeclared}>
               <Textarea value={draft.flowReason} rows={2} onChange={(event) => onDraft({ ...draft, flowReason: event.target.value })} />
             </Field>
           </div>

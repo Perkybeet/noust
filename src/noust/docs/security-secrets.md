@@ -60,7 +60,7 @@ database server, not by inspecting the statement:
   `LOAD_FILE()` or `INTO OUTFILE`). Its password is rotated on every call and never stored.
 - **MongoDB and Redis** have no read-only mode; every statement is a write.
 
-A write needs `databases.write` and sudo mode (and, under the ENS profile, `root_equivalent`:
+A write needs `databases.write` and sudo mode (and, where the control `db_write_root_equivalent` is on, `root_equivalent`:
 it runs as the engine's superuser); `EXPLAIN ANALYZE` executes its statement and counts as a
 write. With approvals on, a write is a four-eyes request. The server enforces a statement
 timeout and bounds the output. Only one statement is accepted per request in read mode. Every
@@ -94,8 +94,8 @@ goes (ENS mp.si.2, mp.info.6):
   archive and a sidecar replaced together on the backup storage or on a remote are caught by
   `noust backup verify`, which also says when a backup predates the MAC or was signed by
   another server.
-- **Encryption on the way out.** Under `security.profile: ens-medium`, or with
-  `backup.encryption: required`, no backup or database dump is uploaded to a destination that is
+- **Encryption on the way out.** Where the control `backup_encryption` is on (a framework asks for it, or
+  `backup.encryption: required`), no backup or database dump is uploaded to a destination that is
   not encrypted: the refusal comes before rclone runs, at the one place every upload passes.
   Encrypt a destination with `noust backup destination update <name> --encrypt` and keep its key
   (`show-key`) apart from the server. `noust backup destination add` encrypts every remote
@@ -104,7 +104,7 @@ goes (ENS mp.si.2, mp.info.6):
   send backups in clear.
 - **Proven restorable.** A scheduled backup deep-verifies what it took (the archive unpacked with
   the extractor a restore uses) whenever the last good verification is older than
-  `backup.verify_days` (7; the ENS profile never allows longer), and sends nothing that fails.
+  `backup.verify_days` (7; a framework that asks for it never allows longer), and sends nothing that fails.
   Every verification, from any caller, is a `backups.verify` audit event.
 - **The central itself.** `noust central backup` writes the configuration, the store (a
   consistent SQLite snapshot taken while it runs), the secrets and the keys into one file,

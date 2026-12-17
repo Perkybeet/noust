@@ -752,8 +752,9 @@ def _why_not(caller: str, permission: str, offered: tuple[str, ...]) -> str:
             "restarting, renewing a certificate, taking a backup and deploying."
         )
     return (
-        "This server's security profile asks that what a token changes in production waits for a "
-        "person (noust compliance controls); it can be stricter, never looser."
+        "The control token_production_approval makes what a token changes in production wait for "
+        "a person (noust compliance controls says who asks for it); it can be stricter, never "
+        "looser."
     )
 
 

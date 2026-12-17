@@ -47,7 +47,7 @@ git push noust main
   application's own: its cache is filled from that one repository and from no other, whoever typed
   the source into another application. Reading it is done as the push account; the one fill of the
   cache is root's, with objects checked as they arrive, no hooks and no submodule transport.
-- **The allowed origins** (`security.allowed_sources`, ENS) name it with `push`: once a list is
+- **The allowed origins** (`security.allowed_sources`) name it with `push`: once a list is
   set, code that arrives by git push is refused until `push` is in it.
 - `noust app export` writes no source for such an application (the repository exists only here),
   and deleting the application removes its repository and its keys.
@@ -82,7 +82,7 @@ noust app source change shop.example.com upload:<id>   # a new version of the co
   tree an application no longer names is removed with it; one nobody ever used is removed after a
   week (`noust upload prune`, which also runs when an upload starts). `noust upload list` shows what
   there is and whether an application uses it.
-- **The allowed origins** (`security.allowed_sources`, ENS) name it with `upload`: once a list is
+- **The allowed origins** (`security.allowed_sources`) name it with `upload`: once a list is
   set, code that arrives as an archive is refused until `upload` is in it.
 
 ### A pasted Dockerfile

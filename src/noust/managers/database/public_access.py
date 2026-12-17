@@ -28,8 +28,8 @@ Nothing here is implicit and nothing is permanent.
 4. The *firewall* is told to allow the port, from the addresses you list or
    from anyone, through the one firewall manager (ufw or firewalld).
 
-**What it refuses**, whatever you confirm: the ENS profile (an engine is
-reached through a tunnel there), an engine in a container Noust did not make (its
+**What it refuses**, whatever you confirm: a server where the control
+``database_remote_listen`` is refused (an engine is reached through a tunnel there), an engine in a container Noust did not make (its
 compose file publishes its ports), an engine that lets a client in without a
 password (Redis without one, MongoDB without authorization), a port that is
 taken, one below 1024 or the engine's own.
@@ -62,6 +62,7 @@ from jinja2 import Environment, TemplateError
 
 from noust.central import require_server_role
 from noust.core import paths
+from noust.core.compliance import explain
 from noust.core.config import SYSTEMD_DIR as _SYSTEMD_DIR
 from noust.core.database_exposures import (
     CLOSING,
@@ -580,17 +581,21 @@ class PublicAccess:
 
         Raises:
             ValidationError: Something asked for cannot be had; nothing was
-                changed. Under the ENS profile it is always refused.
+                changed. While the control ``database_remote_listen`` is refused it is always refused.
             DatabaseEngineError: The engine is not installed, not running, or is
                 in a container.
             DatabaseExistsError: The database is already public.
         """
         require_server_role("public_database_access")
         if not security_profile.database_remote_listen_allowed():
+            why = explain.why_on("database_remote_listen")
             raise ValidationError(
-                "The ENS profile does not let a database be reached from the network",
-                details="Under security.profile ens-medium engines are reached through an SSH "
-                "tunnel: 'noust db connect-info' prints one.",
+                "The control database_remote_listen does not let a database be reached from "
+                "the network",
+                details=why.refusal(
+                    "so engines are reached through an SSH tunnel: 'noust db connect-info' "
+                    "prints one"
+                ),
             )
         manager = self.service.running(engine)
         if manager.instance is not None and getattr(manager.instance, "managed", None) is None:

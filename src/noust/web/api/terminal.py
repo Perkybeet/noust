@@ -500,7 +500,7 @@ def open_server_terminal(
     Get the ticket that opens a root shell on the server itself.
 
     Off until an administrator turns it on (``terminal.server.enabled``), and
-    under the ENS profile until it is forced too. Needs sudo mode, the
+    while the control ``server_terminal`` is refused until it is forced too. Needs sudo mode, the
     ``server.terminal`` permission and a principal that sees every team; with
     four-eyes approval on, a second person decides first.
 

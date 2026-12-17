@@ -128,8 +128,8 @@ It is turned on in the console under **Backups > Destinations > The central**, f
 server by server, and from a terminal with `noust fleet collect enable`; the knobs (speed limit,
 retention, room kept free, which kinds) and the copies held are in
 [Taking the copies of your servers](central-maintain.md#taking-the-copies-of-your-servers). What is
-collected counts as a copy away from the server in `noust health`, in the checks and in the ENS
-profile, with its place named (`central:<name>`), when the digest the central gives for it is the one
+collected counts as a copy away from the server in `noust health`, in the checks and in the compliance
+check, with its place named (`central:<name>`), when the digest the central gives for it is the one
 this server recorded (the central's word that it keeps the file, which the server cannot see); it is
 **one** copy, on one machine, so it does not
 replace a destination outside it, and the console says so and offers to add one. Moving a copy
@@ -198,7 +198,7 @@ key generated here and printed once by `noust backup destination show-key`: `nou
 add --encrypt/--no-encrypt` (on by default), `encrypted` in the API (true, false or omitted), and
 `backup.encrypt_new_destinations: false` turns the default off for a server that wants plain copies.
 What the operator said wins; a key given to read backups already there means encryption; otherwise the
-default. The `ens-medium` profile refuses an upload to an unencrypted destination whatever the default is.
+default. Where the control `backup_encryption` is on, an upload to an unencrypted destination is refused whatever the default is.
 
 The monitor announces a backup that was never taken, which fails nothing, and a destination that went
 away, which fails only the next upload: `backup_missing` when no successful run of a schedule, a

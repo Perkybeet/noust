@@ -88,7 +88,7 @@ SUMMARIES: dict[str, tuple[bool, bool | str, str, str]] = {
         False,
         False,
         "",
-        "Choose compliance frameworks (ENS, ISO 27001, NIS2, CIS, SOC 2, GDPR) and their controls.",
+        "Choose compliance frameworks (CIS, ENS, GDPR, ISO 27001, NIS2, SOC 2) and their controls.",
     ),
     "compose": (
         False,

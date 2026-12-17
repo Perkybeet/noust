@@ -49,7 +49,7 @@ function floorLine(t: T, table: PolicyTable, row: PolicyRow): string | null {
   return t(`callerPolicy.floor.${kind}`);
 }
 
-function Legend({ changed, view, onView, ens }: { changed: number; view: "all" | "changed"; onView: (view: "all" | "changed") => void; ens: boolean }) {
+function Legend({ changed, view, onView, productionWaits }: { changed: number; view: "all" | "changed"; onView: (view: "all" | "changed") => void; productionWaits: boolean }) {
   const t = useT();
   const wide = useMediaQuery(SM_UP);
   const body = (
@@ -72,7 +72,7 @@ function Legend({ changed, view, onView, ens }: { changed: number; view: "all" |
         <ICONS.elevated aria-hidden="true" className="mt-0.5 size-icon-xs shrink-0 text-fg-faint" />
         {t("callerPolicy.page.keyLine")}
       </p>
-      {ens ? <Notice title={t("callerPolicy.page.ensTitle")}>{t("callerPolicy.page.ensBody")}</Notice> : null}
+      {productionWaits ? <Notice title={t("callerPolicy.page.ensTitle")}>{t("callerPolicy.page.ensBody")}</Notice> : null}
     </div>
   );
   return (
@@ -195,7 +195,7 @@ function PolicyTables({ table, search, onSearch }: { table: PolicyTable; search:
   return (
     <Sections>
       {canChange ? null : <ReadOnlyLine permission="security.manage" />}
-      <Legend changed={table.chosen} view={view} onView={(next) => onSearch(next === "all" ? {} : { view: next })} ens={table.profile.token_production_approval} />
+      <Legend changed={table.chosen} view={view} onView={(next) => onSearch(next === "all" ? {} : { view: next })} productionWaits={table.profile.token_production_approval} />
       {view === "changed" && changedRows.length === 0 ? <p className="text-13 text-fg-muted">{t("callerPolicy.page.noneChanged")}</p> : null}
       {areas.map((area) => {
         const rows = table.rows.filter((row) => row.area === area && (view === "all" || rowChanged(row, edits)));

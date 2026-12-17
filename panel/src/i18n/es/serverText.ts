@@ -4480,7 +4480,7 @@ export const serverText: Catalog<typeof en> = {
     },
     server_lets_copy_leave: {
       text: "Este servidor solo deja salir una copia cifrada, y esta no lo está",
-      hint: "El perfil ens-medium (o backup.encryption: required) lo rechaza. Cifra las copias aquí: noust backup encryption enable, y después noust backup encryption seal-existing.",
+      hint: "El control backup_encryption lo rechaza: un marco que has activado lo pide, o backup.encryption está en required. Cifra las copias aquí: noust backup encryption enable, y después noust backup encryption seal-existing.",
     },
     server_lists_such_copy: {
       text: "Este servidor no lista ningún archivo de copia así",
@@ -4639,7 +4639,7 @@ export const serverText: Catalog<typeof en> = {
     },
     encrypted_backups_leave_server: {
       text: "{name} no está cifrado, y las copias solo salen de este servidor cifradas",
-      hint: "El perfil de seguridad ens-medium (o backup.encryption: required) rechaza las subidas sin cifrar. Cífralo: noust backup destination update {name} --encrypt, y guarda su clave: noust backup destination show-key {name}.",
+      hint: "El control backup_encryption rechaza las subidas sin cifrar: un marco que has activado lo pide, o backup.encryption está en required. Cífralo: noust backup destination update {name} --encrypt, y guarda su clave: noust backup destination show-key {name}.",
     },
     encryption_key_given_destination: {
       text: "Se dio una clave de cifrado para un destino que no está cifrado",

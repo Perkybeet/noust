@@ -104,8 +104,10 @@ A release that fixes a vulnerability is titled *(security release)* on GitHub, a
 installation that is behind one says so: in the banner of the CLI, in `noust health`, and in the
 console under Settings > About, with the advisory when it has one.
 
-Organisations subject to Spain's Esquema Nacional de Seguridad will find how Noust maps to the
-RD 311/2022 measures, and what remains theirs, in [docs/ENS.md](docs/ENS.md).
+How Noust maps to the compliance frameworks it knows (ISO/IEC 27001, NIS2, SOC 2, the GDPR, CIS and
+the ENS), and what remains the organisation's, is in [docs/COMPLIANCE.md](docs/COMPLIANCE.md).
+Organisations subject to Spain's Esquema Nacional de Seguridad will find the RD 311/2022 measures one
+by one in [docs/ENS.md](docs/ENS.md).
 
 ## Acknowledgments
 

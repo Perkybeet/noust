@@ -377,7 +377,7 @@ export const server = {
     whyLabel: "Why: {check}",
     notApplicable: { one: "{count} check does not apply to this system", other: "{count} checks do not apply to this system" },
     notApplicableLabel: "Checks that do not apply",
-    framework: "Asked to meet a framework such as ENS or NIS2? {link}",
+    framework: "Asked to meet a framework such as NIS2, ISO/IEC 27001 or the ENS? {link}",
     frameworkLink: "Compliance",
     places: {
       firewall: "See its rules",

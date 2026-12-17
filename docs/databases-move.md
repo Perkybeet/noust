@@ -103,7 +103,7 @@ noust db pitr disable                          # settings back; --delete-archive
 - **The timer.** `noust-backup-pitr-postgresql.timer` runs `noust db pitr run` every five minutes: a
   base backup when the last is older than `--every` hours (weekly), retention, and sending the log and
   the base backups to the destinations (verified, with the same rules as every other upload; an
-  encrypted destination is required under the ENS profile). One change at a time: the timer skips a
+  encrypted destination is required where the control `backup_encryption` is on). One change at a time: the timer skips a
   run while a recovery or another change holds the lock.
 - **Retention.** `--keep N` base backups and `--keep-days D` days back; with both, the one that keeps
   more wins, and the newest base backup always stays. "D days back" means any instant of the last D

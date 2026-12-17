@@ -14,7 +14,7 @@ A control appears in a framework only where Noust can name the clause it serves.
 
 - **Controls are the unit.** Each has its own setting. By default every one is as permissive as Noust has always been.
 - **Frameworks are presets over the controls.** Enabling one turns on what it names.
-- **More than one at once.** ENS together with ISO/IEC 27001 is common in Spain. The value of each control is the **strictest** any enabled framework asks.
+- **More than one at once.** Several can be on together (ISO/IEC 27001 with the ENS is common in Spain). The value of each control is the **strictest** any enabled framework asks.
 - **You may tighten, never loosen.** A control's own setting counts on top of the frameworks: set it stricter and it is stricter; set it looser than an enabled framework asks and the framework's value applies. Disable the framework first to loosen it.
 - **`security.profile: ens-medium`** (and any spelling of it, failing strict as it always did) keeps working and means ENS MEDIA is enabled.
 
@@ -22,7 +22,7 @@ A control appears in a framework only where Noust can name the clause it serves.
 noust compliance status                     what is on, and what forces what
 noust compliance frameworks                 the frameworks and what each turns on
 noust compliance show iso-27001             one framework's clauses, in full
-noust compliance enable ens-media iso-27001 turn frameworks on (shows what changes first)
+noust compliance enable iso-27001 nis2      turn frameworks on (shows what changes first)
 noust compliance disable iso-27001          turn one off (sudo mode in the console, audited)
 noust compliance controls                   every control, its value and who forces it
 noust compliance set change_reasons on      a control's own setting

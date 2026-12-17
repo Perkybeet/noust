@@ -638,7 +638,7 @@ async def require_approval(
 
     Raises:
         HTTPException: 202 ``approval_required`` naming the request it
-            created; 400 ``approval_reason_required`` under the ENS profile
+            created; 400 ``approval_reason_required`` where the control ``change_reasons`` is on
             without ``X-Noust-Reason``; 403 ``approval_never`` or
             ``approval_floor`` for what the policy never allows a token or the
             assistant; 403 ``elevation_required`` first when the route asks

@@ -131,7 +131,7 @@ DESCRIPTIONS: dict[str, str] = {
     Permission.ACCOUNTS_MANAGE: "Create, change, lock and remove accounts; others' sessions",
     Permission.AUDIT_READ: "Read the whole audit log",
     Permission.AUDIT_MANAGE: "Manage the audit log and activity history",
-    Permission.COMPLIANCE_READ: "Read the ENS compliance check and its evidence report",
+    Permission.COMPLIANCE_READ: "Read the compliance check and its evidence report",
     Permission.TEAMS_READ: "See the teams, projects and environments one belongs to",
     Permission.TEAMS_MANAGE: "Create and delete teams, projects and environments, and their members",
     Permission.ASSISTANT_USE: (

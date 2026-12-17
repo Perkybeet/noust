@@ -128,7 +128,7 @@ class ProviderChoices(BaseModel):
             account still signs in.
         password_reset: Whether the sign-in page offers "forgot your password": the
             server can send mail, the console has a public address for the link, local
-            sign-in exists and the ENS profile is not in force.
+            sign-in exists and no ENS framework is on.
     """
 
     providers: list[ProviderChoice]

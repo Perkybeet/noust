@@ -151,8 +151,8 @@ def _options(command: Any) -> Any:
                 "--flow-reason",
                 default=None,
                 help="Why a provider outside is an authorized flow (the contract, the data "
-                "processing agreement). The ENS profile asks for it before the assistant is "
-                "turned on with one.",
+                "processing agreement). Needed before the assistant is turned on with one "
+                "where the control assistant_flows is on.",
             ),
             click.option(
                 "--allow-private-host",
