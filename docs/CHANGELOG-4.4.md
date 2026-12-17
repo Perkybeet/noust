@@ -286,6 +286,9 @@ framework or your own setting turns on, and what it says now tells them apart (i
   --recipe wordpress` stopped for PHP and, once that was installed, for the database engine. It names both with the
   command for each, and `--install-requirements`, which is new on `noust create`, installs them and goes on.
   PHP-FPM is now among what that option installs. Both ways the API has to install a recipe make the same checks.
+- **`POST /api/jobs/cert` orders the certificate.** The job it queued always failed, because it was given a name its
+  function does not have. `webserver` takes `nginx` or `apache`. A test now holds every queued job to what its
+  function takes.
 - **The log of an application that has not been deployed yet is empty**, not an error: `GET /api/apps/{domain}/logs`
   answered 500 between the registration of an application and its first deployment.
 - **Putting a server's data back from the console cannot end the console.** The database it replaces was closed

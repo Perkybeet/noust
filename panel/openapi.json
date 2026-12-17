@@ -10501,6 +10501,10 @@
           "webserver": {
             "default": "nginx",
             "description": "Certbot plugin to use",
+            "enum": [
+              "nginx",
+              "apache"
+            ],
             "title": "Webserver",
             "type": "string"
           }
