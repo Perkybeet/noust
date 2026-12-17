@@ -18,6 +18,9 @@ import pytest
 
 from noust.core import deploy_freeze
 from noust.core.exceptions import NoustError
+from noust.core.first_deploys import FirstDeploys
+from noust.core.store import JobRecord
+from noust.core.teams import ownership_target
 from noust.core.teams.ownership import bound_target
 from noust.web.api.databases import databases
 from tests.support.node_bridge import Bridge, build_bridge
@@ -195,3 +198,46 @@ class TestADatabaseForAnApplication:
         record(who, SHOP)
         record("admin", BLOG)
         assert [domain for domain, _ in made] == [SHOP, BLOG]
+
+
+class TestAFailedFirstDeployment:
+    @pytest.fixture
+    def failed(self, world: World) -> dict[str, str]:
+        """A first deployment that failed in each team, by its team."""
+        attempts = FirstDeploys(world.store)
+        found = {}
+        for number, team in enumerate(("acme", "globex")):
+            job_id, domain = f"abc{number}", f"new.{team}.example"
+            world.store.create_job(
+                JobRecord(id=job_id, type="deploy", name="Deploy", domain=domain, status="failed")
+            )
+            target = world.targets[team]
+            with ownership_target(target.project_id, target.environment_id):
+                attempts.record(job_id, domain, origin="source")
+            found[team] = job_id
+        return found
+
+    def dismiss(self, world: World, headers: dict[str, str], job_id: str) -> int:
+        path = f"/api/first-deploys/{job_id}/dismiss"
+        return world.client.post(path, headers=headers).status_code
+
+    @BOTH
+    def test_it_is_put_away_by_who_manages_applications_there(
+        self, world: World, who: str, failed: dict[str, str]
+    ) -> None:
+        assert self.dismiss(world, world.as_(who), failed["globex"]) == 403
+        listed = world.client.get("/api/first-deploys", headers=world.as_(who)).json()["items"]
+        assert {item["job_id"] for item in listed} == set(failed.values())
+        assert self.dismiss(world, world.as_(who), failed["acme"]) == 204
+
+    def test_another_teams_stays_absent(self, world: World, failed: dict[str, str]) -> None:
+        assert self.dismiss(world, world.as_("alice"), failed["globex"]) == 404
+        assert self.dismiss(world, world.as_("alice"), "fff") == 404
+
+    def test_who_runs_the_server_puts_any_away(self, world: World, failed: dict[str, str]) -> None:
+        assert self.dismiss(world, world.as_("admin"), failed["globex"]) == 204
+        with world.store._transaction() as cursor:
+            cursor.execute("UPDATE first_deploys SET project_id = NULL, environment_id = NULL")
+        # What is left of a project that is gone is still the server's to put away.
+        assert self.dismiss(world, world.master, failed["acme"]) == 204
+        assert self.dismiss(world, world.master, failed["acme"]) == 404
