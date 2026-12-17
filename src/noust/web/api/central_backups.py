@@ -28,14 +28,14 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from noust.core import audit
 from noust.core.exceptions import ValidationError
 from noust.core.server_text import say
 from noust.core.store import get_store
-from noust.core.teams import scoped_store
+from noust.core.teams import Target, scoped_store
 from noust.core.teams.model import ResourceNotFoundError
 from noust.fleet.collect.collector import NodeCollector
 from noust.fleet.collect.layout import Layout
@@ -50,8 +50,10 @@ from noust.web.api.auth import get_current_session
 from noust.web.api.databases.common import session_actor
 from noust.web.api.deps import JobAcceptedResponse, NoustErrorRoute, require_elevated
 from noust.web.api.fleet import asker_for
+from noust.web.api.scope import ensure_permission_at
 from noust.web.auth import actor_label
 from noust.web.jobs import JobContext, JobType, get_job_manager
+from noust.web.permissions import Permission
 from noust.web.pydantic_compat import dump_set_fields
 
 router = APIRouter(route_class=NoustErrorRoute)
@@ -476,6 +478,7 @@ def restore_copy(
     node: str,
     kind: str,
     body: GiveBackIn,
+    request: Request,
     session: Annotated[dict[str, Any], Depends(require_elevated)],
 ) -> JobAcceptedResponse:
     """
@@ -490,6 +493,7 @@ def restore_copy(
         node: The server the copy is of.
         kind: The kind of copy.
         body: Which copy, where it goes and what is confirmed.
+        request: The incoming request, for the audit record of a refusal.
         session: The authenticated, elevated session.
 
     Returns:
@@ -498,6 +502,8 @@ def restore_copy(
     Raises:
         ResourceNotFoundError: The central holds no such copy, or the target is not a server the
             caller sees.
+        PermissionDenied: 403 when the caller may not manage backups in the team of the server it
+            goes to.
     """
     copy = _copy(node, kind, body.item)
     target_node = body.target_node or node
@@ -505,6 +511,10 @@ def restore_copy(
         raise ResourceNotFoundError.from_text(
             say("central_backups.server_named_managed_central_2", target_node=str(target_node))
         )
+    # Giving a copy back overwrites what is there, so it is asked where it goes and not only where
+    # the copy came from; the server is told what the person may do in its own team.
+    placed = scoped_store().placement_of_node(target_node) or Target(0, 0, 0)
+    ensure_permission_at(request, session, placed, Permission.BACKUPS_MANAGE)
     audit.record(
         "central_backup.restore",
         actor=session_actor(session),
@@ -523,7 +533,7 @@ def restore_copy(
             "target_node": target_node,
             "target": body.target,
             "options": body.options,
-            "asker": asdict(asker_for(session)),
+            "asker": asdict(asker_for(session, target_node)),
         },
         metadata={"node": target_node, "backup_id": copy.item_id, "from_central": True},
         actor=actor_label(session),

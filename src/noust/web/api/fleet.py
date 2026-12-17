@@ -168,19 +168,22 @@ class CentralSource:
         return decode_answer(self.name, "GET", path, response)
 
 
-def asker_for(session: Mapping[str, Any]) -> Asker:
+def asker_for(session: Mapping[str, Any], node: str | None = None) -> Asker:
     """
     Who a request from this console asks the nodes as.
 
     Args:
         session: The authenticated payload.
+        node: The one server it is asked of, held to what the person may do in that server's team.
+            Without it the question is for the whole fleet, and only what the person's role on this
+            central holds goes with it.
 
     Returns:
         The same identity, scope, role and sudo mode the proxy forwards.
     """
     from noust.web.api.node_proxy import forwarded_identity
 
-    identity = forwarded_identity(dict(session))
+    identity = forwarded_identity(dict(session), node)
     return Asker(
         actor=identity["actor"],
         scope=identity["actor_scope"],

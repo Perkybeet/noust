@@ -267,8 +267,9 @@ def forwarded_identity(session: dict[str, Any], node: str | None = None) -> dict
     # Whoever belongs to every team sees every server, and does in each what its role in that
     # server's team says: the same reading as for one that does not see them all.
     through_teams = member.restricted or (person and not held <= instance_permissions_of(session))
-    if node is not None and through_teams:
-        placed = ScopedStore(member).placement_of_node(node)
+    if through_teams and (node is not None or "team_roles" in session):
+        # With no server named there is no team to read: only the role on this central answers.
+        placed = ScopedStore(member).placement_of_node(node) if node is not None else None
         held = (
             permissions_at(session, placed.team_id if placed is not None else None)
             if placed is not None or not member.restricted
