@@ -112,7 +112,8 @@ account, limited to the person's teams. The browser never talks to the provider:
 
 - **No secret goes.** The values of every application's variables, Noust's own credentials, the private half of
   every deploy key, the password of every registry account, the provider's key and anything that looks like a
-  credential (a token, a bearer header, a private key, a password in a URL) are removed from every message and
+  credential (a token, a bearer header, a private key, a password in a URL, the address of a Slack or Discord
+  webhook) are removed from every message and
   every tool answer before anything is sent, by the code that removes them for the MCP endpoint. A value nobody
   told Noust is secret and that looks like nothing (a note, a partner's code) cannot be recognised, so **variables
   reach the model as names alone**, whichever tool reads them: an application's environment and its file, its
@@ -121,7 +122,7 @@ account, limited to the person's teams. The browser never talks to the provider:
 - **For a provider that is not on this machine or your network**, emails and IP addresses (loopback and
   "any" aside) are also replaced by markers (`<email-1>`, `<ip-2>`) that are the same all through a
   conversation and that only your server can put back, in what the person reads and in the arguments of the
-  calls the model makes. You can turn it off for a model of your own and for no other.
+  calls the model makes to your server (one that asks somebody outside is not sent with them). You can turn it off for a model of your own and for no other.
 - **Text somebody else wrote** (logs, a README, a commit message, and what a program printed that comes back in
   the error of a call or in the result of a change it made) is sent marked as data, which helps the
   model and defends nothing by itself: the controls that matter are the server's.
@@ -162,6 +163,7 @@ Three things, and it is told which of them the model can do (the probe says so):
 | The call | What happens |
 |---|---|
 | A read | It is made, with the assistant's token, and written under "what it read". |
+| A read that asks somebody outside about a name (whether a domain points here), in a conversation that has read text from outside, when the name is neither the person's nor Noust's | It is a proposal: the name itself is what would leave, so the person sees it before anybody is asked. |
 | A change, where the policy says "does it" | It is made, counted in the hour's limit on changes, and written down in the conversation and the audit trail. |
 | A change, where the policy says "proposes" | **Nothing is made.** The exact call (method, path, query, body), its fingerprint and, where the operation has one, what its simulation says it would do, are kept as a *proposal*. |
 | What asks for sudo mode, or for a second person | It is a proposal too, **and the person carries it out in the console with their own session**, where sudo mode and the second approver are asked as always. The server grants nothing new. |
@@ -188,6 +190,13 @@ can be misled by them: nothing here says otherwise. What is done about it does n
   is proposed, not done. A program's words count as text from outside wherever they arrive: the `output` of an
   error or of a result, and any error that is not one of Noust's own sentences (it can quote a tool), mark the
   conversation as a read of a journal does.
+- **A name is not sent out because a text says so.** Asking for the DNS of a name tells it to whoever runs its
+  domain, so once the conversation has read text from outside, a name that is not whole in what the person wrote,
+  nor one Noust knows (an application's domain, a server of the fleet), waits for the person. Writing it in the
+  question, or approving it once, is giving it. The reads that ask somebody their caller names are a list of
+  their own, and a test gives every read of the API a name and watches what leaves.
+- **What was kept from the model does not go out in its questions.** The marker of an address or an email is put back
+  in the calls the model makes, and not in one of those: it is not sent, unless the person wrote that value.
 - **What it can reach is bounded by its token** (never sudo mode, never the floor), by the policy (what is changed
   is limited per hour) and by the API (teams, approvals), not by what the model says.
 - A battery attacks it every time the code changes: instructions hidden in a journal, the output of a build, a

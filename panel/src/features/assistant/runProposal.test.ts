@@ -37,6 +37,17 @@ describe("carrying out a proposal", () => {
     expect(backend.calls[0]?.headers.get("X-Noust-Request-Id")).toBe("ap-1");
   });
 
+  it("makes a read that waited for the person, with the identifier that proves it", async () => {
+    const backend = fakeBackend({ "GET /api/domains/dns": () => json(200, { domain: "www.example.org", points_here: false }) });
+    const proposal = proposalOf({ method: "GET", path: "/api/domains/dns" }, {});
+
+    const outcome = await carryOut({ ...proposal, call: { ...proposal.call, query: [["name", "www.example.org"]] } });
+
+    expect(outcome).toEqual({ fingerprint: "f".repeat(64), status: 200 });
+    expect(backend.calls.map((call) => call.method)).toEqual(["GET"]);
+    expect(backend.calls[0]?.headers.get("X-Noust-Request-Id")).toBe("ap-1");
+  });
+
   it.each([
     ["a dot segment", "/api/teams/../notifications/channels/alerts"],
     ["a single dot", "/api/teams/./x/restart"],

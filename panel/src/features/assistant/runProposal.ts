@@ -16,7 +16,8 @@ import { translate } from "../../i18n/translate";
 import { asProposal } from "./model";
 import type { Proposal } from "./model";
 
-const METHODS: readonly Method[] = ["POST", "PUT", "PATCH", "DELETE"];
+/** A read is among them: one that asks somebody outside about a name the person did not write waits for them too. */
+const METHODS: readonly Method[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
 /** The path of the call with its query, as the console would send it. */
 export function callTarget(proposal: Proposal): string {

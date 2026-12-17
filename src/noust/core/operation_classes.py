@@ -30,6 +30,11 @@ values: there is one definition (rule 3). A permission and an operation nobody c
 A few read permissions have a ``POST`` that only reads (a plan, a preview, a query). Those are listed in
 :data:`READS_BY_POST` with their reason, because a ``POST`` of a read permission that is not on the list is
 not assumed to be harmless: that would be the verb deciding, with the permission as an afterthought.
+
+And a read can tell. Asking the name servers of a domain whether it points here changes nothing, and whoever
+runs that domain is asked, with the name written out in the question. The reads whose caller chooses who is
+asked are listed in :data:`REACHES_OUT` with the arguments that choose it, so that the built-in assistant can
+be held to the names its person or Noust gave it (:mod:`noust.core.assistant.calls`).
 """
 
 from __future__ import annotations
@@ -200,6 +205,19 @@ READS_BY_POST: dict[tuple[str, str], str] = {
 #: read what the operation would change, and are never an action whatever the verb.
 READS_BY_POST.update(dict.fromkeys(plan_routes(), "Plans an operation and says what it would do."))
 
+#: The reads that make the server talk to somebody outside whom **the caller names**, each with the arguments
+#: that name them. What goes out is the name itself: the question reaches whoever answers for that domain.
+#: A read that always asks the same one (the registry of an image that is here, the code host an application
+#: is deployed from, a service the operator connected) is not one of these: its caller does not choose who
+#: hears it. ``tests/test_outbound_reads.py`` gives every read a name of its own and watches what leaves, so
+#: a route that starts to do this fails until it is here.
+REACHES_OUT: dict[tuple[str, str], tuple[str, ...]] = {
+    ("GET", "/api/domains/dns"): ("name",),
+    ("GET", "/api/apps/{domain}/domains/{name}/dns"): ("name",),
+    # It is said to the DNS account that holds its zone, when there is one, whose records anybody reads.
+    ("POST", "/api/apps/{domain}/domains/plan"): ("domain",),
+}
+
 #: A route of a read permission whose body can make it a write is judged, when it does, by the permission
 #: of the write. Keyed by the four-eyes rule that spots that body (:mod:`noust.core.accounts.approvals`).
 ESCALATIONS: dict[str, str] = {
@@ -320,6 +338,11 @@ class OperationClass:
     def person_decides(self) -> bool:
         """Whether the operation is a decision that is a person's whole (:data:`PERSON_ROUTES`)."""
         return (self.method, self.path) in PERSON_ROUTES
+
+    @property
+    def destinations(self) -> tuple[str, ...]:
+        """The arguments that name who is asked outside (:data:`REACHES_OUT`); none for the rest."""
+        return REACHES_OUT.get((self.method, self.path), ())
 
 
 def classify_parts(
@@ -470,6 +493,7 @@ __all__ = [
     "PERSON_CONFIRMATIONS",
     "PERSON_ROUTES",
     "PUBLIC_CLASS",
+    "REACHES_OUT",
     "READ",
     "READS_BY_POST",
     "READ_PERMISSIONS",
