@@ -157,6 +157,8 @@ SENTENCES: dict[str, str] = {
     "scope.server_role.hint": "What you hold in a team covers that team's applications and databases. Ask an administrator of this server.",
     "scope.upload_not_here": "There is no uploaded certificate called {name} that your applications can use",
     "scope.upload_not_here.hint": "Uploaded certificates belong to the server: ask one of its administrators to serve {domain} with the one you need.",
+    "scope.push_key_taken": "That key is already in use on this server, so {domain} cannot take it",
+    "scope.push_key_taken.hint": "sshd uses the first line a key has, so a key serves one application. Make one for this application (ssh-keygen -t ed25519 -f ~/.ssh/noust-{domain}) and add that.",
     "scope.database_account": "The database account '{username}' is not one you can give to an application",
     "scope.database_account.hint": "Leave the account out, and Noust uses the database's own or makes one for the application. To use this one, ask somebody who can read the secrets of everything it opens.",
     "scope.name_not_of_app": "{name} is not a name of {domain}",

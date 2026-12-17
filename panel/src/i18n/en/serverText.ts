@@ -6189,6 +6189,10 @@ export const serverText = {
       text: "There is no uploaded certificate called {name} that your applications can use",
       hint: "Uploaded certificates belong to the server: ask one of its administrators to serve {domain} with the one you need.",
     },
+    push_key_taken: {
+      text: "That key is already in use on this server, so {domain} cannot take it",
+      hint: "sshd uses the first line a key has, so a key serves one application. Make one for this application (ssh-keygen -t ed25519 -f ~/.ssh/noust-{domain}) and add that.",
+    },
     node_too_old: {
       text: "This call can change {node} itself and not only your team's applications, and Noust {version}, which it runs, cannot tell the two apart",
       hint: "Update Noust on {node} to {since} or later. Until then, an administrator of this central can make the call.",

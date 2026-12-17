@@ -21057,6 +21057,8 @@
   "serverText.scope.health_port_not_here.hint": "La vérification de démarrage interroge l'application elle-même : démarrez-la d'abord, ou publiez le port dans son fichier Compose. Un administrateur de ce serveur peut utiliser n'importe quel autre port.",
   "serverText.scope.upload_not_here.text": "Aucun certificat importé nommé {name} n'est utilisable par vos applications",
   "serverText.scope.upload_not_here.hint": "Les certificats importés appartiennent au serveur : demandez à l'un de ses administrateurs de servir {domain} avec celui dont vous avez besoin.",
+  "serverText.scope.push_key_taken.text": "Cette clé est déjà utilisée sur ce serveur, {domain} ne peut donc pas la prendre",
+  "serverText.scope.push_key_taken.hint": "sshd utilise la première ligne où figure une clé : une clé sert donc une seule application. Créez-en une pour celle-ci (ssh-keygen -t ed25519 -f ~/.ssh/noust-{domain}) et ajoutez-la.",
   "serverText.names.app_exists.text": "Une application existe déjà sur {domain}",
   "serverText.names.unit_reserved.text": "{unit} n'est pas un nom qu'une application peut prendre",
   "serverText.names.unit_reserved.hint": "C'est celui d'une unité de Noust ou du système, installée ici ou non. Créez l'application sous un autre nom.",

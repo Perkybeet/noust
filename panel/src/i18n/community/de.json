@@ -21049,6 +21049,8 @@
   "serverText.scope.health_port_not_here.hint": "Die Startprüfung fragt die Anwendung selbst: Starten Sie sie zuerst oder veröffentlichen Sie den Port in ihrer Compose-Datei. Ein Administrator dieses Servers kann jeden anderen verwenden.",
   "serverText.scope.upload_not_here.text": "Es gibt kein hochgeladenes Zertifikat namens {name}, das Ihre Anwendungen verwenden können",
   "serverText.scope.upload_not_here.hint": "Hochgeladene Zertifikate gehören zum Server: Bitten Sie einen seiner Administratoren, {domain} mit dem benötigten auszuliefern.",
+  "serverText.scope.push_key_taken.text": "Dieser Schlüssel wird auf diesem Server bereits verwendet, {domain} kann ihn also nicht bekommen",
+  "serverText.scope.push_key_taken.hint": "sshd nimmt die erste Zeile, in der ein Schlüssel steht, also dient ein Schlüssel nur einer Anwendung. Erstellen Sie einen für diese Anwendung (ssh-keygen -t ed25519 -f ~/.ssh/noust-{domain}) und fügen Sie ihn hinzu.",
   "serverText.names.app_exists.text": "Unter {domain} gibt es bereits eine Anwendung",
   "serverText.names.unit_reserved.text": "{unit} ist kein Name, den eine Anwendung verwenden kann",
   "serverText.names.unit_reserved.hint": "Eine Unit dieses Namens gehört zu Noust oder zum System, ob sie hier installiert ist oder nicht. Legen Sie die Anwendung unter einem anderen Namen an.",

@@ -27,6 +27,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from noust.core.exceptions import ValidationError
+from noust.core.server_text import say
+from noust.core.teams import scoped_store
 from noust.fleet.authorize import AuthorizedKeys, tunnel_keys_file
 from noust.validators.domain import validate_domain
 
@@ -362,7 +364,8 @@ class PushKeys:
 
         Raises:
             ValidationError: The label is used by another key of the application, or the key
-                is already one of its keys under another label.
+                is already one of its keys under another label or another application's, which
+                is named to who sees that application.
         """
         domain = validate_domain(domain)
         label = validate_label(label)
@@ -377,6 +380,10 @@ class PushKeys:
                     continue
                 if entry.domain != domain:
                     if entry.fingerprint == key.fingerprint:
+                        if not scoped_store().sees_domain(entry.domain):
+                            raise ValidationError.from_text(
+                                say("scope.push_key_taken", domain=domain), field="key"
+                            )
                         raise ValidationError(
                             f"That key already pushes to {entry.domain}",
                             details="sshd uses the first line a key has, so a key serves one "

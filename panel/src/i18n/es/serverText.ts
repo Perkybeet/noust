@@ -6178,6 +6178,10 @@ export const serverText: Catalog<typeof en> = {
       text: "No hay ningún certificado subido con el nombre {name} que puedan usar tus aplicaciones",
       hint: "Los certificados subidos son del servidor: pide a uno de sus administradores que sirva {domain} con el que necesitas.",
     },
+    push_key_taken: {
+      text: "Esa clave ya se usa en este servidor, así que {domain} no puede tenerla",
+      hint: "sshd usa la primera línea que tiene una clave, así que cada clave sirve a una sola aplicación. Crea una para esta (ssh-keygen -t ed25519 -f ~/.ssh/noust-{domain}) y añádela.",
+    },
     node_too_old: {
       text: "Esta llamada puede cambiar el propio {node} y no solo las aplicaciones de tu equipo, y el Noust {version} que tiene no sabe distinguirlo",
       hint: "Actualiza Noust en {node} a la versión {since} o posterior. Hasta entonces, puede hacerlo un administrador de esta central.",

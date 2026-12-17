@@ -20621,6 +20621,8 @@
   "serverText.scope.health_port_not_here.hint": "启动检查询问的是应用本身：请先启动该应用，或在其 Compose 文件中发布该端口。此服务器的管理员可以使用任何其他端口。",
   "serverText.scope.upload_not_here.text": "没有名为 {name} 且可供您的应用使用的已上传证书",
   "serverText.scope.upload_not_here.hint": "已上传的证书属于服务器：请让服务器管理员用您需要的证书为 {domain} 提供服务。",
+  "serverText.scope.push_key_taken.text": "该密钥已在此服务器上使用，因此 {domain} 无法使用它",
+  "serverText.scope.push_key_taken.hint": "sshd 使用密钥所在的第一行，因此一个密钥只服务于一个应用。请为此应用创建一个密钥（ssh-keygen -t ed25519 -f ~/.ssh/noust-{domain}）并添加它。",
   "serverText.names.app_exists.text": "{domain} 上已有应用",
   "serverText.names.unit_reserved.text": "应用不能使用名称 {unit}",
   "serverText.names.unit_reserved.hint": "该名称属于 Noust 或系统的单元，无论此处是否已安装。请使用其他名称创建应用。",
