@@ -4090,6 +4090,12 @@ export const serverText: Catalog<typeof en> = {
       hint: "No se cambió nada: lo que servía antes sigue sirviendo. Arregla el hook o lo que comprueba, y vuelve a desplegar; su salida está arriba y en el registro del despliegue.\n\n{output}",
     },
   },
+  deploy_nextjs: {
+    assets_not_copied: {
+      text: "No se ha podido poner {source} en {target}, donde lo busca el servidor standalone",
+      hint: "Los dos tienen que ser directorios del proyecto en los que la compilación pueda escribir: un enlace que lleve fuera no se sigue.\n\n{output}",
+    },
+  },
   deploy_release: {
     release_built: {
       text: "No se está compilando ninguna release",

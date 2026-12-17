@@ -577,6 +577,7 @@ export const SERVER_TEXT = {
   "deploy_hooks.pre_could_not_run": { text: ["command", "phase", "reason"], hint: ["output"], commands: ["command"] },
   "deploy_hooks.pre_exited": { text: ["command", "exit_code", "phase"], hint: ["output"], commands: ["command"] },
   "deploy_hooks.pre_timed_out": { text: ["command", "phase", "seconds"], hint: ["output"], commands: ["command"] },
+  "deploy_nextjs.assets_not_copied": { text: ["source", "target"], hint: ["output"], commands: [] },
   "deploy_release.release_built": { text: [], hint: [], commands: [] },
   "deploy_site_service.active_release_serve": { text: ["domain"], hint: ["domain"], commands: [] },
   "deploy_site_service.build_start_names_none": { text: ["program"], hint: [], commands: [] },

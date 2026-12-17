@@ -22,6 +22,7 @@ nothing but noise.
 
 from __future__ import annotations
 
+import contextlib
 import errno
 import grp
 import os
@@ -192,11 +193,25 @@ class FileSystem(ABC):
     @abstractmethod
     def copy_tree(self, source: Path, destination: Path) -> None:
         """
-        Copy a directory recursively.
+        Copy a directory recursively, through no symbolic link.
+
+        Root copies trees whose content another account writes (an
+        application's directory, what a build left). Both directories are
+        opened without following a link and everything under them is reached
+        from those descriptors, so neither a link that is there nor one swapped
+        in while the copy runs takes a read or a write anywhere else. A link
+        inside the source is copied as the link it is.
 
         Args:
-            source: Directory to copy.
-            destination: Where to copy it.
+            source: Directory to copy. Its parents are the caller's to trust.
+            destination: Where to copy it; created when it is not there,
+                and merged into, a file of the same name replaced, when it is.
+
+        Raises:
+            OSError: ``ELOOP`` when the source, the destination or a directory
+                already in the destination is a symbolic link, ``EINVAL`` for
+                an entry that is not a file, a directory or a link, or what
+                the system reports.
         """
 
     @abstractmethod
@@ -326,6 +341,186 @@ def _set_owner_entry(path: Path, uid: int, gid: int, mode: int) -> None:
         os.close(descriptor)
 
 
+#: How a directory of a tree another account writes in is opened: itself, never what a link names.
+_PLAIN_DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+
+
+def _open_directory(name: str | Path, parent: int | None, shown: str) -> int:
+    """
+    Open a directory that is not a link.
+
+    Args:
+        name: Its name in ``parent``, or its path.
+        parent: The descriptor of the directory it is in; None for a path.
+        shown: Its path, for the error.
+
+    Returns:
+        The descriptor, which is the caller's to close.
+
+    Raises:
+        OSError: ``ELOOP`` when it is a symbolic link, or what the open reports.
+    """
+    try:
+        return os.open(name, _PLAIN_DIRECTORY, dir_fd=parent)
+    except OSError as exc:
+        # Linux answers ENOTDIR for a link when both flags are given.
+        if exc.errno in (errno.ELOOP, errno.ENOTDIR) and stat.S_ISLNK(
+            os.stat(name, dir_fd=parent, follow_symlinks=False).st_mode
+        ):
+            raise OSError(errno.ELOOP, "refusing to copy through a symbolic link", shown) from exc
+        raise
+
+
+def _copy_directory(
+    source_parent: int | None,
+    source: str | Path,
+    target_parent: int | None,
+    target: str | Path,
+    source_shown: str,
+    target_shown: str,
+) -> None:
+    """
+    Copy a directory into another, every entry reached from the descriptor of the one it is in.
+
+    Args:
+        source_parent: The descriptor of the directory the source is in; None for a path.
+        source: The source's name in it.
+        target_parent: The same for the target.
+        target: The target's name in it.
+        source_shown: The source's path, for an error.
+        target_shown: The target's path, for an error.
+
+    Raises:
+        OSError: See :meth:`FileSystem.copy_tree`.
+    """
+    reading = _open_directory(source, source_parent, source_shown)
+    try:
+        with contextlib.suppress(FileExistsError):
+            os.mkdir(target, SECRET_DIR_MODE, dir_fd=target_parent)
+        writing = _open_directory(target, target_parent, target_shown)
+        try:
+            for name in os.listdir(reading):
+                here, there = f"{source_shown}/{name}", f"{target_shown}/{name}"
+                kind = os.stat(name, dir_fd=reading, follow_symlinks=False).st_mode
+                if stat.S_ISDIR(kind):
+                    _copy_directory(reading, name, writing, name, here, there)
+                elif stat.S_ISLNK(kind):
+                    _copy_link(reading, writing, name)
+                else:
+                    _copy_file(reading, writing, name, here)
+            _copy_metadata(reading, writing)
+        finally:
+            os.close(writing)
+    finally:
+        os.close(reading)
+
+
+def _copy_link(reading: int, writing: int, name: str) -> None:
+    """
+    Copy a symbolic link as the link it is, in place of whatever has its name.
+
+    Args:
+        reading: The directory it is in.
+        writing: The directory it goes to.
+        name: Its name in both.
+    """
+    temporary = f".{os.urandom(8).hex()}.noust-tmp"
+    os.symlink(os.readlink(name, dir_fd=reading), temporary, dir_fd=writing)
+    placed = False
+    try:
+        os.replace(temporary, name, src_dir_fd=writing, dst_dir_fd=writing)
+        placed = True
+    finally:
+        if not placed:
+            os.unlink(temporary, dir_fd=writing)
+
+
+def _copy_file(reading: int, writing: int, name: str, shown: str) -> None:
+    """
+    Copy a regular file, in place of whatever has its name.
+
+    Written under a name nobody can have planted and renamed over the final one, so an entry
+    already there, a link included, is replaced and never written through.
+
+    Args:
+        reading: The directory it is in.
+        writing: The directory it goes to.
+        name: Its name in both.
+        shown: Its path, for an error.
+
+    Raises:
+        OSError: ``EINVAL`` for anything but a regular file.
+    """
+    # O_NONBLOCK: a FIFO must be recognised, not waited on.
+    original = os.open(
+        name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=reading
+    )
+    with os.fdopen(original, "rb") as given:
+        if not stat.S_ISREG(os.fstat(given.fileno()).st_mode):
+            raise OSError(errno.EINVAL, "not a file, a directory or a link", shown)
+        temporary = f".{os.urandom(8).hex()}.noust-tmp"
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
+        copy = os.open(temporary, flags, SECRET_MODE, dir_fd=writing)
+        placed = False
+        try:
+            with os.fdopen(copy, "wb") as taken:
+                shutil.copyfileobj(given, taken, 1024 * 1024)
+                taken.flush()
+                _copy_metadata(given.fileno(), taken.fileno())
+            os.replace(temporary, name, src_dir_fd=writing, dst_dir_fd=writing)
+            placed = True
+        finally:
+            if not placed:
+                os.unlink(temporary, dir_fd=writing)
+
+
+def _copy_metadata(source: int, target: int) -> None:
+    """
+    Give a copy the times, the extended attributes and the mode of its original.
+
+    The copy belongs to whoever makes it, so a file never keeps setuid or setgid: on a file of
+    another account they would make a program of root's out of one that account wrote.
+
+    Args:
+        source: The original's descriptor.
+        target: The copy's.
+    """
+    found = os.fstat(source)
+    for attribute in _extended_attributes(source):
+        try:
+            os.setxattr(target, attribute, os.getxattr(source, attribute))
+        except OSError as exc:
+            if exc.errno not in _NO_SUCH_ATTRIBUTE:
+                raise
+    mode = stat.S_IMODE(found.st_mode)
+    os.fchmod(target, mode if stat.S_ISDIR(found.st_mode) else mode & _PERMISSION_BITS)
+    os.utime(target, ns=(found.st_atime_ns, found.st_mtime_ns))
+
+
+#: What a filesystem answers for an attribute it does not keep, or will not let be set.
+_NO_SUCH_ATTRIBUTE = frozenset(
+    {errno.ENOTSUP, errno.ENODATA, errno.EINVAL, errno.EPERM, errno.EACCES}
+)
+
+
+def _extended_attributes(descriptor: int) -> list[str]:
+    """
+    List the extended attributes of an open file.
+
+    Args:
+        descriptor: The file.
+
+    Returns:
+        Their names; none where the filesystem keeps none.
+    """
+    try:
+        return os.listxattr(descriptor)
+    except OSError as exc:
+        if exc.errno in _NO_SUCH_ATTRIBUTE:
+            return []
+        raise
+
+
 class RealFileSystem(FileSystem):
     """Actually changes the filesystem."""
 
@@ -427,10 +622,8 @@ class RealFileSystem(FileSystem):
         _changed("rename", source, destination)
 
     def copy_tree(self, source: Path, destination: Path) -> None:
-        # symlinks=True: a link in the source tree is copied as a link rather
-        # than followed, so a source containing a link to /etc/passwd does not
-        # deposit its contents inside the deployment.
-        shutil.copytree(source, destination, symlinks=True, dirs_exist_ok=True)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        _copy_directory(None, source, None, destination, str(source), str(destination))
         _changed("copy_tree", source, destination)
 
     def chmod(self, path: Path, mode: int, *, follow_symlinks: bool = True) -> None:

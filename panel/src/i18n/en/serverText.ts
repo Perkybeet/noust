@@ -4101,6 +4101,12 @@ export const serverText = {
       hint: "Nothing was switched over: what served before is still serving. Fix the hook or what it checks, and deploy again; its output is above and in the deployment's log.\n\n{output}",
     },
   },
+  deploy_nextjs: {
+    assets_not_copied: {
+      text: "{source} could not be put in {target}, where the standalone server looks for it",
+      hint: "Both have to be directories of the project the build can write: a link there that leads out of it is not followed.\n\n{output}",
+    },
+  },
   deploy_release: {
     release_built: {
       text: "No release is being built",

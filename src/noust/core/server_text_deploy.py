@@ -57,6 +57,8 @@ SENTENCES: dict[str, str] = {
     "deploy_hooks.hook_names_service_application.hint": "'service' is for Docker Compose stacks. Remove it to run the hook in the application's own tree.",
     "deploy_hooks.hook_workdir_directory_inside": "The hook's workdir {workdir} is not a directory inside the application",
     "deploy_hooks.hook_workdir_directory_inside.hint": "Name a directory of the repository, relative to its root.",
+    "deploy_nextjs.assets_not_copied": "{source} could not be put in {target}, where the standalone server looks for it",
+    "deploy_nextjs.assets_not_copied.hint": "Both have to be directories of the project the build can write: a link there that leads out of it is not followed.\n\n{output}",
     "deploy_release.release_built": "No release is being built",
     "deploy_release.release_built.hint": "The fetch step stages the release; it has to run first.",
     "deploy_site_service.active_release_serve": "{domain} has no active release to serve",

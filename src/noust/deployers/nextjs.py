@@ -9,9 +9,13 @@ import json
 from pathlib import Path
 from typing import ClassVar
 
+from noust.core.exceptions import DeploymentError
 from noust.core.fs import FileSystem
 from noust.core.runner import CommandRunner
+from noust.core.server_text import say
 from noust.deployers.base import BaseDeployer
+from noust.deployers.helpers.health import failure_output
+from noust.deployers.helpers.sandbox import BuildPhase
 from noust.deployers.registry import DeployerRegistry
 
 
@@ -147,25 +151,45 @@ class NextJSDeployer(BaseDeployer):
         return True
 
     def post_build(self) -> bool:
-        """Post-build hook."""
-        # Check for standalone mode
+        """
+        Put the assets a standalone server serves next to it.
+
+        A standalone build ships only the server: without ``.next/static`` and
+        ``public`` beside it every page 404s its own CSS. The copy is one more
+        command of the build, run as the account that built, because everything
+        it reads and writes is the build's own output: a link left there leads
+        no further than the build itself could reach.
+
+        Returns:
+            True.
+
+        Raises:
+            DeploymentError: The files could not be copied.
+        """
         self.is_standalone = self._check_standalone_mode()
-
-        if self.is_standalone:
-            self.logger.debug("Standalone output mode detected")
-
-            # A standalone build ships only the server; the assets it serves
-            # have to be copied in next to it or every page 404s its own CSS.
-            standalone_dir = self.build_path / ".next" / "standalone"
-            if standalone_dir.exists():
-                static_src = self.build_path / ".next" / "static"
-                if static_src.exists():
-                    self.fs.copy_tree(static_src, standalone_dir / ".next" / "static")
-
-                public_src = self.build_path / "public"
-                if public_src.exists():
-                    self.fs.copy_tree(public_src, standalone_dir / "public")
-
+        if not self.is_standalone:
+            return True
+        self.logger.debug("Standalone output mode detected")
+        server = Path(".next") / "standalone"
+        if not (self.build_path / server).is_dir():
+            return True
+        for source, target in (
+            (Path(".next") / "static", server / ".next" / "static"),
+            (Path("public"), server / "public"),
+        ):
+            if not (self.build_path / source).is_dir():
+                continue
+            for command in (["mkdir", "-p", str(target)], ["cp", "-a", f"{source}/.", str(target)]):
+                result = self._run(command, timeout=300, phase=BuildPhase.BUILD)
+                if not result.success:
+                    raise DeploymentError.from_text(
+                        say(
+                            "deploy_nextjs.assets_not_copied",
+                            source=str(source),
+                            target=str(target),
+                            output=failure_output(result),
+                        )
+                    )
         return True
 
     def get_template_context(self) -> dict:

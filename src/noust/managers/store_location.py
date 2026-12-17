@@ -501,7 +501,8 @@ class StoreMover:
         self.fs.make_dir(kept, mode=SECRET_DIR_MODE, parents=True)
         self.fs.chmod(self.safety_root, SECRET_DIR_MODE)
         self.logger.info(f"Keeping a copy of {self.source} in {kept}")
-        self.fs.copy_tree(self.source, kept / "source")
+        # The operator's own folder, which may be a link to another disk: the folder itself is copied.
+        self.fs.copy_tree(self.source.resolve(), kept / "source")
         target = self.destination / paths.STORE_NAME
         if target.is_file():
             shutil.copyfile(target, kept / "replaced-noust.db")
