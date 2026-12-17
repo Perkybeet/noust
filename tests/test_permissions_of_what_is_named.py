@@ -17,6 +17,9 @@ from typing import Any
 import pytest
 
 from noust.core import deploy_freeze
+from noust.core.exceptions import NoustError
+from noust.core.teams.ownership import bound_target
+from noust.web.api.databases import databases
 from tests.support.node_bridge import Bridge, build_bridge
 from tests.support.node_teams_api import (  # noqa: F401
     StoreManager,
@@ -99,3 +102,96 @@ class TestFreezingAnApplication:
         world.teams.add_member("acme", "dora", "viewer")
         assert bridge("dora", "POST", "/api/deploy-freezes", json=body)[1].status_code == 403
         assert bridge("admin", "POST", "/api/deploy-freezes", json=body)[1].status_code == 201
+
+
+class TestADatabaseForAnApplication:
+    @pytest.fixture(autouse=True)
+    def made(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str | None, tuple[int, int]]]:
+        """Each database asked of the manager: the application it is for, and where it is born."""
+        made: list[tuple[str | None, tuple[int, int]]] = []
+
+        class Service:
+            def create(self, engine: str, name: str, *, domain: str | None, **_kw: Any) -> str:
+                bound = bound_target()
+                assert bound is not None
+                made.append((domain, bound))
+                return name
+
+            def record_detected_link(self, _engine: str, _name: str, domain: str) -> Any:
+                made.append((domain, (0, 0)))
+                raise NoustError("reached the manager")
+
+        monkeypatch.setattr(databases, "service", lambda _session: Service())
+        monkeypatch.setattr(databases, "new_database_engine", lambda _svc, engine: engine)
+        monkeypatch.setattr(
+            databases,
+            "database_response",
+            lambda name: {"name": name, "engine": "postgresql", "size": None, "owner": None},
+        )
+        return made
+
+    def ask(self, world: World, headers: dict[str, str], **body: Any) -> int:
+        document = {"name": "fresh_db", "engine": "postgresql", **body}
+        return world.client.post(
+            "/api/databases/databases", json=document, headers=headers
+        ).status_code
+
+    @BOTH
+    def test_it_takes_writing_databases_where_the_application_lives(
+        self, world: World, who: str, made: list[Any]
+    ) -> None:
+        headers = world.as_(who)
+        assert self.ask(world, headers, app=BLOG, team="acme") == 403
+        assert self.ask(world, headers, app=BLOG) == 403
+        assert made == []
+
+    @BOTH
+    def test_it_is_born_where_the_application_lives(
+        self, world: World, who: str, made: list[Any]
+    ) -> None:
+        home = world.targets["acme"]
+        assert self.ask(world, world.as_(who), app=SHOP) == 200
+        assert made == [(SHOP, (home.project_id, home.environment_id))]
+
+    def test_who_runs_the_server_makes_one_for_any(self, world: World, made: list[Any]) -> None:
+        home = world.targets["globex"]
+        for headers in (world.as_("admin"), world.master):
+            assert self.ask(world, headers, app=BLOG, team="acme") == 200
+            assert made.pop() == (BLOG, (home.project_id, home.environment_id))
+            assert self.ask(world, headers) == 200
+            assert made.pop()[0] is None
+
+    @BOTH
+    def test_one_without_an_application_lives_where_it_is_said(
+        self, world: World, who: str, made: list[Any]
+    ) -> None:
+        assert self.ask(world, world.as_(who), team="globex") == 403
+        assert made == []
+        assert self.ask(world, world.as_(who), team="acme") == 200
+
+    def test_a_server_holds_a_central_to_what_it_says(
+        self, world: World, bridge: Bridge, made: list[Any]
+    ) -> None:
+        body = {"name": "fresh_db", "engine": "postgresql", "app": SHOP}
+        path = "/api/databases/databases"
+        assert bridge("alice", "POST", path, json=body)[1].status_code == 200
+        world.teams.add_member("acme", "dora", "viewer")
+        assert bridge("dora", "POST", path, json=body)[1].status_code == 403
+        assert bridge("admin", "POST", path, json=body)[1].status_code == 200
+
+    @BOTH
+    def test_a_use_found_in_an_application_is_recorded_by_who_may_on_both_sides(
+        self, world: World, who: str, made: list[Any]
+    ) -> None:
+        path = "/api/databases/databases/postgresql/shop_db/links/detected"
+
+        def record(person: str, app: str) -> int:
+            headers = world.as_(person)
+            return world.client.post(path, json={"app": app}, headers=headers).status_code
+
+        assert record(who, BLOG) == 403
+        assert record("alice", BLOG) == record("alice", "ghost.example.com") == 404
+        assert made == []
+        record(who, SHOP)
+        record("admin", BLOG)
+        assert [domain for domain, _ in made] == [SHOP, BLOG]

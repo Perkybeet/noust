@@ -40,7 +40,7 @@ from noust.web.api.databases.common import (
     service,
 )
 from noust.web.api.deps import CodedText, JobAcceptedResponse, NoustErrorRoute, require_elevated
-from noust.web.api.scope import resolve_target_for
+from noust.web.api.scope import ensure_permission_at, resolve_target_for
 from noust.web.jobs import JobType
 from noust.web.permissions import Permission
 
@@ -399,8 +399,9 @@ def create_database(
     """
     Create a database and record it in the store.
 
-    It belongs to the application it is created for, and to the project the
-    request names when it has none.
+    It belongs to the application it is created for and lives where that one
+    does, whatever the request says besides; with none, to the project the
+    request names. Either way it takes writing databases there.
 
     Args:
         request: The create request.
@@ -413,21 +414,29 @@ def create_database(
     Raises:
         DatabaseExistsError: When the database already exists.
         ValidationError: 400 when the application is not one the caller sees.
+        PermissionDenied: 403 when the caller may not write databases where it
+            would live.
     """
-    if request.app is not None and scoped_store().get_app(request.app.strip().lower()) is None:
+    scoped = scoped_store()
+    app = scoped.get_app(request.app.strip().lower()) if request.app is not None else None
+    if request.app is not None and app is None:
         raise ValidationError(
             f"Application not found: {request.app}",
             details="Name an application you can see (GET /api/apps), or leave app out.",
             field="app",
         )
-    target = resolve_target_for(
-        http_request,
-        session,
-        team=request.team,
-        project=request.project,
-        environment=request.environment,
-        permission=Permission.DATABASES_WRITE,
-    )
+    target = scoped.placement_of_domain(app.domain) if app is not None else None
+    if target is not None:
+        ensure_permission_at(http_request, session, target, Permission.DATABASES_WRITE)
+    else:
+        target = resolve_target_for(
+            http_request,
+            session,
+            team=request.team,
+            project=request.project,
+            environment=request.environment,
+            permission=Permission.DATABASES_WRITE,
+        )
     with ownership_target(target.project_id, target.environment_id):
         svc = service(session)
         view = svc.create(
