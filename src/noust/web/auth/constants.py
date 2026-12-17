@@ -343,3 +343,7 @@ DIR_MODE = 0o700
 #: burst of elevated requests is one write to the session store, like
 #: :data:`SESSION_ACTIVITY_THROTTLE` does for the idle clock.
 ELEVATION_SLIDE_THRESHOLD = 60
+
+#: Where the forge webhooks are served. No session reaches them and none is made there: a delivery
+#: is authenticated by its signature.
+HOOKS_PATH_PREFIX = "/hooks/"

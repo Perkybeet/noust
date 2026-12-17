@@ -184,7 +184,7 @@ central that has been compromised, an application that has been compromised.
 
 **The failure it answers.** A limit per address means nothing when the client chooses the address it appears to come from. In the Coolify 4.4.0 tree read on 2026-10-13, `TrustProxies` is `*`, so `X-Forwarded-*` is believed from anyone. Its published advisories include a rate-limit bypass ([GHSA-688j-rm43-5r8x](https://github.com/coollabsio/coolify/security/advisories/GHSA-688j-rm43-5r8x)), reset-link poisoning ([GHSA-cgj8-7m5q-x5gv](https://github.com/coollabsio/coolify/security/advisories/GHSA-cgj8-7m5q-x5gv)) and a `GET` that reset a password ([GHSA-389w-cc6x-wr2m](https://github.com/coollabsio/coolify/security/advisories/GHSA-389w-cc6x-wr2m)).
 
-**The guarantee.** Forwarding headers are believed only from a proxy the operator declared, and by default from nobody. A request is counted before its endpoint runs: per address when it carries no valid credential (an IPv6 client by its /64), per credential when it does; a wrong credential is counted as anonymous and toward the lockout. Failed sign-ins lock the address and the account, separately. A body is capped before authentication. A credential holds a bounded number of WebSockets and event streams, and each is closed after twelve hours. No `GET` changes state, so the CSRF protection of the other methods is enough. Every account must have a second factor, an authenticator app or a passkey.
+**The guarantee.** Who the client is, is believed only from a proxy the operator declared, and by default from nobody, a program of the same machine included; the nginx site Noust writes for the webhooks is believed about the webhooks. A request is counted before its endpoint runs: per address when it carries no valid credential (an IPv6 client by its /64), per credential when it does; a wrong credential is counted as anonymous and toward the lockout. Failed sign-ins lock the address and the account, separately. A body is capped before authentication. A credential holds a bounded number of WebSockets and event streams, and each is closed after twelve hours. No `GET` changes state, so the CSRF protection of the other methods is enough. Every account must have a second factor, an authenticator app or a passkey.
 
 **How it is enforced.** `web/auth/` (`get_client_ip`, `RateLimiter`, `BruteForceProtection`, `limiter_key`), `web/server.py` (`SecurityMiddleware`); the numbers are generated below.
 
@@ -192,6 +192,7 @@ central that has been compromised, an application that has been compromised.
 
   - `tests/test_web_auth.py::test_rotating_x_forwarded_for_does_not_bypass_lockout`
   - `tests/test_web_auth.py::test_x_real_ip_does_not_bypass_lockout`
+  - `tests/test_console_client_identity.py::test_who_is_calling_in_each_way_of_having_a_console`
   - `tests/test_web_auth.py::test_forwarded_header_is_honoured_for_configured_proxies`
   - `tests/test_web_auth.py::test_mutation_with_cookie_and_no_csrf_token_is_rejected`
   - `tests/test_web_rate_limit.py::test_a_wrong_credential_is_counted_as_anonymous`

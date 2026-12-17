@@ -112,6 +112,7 @@ from noust.web.auth import (
     settle_credential_failures,
     shared_address,
 )
+from noust.web.auth.constants import HOOKS_PATH_PREFIX
 from noust.web.config_watch import ConfigWatchMiddleware
 from noust.web.console_hsts import header_for_connection
 from noust.web.events import (
@@ -125,9 +126,6 @@ from noust.web.permissions.websockets import websocket_permissions
 from noust.web.versioning import API_VERSION, API_VERSION_HEADER, ApiVersionMiddleware
 
 logger = logging.getLogger(__name__)
-
-#: Path prefix of the forge webhooks, which get :data:`MAX_HOOK_BODY_BYTES`.
-HOOKS_PATH_PREFIX = "/hooks/"
 
 #: Where a dump is uploaded in chunks (``PUT .../uploads/{id}``), which may carry
 #: one chunk (:data:`~noust.managers.database.uploads.MAX_CHUNK_BYTES`) where every
@@ -1515,6 +1513,10 @@ class SecurityMiddleware:
             await self.app(scope, receive, send)
             return
 
+        if is_secure_request(HTTPConnection(scope), self.config):
+            # The scheme the client used, for whoever builds an address out of the request (a
+            # webhook's, a redirect's): behind a proxy the hop itself is plain HTTP.
+            scope["scheme"] = "wss" if scope["type"] == "websocket" else "https"
         connection = HTTPConnection(scope)
         client_ip = get_client_ip(connection, self.config)
         path = str(scope.get("path", ""))
@@ -2440,6 +2442,11 @@ def _uvicorn_kwargs(
         # exploit, and the panel's own hardening headers do not touch it: it
         # is uvicorn, not the application, that writes it.
         "server_header": False,
+        # uvicorn would otherwise rewrite the client's address from
+        # X-Forwarded-For for any peer on 127.0.0.1, before the console sees
+        # it: every local program is such a peer. Who is believed is
+        # noust.web.auth.connection's answer, and the only one.
+        "proxy_headers": False,
         # An open stream must never hold shutdown: past this, uvicorn cancels
         # what is still running. The streams end by themselves as soon as the
         # server is asked to stop, so this is only the backstop.

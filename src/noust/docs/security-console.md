@@ -22,10 +22,15 @@ The console acts as root, so how it is reached matters more than anything else o
 - `--allow-ip ADDR/CIDR` (repeatable) answers only those clients; everyone else gets `403`
   before authentication. It restricts who connects; it encrypts nothing, and does not lift the
   TLS rule.
-- `--trusted-proxy ADDR/CIDR` is the only way `X-Forwarded-For`, `X-Real-IP` and
-  `X-Forwarded-Proto` are believed, and only from that peer. By default Noust trusts nobody's
-  forwarding headers. Declaring the proxy is what makes the session cookie `Secure` and the
-  client address in the audit log the real one.
+- `--trusted-proxy ADDR/CIDR` is the way `X-Forwarded-For` and `X-Real-IP` are believed, and only
+  from that peer. By default Noust trusts nobody's word about who the client is, a program of the
+  same machine included: a proxy that is not declared makes everyone who comes through it one
+  address, its own, for the rate limit, the lockout, `--allow-ip` and the audit log, and the
+  console says so once in its log. What Noust puts in front of the console is declared by itself:
+  `noust console expose` gives the service the option, and the site of `noust web expose-hooks` is
+  believed about the deliveries on `/hooks/` and about nothing else. `X-Forwarded-Proto` is
+  believed from a declared proxy and from this machine: it says the client used TLS, which makes
+  the session cookie `Secure` and identifies nobody.
 - Requests are rate limited. A request without a valid credential (the sign-in, the forge
   webhooks, anything anonymous) is counted per client address, 120 a minute by default
   (`web.rate_limit_requests`). A request with a valid credential is counted per credential
