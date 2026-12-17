@@ -355,7 +355,7 @@ UNTRANSLATED: dict[str, int] = {
     "managers/railpack.py": 9,
     "managers/registry_logins.py": 10,
     "managers/retention.py": 1,
-    "managers/rollback_manager.py": 3,
+    "managers/rollback_manager.py": 2,
     "managers/runtimes.py": 25,
     "managers/server/clock.py": 6,
     "managers/server/identity.py": 2,

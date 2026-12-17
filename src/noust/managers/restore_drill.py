@@ -41,7 +41,7 @@ from typing import Any
 from noust.core import audit
 from noust.core.audit import Actor
 from noust.core.config import Config
-from noust.core.exceptions import DatabaseError, NoustError
+from noust.core.exceptions import BackupError, DatabaseError, NoustError
 from noust.core.logger import Logger
 from noust.core.restore_drills import DrillRecords, DrillReport, DrillStep
 from noust.core.runner import CommandRunner, get_runner
@@ -49,6 +49,7 @@ from noust.core.store import NoustStore, get_store
 from noust.core.timeutil import utc_now_iso
 from noust.managers import sqlite_files
 from noust.managers.backup_manager import BackupManager
+from noust.managers.backup_ownership import backup_of
 from noust.managers.database.redis_drill import redis_restore_test
 from noust.managers.stack_databases import StackDatabase
 from noust.managers.stack_drill import restore_test_stack_dump
@@ -197,12 +198,15 @@ class RestoreDrill:
             report: The report being made.
             say: Reports progress.
         """
-        chosen = (
-            self.backups.get_backup(report.backup_id)
-            if report.backup_id
-            else self.backups.get_latest_backup(report.domain)
-        )
-        if chosen is None or chosen.domain != report.domain:
+        try:
+            chosen = (
+                backup_of(self.backups, report.domain, report.backup_id)
+                if report.backup_id
+                else self.backups.get_latest_backup(report.domain)
+            )
+        except BackupError:
+            chosen = None
+        if chosen is None:
             report.steps.append(
                 DrillStep(
                     "backup",

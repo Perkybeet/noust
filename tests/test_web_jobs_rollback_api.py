@@ -26,6 +26,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from noust.core.store import NoustStore
+from noust.managers.backup_manager import BackupManager, BackupMetadata
 from noust.web.auth import CSRF_HEADER_NAME, SecurityConfig
 from noust.web.jobs import Job, JobStatus, JobType
 from noust.web.server import create_app, get_token_manager
@@ -137,9 +138,21 @@ def queued_jobs(monkeypatch: pytest.MonkeyPatch) -> RecordingJobs:
 
 
 def test_rollback_queues_a_restore_job_with_the_domain_and_backup_id(
-    client: TestClient, queued_jobs: RecordingJobs
+    client: TestClient, queued_jobs: RecordingJobs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The endpoint is a thin translation of the request into a queued job."""
+    monkeypatch.setattr(
+        BackupManager,
+        "get_backup",
+        lambda self, backup_id: BackupMetadata.from_dict(
+            {
+                "id": backup_id,
+                "domain": "example.com",
+                "app_name": "example-com",
+                "created_at": "2026-01-01T00:00:00",
+            }
+        ),
+    )
     response = client.post(
         "/api/jobs/rollback", json={"domain": "example.com", "backup_id": "example-com_2026"}
     )
@@ -151,6 +164,18 @@ def test_rollback_queues_a_restore_job_with_the_domain_and_backup_id(
     assert queued["kwargs"]["domain"] == "example.com"
     assert queued["kwargs"]["backup_id"] == "example-com_2026"
     assert response.json()["job"]["id"] == "ab12cd34"
+
+
+def test_a_backup_the_application_does_not_have_is_a_404_and_queues_nothing(
+    client: TestClient, queued_jobs: RecordingJobs
+) -> None:
+    """Said at once, not by a job that fails a moment later."""
+    response = client.post(
+        "/api/jobs/rollback", json={"domain": "example.com", "backup_id": "example-com_2026"}
+    )
+
+    assert response.status_code == 404
+    assert queued_jobs.created == []
 
 
 def test_rollback_without_a_backup_id_still_queues(

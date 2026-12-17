@@ -28,6 +28,7 @@ from noust.core.utils import domain_to_app_name
 from noust.deployers.recorder import CapturingLogger, DeploymentRecorder
 from noust.managers.app_identity import ensure_service_account
 from noust.managers.backup_manager import BackupManager, BackupMetadata, _deployed_at, _row_of
+from noust.managers.backup_ownership import backup_of
 from noust.managers.service_manager import ServiceManager
 
 
@@ -228,13 +229,11 @@ class RollbackManager:
             The backup's metadata.
 
         Raises:
-            BackupError: The backup asked for does not exist, or there is none.
+            BackupError: The backup asked for is not one of the application's
+                (see :func:`~noust.managers.backup_ownership.backup_of`), or there is none.
         """
         if backup_id:
-            metadata = self.backup_manager.get_backup(backup_id)
-            if not metadata:
-                raise BackupError(f"Backup not found: {backup_id}")
-            return metadata
+            return backup_of(self.backup_manager, domain, backup_id)
         all_backups = self.backup_manager.list_backups(domain=domain)
         for backup in all_backups:
             # Skip auto-generated safety backups.
@@ -361,6 +360,7 @@ class RollbackManager:
 
                 self.backup_manager.restore(
                     backup_id=metadata.id,
+                    target_domain=domain,
                     restore_env=restore_env,
                     stop_service=True,
                     keep=keep,

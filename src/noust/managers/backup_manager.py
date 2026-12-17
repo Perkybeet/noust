@@ -104,6 +104,7 @@ from noust.core.server_text import say
 from noust.core.store import AppType, get_store
 from noust.core.utils import domain_to_app_name
 from noust.managers.app_identity import ensure_service_account
+from noust.managers.backup_ownership import is_backup_of
 from noust.managers.backup_sidecar import sidecar_mac_state, sign_sidecar
 from noust.managers.docker_volumes import docker_merge_argv, handed_archive_argv
 from noust.managers.retention import select_expired
@@ -1778,12 +1779,11 @@ class BackupManager:
 
             for metadata_file in app_dir.glob("*.json"):
                 metadata = self._read_metadata_file(metadata_file)
-                if metadata is None:
+                if metadata is None or (domain and not is_backup_of(metadata, domain)):
                     continue
 
                 if not (app_dir / f"{metadata.id}.tar.gz").is_file():
                     continue
-
                 if tags and not any(tag in metadata.tags for tag in tags):
                     continue
 
