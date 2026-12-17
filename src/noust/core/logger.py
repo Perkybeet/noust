@@ -309,7 +309,7 @@ class Logger:
                 timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 # Strip ANSI codes for file output
                 clean_message = self._strip_ansi(message)
-                with open(self.log_file, "a") as f:
+                with logsafe.open_log(Path(self.log_file)) as f:
                     f.write(f"[{timestamp}] {clean_message}{end}")
             except OSError as e:
                 # Use standard logging as fallback since we're in the logger itself

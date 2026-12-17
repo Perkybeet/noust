@@ -96,7 +96,9 @@ def token_matches(secret: str, domain: str, presented: str) -> bool:
     Returns:
         Whether it is the token.
     """
-    return hmac.compare_digest(registry_hook_token(secret, domain), presented.strip().lower())
+    # As bytes: what an address carries may not be ASCII, which is a wrong token and not an error.
+    expected = registry_hook_token(secret, domain).encode()
+    return hmac.compare_digest(expected, presented.strip().lower().encode("utf-8", "replace"))
 
 
 def _clean(value: Any) -> str:

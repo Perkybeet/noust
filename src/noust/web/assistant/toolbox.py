@@ -47,7 +47,7 @@ from noust.core.operation_classes import (
     OperationClass,
     classify_schema,
 )
-from noust.web.assistant.routing import runs_as
+from noust.web.assistant.routing import route_of, runs_as
 from noust.web.mcp import guardrails
 from noust.web.mcp.tools import (
     GROUP_CONTROL,
@@ -936,14 +936,18 @@ def _path_problem(tool: Tool, arguments: Mapping[str, Any]) -> str | None:
         What is wrong with the path its parameters make, for the model: a value that cannot be one
         part of a path, or one that makes the server route the path to another operation than the
         tool's. Said before anything else about the call, so it does not depend on what else is
-        missing from it. A read is not held to the second: it has no card, and the token that makes
-        it holds what the route it reaches needs.
+        missing from it. A read is refused only when the path is another operation's (one that asks
+        somebody outside, for one): a name that is a path of its own, as a metric's is, is the read's,
+        and one with dots for parts is not, because what is between here and a server may resolve them.
     """
     problem = path_problem(tool, arguments)
-    if problem or tool.method == "GET" or not all(n in arguments for n in tool.path_parameters):
+    if problem or not all(n in arguments for n in tool.path_parameters):
         return problem
     path = fill_path(tool.path, {name: arguments[name] for name in tool.path_parameters})
     if runs_as(tool.method, path, tool.path):
+        return None
+    dotted = not {".", ".."}.isdisjoint(urllib.parse.unquote(path).split("/"))
+    if tool.method == "GET" and not dotted and route_of(tool.method, path) is None:
         return None
     # The card is classified by the template and what runs is whatever the server routes the path
     # to: a value that splits into parts (an encoded slash) makes them two operations.

@@ -49,6 +49,7 @@ __all__ = [
     "Turn",
     "Turns",
     "interrupted",
+    "is_request_id",
     "new_request_id",
 ]
 
@@ -75,6 +76,7 @@ _MAX_TEXT = 60_000
 _MAX_OUTPUT = 8_000
 
 _TEMPLATE_PARAMETER = re.compile(r"\{[^{}/]+\}")
+_REQUEST_ID = re.compile(r"ap-[0-9a-f]{16}")
 
 
 def _instance_of(path: str, template: str, server: str) -> bool:
@@ -111,6 +113,17 @@ def new_request_id() -> str:
         call is joined to the proposal.
     """
     return f"ap-{secrets.token_hex(8)}"
+
+
+def is_request_id(text: str) -> bool:
+    """
+    Args:
+        text: The identifier a request carries.
+
+    Returns:
+        Whether it is one :func:`new_request_id` makes: the request carries out a proposal.
+    """
+    return _REQUEST_ID.fullmatch(text) is not None
 
 
 def _dump(value: Any) -> str | None:

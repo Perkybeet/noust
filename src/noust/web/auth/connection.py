@@ -3,6 +3,12 @@
 
 """
 What a request says about who sent it and from where: the client address, the origin and the credential it carries.
+
+Who the client is, and whether it came over TLS, is answered here and nowhere else. The server is
+started without a forwarding-header reader of its own (``proxy_headers`` in
+:func:`noust.web.server._uvicorn_kwargs`), so ``connection.client`` is always the peer of the TCP
+connection, and nobody but :func:`get_client_ip` and :func:`is_secure_request` reads a header to
+say otherwise.
 """
 
 from __future__ import annotations
@@ -13,9 +19,15 @@ import logging
 from starlette.requests import HTTPConnection
 
 from noust.web.auth.config import SecurityConfig, get_security_config
-from noust.web.auth.constants import WS_SUBPROTOCOLS, WS_TOKEN_PREFIXES
+from noust.web.auth.constants import HOOKS_PATH_PREFIX, WS_SUBPROTOCOLS, WS_TOKEN_PREFIXES
 
 logger = logging.getLogger("noust.web.auth")
+
+#: This machine, as the peer of a connection.
+_LOOPBACK = ("127.0.0.0/8", "::1", "::ffff:127.0.0.0/104")
+
+#: Whether the operator was told, once in the life of the process, of a proxy nobody declared.
+_undeclared_proxy_noted = False
 
 
 def _parse_networks(entries: list[str]) -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
@@ -77,6 +89,70 @@ def _as_ip_address(value: str) -> str | None:
         return None
 
 
+def _peer(connection: HTTPConnection) -> str:
+    """
+    Args:
+        connection: The incoming HTTP request or WebSocket handshake.
+
+    Returns:
+        The address the connection comes from; empty when it has none.
+    """
+    return connection.client.host if connection.client else ""
+
+
+def _believed_proxies(connection: HTTPConnection, peer: str, config: SecurityConfig) -> list[str]:
+    """
+    Say whose word about the client's address is taken for this request.
+
+    The declared proxies, and one more on the webhooks' path: the nginx of this machine when
+    ``web.hooks_url`` says it serves them (``noust web expose-hooks``). That site passes on
+    ``/hooks/`` and nothing else, so its word is taken there and nowhere else, and it is taken
+    for a site of any age, with no unit to rewrite. Without it every forge would be one address
+    sharing one budget of requests.
+
+    Args:
+        connection: The incoming HTTP request or WebSocket handshake.
+        peer: The address the connection comes from.
+        config: The security configuration.
+
+    Returns:
+        Addresses and networks; empty when nobody is believed.
+    """
+    path = str(connection.scope.get("path", ""))
+    if path.startswith(HOOKS_PATH_PREFIX) and ip_matches(peer, list(_LOOPBACK)):
+        from noust.integrations.hooks_site import public_hooks_url
+
+        if public_hooks_url() is not None:
+            return [*config.trusted_proxies, *_LOOPBACK]
+    return config.trusted_proxies
+
+
+def _note_undeclared_proxy(connection: HTTPConnection, peer: str) -> None:
+    """
+    Tell the operator, once, that a proxy on this machine is not declared.
+
+    Its requests all count as coming from this machine, which is safe and probably not what was
+    meant: the console cannot tell it from any other program here.
+
+    Args:
+        connection: The incoming HTTP request or WebSocket handshake.
+        peer: The address the connection comes from.
+    """
+    global _undeclared_proxy_noted
+    if _undeclared_proxy_noted or not connection.headers.get("X-Forwarded-For"):
+        return
+    if not ip_matches(peer, list(_LOOPBACK)):
+        return
+    _undeclared_proxy_noted = True
+    logger.warning(
+        "A program on this machine forwards requests to the console with X-Forwarded-For and is "
+        "not declared as its proxy, so every client it brings counts as %s. If it is your "
+        "reverse proxy, start the console with --trusted-proxy %s (noust web enable).",
+        peer,
+        peer,
+    )
+
+
 def get_client_ip(connection: HTTPConnection, config: SecurityConfig | None = None) -> str:
     """
     Determine the client address that security decisions are keyed on.
@@ -85,9 +161,10 @@ def get_client_ip(connection: HTTPConnection, config: SecurityConfig | None = No
     is a proxy we deployed, and even then only a parseable IP address is
     believed.** Two rules follow from it.
 
-    - Forwarding headers are read only when the direct peer matches
-      ``trusted_proxies``, which is empty by default. Otherwise any client could
-      pick its own identity and rotate out of a lockout or a rate limit.
+    - Forwarding headers are read only when the direct peer is one of
+      :func:`_believed_proxies`: ``trusted_proxies``, which is empty by default,
+      and the site that serves the webhooks, on their path. Otherwise any client
+      could pick its own identity and rotate out of a lockout or a rate limit.
     - A hop that is not a valid IP address is discarded rather than used. A
       trusted proxy can be tricked into appending client-supplied garbage, and a
       free-form string as the limiter's key is the same unbounded-rotation bug
@@ -102,9 +179,12 @@ def get_client_ip(connection: HTTPConnection, config: SecurityConfig | None = No
         ``"unknown"`` when there is no peer at all.
     """
     config = config or get_security_config()
-    peer = connection.client.host if connection.client else ""
+    peer = _peer(connection)
+    believed = _believed_proxies(connection, peer, config)
 
-    if peer and config.trusted_proxies and ip_matches(peer, config.trusted_proxies):
+    if not ip_matches(peer, believed):
+        _note_undeclared_proxy(connection, peer)
+    else:
         forwarded_for = connection.headers.get("X-Forwarded-For")
         if forwarded_for:
             # Walk right to left: the rightmost entry that is not one of our own
@@ -115,7 +195,7 @@ def get_client_ip(connection: HTTPConnection, config: SecurityConfig | None = No
                     # Anything unparseable ends the walk: entries to its left
                     # were appended before it and are just as untrustworthy.
                     break
-                if not ip_matches(hop, config.trusted_proxies):
+                if not ip_matches(hop, believed):
                     return hop
         real_ip = connection.headers.get("X-Real-IP")
         if real_ip:
@@ -134,19 +214,21 @@ def is_secure_request(connection: HTTPConnection, config: SecurityConfig | None 
         connection: The incoming request or WebSocket handshake.
         config: Configuration to use; the installed one by default.
 
+    The scheme is believed from this machine too, declared or not. It is not an
+    identity: it counts nobody and lets nobody in, and all it does is close
+    things for whoever says it (a ``Secure`` cookie, HSTS). A proxy that
+    terminates TLS here and was never declared keeps its cookies that way.
+
     Returns:
-        True when the connection is TLS, directly or through a trusted proxy
-        that declared it with ``X-Forwarded-Proto``.
+        True when the connection is TLS, directly or through a proxy that is
+        declared, or is on this machine, and says so with ``X-Forwarded-Proto``.
     """
-    config = config or get_security_config()
-    if connection.url.scheme in ("https", "wss"):
+    if connection.scope.get("scheme") in ("https", "wss"):
         return True
-
-    peer = connection.client.host if connection.client else ""
-    if peer and config.trusted_proxies and ip_matches(peer, config.trusted_proxies):
-        return connection.headers.get("X-Forwarded-Proto", "").strip().lower() in ("https", "wss")
-
-    return False
+    config = config or get_security_config()
+    if not ip_matches(_peer(connection), [*config.trusted_proxies, *_LOOPBACK]):
+        return False
+    return connection.headers.get("X-Forwarded-Proto", "").strip().lower() in ("https", "wss")
 
 
 def _origin_host(origin: str) -> str | None:

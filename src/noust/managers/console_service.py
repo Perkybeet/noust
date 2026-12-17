@@ -31,6 +31,7 @@ from noust.core.exceptions import NoustError, SecurityError, ServiceError
 from noust.core.exceptions import PermissionError as NoustPermissionError
 from noust.core.fs import get_fs
 from noust.core.logger import Logger
+from noust.core.logsafe import open_log
 from noust.core.net import (
     ALL_INTERFACES,
     host_addresses,
@@ -1435,6 +1436,18 @@ def _start_daemon(
     """
     logger = Logger(verbose=verbose)
 
+    # Opened before anything changes: a log that cannot be written is said to the terminal, and
+    # the token the operator holds goes on being the one.
+    output_file = _daemon_log_file()
+    get_fs().make_dir(output_file.parent)
+    try:
+        output = open_log(output_file)
+    except OSError as exc:
+        logger.error(f"The console cannot write its log, {output_file}: {exc}")
+        logger.info("Nothing was started. Look at what has that name and remove it:")
+        logger.info(f"  ls -l {output_file}")
+        return 1
+
     # Issued here, before the fork, because the parent is the only process
     # still attached to the terminal. The child serves this token and issues
     # none of its own (show_token=False below).
@@ -1443,6 +1456,7 @@ def _start_daemon(
     pid = os.fork()
 
     if pid > 0:
+        output.close()
         if token is not None:
             _report_daemon_started(config, pid, token, logger, options=options)
         else:
@@ -1469,14 +1483,9 @@ def _start_daemon(
 
     fs = get_fs()
 
-    log_file = paths.LOG_DIR / "web.log"
-    if not log_file.parent.exists():
-        log_file = PID_FILE_USER.parent / "web.log"
-    fs.make_dir(log_file.parent)
-
-    with open(log_file, "a") as log:
-        os.dup2(log.fileno(), sys.stdout.fileno())
-        os.dup2(log.fileno(), sys.stderr.fileno())
+    with output:
+        os.dup2(output.fileno(), sys.stdout.fileno())
+        os.dup2(output.fileno(), sys.stderr.fileno())
 
     # Write PID file
     pid_file = get_pid_file()
@@ -1498,6 +1507,18 @@ def _start_daemon(
         fs.remove(pid_file, missing_ok=True)
 
     os._exit(0)
+
+
+def _daemon_log_file() -> Path:
+    """
+    Say where the background console writes its output.
+
+    Returns:
+        ``web.log`` in Noust's log directory, or beside the user's PID file when there is none.
+    """
+    if paths.LOG_DIR.exists():
+        return paths.LOG_DIR / "web.log"
+    return PID_FILE_USER.parent / "web.log"
 
 
 def _stop(verbose: bool, *, dry_run: bool = False) -> int:

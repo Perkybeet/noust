@@ -79,6 +79,39 @@ CASES: tuple[ShapeCase, ...] = (
         f"POST https://api.telegram.org/{MASK}/sendMessage",
     ),
     _keeps("a number and a short word are not a bot token", "retry 110201543:ok in 5 minutes"),
+    # The address of a webhook is the credential: whose it is stays, and the rest of it goes.
+    _hides(
+        "the address of a slack webhook",
+        "POST https://hooks.slack.com/services/T00000000/B00000000/abcdefghijklmnopqrstuvwx 404",
+        f"POST https://hooks.slack.com/services/{MASK} 404",
+    ),
+    _hides(
+        "the address of a slack workflow",
+        "url=https://hooks.slack.com/workflows/T00000000/A00000000/0123456789/abcdefghijklmnop",
+        f"url=https://hooks.slack.com/workflows/{MASK}",
+    ),
+    _hides(
+        "the address of a discord webhook",
+        "POST https://discord.com/api/webhooks/123456789012345678/abcDEF_ghi-JKLmno0123456789 failed",
+        f"POST https://discord.com/api/webhooks/{MASK} failed",
+    ),
+    _hides(
+        "the address of a discord webhook with a version, on the domain of before",
+        "https://ptb.discordapp.com/api/v10/webhooks/123456789012345678/abcDEF_ghi-JKLmno0123?wait=true",
+        f"https://ptb.discordapp.com/api/v10/webhooks/{MASK}?wait=true",
+    ),
+    _hides(
+        "the address of a webhook inside json with its slashes escaped",
+        '{"url": "https:\\/\\/hooks.slack.com\\/services\\/T00000000\\/B00000000\\/abcdefghijkl"}',
+        f'{{"url": "https:\\/\\/hooks.slack.com\\/services\\/{MASK}"}}',
+    ),
+    _hides(
+        "the address of a webhook inside json that is text of another",
+        r"{\"url\":\"https://hooks.slack.com/services/T00000000/B00000000/abcdefghijkl\",\"ok\":false}",
+        r"{\"url\":\"https://hooks.slack.com/services/***\",\"ok\":false}",
+    ),
+    _keeps("the page that explains webhooks", "see https://discord.com/developers/docs/webhooks"),
+    _keeps("the host of slack's webhooks", "hooks.slack.com answered 200 in 80ms"),
     _token("noust token", "noust_tok_abcdefghijklmnop0123456789"),
     _token("token of before 3.0", "wasm_tok_abcdefghijklmnop0123456789"),
     _token("provider api key", "sk-" + "abcdefghij" * 4),
@@ -385,6 +418,10 @@ VARIABLE_CASES: tuple[VariableCase, ...] = (
     _secret("NEXT_PUBLIC_STRIPE", "sk_live_4eC39HqLyjWDarjtT1zdp7dc"),
     _secret("CI", "ghp_abcdefghijklmnopqrstuvwxyz0123456789"),
     _secret("CLOUD", "AKIAIOSFODNN7EXAMPLE"),
+    _secret(
+        "CHAT", "https://hooks.slack.com/services/T00000000/B00000000/abcdefghijklmnopqrstuvwx"
+    ),
+    _secret("ALERTS", "https://discord.com/api/webhooks/123456789012345678/abcDEF_ghi-JKLmno0123"),
     _secret("DATABASE_URL", "postgres://app:hunter22@db.internal:5432/shop"),
     _secret("CACHE", "redis://:s3cr3tvalue@cache:6379/0"),
     _plain("DATABASE_HOST", "postgres://db.internal:5432/shop"),

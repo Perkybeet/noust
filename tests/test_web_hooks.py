@@ -308,16 +308,14 @@ def forge(tmp_path: Path, store: NoustStore) -> TestClient:
     return TestClient(app, client=("testclient", 50000))
 
 
-def test_bad_signatures_lock_out_that_domain_only(
+def test_past_the_limit_only_wrong_signatures_are_refused(
     forge: TestClient, store: NoustStore, secret: str, queued: list[dict[str, Any]]
 ) -> None:
     """
-    Guessing one application's secret stops that application's hook, not the forge.
+    The lockout is of what does not verify: the application's own deliveries keep arriving.
 
-    The failures used to feed the address lockout. A forge's deliveries all
-    come from a few shared addresses, so anyone could point a webhook of
-    their own at the panel with a wrong secret and lock out the forge's
-    address - and with it every genuine delivery for every application.
+    The address is public, so whoever knows it can present as many wrong signatures as they like.
+    They are counted against that application, not against the forge's address or another one's.
     """
     store.create_app(
         App(
@@ -339,13 +337,19 @@ def test_bad_signatures_lock_out_that_domain_only(
     ]
     assert statuses == [401, 401, 401]
 
-    locked = forge.post(
-        f"/hooks/deploy/{DOMAIN}", content=PUSH_MAIN, headers=github_headers(secret, PUSH_MAIN)
-    )
+    locked = forge.post(f"/hooks/deploy/{DOMAIN}", content=PUSH_MAIN, headers=WRONG_SIGNATURE)
     assert locked.status_code == 429, locked.text
     assert locked.json()["error"] == "locked_out"
     assert "Retry-After" in locked.headers
     assert queued == []
+
+    genuine = forge.post(
+        f"/hooks/deploy/{DOMAIN}", content=PUSH_MAIN, headers=github_headers(secret, PUSH_MAIN)
+    )
+    assert genuine.status_code == 202, genuine.text
+    # And taking it does not open the door to the others again.
+    again = forge.post(f"/hooks/deploy/{DOMAIN}", content=PUSH_MAIN, headers=WRONG_SIGNATURE)
+    assert again.status_code == 429
 
     other = forge.post(
         f"/hooks/deploy/{OTHER_DOMAIN}",
@@ -353,7 +357,7 @@ def test_bad_signatures_lock_out_that_domain_only(
         headers=github_headers(other_secret, PUSH_MAIN),
     )
     assert other.status_code == 202, other.text
-    assert len(queued) == 1
+    assert len(queued) == 2
 
 
 def test_bad_signatures_do_not_lock_out_the_forge_s_address(forge: TestClient, secret: str) -> None:

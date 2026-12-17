@@ -248,10 +248,9 @@ class TestTheRouteTheServerWillGiveIt:
         with pytest.raises(ToolProblem, match="another operation"):
             box.prepare("call_operation", call_of(method, template, values))
 
-    def test_a_read_is_not_held_to_it(self, box: Toolbox) -> None:
-        # A read is made and its answer given: no card, and the token that makes it holds what the
-        # route it reaches needs, so nothing is classified wrongly. A route that takes a path
-        # (a metric's name) must keep working.
+    def test_a_read_whose_name_is_a_path_keeps_working(self, box: Toolbox) -> None:
+        # A metric's name is one, and no other operation's. A read that would be another operation's
+        # is refused like a change (tests/test_assistant_outbound_reads.py).
         got = box.prepare(
             "call_operation",
             {
@@ -262,6 +261,21 @@ class TestTheRouteTheServerWillGiveIt:
         )
 
         assert got.path == "/api/metrics/app%2Fcpu"
+
+    @pytest.mark.parametrize(
+        "metric",
+        [
+            "../domains/dns",
+            "../apps/shop.example.com/domains/x.example.net/dns",
+            "a/../../domains",
+            "a/./b",
+        ],
+    )
+    def test_a_path_that_climbs_is_no_name(self, box: Toolbox, metric: str) -> None:
+        with pytest.raises(ToolProblem, match="another operation"):
+            box.prepare(
+                "call_operation", call_of("GET", "/api/metrics/{metric}", {"metric": metric})
+            )
 
     def test_a_call_to_a_server_is_judged_by_the_servers_own_route(self) -> None:
         shown = "/api/nodes/web-2/api/apps/shop.example.com/restart"

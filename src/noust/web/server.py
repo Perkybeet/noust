@@ -112,6 +112,7 @@ from noust.web.auth import (
     settle_credential_failures,
     shared_address,
 )
+from noust.web.auth.constants import HOOKS_PATH_PREFIX
 from noust.web.config_watch import ConfigWatchMiddleware
 from noust.web.console_hsts import header_for_connection
 from noust.web.events import (
@@ -125,9 +126,6 @@ from noust.web.permissions.websockets import websocket_permissions
 from noust.web.versioning import API_VERSION, API_VERSION_HEADER, ApiVersionMiddleware
 
 logger = logging.getLogger(__name__)
-
-#: Path prefix of the forge webhooks, which get :data:`MAX_HOOK_BODY_BYTES`.
-HOOKS_PATH_PREFIX = "/hooks/"
 
 #: Where a dump is uploaded in chunks (``PUT .../uploads/{id}``), which may carry
 #: one chunk (:data:`~noust.managers.database.uploads.MAX_CHUNK_BYTES`) where every
@@ -286,6 +284,31 @@ _NO_STORE_CACHE_CONTROL = "no-store"
 
 #: The whole query of a request for the sign-in picture by its digest.
 _DIGEST_QUERY = re.compile(r"v=[0-9a-f]{64}")
+
+
+def _carries_out_a_read(scope: Scope, method: str, path: str) -> bool:
+    """
+    Say whether a request that changes nothing is a person carrying out what the assistant proposed.
+
+    Args:
+        scope: The request, which names the proposal (``X-Noust-Request-Id``).
+        method: Its method.
+        path: Its path, as the server holds it.
+
+    Returns:
+        Whether it names one and is a read that asks somebody outside, the only reads there are to propose.
+    """
+    identifier = request_correlation_id(scope)
+    if not identifier.startswith("ap-"):
+        return False
+    # Only here: a console with the assistant off loads nothing of it, and a central names its requests.
+    from noust.core.assistant.records import is_request_id
+    from noust.core.operation_classes import REACHES_OUT
+    from noust.web.assistant.routing import route_of_decoded
+
+    if not is_request_id(identifier):
+        return False
+    return (method, route_of_decoded(method, path)) in REACHES_OUT
 
 
 def _cache_control_for(path: str, status_code: int = 200, query: str = "") -> str:
@@ -1515,6 +1538,10 @@ class SecurityMiddleware:
             await self.app(scope, receive, send)
             return
 
+        if is_secure_request(HTTPConnection(scope), self.config):
+            # The scheme the client used, for whoever builds an address out of the request (a
+            # webhook's, a redirect's): behind a proxy the hop itself is plain HTTP.
+            scope["scheme"] = "wss" if scope["type"] == "websocket" else "https"
         connection = HTTPConnection(scope)
         client_ip = get_client_ip(connection, self.config)
         path = str(scope.get("path", ""))
@@ -2085,6 +2112,10 @@ class SecurityMiddleware:
         """
         Record a state-changing API call in the audit log.
 
+        And one that changes nothing and was proposed by the assistant, because it asks somebody
+        outside about a name the person did not write: a person carried it out, and the trail is
+        what the assistant's conversation believes about that.
+
         Args:
             scope: The ASGI connection scope.
             client_ip: The resolved client address.
@@ -2093,10 +2124,12 @@ class SecurityMiddleware:
         audit = get_audit_logger()
         method = str(scope.get("method", "GET")).upper()
         path = str(scope.get("path", ""))
-        if audit is None or not path.startswith("/api") or method in SAFE_METHODS:
+        if audit is None or not path.startswith("/api"):
+            return
+        session = scope.get("state", {}).get("session")
+        if method in SAFE_METHODS and not (session and _carries_out_a_read(scope, method, path)):
             return
 
-        session = scope.get("state", {}).get("session")
         audit.record(
             action=f"api.{method.lower()}",
             result="ok" if status_code < 400 else f"error:{status_code}",
@@ -2440,6 +2473,11 @@ def _uvicorn_kwargs(
         # exploit, and the panel's own hardening headers do not touch it: it
         # is uvicorn, not the application, that writes it.
         "server_header": False,
+        # uvicorn would otherwise rewrite the client's address from
+        # X-Forwarded-For for any peer on 127.0.0.1, before the console sees
+        # it: every local program is such a peer. Who is believed is
+        # noust.web.auth.connection's answer, and the only one.
+        "proxy_headers": False,
         # An open stream must never hold shutdown: past this, uvicorn cancels
         # what is still running. The streams end by themselves as soon as the
         # server is asked to stop, so this is only the backstop.

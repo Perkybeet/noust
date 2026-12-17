@@ -1570,6 +1570,7 @@ def test_a_daemon_start_prints_the_token_it_issued(
     """
     from noust.web.auth import SecurityConfig, TokenManager
 
+    monkeypatch.setattr("noust.core.paths.LOG_DIR", state_dir)
     monkeypatch.setattr(os, "fork", lambda: 4321)
 
     assert console_service._start_daemon(_loopback_config(8081), verbose=False) == 0

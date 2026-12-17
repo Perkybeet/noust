@@ -98,6 +98,9 @@ def commits(old, new):
 def payload(config, ref, old, new):
     found, total = commits(old, new)
     return {{
+        # Going back and forth between two commits is the same push twice, and both deploy: what
+        # tells them apart from one delivery sent twice has to be in what is signed.
+        "delivery": str(uuid.uuid4()),
         "ref": ref,
         "before": old,
         "after": new,

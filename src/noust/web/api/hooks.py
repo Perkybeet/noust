@@ -18,13 +18,17 @@ which applications are deployed; a failed signature answers 401 with no hint
 of what was checked. Every outcome - accepted, ignored or refused - is written
 to the audit log, never including the secret or the presented signature.
 
-Wrong signatures are counted per application, not per address. A forge sends
-every customer's deliveries from a few shared addresses, so a lockout of the
-address - which is what this counted towards before - let anyone with an
-account on the same forge point a webhook of their own at the panel with a
-wrong secret and cut off every genuine delivery, for every application. Now
-the application being guessed at stops taking deliveries for a while, and
-nothing else does.
+Both doors a webhook of an application comes in by (this one and the
+registries' one, :mod:`noust.web.api.registry_hooks`) ask :func:`admit`, the
+one answer to "is this delivery the application's". It checks the credential
+before anything else: a right one is always taken, whoever else is knocking.
+Only wrong ones are counted, per application and not per address (a forge
+sends every customer's deliveries from a few shared addresses), and past the
+limit only wrong ones are answered 429.
+
+A delivery is honoured once. Its id travels in a header no signature covers,
+so a signed delivery is also recognised by its body, which is what the
+signature covers: whatever headers it comes with, it is the same delivery.
 
 A delivery is dispatched on the event its forge says it is (``X-GitHub-Event``,
 ``X-Gitea-Event``, ``X-Gitlab-Event`` or GitLab's ``object_kind``, Bitbucket's
@@ -60,6 +64,7 @@ import json
 import threading
 import time
 from collections import OrderedDict
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Annotated, Any
 
@@ -80,6 +85,7 @@ from noust.core.forge_events import (
     parse_push_change,
     parse_tag_event,
 )
+from noust.core.registry_events import DOCKER_HUB_PROVIDER
 from noust.core.store import App, DeploymentRecord, DeploymentTrigger, StoreError, get_store
 from noust.core.tags import tag_from_ref
 from noust.core.teams import scoped_store
@@ -109,8 +115,8 @@ router = APIRouter(route_class=NoustErrorRoute)
 #: the blanket policy in :func:`noust.web.auth.required_scope`.
 admin_router = APIRouter(route_class=NoustErrorRoute)
 
-#: How many delivery ids the replay cache remembers.
-DELIVERY_CACHE_SIZE = 512
+#: How many keys the replay cache remembers: two per delivery, its id and its signed body.
+DELIVERY_CACHE_SIZE = 1024
 
 #: How long a remembered delivery id stays a duplicate, in seconds. Forges
 #: redeliver on timeout within seconds; ten minutes covers their retries
@@ -122,7 +128,7 @@ _GITHUB_SIGNATURE_PREFIX = "sha256="
 
 class DeliveryCache:
     """
-    Remembers recent delivery ids so a replayed delivery deploys nothing.
+    Remembers recent deliveries so a repeated one deploys nothing.
 
     In memory on purpose: a replay window has to survive a forge's automatic
     retries, not a panel restart, and the panel is a single process.
@@ -133,23 +139,23 @@ class DeliveryCache:
     ) -> None:
         """
         Args:
-            capacity: Ids remembered before the oldest is dropped.
-            ttl: Seconds after which a remembered id stops being a duplicate.
+            capacity: Keys remembered before the oldest is dropped.
+            ttl: Seconds after which a remembered key stops being a duplicate.
         """
         self._capacity = capacity
         self._ttl = ttl
         self._entries: OrderedDict[str, float] = OrderedDict()
         self._lock = threading.Lock()
 
-    def seen(self, delivery_id: str) -> bool:
+    def seen(self, *keys: str) -> bool:
         """
-        Check a delivery id and remember it in the same motion.
+        Check a delivery and remember it in the same motion, by every key it has.
 
         Args:
-            delivery_id: The id, already scoped to a domain by the caller.
+            *keys: Its id and its :func:`replay_key`, already scoped to a domain by the caller.
 
         Returns:
-            True when the id was already presented within the TTL.
+            True when any of them was already presented within the TTL.
         """
         now = time.monotonic()
         with self._lock:
@@ -160,13 +166,22 @@ class DeliveryCache:
                 else:
                     break
 
-            if delivery_id in self._entries:
-                return True
-
-            self._entries[delivery_id] = now
+            known = any(key in self._entries for key in keys)
+            for key in keys:
+                self._entries.setdefault(key, now)
             while len(self._entries) > self._capacity:
                 self._entries.popitem(last=False)
-            return False
+            return known
+
+    def forget(self, key: str) -> None:
+        """
+        Forget a delivery that did nothing, so that it can be sent again.
+
+        Args:
+            key: The key it was remembered by.
+        """
+        with self._lock:
+            self._entries.pop(key, None)
 
     def clear(self) -> None:
         """Forget everything. For tests, which share the process-wide cache."""
@@ -625,38 +640,57 @@ def _verify_provider(secret: str, body: bytes, request: Request) -> str | None:
     # GitHub's carries none of these. Forgejo sends its own header and Gitea's too, so its own
     # is read first: the log then says which of the two it was. Gitea sends Gogs's as well, so
     # Gogs's is read last of the three.
-    forgejo = headers.get("X-Forgejo-Signature")
-    if forgejo and hmac.compare_digest(_hmac_hex(secret, body), forgejo.strip().lower()):
-        return "forgejo"
-
-    gitea = headers.get("X-Gitea-Signature")
-    if gitea and hmac.compare_digest(_hmac_hex(secret, body), gitea.strip().lower()):
-        return "gitea"
-
-    # Gogs signs the body the same way, in its own header, with no prefix.
-    gogs = headers.get("X-Gogs-Signature")
-    if gogs and hmac.compare_digest(_hmac_hex(secret, body), gogs.strip().lower()):
-        return "gogs"
-
-    github = headers.get("X-Hub-Signature-256")
-    if github and github.startswith(_GITHUB_SIGNATURE_PREFIX):
-        presented = github[len(_GITHUB_SIGNATURE_PREFIX) :].strip().lower()
-        if hmac.compare_digest(_hmac_hex(secret, body), presented):
-            return "github"
-
-    # Bitbucket Cloud signs with the secret too, in the header GitHub used
-    # for its SHA-1 signature: only a ``sha256=`` value is ever accepted.
-    bitbucket = headers.get("X-Hub-Signature")
-    if bitbucket and bitbucket.startswith(_GITHUB_SIGNATURE_PREFIX):
-        presented = bitbucket[len(_GITHUB_SIGNATURE_PREFIX) :].strip().lower()
-        if hmac.compare_digest(_hmac_hex(secret, body), presented):
-            return "bitbucket"
+    #
+    # Gogs signs the body the way they do, in its own header and with no prefix. Bitbucket Cloud
+    # signs in the header GitHub used for its SHA-1 signature: only a ``sha256=`` value is ever
+    # accepted there.
+    presented = [
+        ("forgejo", headers.get("X-Forgejo-Signature")),
+        ("gitea", headers.get("X-Gitea-Signature")),
+        ("gogs", headers.get("X-Gogs-Signature")),
+        ("github", _without_prefix(headers.get("X-Hub-Signature-256"))),
+        ("bitbucket", _without_prefix(headers.get("X-Hub-Signature"))),
+    ]
+    signatures = [(forge, value) for forge, value in presented if value]
+    if signatures:
+        # Computed once: a body may be megabytes, and a request may carry every header.
+        expected = _hmac_hex(secret, body)
+        for forge, value in signatures:
+            if same_text(expected, value.strip().lower()):
+                return forge
 
     gitlab = headers.get("X-Gitlab-Token")
-    if gitlab and hmac.compare_digest(secret.encode(), gitlab.encode()):
+    if gitlab and same_text(secret, gitlab):
         return "gitlab"
 
     return None
+
+
+def _without_prefix(header: str | None) -> str | None:
+    """
+    Args:
+        header: A signature header of GitHub's shape, or None when absent.
+
+    Returns:
+        The signature after ``sha256=``, or None when the header is not of that shape.
+    """
+    if header is None or not header.startswith(_GITHUB_SIGNATURE_PREFIX):
+        return None
+    return header[len(_GITHUB_SIGNATURE_PREFIX) :]
+
+
+def same_text(expected: str, presented: str) -> bool:
+    """
+    Compare a credential in constant time, whatever characters were presented.
+
+    Args:
+        expected: The right value.
+        presented: What the request carried.
+
+    Returns:
+        Whether they are the same. Text that is not ASCII is a wrong value, not an error.
+    """
+    return hmac.compare_digest(expected.encode(), presented.encode("utf-8", "replace"))
 
 
 def _delivery_id(request: Request) -> str | None:
@@ -876,29 +910,110 @@ def _log(
     )
 
 
-@router.post("/deploy/{domain}")
-async def deliver(domain: str, request: Request) -> JSONResponse:
-    """
-    Accept a signed push notification and queue the update it asks for.
+#: Senders whose credential is a secret that travels as it is and signs nothing: GitLab's
+#: ``X-Gitlab-Token`` and the token of Docker Hub's address. A body says nothing about them being
+#: a repeat (whoever holds the credential writes the body), so only the delivery's id does.
+_SIGNS_NOTHING = frozenset({"gitlab", DOCKER_HUB_PROVIDER})
 
-    Async because the raw body has to be awaited before anything can be
-    verified: the HMAC covers the bytes on the wire, not a parsed view of
-    them.
+
+@dataclass(frozen=True)
+class Admitted:
+    """
+    A delivery that proved to be the application's and was not handled yet.
+
+    Attributes:
+        app: The application the webhook belongs to.
+        domain: Its domain, validated.
+        provider: The sender, as verified.
+        body: The raw body.
+        delivery: The sender's id for the delivery.
+        signed: What it is recognised by when its body is signed, else None.
+    """
+
+    app: App | None
+    domain: str
+    provider: str
+    body: bytes
+    delivery: str | None
+    signed: str | None
+
+    async def settle(self, answering: Awaitable[JSONResponse]) -> JSONResponse:
+        """
+        Answer the delivery, and go on remembering its body only if it queued something.
+
+        Being honoured once is about what a delivery does. One that did nothing (the setting it
+        needed was off, the queue was full) is judged again when its sender's "redeliver" button
+        sends the same body under a new id, which is how Gitea and Bitbucket do it.
+
+        Args:
+            answering: The work of the route.
+
+        Returns:
+            Its answer.
+        """
+        queued = False
+        try:
+            answer = await answering
+            content = json.loads(bytes(answer.body))
+            queued = "job_id" in content or "job_ids" in content
+            return answer
+        finally:
+            if not queued and self.signed is not None:
+                _deliveries.forget(self.signed)
+
+
+def replay_key(door: str, body: bytes) -> str:
+    """
+    Name a signed delivery by what its signature covers.
+
+    The signature itself is left out: the same one can be written in capitals, with spaces around
+    or in another forge's header, and it is still the signature of this body.
 
     Args:
-        domain: Domain of the application to update.
-        request: The incoming delivery.
+        door: Which address it came to, for whom. A forge told of both addresses of an application
+            sends each the same body, and each reads a different event in it.
+        body: The raw body, its signature already verified.
 
     Returns:
-        202 with the queued job id; 200 when the delivery is authentic but
-        ignored (wrong branch, a replayed delivery id, a ping); for a pull
-        request, what :func:`_deliver_pull_request` answers; 202 ``ignored``
-        for any other event.
+        A key for a :class:`DeliveryCache` that no delivery id can collide with.
+    """
+    return f"{door}\nbody:{hashlib.sha256(body).hexdigest()}"
+
+
+async def admit(
+    domain: str,
+    request: Request,
+    verify: Callable[[str, bytes, Request], str | None],
+    *,
+    door: str = "deploy",
+    hint: str = "Check the webhook secret configured on the forge.",
+) -> Admitted | JSONResponse:
+    """
+    Decide whether a delivery is taken: the one door of every webhook of an application.
+
+    The order matters. The credential is checked first, and a right one is never refused for what
+    others sent: the address is public, so anyone can present wrong ones. What is counted against
+    the application, and refused for a while past the limit, is only what does not verify.
+
+    The size of the body is bounded before this by the security middleware, so checking a
+    signature costs the hash of a few megabytes at most.
+
+    Args:
+        domain: The application as the address names it.
+        request: The delivery.
+        verify: Names the sender whose credential verifies, given the application's secret and the
+            body; None when none does.
+        door: Which of the application's two addresses this is, ``deploy`` or ``registry``.
+        hint: What to do about a wrong credential, for whoever is being refused.
+
+    Returns:
+        The delivery, or the answer of one that is not taken: 429 for a wrong credential while the
+        application is locked, 200 for a repeat.
 
     Raises:
-        HTTPException: A generic 404 when the domain has no webhook configured
-            or does not exist - the two are indistinguishable on purpose - and
-            401 with no details when no presented credential verifies.
+        HTTPException: A generic 404 when the domain has no webhook configured or does not exist
+            (the two are indistinguishable on purpose) and 401 with no details when no presented
+            credential verifies.
     """
     body = await request.body()
 
@@ -913,52 +1028,91 @@ async def deliver(domain: str, request: Request) -> JSONResponse:
         _record(request, validated, "denied", "unknown domain or webhooks not configured")
         raise HTTPException(status_code=404, detail="Not found")
 
-    # The application is known: a secret is one of its columns. Read once, for
-    # the delivery log and the branch check below.
+    # The application is known: a secret is one of its columns.
     app = get_store().get_app(validated)
 
-    # Checked only once a secret exists, so this answers nothing about an
-    # application the 404 above would not already have: failures are only
-    # ever counted against a domain that has a webhook.
-    failures = get_webhook_failures()
-    if failures.is_locked(validated):
-        remaining = failures.get_lockout_remaining(validated)
-        _record(request, validated, "locked", f"refused for {remaining} more seconds")
-        _log(app, deliveries_log.LOCKED, detail=f"refused for {remaining} more seconds")
-        return JSONResponse(
-            status_code=429,
-            content={
-                "error": "locked_out",
-                "detail": "Too many deliveries with a wrong signature for this application.",
-                "hint": "Check the webhook secret configured on the forge.",
-                "fields": None,
-            },
-            headers={"Retry-After": str(remaining)},
-        )
-
-    provider = _verify_provider(secret, body, request)
+    provider = verify(secret, body, request)
     if provider is None:
+        # Looked at only once a secret exists, so this answers nothing about an application the
+        # 404 above would not already have.
+        failures = get_webhook_failures()
+        if failures.is_locked(validated):
+            remaining = failures.get_lockout_remaining(validated)
+            _record(request, validated, "locked", f"refused for {remaining} more seconds")
+            _log(app, deliveries_log.LOCKED, detail=f"refused for {remaining} more seconds")
+            return JSONResponse(
+                status_code=429,
+                content={
+                    "error": "locked_out",
+                    "detail": "Too many deliveries with a wrong signature for this application.",
+                    "hint": hint,
+                    "fields": None,
+                },
+                headers={"Retry-After": str(remaining)},
+            )
         _record(request, validated, "denied", "signature verification failed")
         _log(app, deliveries_log.BAD_SIGNATURE, detail="signature verification failed")
-        # A wrong signature is a guess at this application's secret, and is
-        # counted against this application. Not against the address: see
-        # the module docstring for why that cut off whole forges.
         failures.record_failure(validated)
         raise HTTPException(status_code=401, detail="Unauthorized")
 
     delivery = _delivery_id(request)
-    if delivery and _deliveries.seen(f"{validated}:{delivery}"):
+    signed = None if provider in _SIGNS_NOTHING else replay_key(f"{door} {validated}", body)
+    if _deliveries.seen(*filter(None, (delivery and f"{validated}:{delivery}", signed))):
         _record(request, validated, "ignored", f"duplicate delivery {delivery} ({provider})")
         _log(
             app,
             deliveries_log.DUPLICATE,
             provider=provider,
-            detail="the forge's retry of a delivery already handled",
+            detail="the sender's retry of a delivery already handled",
             delivery=delivery,
         )
         return JSONResponse(status_code=200, content={"status": "ignored", "reason": "duplicate"})
+    return Admitted(app, validated, provider, body, delivery, signed)
 
-    payload = _payload(body)
+
+@router.post("/deploy/{domain}")
+async def deliver(domain: str, request: Request) -> JSONResponse:
+    """
+    Accept a signed push notification and queue the update it asks for.
+
+    Who may ask, and whether it was asked before, is :func:`admit`'s answer.
+
+    Args:
+        domain: Domain of the application to update.
+        request: The incoming delivery.
+
+    Returns:
+        202 with the queued job id; 200 when the delivery is authentic but
+        ignored (wrong branch, a repeat, a ping); for a pull
+        request, what :func:`_deliver_pull_request` answers; 202 ``ignored``
+        for any other event.
+
+    Raises:
+        HTTPException: A generic 404 when the domain has no webhook configured
+            or does not exist - the two are indistinguishable on purpose - and
+            401 with no details when no presented credential verifies.
+    """
+    admitted = await admit(domain, request, _verify_provider)
+    if isinstance(admitted, JSONResponse):
+        return admitted
+    return await admitted.settle(_act(request, admitted))
+
+
+async def _act(request: Request, admitted: Admitted) -> JSONResponse:
+    """
+    Do what a forge's delivery asks for.
+
+    Args:
+        request: The delivery, for its event's headers and the audit record.
+        admitted: The delivery, proved to be the application's.
+
+    Returns:
+        What :func:`deliver` answers.
+    """
+    app, validated, provider = admitted.app, admitted.domain, admitted.provider
+    delivery = admitted.delivery
+
+    payload = _payload(admitted.body)
     kind = _event_kind(provider, request, payload)
     if kind == PING:
         _record(request, validated, "ignored", f"ping ({provider})")
@@ -973,13 +1127,7 @@ async def deliver(domain: str, request: Request) -> JSONResponse:
         kind == RELEASE or (kind in (None, PUSH) and _announces_tag(provider, payload))
     ):
         return await _deliver_tag(
-            request,
-            validated,
-            provider,
-            payload,
-            kind=RELEASE if kind == RELEASE else PUSH,
-            app=app,
-            delivery=delivery,
+            request, admitted, payload, kind=RELEASE if kind == RELEASE else PUSH
         )
     if kind is not None and kind != PUSH:
         _record(request, validated, "ignored", f"{kind} event ({provider})")
@@ -1078,32 +1226,24 @@ async def deliver(domain: str, request: Request) -> JSONResponse:
 
 
 async def _deliver_tag(
-    request: Request,
-    domain: str,
-    provider: str,
-    payload: dict[str, Any],
-    *,
-    kind: str,
-    app: App | None,
-    delivery: str | None,
+    request: Request, admitted: Admitted, payload: dict[str, Any], *, kind: str
 ) -> JSONResponse:
     """
     Hand a verified release or tag push to the application that follows tags.
 
     Args:
         request: The delivery, for the audit record.
-        domain: The application the webhook belongs to.
-        provider: The forge that sent it.
+        admitted: The delivery, of an application that follows tags.
         payload: Its parsed body.
         kind: ``release`` or ``push``.
-        app: The application, which follows tags.
-        delivery: The forge's id for the delivery.
 
     Returns:
         202 with the queued job id; 200 when nothing was queued, with the
         reason a draft, a pre-release, an older tag or a tag the pattern does
         not match is ignored; 200 for a release action that publishes nothing.
     """
+    app, domain, provider = admitted.app, admitted.domain, admitted.provider
+    delivery = admitted.delivery
     event = parse_tag_event(provider, kind, payload)
     if event is None or app is None:
         _record(request, domain, "ignored", f"{kind} names no tag to deploy ({provider})")
