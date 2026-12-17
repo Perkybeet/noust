@@ -67,7 +67,7 @@ from noust.core.callers import ASSISTANT, PERSON, caller_of
 from noust.core.compliance import explain
 from noust.core.operation_classes import confirmation_in
 from noust.core.server_text import Param, ServerText, say
-from noust.core.teams import current_scope, scoped_store
+from noust.core.teams import scoped_store
 from noust.web.api import caller_gate
 from noust.web.api.deps import NoustErrorRoute, ensure_elevated, require_elevated
 from noust.web.api.openapi import api_routes, route_requires_elevation
@@ -81,9 +81,9 @@ from noust.web.auth import (
 )
 from noust.web.permissions import Permission
 from noust.web.permissions.enforce import has_permission, required_permissions, route_template
-from noust.web.permissions.principal import actor_of, principal_of
+from noust.web.permissions.principal import actor_of, principal_of, scope_of
 from noust.web.permissions.registry import NODE_PROXY_TEMPLATE, match_path, proxied_path
-from noust.web.permissions.team_roles import instance_permissions_of, permissions_at
+from noust.web.permissions.team_roles import permissions_anywhere, permissions_at
 
 router = APIRouter(route_class=NoustErrorRoute)
 
@@ -359,14 +359,17 @@ def _held_for(session: dict[str, Any], domain: str | None) -> frozenset[str]:
 
     Returns:
         What the principal holds there: its permissions in the team, project and environment of the
-        application when it sees it, only what it holds on the server when the request names none, and
-        nothing for an application it does not see.
+        application when it sees it. A request about the server, or about a domain it finds no
+        application for, is judged by what it may do to the server as a whole
+        (:meth:`~noust.core.teams.scope.Scope.holds_on_server`), which is nothing while a team is
+        hidden from it, here and through a central.
     """
-    if domain is None:
-        return instance_permissions_of(session)
-    placement = scoped_store().placement_of_domain(domain)
+    placement = scoped_store().placement_of_domain(domain) if domain is not None else None
     if placement is None:
-        return frozenset() if current_scope().restricted else instance_permissions_of(session)
+        scope = scope_of(session)
+        return frozenset(
+            held for held in permissions_anywhere(session) if scope.holds_on_server(held)
+        )
     return permissions_at(
         session, placement.team_id, placement.project_id, placement.environment_id
     )
