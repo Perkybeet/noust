@@ -92,7 +92,8 @@ are shown once, and are stored only as a salted hash. Manage them with
 and `DELETE /api/auth/tokens/{id}`. An account issues and lists its own tokens there; issuing
 one from a browser session needs sudo mode.
 
-`POST /api/auth/tokens` takes `name`, `scope` (`read`, `deploy` or `admin`), `expires_hours`,
+`POST /api/auth/tokens` takes `name` (unique, 1 to 64 characters; one that starts with `fleet-` is a
+central's, and `noust fleet authorize` gives it), `scope` (`read`, `deploy` or `admin`), `expires_hours`,
 `permissions` (a list to narrow it to, each held by the issuing account) or `preset` (a name for
 the sets a job usually needs, `deploy_only` among them; `GET /api/auth/roles` lists them as
 `token_presets`, and what no token holds, whatever its owner holds, as `token_never`: `assistant.use`, since the
