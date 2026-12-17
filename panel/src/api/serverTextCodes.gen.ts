@@ -1584,6 +1584,7 @@ export const SERVER_TEXT = {
   "tokens.assistant_token_acts_person": { text: [], hint: [], commands: [] },
   "tokens.fleet_token_issued": { text: [], hint: [], commands: [] },
   "tokens.local_source_needs_person": { text: [], hint: [], commands: [] },
+  "tokens.name_of_a_central": { text: [], hint: [], commands: [] },
   "tokens.prefix_matches_sessions": { text: ["candidate", "count"], hint: [], commands: [] },
   "tokens.reach": { text: ["kind", "username"], hint: [], commands: [] },
   "tokens.read_two_factor_state": { text: ["path"], hint: [], commands: [] },

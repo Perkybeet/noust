@@ -26,6 +26,7 @@ from noust.core.accounts import AccountManager, AuthPolicy
 from noust.core.accounts.model import Account
 from noust.core.console_exposure_store import console_published
 from noust.core.exceptions import SecurityError
+from noust.core.fleet_tokens import is_reserved_name
 from noust.core.fs import SECRET_MODE, get_fs
 from noust.core.server_text import say
 from noust.core.store import StoreError
@@ -959,7 +960,8 @@ class TokenManager:
 
         Raises:
             SecurityError: When the name is empty or taken, the scope is not
-                a scope, is ``fleet`` (see :meth:`create_fleet_token`), the
+                a scope, is ``fleet`` or the name is a central's
+                (see :meth:`create_fleet_token`), the
                 expiry is not positive or too long, a permission or network
                 is not valid, the owner does not hold a permission asked, a
                 token is bound without an owner or to a scope its owner does
@@ -981,6 +983,9 @@ class TokenManager:
             # else: POST /api/auth/tokens and 'noust token create' both land
             # here, and neither may mint it.
             raise SecurityError.from_text(say("tokens.fleet_token_issued"))
+        if is_reserved_name(name):
+            # A central is told by its scope and named by its token: one name, one meaning.
+            raise SecurityError.from_text(say("tokens.name_of_a_central"))
         if scope not in API_TOKEN_SCOPES:
             raise SecurityError.from_text(
                 say(

@@ -31,6 +31,7 @@ from functools import partial
 from typing import Any
 
 from noust.core.exceptions import DependencyError
+from noust.core.fleet_tokens import FLEET_SCOPE
 from noust.core.notifications.composers_watch import compose_central
 from noust.fleet.central_calls import CentralCalls, central_of_token
 from noust.monitor.watches import Watch, WatchServices
@@ -90,6 +91,8 @@ class CentralWatch(Watch):
             return None
         let_in: set[str] = set()
         for record in records:
+            if record.get("scope") != FLEET_SCOPE:
+                continue
             central = central_of_token(str(record.get("name") or ""))
             expires = record.get("expires_at")
             if central and not record.get("revoked_at") and (not expires or float(expires) > now):

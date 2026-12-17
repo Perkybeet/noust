@@ -99,6 +99,8 @@ SENTENCES: dict[str, str] = {
     "tokens.assistant_token_acts_person.hint": "Issue it for an account, without allow_elevated: what needs a person's confirmation is done by the person, in the console.",
     "tokens.fleet_token_issued": "A fleet token cannot be issued here",
     "tokens.fleet_token_issued.hint": "Fleet tokens are created on this server by 'noust fleet authorize --central-key KEY --name <central>', which also installs the central's restricted SSH key and prints the join code for it.",
+    "tokens.name_of_a_central": "A token name that starts with fleet- is a central's",
+    "tokens.name_of_a_central.hint": "Give it another name, such as 'ci-deploy'. Tokens that already have one go on working.",
     "tokens.prefix_matches_sessions": "The prefix {candidate} matches {count} sessions",
     "tokens.prefix_matches_sessions.hint": "Send more characters of the session id so exactly one matches.",
     "tokens.reach": "{username} has no role on that {kind}, so a token cannot be limited to it",

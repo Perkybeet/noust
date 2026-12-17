@@ -38,7 +38,7 @@ from pydantic import BaseModel, Field
 from noust.core import audit
 from noust.core.backup_collection_store import CentralHeld, HeldCopy
 from noust.core.exceptions import SecurityError, ValidationError
-from noust.core.fleet_tokens import central_of_token
+from noust.core.fleet_tokens import central_calling
 from noust.core.server_text import say
 from noust.managers.backup_catalogue import KINDS, BackupCatalogue, open_for_reading
 from noust.web.api.auth import get_current_session
@@ -325,7 +325,7 @@ def say_what_is_held(
     Raises:
         ValidationError: The caller is not a central, or a copy is not one.
     """
-    central = central_of_token(str(session.get("token_name") or ""))
+    central = central_calling(session)
     if central is None:
         raise ValidationError.from_text(say("backup_collection.central_says_copies_server"))
     sync = CentralHeld().replace(

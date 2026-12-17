@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from noust.core import legacy_names
+from noust.core import fleet_tokens, legacy_names
 
 #: Bytes of entropy in the master token and in the signing key.
 TOKEN_LENGTH = 32
@@ -211,7 +211,7 @@ _NODE_PROXY_PATH = re.compile(r"^/api/nodes/[^/]+(/api/.*)$")
 #: authority, narrowed to the scope of the operator it acts for, minus
 #: :func:`fleet_refusal`'s set, and only from :func:`fleet_origin_refusal`'s
 #: loopback.
-FLEET_SCOPE = "fleet"
+FLEET_SCOPE = fleet_tokens.FLEET_SCOPE
 
 #: Who, on the central, is behind a fleet request. Honoured only on a fleet
 #: token; on any other credential it is ignored, so it cannot relabel a

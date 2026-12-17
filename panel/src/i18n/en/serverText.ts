@@ -3825,6 +3825,10 @@ export const serverText = {
       text: "A fleet token cannot be issued here",
       hint: "Fleet tokens are created on this server by 'noust fleet authorize --central-key KEY --name <central>', which also installs the central's restricted SSH key and prints the join code for it.",
     },
+    name_of_a_central: {
+      text: "A token name that starts with fleet- is a central's",
+      hint: "Give it another name, such as 'ci-deploy'. Tokens that already have one go on working.",
+    },
     prefix_matches_sessions: {
       text: "The prefix {candidate} matches {count} sessions",
       hint: "Send more characters of the session id so exactly one matches.",

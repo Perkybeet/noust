@@ -29,8 +29,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from noust.core import audit
+from noust.core.fleet_tokens import central_calling
 from noust.core.server_text import ServerText, say
-from noust.fleet.central_calls import CentralCalls, central_of_token
+from noust.fleet.central_calls import CentralCalls
 from noust.fleet.settings.kinds import AVAILABLE, kind_of
 from noust.fleet.settings.managed import ManagedRow, ManagedSettings
 from noust.fleet.settings.signature import SyncSignature
@@ -210,7 +211,7 @@ def central_of(session: dict[str, Any]) -> str:
         The central, as its token's name says it (``fleet-nas.2`` is ``nas``).
     """
     token = str(session.get("token_name") or "central")
-    return central_of_token(token) or token
+    return central_calling(session) or token
 
 
 @router.get("", response_model=ManagedSettingsOut)

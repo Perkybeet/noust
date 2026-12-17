@@ -3814,6 +3814,10 @@ export const serverText: Catalog<typeof en> = {
       text: "Aquí no se puede emitir un token de flota",
       hint: "Los tokens de flota se crean en este servidor con 'noust fleet authorize --central-key CLAVE --name <central>', que también instala la clave SSH restringida de la central y muestra el código de unión para ella.",
     },
+    name_of_a_central: {
+      text: "Los nombres de token que empiezan por fleet- son los de una central",
+      hint: "Ponle otro nombre, por ejemplo «ci-deploy». Los tokens que ya lo tienen siguen funcionando.",
+    },
     prefix_matches_sessions: {
       text: "El prefijo {candidate} coincide con {count} sesiones",
       hint: "Envía más caracteres del id de la sesión para que coincida exactamente una.",
