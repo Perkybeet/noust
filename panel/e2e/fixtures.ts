@@ -203,12 +203,15 @@ export async function signIn(page: Page, server: ConsoleServer, next?: string): 
   }
   await expect(page).not.toHaveURL(/\/login/);
   // A server with no accounts yet offers to create the first ones after every sign-in with
-  // the token (3.1); the suite's server has none, and goes on to the page it asked for.
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // the token (3.1); the suite's server has none, and goes on to the page it asked for. The heading is
+  // looked for in what is drawn and not in the accessibility tree: a page that opens a dialog on arrival
+  // takes the rest of itself out of the tree, the heading included, as soon as the dialog is there.
+  const heading = page.getByRole("heading", { level: 1, includeHidden: true }).first();
+  await expect(heading).toBeVisible();
   if (new URL(page.url()).pathname === "/setup") {
     await page.getByRole("button", { name: "Not now" }).click();
     await expect(page).not.toHaveURL(/\/setup/);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(heading).toBeVisible();
   }
   // The shell, which holds the keyboard shortcuts and the palette's chord, mounts a moment after
   // the first heading when the way in went through a page outside it (the first sign-in of a

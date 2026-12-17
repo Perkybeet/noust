@@ -93,12 +93,16 @@ async function openArea(page: Page, area: { name: string; href: string }): Promi
   await bar(page).locator(`a[href="${area.href}"]`).first().click();
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   await settle(page);
+  // Until one of the two is drawn the heading on screen is still the previous page's: asked too early, a page that explains reads as
+  // one that does not, and its explanation as a refusal.
+  const kind = areaOf(area.href.split("?")[0] ?? "")?.id;
+  const arrived = page.locator(`aside[data-frame="column"][data-column="${kind ?? ""}"]`);
+  await expect(explanation(page).or(arrived).first(), `${area.name} (${area.href}) did not arrive`).toBeVisible();
   if ((await explanation(page).count()) > 0) {
     await expectExplains(page, area, REFUSAL);
     return true;
   }
   await expect(page.getByText(REFUSAL), `${area.name} (${area.href}) ends in a refusal`).toHaveCount(0);
-  const kind = areaOf(area.href.split("?")[0] ?? "")?.id;
   await expect(page.locator('aside[data-frame="column"]'), `the column of ${area.name} did not arrive`).toHaveAttribute("data-column", kind ?? "");
   return false;
 }
