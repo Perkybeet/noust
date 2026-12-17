@@ -213,8 +213,6 @@ NAMED = {
     "core/utils.py: copy_file": "a helper for files of root's",
     # The operator's laptop or shell, as whoever runs the command.
     "cli/commands/app_files.py: get_command": "the copy the manager has just made",
-    # A directory of this server an operator names as the source, whose links mean its content.
-    "managers/source_manager.py: copy_local": "the operator's own folder",
 }
 
 _FOLLOWING = {"copy", "copy2", "copyfile", "copytree", "move"}

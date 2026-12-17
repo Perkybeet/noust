@@ -30,7 +30,7 @@ import pwd
 import shutil
 import stat
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
 
 from noust.core import rehearsal_scope
@@ -191,7 +191,7 @@ class FileSystem(ABC):
         """
 
     @abstractmethod
-    def copy_tree(self, source: Path, destination: Path) -> None:
+    def copy_tree(self, source: Path, destination: Path, *, skip: Collection[str] = ()) -> None:
         """
         Copy a directory recursively, through no symbolic link.
 
@@ -206,6 +206,7 @@ class FileSystem(ABC):
             source: Directory to copy. Its parents are the caller's to trust.
             destination: Where to copy it; created when it is not there,
                 and merged into, a file of the same name replaced, when it is.
+            skip: Names left out, at any level (``.git``, ``node_modules``).
 
         Raises:
             OSError: ``ELOOP`` when the source, the destination or a directory
@@ -378,6 +379,7 @@ def _copy_directory(
     target: str | Path,
     source_shown: str,
     target_shown: str,
+    skip: frozenset[str],
 ) -> None:
     """
     Copy a directory into another, every entry reached from the descriptor of the one it is in.
@@ -389,6 +391,7 @@ def _copy_directory(
         target: The target's name in it.
         source_shown: The source's path, for an error.
         target_shown: The target's path, for an error.
+        skip: Names left out, at any level.
 
     Raises:
         OSError: See :meth:`FileSystem.copy_tree`.
@@ -399,11 +402,11 @@ def _copy_directory(
             os.mkdir(target, SECRET_DIR_MODE, dir_fd=target_parent)
         writing = _open_directory(target, target_parent, target_shown)
         try:
-            for name in os.listdir(reading):
+            for name in sorted(set(os.listdir(reading)) - skip):
                 here, there = f"{source_shown}/{name}", f"{target_shown}/{name}"
                 kind = os.stat(name, dir_fd=reading, follow_symlinks=False).st_mode
                 if stat.S_ISDIR(kind):
-                    _copy_directory(reading, name, writing, name, here, there)
+                    _copy_directory(reading, name, writing, name, here, there, skip)
                 elif stat.S_ISLNK(kind):
                     _copy_link(reading, writing, name)
                 else:
@@ -621,9 +624,11 @@ class RealFileSystem(FileSystem):
         os.rename(source, destination)
         _changed("rename", source, destination)
 
-    def copy_tree(self, source: Path, destination: Path) -> None:
+    def copy_tree(self, source: Path, destination: Path, *, skip: Collection[str] = ()) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
-        _copy_directory(None, source, None, destination, str(source), str(destination))
+        _copy_directory(
+            None, source, None, destination, str(source), str(destination), frozenset(skip)
+        )
         _changed("copy_tree", source, destination)
 
     def chmod(self, path: Path, mode: int, *, follow_symlinks: bool = True) -> None:
@@ -714,7 +719,7 @@ class DryRunFileSystem(FileSystem):
     def rename(self, source: Path, destination: Path) -> None:
         self._skip(f"would rename {source} to {destination}")
 
-    def copy_tree(self, source: Path, destination: Path) -> None:
+    def copy_tree(self, source: Path, destination: Path, *, skip: Collection[str] = ()) -> None:
         self._skip(f"would copy {source} to {destination}")
 
     def chmod(self, path: Path, mode: int, *, follow_symlinks: bool = True) -> None:
@@ -775,9 +780,9 @@ class RecordingFileSystem(RealFileSystem):
         self.changes.append(("rename", source))
         super().rename(source, destination)
 
-    def copy_tree(self, source: Path, destination: Path) -> None:
+    def copy_tree(self, source: Path, destination: Path, *, skip: Collection[str] = ()) -> None:
         self.changes.append(("copy_tree", source))
-        super().copy_tree(source, destination)
+        super().copy_tree(source, destination, skip=skip)
 
     def chmod(self, path: Path, mode: int, *, follow_symlinks: bool = True) -> None:
         self.changes.append(("chmod", path))
