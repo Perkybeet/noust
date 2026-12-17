@@ -37,7 +37,7 @@ from noust.web.auth import (
     FLEET_ACTOR_PERMISSIONS_HEADER,
 )
 from noust.web.permissions.principal import scope_of
-from noust.web.permissions.roles import ADMIN, OPERATOR, VIEWER
+from noust.web.permissions.roles import ADMIN, LEGACY_SCOPES, OPERATOR, VIEWER
 from noust.web.server import get_token_manager
 from tests.support.node_bridge import Bridge, build_bridge
 from tests.support.node_teams_api import (  # noqa: F401
@@ -178,6 +178,28 @@ class TestWhatAScopeSaysOfTheServer:
             }
         )
         assert scope.instance_permissions == {P.APPS_READ, P.APPS_MANAGE}
+
+    @pytest.mark.parametrize("given", ["read", "deploy", "admin"])
+    def test_a_token_nobody_owns_holds_what_it_was_given(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, runner: Any, given: str
+    ) -> None:
+        # A server without accounts: its first administrator would take the token as its own.
+        build_world(tmp_path, monkeypatch, teams=(), people=False)
+        tokens = get_token_manager()
+        issued = tokens.create_api_token(given, given, None)["token"]
+        payload = tokens.verify_api_token(issued)
+        assert payload is not None and payload["owner_account_id"] is None
+        held = scope_of(payload)
+        assert held.sees_all
+        assert held.instance_permissions == payload["permissions"] <= LEGACY_SCOPES[given]
+        assert held.holds_on_server(P.SERVER_READ)
+        assert held.holds_on_server(P.APPS_DEPLOY) is (given != "read")
+        assert held.holds_on_server(P.APPS_MANAGE) is (given == "admin")
+
+    def test_the_master_token_holds_everything(self) -> None:
+        assert scope_of({"type": "master", "scope": "admin"}).instance_permissions == (
+            ALL_PERMISSIONS
+        )
 
 
 class TestAServerWithOneTeam:
