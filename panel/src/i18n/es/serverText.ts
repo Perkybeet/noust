@@ -6174,6 +6174,10 @@ export const serverText: Catalog<typeof en> = {
     },
   },
   scope: {
+    upload_not_here: {
+      text: "No hay ningún certificado subido con el nombre {name} que puedan usar tus aplicaciones",
+      hint: "Los certificados subidos son del servidor: pide a uno de sus administradores que sirva {domain} con el que necesitas.",
+    },
     node_too_old: {
       text: "Esta llamada puede cambiar el propio {node} y no solo las aplicaciones de tu equipo, y el Noust {version} que tiene no sabe distinguirlo",
       hint: "Actualiza Noust en {node} a la versión {since} o posterior. Hasta entonces, puede hacerlo un administrador de esta central.",

@@ -1355,6 +1355,7 @@ export const SERVER_TEXT = {
   "scope.node_version_unknown": { text: ["node"], hint: ["command", "since"], commands: ["command"] },
   "scope.port_not_here": { text: ["port"], hint: [], commands: [] },
   "scope.server_role": { text: ["permission"], hint: [], commands: [] },
+  "scope.upload_not_here": { text: ["name"], hint: ["domain"], commands: [] },
   "security.bad_ip": { text: ["address"], hint: null, commands: [] },
   "security.fail2ban_not_running": { text: [], hint: [], commands: [] },
   "security.no_automatic_fix": { text: ["check_id"], hint: ["steps"], commands: [] },
