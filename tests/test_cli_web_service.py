@@ -1079,11 +1079,12 @@ def test_the_foreground_banner_token_is_the_one_served(
 
 
 def test_the_daemon_banner_says_it_does_not_survive_a_reboot(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The background mode is exactly the one that was mistaken for a service."""
     from noust.web.auth import SecurityConfig
 
+    monkeypatch.setattr("noust.core.paths.LOG_DIR", tmp_path)
     monkeypatch.setattr(os, "fork", lambda: 4321)
 
     console_service._start_daemon(SecurityConfig(host="127.0.0.1", port=8081), verbose=False)
