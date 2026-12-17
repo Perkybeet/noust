@@ -227,7 +227,11 @@ jobs:
             tests/test_web_errors.py \
             tests/test_web_sudo.py \
             tests/test_web_events.py \
-            tests/test_spa_serving.py
+            tests/test_spa_serving.py \
+            tests/test_web_memory_budget.py \
+            tests/test_pydantic_class_checks.py \
+            tests/test_mount_table.py \
+            tests/test_classify_routes.py
 
   smoke:
     name: Smoke

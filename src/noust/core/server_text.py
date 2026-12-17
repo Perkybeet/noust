@@ -535,6 +535,11 @@ CATALOG: dict[str, str] = {
         "Noust's store is in {store}, outside {state}, the state directory of this server: what "
         "looks only there (a copy of that directory, a package upgrade) does not find it"
     ),
+    "doctor.store.monitor_closed": (
+        "{unit} cannot write the store: its unit only lets it write in the state directory, and "
+        "the store is in {directory}. The monitor reads it and fails on every write; a unit "
+        "written now opens that directory, and the monitor takes it when it starts again"
+    ),
     "doctor.store.orphan": (
         "{path} is an empty file left where the store would be: it is not the store, and the "
         "move replaces it"

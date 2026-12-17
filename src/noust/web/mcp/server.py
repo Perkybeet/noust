@@ -29,6 +29,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from starlette.concurrency import run_in_threadpool
+
 from noust import __version__
 from noust.core.audit import current_correlation_id
 from noust.core.audit import record as audit_record
@@ -264,6 +266,9 @@ class McpServer:
         if method == "ping":
             return {}
         if method == "tools/list":
+            # The schema is built by whoever asks first and takes seconds: on a thread, so
+            # the console keeps answering while it is.
+            await run_in_threadpool(caller.app.openapi)
             return {"tools": self.list_tools(caller)}
         if method == "tools/call":
             return await self._call(params, caller)
@@ -416,7 +421,7 @@ class McpServer:
             How it ended. Never raises for the API refusing: the model needs to
             read the refusal, so it is a result with ``is_error`` set.
         """
-        openapi = caller.app.openapi()
+        openapi = await run_in_threadpool(caller.app.openapi)
         schema = input_schema(openapi, tool)
         problem = path_problem(tool, arguments) or check_arguments(schema, arguments)
         domain = (

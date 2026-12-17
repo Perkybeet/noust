@@ -39,6 +39,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -100,6 +101,115 @@ def sample(process: psutil.Process, seconds: int) -> dict[str, float]:
         "threads": statistics.median(r[1] for r in readings),
         "open_files": statistics.median(r[2] for r in readings),
     }
+
+
+#: What the interpreter that runs the console is asked, to say which packages it imports: the
+#: system's own, or the copy Noust keeps for a system whose own are too old (``noust.core.web_stack``).
+STACK_PROBE = """\
+import json
+from noust.core import web_stack
+web_stack.activate_environment()
+verdict = web_stack.system_verdict()
+print(json.dumps({"where": verdict.where, "versions": dict(verdict.versions)}))
+"""
+
+#: How each way of installing says itself, and where the packages come from, in a sentence.
+METHOD_TEXT = {
+    "packages": "the packages of the system",
+    "pip": "pip",
+    "source tree": "a source tree",
+}
+WHERE_TEXT = {"system": "the system's own packages", "environment": "its own copy of the packages"}
+
+
+def install_method(interpreter: str, *, tree: bool = False) -> str:
+    """
+    Say how Noust was installed from the interpreter that runs the console.
+
+    Args:
+        interpreter: The console's Python (its ``exe``).
+        tree: The console is the checkout's own (the script started it), not an installation.
+
+    Returns:
+        ``source tree``, ``pip`` (the installer's virtual environment, ``/opt/noust``) or ``packages``
+        (the interpreter of the system, whose packages the deb and the rpm install into).
+    """
+    if tree:
+        return "source tree"
+    return "pip" if interpreter.startswith("/opt/noust/") else "packages"
+
+
+def read_stack(output: str) -> dict[str, Any] | None:
+    """
+    Read the answer of :data:`STACK_PROBE`: the last line, when it is a JSON object.
+
+    Args:
+        output: What the probe printed.
+
+    Returns:
+        The object, or None when the probe said nothing that can be read (Noust is not importable
+        by that interpreter: no answer is not a failure of the measurement).
+    """
+    lines = output.strip().splitlines()
+    if not lines:
+        return None
+    try:
+        answer = json.loads(lines[-1])
+    except ValueError:
+        return None
+    return answer if isinstance(answer, dict) else None
+
+
+def stack_of(interpreter: str, environment: Mapping[str, str]) -> dict[str, Any] | None:
+    """
+    Ask an interpreter which packages the console imports.
+
+    Args:
+        interpreter: The Python to ask.
+        environment: Its environment (``PYTHONPATH`` for a checkout).
+
+    Returns:
+        ``{"where": "system" | "environment", "versions": {...}}``, or None.
+    """
+    try:
+        done = subprocess.run(
+            [interpreter, "-c", STACK_PROBE],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+            env=dict(environment),
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return read_stack(done.stdout) if done.returncode == 0 else None
+
+
+def installation(console: psutil.Process | None) -> dict[str, Any] | None:
+    """
+    Describe how Noust is installed where the console runs.
+
+    Args:
+        console: The console's main process, or None to describe this checkout.
+
+    Returns:
+        ``method`` and, when the interpreter answers, ``where`` and ``versions``; None when the
+        process cannot be read.
+    """
+    if console is None:
+        interpreter = sys.executable
+        environment = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+    else:
+        try:
+            interpreter = console.exe()
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            return None
+        environment = dict(os.environ)
+    described: dict[str, Any] = {"method": install_method(interpreter, tree=console is None)}
+    stack = stack_of(interpreter, environment)
+    if stack is not None:
+        described.update(stack)
+    return described
 
 
 def unit_process(unit: str) -> psutil.Process:
@@ -252,11 +362,25 @@ def markdown(result: dict[str, Any]) -> str:
             f"{int(r['threads'])} | {int(r['open_files'])} |"
         )
     window = result["seconds"]
-    return (
+    text = (
         "\n".join(rows)
         + f"\n\nMeasured over {window} seconds after a {result['warmup']} second warm-up, on Python "
         f"{env['python']}, {env['cpus']} logical processors and {env['memory_gb']} GB of memory.\n"
     )
+    install = result.get("install")
+    if install:
+        versions = ", ".join(
+            f"{name} {version}"
+            for name, version in sorted(install.get("versions", {}).items())
+            if version
+        )
+        where = WHERE_TEXT.get(install.get("where", ""), "")
+        text += (
+            f"Installed from {METHOD_TEXT.get(install['method'], install['method'])}"
+            + (f"; the console imports {where} ({versions})" if where else "")
+            + ".\n"
+        )
+    return text
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -281,15 +405,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     if args.attach:
+        # Read before the window, while the unit is known to be running.
+        install = installation(unit_process("noust-web"))
         console = measure_unit("noust-web", args.seconds, args.warmup)
         monitor = measure_unit("noust-monitor", args.seconds, args.warmup)
     else:
+        install = installation(None)
         console = measure_console(args.seconds, args.warmup)
         monitor = measure_monitor(args.seconds, args.warmup)
     result = {
         "seconds": args.seconds,
         "warmup": args.warmup,
         "environment": environment(),
+        "install": install,
         "console": console,
         "monitor": monitor,
     }

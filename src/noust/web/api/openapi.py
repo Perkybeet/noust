@@ -30,6 +30,12 @@ from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute
 
 from noust import __version__
+from noust.core.operation_classes import (
+    OperationClass,
+    Unclassified,
+    UnclassifiedOperations,
+    classify_parts,
+)
 from noust.core.plans.registry import PLAN_EXTENSION, PLANNED
 from noust.web.api.deps import NoustErrorRoute, require_elevated
 from noust.web.auth import require_auth
@@ -164,6 +170,55 @@ def annotate_approval(schema: dict[str, Any], routes: list[Any]) -> dict[str, An
     return schema
 
 
+def classify_routes(routes: list[Any]) -> dict[tuple[str, str], OperationClass]:
+    """
+    Classify every operation of the API from its routes, without building the schema.
+
+    :func:`~noust.core.operation_classes.classify_schema` reads the three facts it judges (the
+    permission, sudo mode, the four-eyes rule) from the OpenAPI document; the routes carry the same
+    ones, which is where :func:`annotate_permissions`, :func:`annotate_elevation` and
+    :func:`annotate_approval` read them from to write the document. The document takes seconds to
+    build and stays in memory (item 207), and a table that counts what each permission governs does
+    not need it.
+
+    Args:
+        routes: The application's routes.
+
+    Returns:
+        ``(METHOD, path)`` to its class, for every operation the schema would list.
+
+    Raises:
+        UnclassifiedOperations: Naming every operation that could not be, so one run says them all.
+    """
+    from noust.core.accounts.approvals import route_requirement
+    from noust.web.permissions.registry import permission_for_route
+
+    found: dict[tuple[str, str], OperationClass] = {}
+    failed: list[str] = []
+    for route in api_routes(routes):
+        if not route.include_in_schema:
+            continue
+        template = str(route.path_format)
+        elevation = route_requires_elevation(route)
+        for method in route.methods or ():
+            permission = permission_for_route(method, template)
+            requirement = route_requirement(method, template, [permission] if permission else [])
+            when = requirement.get("when") if isinstance(requirement, dict) else None
+            try:
+                found[(method.upper(), template)] = classify_parts(
+                    method,
+                    template,
+                    permission,
+                    elevation=elevation,
+                    approval=str(when) if when is not None else None,
+                )
+            except Unclassified as exc:
+                failed.append(str(exc))
+    if failed:
+        raise UnclassifiedOperations(sorted(failed))
+    return found
+
+
 def annotate_plans(schema: dict[str, Any]) -> dict[str, Any]:
     """
     Mark every operation that has a plan with where the plan is.
@@ -290,27 +345,3 @@ def get_openapi_schema(
     # and returns dict[str, Any] rather than Any.
     app: FastAPI = request.app
     return app.openapi()
-
-
-def warm_up(app: FastAPI) -> threading.Thread:
-    """
-    Build the application's schema in the background, so the first request finds it built.
-
-    The document takes seconds to build, and what asks for it first is a person
-    on the API reference page or a central about to forward a call to this
-    server (it reads which calls need sudo mode from it). A request that arrives
-    while this runs waits for it instead of building a second one.
-
-    Args:
-        app: The application, with :func:`install_openapi` already applied.
-
-    Returns:
-        The started thread.
-    """
-
-    # Nothing catches here: a build that fails is a defect, and the thread's own
-    # report of it (the traceback, in the journal) is the log; the request that
-    # asks for the schema meets the same error.
-    thread = threading.Thread(target=app.openapi, name="noust-openapi-warm-up", daemon=True)
-    thread.start()
-    return thread

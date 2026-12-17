@@ -549,3 +549,45 @@ class TestWhatSavingWouldChange:
         denied = vera.post(URL + "/preview", change("token", "production", "apps.deploy", "never"))
         assert denied.status_code == 403
         assert denied.json()["error"] == "permission_denied"
+
+
+class TestTheTableIsCountedFromTheRoutes:
+    """
+    What each row governs is read from the routes, not from the OpenAPI schema (item 207): building
+    the schema takes seconds (3.8 on Ubuntu 24.04's packages), stays in memory for good, and was
+    what the first change to the table waited for.
+    """
+
+    def test_reading_and_changing_the_table_build_no_schema(self, app: Any) -> None:
+        sam = Person(app, "sam", "security")
+        sam.elevate()
+
+        assert sam.get(URL).status_code == 200
+        assert (
+            sam.put(URL, change("token", "production", "apps.deploy", "never")).status_code == 200
+        )
+
+        assert app.openapi_schema is None
+
+    def test_the_counts_are_those_the_schema_gives(self, app: Any) -> None:
+        from noust.core.operation_classes import classify_schema
+
+        counted = {
+            row["permission"]: (
+                row["operations"]["total"],
+                row["operations"]["strong"],
+                row["operations"]["person"],
+            )
+            for row in rows_of(Person(app, "sam", "security")).values()
+        }
+        expected: dict[str, tuple[int, int, int]] = {}
+        for found in classify_schema(app.openapi()).values():
+            if found.changes and found.permission in CHANGE_PERMISSIONS:
+                total, strong, person = expected.get(found.permission, (0, 0, 0))
+                expected[found.permission] = (
+                    total + 1,
+                    strong + int(found.strong),
+                    person + int(found.person_decides),
+                )
+
+        assert {p: counts for p, counts in counted.items() if counts != (0, 0, 0)} == expected

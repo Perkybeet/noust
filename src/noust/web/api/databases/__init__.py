@@ -50,8 +50,6 @@ each module keeps its own in that order, and the areas below never share one.
 
 from __future__ import annotations
 
-from fastapi import APIRouter
-
 from noust.web.api.databases import (
     backups,
     browse,
@@ -83,6 +81,7 @@ from noust.web.api.databases.common import ActionResponse, DatabaseInfoResponse
 from noust.web.api.databases.dumps import BackupInfoResponse, BackupListResponse
 from noust.web.api.databases.query import QueryRequest, QueryResponse
 from noust.web.api.deps import NoustErrorRoute
+from noust.web.api.mount_table import MountTable
 
 #: The routers mounted under ``/api/databases``, in order.
 AREAS = (
@@ -113,7 +112,7 @@ AREAS = (
     tags.router,
 )
 
-router = APIRouter(route_class=NoustErrorRoute)
+router = MountTable(route_class=NoustErrorRoute)
 for _area in AREAS:
     router.include_router(_area)
 

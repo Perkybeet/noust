@@ -287,7 +287,7 @@ def test_memory_under_the_floor_refuses_with_a_json_document(machine: dict[str, 
     assert refused["status"] == "refused"
     assert "smaller than Noust can run on" in refused["error"]
     assert refused["resources"]["warnings"] == [
-        "Memory is 256 MB, under the 512 MB Noust needs to run. "
+        "Memory is 256 MB, under the 768 MB Noust needs to run. "
         "Builds are what need it; a swap file helps (noust server swap create)."
     ]
     assert "--force" in done.stderr

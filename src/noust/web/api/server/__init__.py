@@ -22,8 +22,7 @@ from __future__ import annotations
 import importlib
 import importlib.util
 
-from fastapi import APIRouter
-
+from noust.web.api.mount_table import MountTable
 from noust.web.api.server.common import ServerRoute
 from noust.web.api.server.logs import router as logs_router
 from noust.web.api.server.overview import router as overview_router
@@ -35,7 +34,7 @@ from noust.web.api.server.storage import swap_router
 from noust.web.api.server.system import router as system_router
 from noust.web.api.server.updates import router as updates_router
 
-router = APIRouter(route_class=ServerRoute)
+router = MountTable(route_class=ServerRoute)
 
 router.include_router(overview_router)
 router.include_router(updates_router, prefix="/updates")

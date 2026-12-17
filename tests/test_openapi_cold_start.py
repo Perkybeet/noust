@@ -25,7 +25,7 @@ import pytest
 from fastapi import FastAPI
 
 from noust.web.api import openapi as openapi_module
-from noust.web.api.openapi import install_openapi, warm_up
+from noust.web.api.openapi import install_openapi
 from scripts.console_server.settings_pages import warm_api_schema
 
 CALLERS = 4
@@ -170,58 +170,6 @@ class TestTheDocumentIsAnnotatedOncePerBuild:
         assert "/added" in rebuilt["paths"]
         assert len(annotated) == 2
         assert rebuilt["info"]["x-noust-version"]
-
-
-class TestWarmingUp:
-    def test_the_document_is_built_before_anyone_asks_for_it(self, builds: list[int]) -> None:
-        app = _app()
-
-        thread = warm_up(app)
-        thread.join()
-
-        assert app.openapi_schema is not None
-        app.openapi()
-        assert len(builds) == 1
-
-    def test_a_request_that_comes_during_the_warm_up_waits_for_it_and_builds_nothing(
-        self, builds: list[int]
-    ) -> None:
-        app = _app()
-
-        thread = warm_up(app)
-        answer = app.openapi()
-        thread.join()
-
-        assert answer is app.openapi()
-        assert len(builds) == 1
-
-    def test_the_warm_up_is_a_thread_that_does_not_keep_the_process_alive(self) -> None:
-        app = _app()
-
-        thread = warm_up(app)
-        thread.join()
-
-        assert thread.daemon is True
-
-    def test_a_build_that_fails_is_reported_by_the_thread_and_the_next_request_sees_it_too(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        reported: list[BaseException | None] = []
-        monkeypatch.setattr(threading, "excepthook", lambda args: reported.append(args.exc_value))
-
-        def broken(*args: Any, **kwargs: Any) -> dict[str, Any]:
-            raise ValueError("a model the schema cannot describe")
-
-        monkeypatch.setattr(fastapi.applications, "get_openapi", broken)
-        app = _app()
-
-        warm_up(app).join()
-
-        # Not swallowed: the thread's own report is the log, and nothing was kept
-        # that would hide the failure from whoever asks next.
-        assert [str(error) for error in reported] == ["a model the schema cannot describe"]
-        with pytest.raises(ValueError, match="cannot describe"):
-            app.openapi()
 
 
 class TestTheConsoleServerWarmsItBeforeItIsReady:

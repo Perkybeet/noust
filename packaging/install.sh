@@ -137,7 +137,7 @@ target_for() {
 # END TARGETS
 
 # BEGIN REQUIREMENTS (generated: scripts/sync_install_targets.py; do not edit by hand)
-REQ_MEMORY_MB_FLOOR=512
+REQ_MEMORY_MB_FLOOR=768
 REQ_MEMORY_MB_MIN=1024
 REQ_CPUS_FLOOR=1
 REQ_CPUS_MIN=1

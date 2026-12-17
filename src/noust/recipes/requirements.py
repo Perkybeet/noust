@@ -9,7 +9,7 @@ one; a native product has to say. A recipe's needs are three kinds, each
 checked by the code that already knows how:
 
 - **tools**: what its deployer runs (Docker with the Compose plugin for a
-  stack, Node and a package manager for a Node application), asked of
+  stack, Node and a package manager for a Node application, PHP-FPM for a PHP one), asked of
   :func:`noust.core.dependencies.check_deployment_ready`;
 - **a runtime**: the language version the recipe pins in ``build.runtime``
   (``node@22``, ``python@3.12``, ``php@8.3``), asked of
@@ -20,12 +20,13 @@ checked by the code that already knows how:
 install passes before a database or a directory exists, so a server that cannot
 run the recipe says so with every missing piece and the command for each,
 instead of failing in the middle. With ``install`` it installs what Noust knows
-how to install (a runtime, an engine) first; Docker and an operating system
+how to install (a runtime, an engine, PHP) first; Docker and an operating system
 package are never installed on its own.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from noust.core.dependencies import check_deployment_ready
@@ -56,7 +57,9 @@ class Requirement:
         detail: What was found, or what is missing.
         fix: The command that provides it, when there is one.
         installable: Whether the install can provide it itself when asked
-            (a runtime, a database engine).
+            (a runtime, a database engine, a piece of the server's software).
+        component: For a tool the server's software manager installs, which one
+            (``php``); what the install asks it for.
     """
 
     kind: str
@@ -65,6 +68,7 @@ class Requirement:
     detail: str
     fix: str | None = None
     installable: bool = False
+    component: str | None = None
 
     def to_dict(self) -> dict[str, object]:
         """
@@ -83,12 +87,17 @@ class Requirement:
         }
 
 
-def check_requirements(recipe: Recipe) -> list[Requirement]:
+def check_requirements(
+    recipe: Recipe, *, tools_missing: Sequence[str] | None = None
+) -> list[Requirement]:
     """
     Look at what a recipe needs and report each piece. Changes nothing.
 
     Args:
         recipe: The recipe.
+        tools_missing: What the readiness check already found missing, when the caller asked it
+            (the create command does, before anything else): it is not asked a second time.
+            None to ask.
 
     Returns:
         One entry per tool, runtime and service, met or not, and one for the
@@ -97,7 +106,7 @@ def check_requirements(recipe: Recipe) -> list[Requirement]:
     """
     if not recipe.available:
         return []
-    found = _tools(recipe)
+    found = _tools(recipe, tools_missing)
     found.extend(_runtime(recipe))
     found.extend(_services(recipe))
     found.extend(_source())
@@ -135,24 +144,62 @@ def _source() -> list[Requirement]:
     ]
 
 
-def _tools(recipe: Recipe) -> list[Requirement]:
+def _tools(recipe: Recipe, tools_missing: Sequence[str] | None = None) -> list[Requirement]:
     """
     Check the tools the recipe's deployer runs.
 
     Args:
         recipe: The recipe.
+        tools_missing: What the readiness check found missing, when it was already asked.
 
     Returns:
         A requirement per missing tool, or one met entry naming the check.
     """
-    ready, missing, _warnings = check_deployment_ready(recipe.app_type, **readiness_options())
-    if ready:
+    if tools_missing is None:
+        ready, missing, _warnings = check_deployment_ready(recipe.app_type, **readiness_options())
+        tools_missing = [] if ready else missing
+    if not tools_missing:
         label = "Docker with the Compose plugin" if recipe.kind == "compose" else "build tools"
         return [Requirement(TOOL, label, True, "found")]
-    return [
-        Requirement(TOOL, item, False, "not found on this server", fix=_tool_fix(item))
-        for item in missing
-    ]
+    return [_missing_tool(item) for item in tools_missing]
+
+
+#: The readiness check names a PHP application's missing server with this word; the piece of the
+#: server's software that provides it is the component of the same purpose.
+_TOOL_COMPONENTS = {"php-fpm": "php"}
+
+
+def _missing_tool(item: str) -> Requirement:
+    """
+    Turn what the readiness check said was missing into a requirement.
+
+    Args:
+        item: One entry of its list: ``name: what it is for`` for most, the bare name for
+            Docker's.
+
+    Returns:
+        The requirement: PHP-FPM is the one Noust installs (with the software it already
+        manages); the rest it points at.
+    """
+    name, _, said = item.partition(": ")
+    component = _TOOL_COMPONENTS.get(name.strip().lower())
+    if component is not None:
+        return Requirement(
+            TOOL,
+            name.strip(),
+            False,
+            "not found on this server",
+            fix=f"noust server software install {component}",
+            installable=True,
+            component=component,
+        )
+    return Requirement(
+        TOOL,
+        name.strip(),
+        False,
+        said or "not found on this server",
+        fix=_tool_fix(item),
+    )
 
 
 def _tool_fix(item: str) -> str | None:
@@ -287,13 +334,16 @@ def refuse_unmet(
     install: bool,
     logger: Logger,
     kinds: tuple[str, ...] = (RUNTIME, SERVICE, SOURCE),
+    tools_missing: Sequence[str] | None = None,
 ) -> None:
     """
     Stop an install before anything exists when the server cannot run the recipe.
 
-    With ``install``, the runtimes and database engines that are missing are
-    installed first (the same installs ``noust runtime install`` and ``noust
-    db install`` do), and what cannot be installed that way still stops it.
+    With ``install``, the runtimes, the database engines and the PHP that are
+    missing are installed first, all of them in one go (the same installs
+    ``noust runtime install``, ``noust db install`` and ``noust server software
+    install`` do), and what cannot be installed that way still stops it, named
+    together with whatever else is missing.
 
     Args:
         recipe: The recipe.
@@ -302,12 +352,18 @@ def refuse_unmet(
         kinds: Which kinds of requirement stop the install. The tools a
             deployer runs are checked by the deployment's own readiness check,
             so they are not asked twice by default.
+        tools_missing: What the readiness check already found missing, when the
+            caller asked it before: it is not asked again to judge the tools.
 
     Raises:
         RecipeError: Something is missing: every missing piece is named with
             the command that provides it.
     """
-    missing = [item for item in unmet(check_requirements(recipe)) if item.kind in kinds]
+    missing = [
+        item
+        for item in unmet(check_requirements(recipe, tools_missing=tools_missing))
+        if item.kind in kinds
+    ]
     if not missing:
         return
     if install:
@@ -340,9 +396,12 @@ def _install(item: Requirement) -> None:
         item: A requirement with ``installable`` set.
 
     Raises:
-        NoustError: The runtime manager or the database service refused.
+        NoustError: The runtime manager, the database service or the server's
+            software manager refused.
     """
-    if item.kind == RUNTIME:
+    if item.kind == TOOL and item.component is not None:
+        install_component(item.component)
+    elif item.kind == RUNTIME:
         from noust.managers.runtimes import RuntimeManager
 
         RuntimeManager().ensure(parse_runtime(item.name, field="build.runtime"))
@@ -350,3 +409,22 @@ def _install(item: Requirement) -> None:
         from noust.managers.database.service import DatabaseService
 
         DatabaseService().install_engine(item.name)
+
+
+def install_component(component: str) -> None:
+    """
+    Install a piece of the server's software, as ``noust server software install`` does.
+
+    It goes through the software manager, so the package manager, the ledger of what Noust
+    installed and the audit trail are the ones of that command, and a dry run is a rehearsal.
+
+    Args:
+        component: The component's id (``php``).
+
+    Raises:
+        NoustError: The software manager refused or the package manager failed.
+    """
+    from noust.managers.server.context import ServerContext
+    from noust.managers.server.facts import FactCache
+
+    ServerContext(cache=FactCache(background=False)).software.install(component)

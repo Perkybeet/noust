@@ -45,8 +45,13 @@ noust monitor test-email    # send one email to the recipients, to prove the set
 
 The unit is `noust-monitor.service`. It runs `noust monitor run` as root, restarts on failure,
 and is sandboxed (`NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome=read-only`,
-`PrivateDevices`). The console has the same controls under Server > System, and the Overview
-says when the history is not being recorded, why, and what to run.
+`PrivateDevices`). It writes in `/var/lib/noust` and `/etc/noust` and nowhere else, and the unit is
+written knowing where the store is: a server whose store never left `~/.local/share/noust` gets that
+directory too (the directory, because SQLite's write-ahead log is made beside the file) and nothing
+else. A unit written before that cannot write such a store; `noust setup doctor` names it, and
+`noust monitor install` writes it again (an upgrade of the package does). The console has the same
+controls under Server > System, and the Overview says when the history is not being recorded, why,
+and what to run.
 
 The package installs and enables the monitor on install, and on an upgrade that finds none,
 because the charts' history is recorded here (see [Metrics history](#metrics-history)). It

@@ -184,3 +184,30 @@ def dump_set_fields(model: BaseModel) -> dict[str, Any]:
     if PYDANTIC_V2:
         return model.model_dump(exclude_unset=True)
     return model.dict(exclude_unset=True)
+
+
+def plain_subclass_checks() -> bool:
+    """
+    Make ``issubclass`` and ``isinstance`` against a pydantic 1 model keep nothing (item 207).
+
+    A pydantic 1 model is an ``ABCMeta`` class, so ``issubclass(x, Model)`` asks every subclass of
+    the model, and theirs, and each one remembers ``x`` in its own cache: the check costs memory in
+    as many models as there are, every time it is made about a class it has not met. pydantic and
+    FastAPI make it about the type of every field they build and every schema they write, and the
+    API has three thousand models: 1.3 million weak references (450 MB) on Ubuntu 24.04 after the
+    routes were built, as many again after the OpenAPI schema. The models register no virtual
+    subclass, so the ordinary ``type`` check gives the same answers and keeps nothing.
+
+    Applied once, when ``noust.web`` loads, before any model of the API is built. pydantic 2 does
+    not fill the caches this way and is left as it is.
+
+    Returns:
+        True when it changed the metaclass, False when pydantic 2 is installed or it already had.
+    """
+    if PYDANTIC_V2:
+        return False
+    metaclass = type(BaseModel)
+    if "__subclasscheck__" in vars(metaclass):
+        return False
+    metaclass.__subclasscheck__ = type.__subclasscheck__  # type: ignore[method-assign,assignment]
+    return True

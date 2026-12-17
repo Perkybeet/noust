@@ -141,10 +141,16 @@ runs the same check before a database or a directory exists, and a server that c
 is refused with every missing piece named at once.
 
 `--install-requirements` (`install_requirements` in the API, which needs the server's permission and
-sudo mode, as installing a package as root does) installs what Noust knows how to install, a runtime
-or a database engine, and still stops for what it does not: Docker, or an engine that is installed
-but stopped. There is no Java deployer in Noust, so there is no Java runtime to check. The console
-shows the same list on the recipe's page and in the new-application wizard before anything is made.
+sudo mode, as installing a package as root does) installs what Noust knows how to install, a runtime,
+PHP-FPM (through `noust server software install php`) or a database engine, all of them in one go, and
+still stops for what it does not: Docker, or an engine that is installed but stopped. There is no Java
+deployer in Noust, so there is no Java runtime to check. The console shows the same list on the
+recipe's page and in the new-application wizard before anything is made.
+
+On a server that was just installed WordPress asks for PHP and a database engine, and neither is
+there. `noust create --recipe wordpress -d blog.example.com` says both at once, with the command for
+each and the option that installs them; `--install-requirements` (it is on `noust create` as well as
+on `noust recipe install`) does it and goes on with the deployment.
 
 ## Backups from the first day
 

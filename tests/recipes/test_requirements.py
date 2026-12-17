@@ -30,6 +30,12 @@ from tests.recipes.factory import compose_recipe, native_recipe, use_demo_assets
 
 pytestmark = pytest.mark.real_requirements
 
+#: What the readiness check says when PHP-FPM is not on the server, as it says it.
+PHP_MISSING = (
+    "php-fpm: PHP-FPM is required for PHP applications. Install it: "
+    "apt-get install -y php-fpm php-mysql"
+)
+
 
 @pytest.fixture(autouse=True)
 def demo_assets(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -86,8 +92,14 @@ def machine(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
             state.installed.append(engine)
             state.engines[engine] = "running"
 
+    def install_component(component: str) -> None:
+        state.installed.append(component)
+        if component == "php":
+            state.tools_missing = [item for item in state.tools_missing if item != PHP_MISSING]
+
     monkeypatch.setattr("noust.managers.runtimes.RuntimeManager", Runtimes)
     monkeypatch.setattr("noust.managers.database.service.DatabaseService", Databases)
+    monkeypatch.setattr("noust.recipes.requirements.install_component", install_component)
     return state
 
 
@@ -232,6 +244,166 @@ class TestTheGate:
             refuse_unmet(stack(), install=False, logger=Logger(), kinds=(TOOL,))
 
 
+def wordpress() -> Recipe:
+    """The recipe whose first run on a server just installed asked for two things by hand."""
+    from noust.recipes import get_recipe
+
+    return get_recipe("wordpress")
+
+
+class TestAServerJustInstalled:
+    """
+    ``noust create --recipe wordpress`` on a server with neither PHP nor a database engine
+    (item 210): it said the first thing it found, the operator installed it, and the second came
+    after the first run again.
+    """
+
+    def test_php_is_a_tool_noust_installs_with_the_software_it_already_manages(
+        self, machine: SimpleNamespace
+    ) -> None:
+        machine.tools_missing = [PHP_MISSING]
+
+        [php] = [item for item in check_requirements(wordpress()) if item.kind == TOOL]
+
+        assert (php.met, php.installable) == (False, True)
+        assert php.fix == "noust server software install php"
+        assert php.name == "php-fpm"
+
+    def test_the_command_it_says_to_run_is_one_the_command_line_has(
+        self, machine: SimpleNamespace
+    ) -> None:
+        machine.tools_missing = [PHP_MISSING]
+        [php] = [item for item in check_requirements(wordpress()) if item.kind == TOOL]
+        assert php.fix is not None
+
+        result = CliRunner().invoke(cli, [*php.fix.split()[1:], "--help"])
+
+        assert result.exit_code == 0, result.output
+
+    def test_the_tools_the_caller_already_asked_are_not_asked_again(
+        self, machine: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        asked: list[str] = []
+        monkeypatch.setattr(
+            "noust.recipes.requirements.check_deployment_ready",
+            lambda *a, **k: asked.append("asked") or (True, [], []),
+        )
+
+        found = check_requirements(wordpress(), tools_missing=[PHP_MISSING])
+
+        assert asked == []
+        assert [item.name for item in found if item.kind == TOOL] == ["php-fpm"]
+
+    def test_everything_that_is_missing_is_said_at_once_with_what_runs_each_and_the_offer(
+        self, machine: SimpleNamespace
+    ) -> None:
+        with pytest.raises(RecipeError) as refused:
+            refuse_unmet(
+                wordpress(),
+                install=False,
+                logger=Logger(),
+                kinds=(TOOL, RUNTIME, SERVICE, SOURCE),
+                tools_missing=[PHP_MISSING],
+            )
+
+        said = refused.value.message
+        assert "php-fpm" in said and "mysql" in said
+        details = refused.value.details or ""
+        assert "noust server software install php" in details
+        assert "noust db install mysql" in details
+        assert "--install-requirements" in details
+        assert machine.installed == []
+
+    def test_install_provides_php_and_the_engine_together(self, machine: SimpleNamespace) -> None:
+        machine.tools_missing = [PHP_MISSING]
+
+        refuse_unmet(
+            wordpress(),
+            install=True,
+            logger=Logger(),
+            kinds=(TOOL, RUNTIME, SERVICE, SOURCE),
+            tools_missing=list(machine.tools_missing),
+        )
+
+        assert sorted(machine.installed) == ["mysql", "php"]
+
+    def test_a_tool_noust_never_installs_still_stops_an_install_and_is_named_with_the_rest(
+        self, machine: SimpleNamespace
+    ) -> None:
+        machine.tools_missing = [PHP_MISSING, "nginx/apache2: A web server is required"]
+
+        with pytest.raises(RecipeError) as refused:
+            refuse_unmet(
+                wordpress(),
+                install=True,
+                logger=Logger(),
+                kinds=(TOOL, RUNTIME, SERVICE, SOURCE),
+                tools_missing=list(machine.tools_missing),
+            )
+
+        assert "nginx/apache2" in refused.value.message
+        assert "php-fpm" not in refused.value.message
+        assert sorted(machine.installed) == ["mysql", "php"]
+
+
+class TestCreateWithARecipeOnAServerJustInstalled:
+    @pytest.fixture
+    def ready(self, machine: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+        """The create command's own readiness check answers from the same machine."""
+        machine.tools_missing = [PHP_MISSING]
+        monkeypatch.setattr(
+            "noust.cli.commands.webapp.check_deployment_ready",
+            lambda **_k: (not machine.tools_missing, list(machine.tools_missing), []),
+        )
+        return machine
+
+    def test_it_names_php_and_the_database_in_one_answer_and_offers_to_install_them(
+        self, ready: SimpleNamespace
+    ) -> None:
+        result = CliRunner().invoke(
+            cli, ["create", "--recipe", "wordpress", "-d", "blog.example.com", "--no-ssl"]
+        )
+
+        assert result.exit_code != 0
+        assert isinstance(result.exception, RecipeError)
+        message = str(result.exception)
+        assert "php-fpm" in message and "mysql" in message
+        assert "--install-requirements" in (result.exception.details or "")
+        assert ready.installed == []
+
+    def test_with_the_offer_taken_it_installs_both_and_goes_on(
+        self, ready: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        class Reached(Exception):
+            """Stands for everything after the gate."""
+
+        def plan(*args: Any, **kwargs: Any) -> None:
+            raise Reached
+
+        monkeypatch.setattr("noust.cli.commands.webapp.plan_recipe", plan)
+
+        result = CliRunner().invoke(
+            cli,
+            [
+                "create",
+                "--recipe",
+                "wordpress",
+                "-d",
+                "blog.example.com",
+                "--no-ssl",
+                "--install-requirements",
+            ],
+        )
+
+        assert isinstance(result.exception, Reached), result.output
+        assert sorted(ready.installed) == ["mysql", "php"]
+
+    def test_create_says_it_has_the_option(self) -> None:
+        result = CliRunner().invoke(cli, ["create", "--help"])
+
+        assert "--install-requirements" in result.output
+
+
 class TestTheInstallPassesThroughIt:
     def test_plan_recipe_refuses_before_anything_is_provisioned(
         self, monkeypatch: pytest.MonkeyPatch, recipe_store: Any
@@ -275,6 +447,22 @@ class TestTheInstallPassesThroughIt:
         )
 
         assert seen["install"] is True
+
+    def test_the_tools_are_judged_with_the_rest_so_the_console_says_php_too(
+        self, monkeypatch: pytest.MonkeyPatch, recipe_store: Any
+    ) -> None:
+        """
+        The console's job reaches no readiness check of the command line's: before a database is
+        made for WordPress it is the plan that must say PHP is missing as well.
+        """
+        from noust.recipes import deploy
+
+        seen: dict[str, Any] = {}
+        monkeypatch.setattr(deploy, "refuse_unmet", lambda recipe, **kwargs: seen.update(kwargs))
+
+        deploy.plan_recipe("uptime-kuma", "kuma.example.com", port=3001, ssl=True, logger=Logger())
+
+        assert set(seen["kinds"]) == {TOOL, RUNTIME, SERVICE, SOURCE}
 
 
 class TestTheCommand:

@@ -183,6 +183,27 @@ both (items 206 and 210).
   the console says so instead of promising that the change arrives in a few seconds
   ([central-operate.md](central-operate.md)).
 
+## What Noust costs when it is idle
+
+The console used between 300 and 800 MB before anything was deployed, depending on the system (item 207).
+Measured on a new virtual machine per system, installed from the package, with nothing deployed
+([requirements.md](requirements.md#what-noust-costs-when-it-is-idle)):
+
+| System | The console before | The console now |
+|---|---|---|
+| Ubuntu 24.04 | 797 MB | 222 MB |
+| Debian 13 | 554 MB | 389 MB |
+| Ubuntu 26.04 | 386 MB | 274 MB |
+| Debian 12 | 301 MB | 231 MB |
+| Ubuntu 22.04 | 301 MB | 212 MB |
+
+- **The API's schema is built when something asks for it**, not when the console starts: the API reference, a
+  central that forwards a call to this server for the first time, or the MCP server. The first of them waits 1 to 6
+  seconds on a machine with one processor while the rest of the console keeps answering, and the console
+  keeps 55 to 90 MB more from then on.
+- **The installer asks for 768 MB of memory instead of 512 MB.** Noust and the system together do not fit in 512
+  MB. The sizes for a small server (1 GB) and the recommended one (2 GB) are the same.
+
 ## Updates and the monitor
 
 - **The pending and security updates count every package apt lists** (item 227). A line that apt ends with the
@@ -190,6 +211,10 @@ both (items 206 and 210).
 - **A store that cannot be opened leaves no descriptor behind** (item 228). When the first statement on a new
   connection failed, the connection stayed open on the database file, one more at every attempt of
   `noust-monitor`.
+- **The monitor can write a store that never left the user's directory** (item 229). On a server whose inventory is
+  in `~/.local/share/noust`, the monitor's unit could read it and not write it, and it recorded nothing. The unit
+  opens that directory now, and `noust setup doctor` names a unit written before with the command that mends it
+  (`noust monitor install`).
 
 ## Adopting
 
@@ -227,6 +252,12 @@ framework or your own setting turns on, and what it says now tells them apart (i
 
 ## Fixes
 
+- **A recipe says everything the server lacks at once** (item 210). On a server just installed, `noust create
+  --recipe wordpress` stopped for PHP and, once that was installed, for the database engine. It names both with the
+  command for each, and `--install-requirements`, which is new on `noust create`, installs them and goes on.
+  PHP-FPM is now among what that option installs. Both ways the API has to install a recipe make the same checks.
+- **The log of an application that has not been deployed yet is empty**, not an error: `GET /api/apps/{domain}/logs`
+  answered 500 between the registration of an application and its first deployment.
 - **`noust web status` says when the console started as a date** (item 210), in the server's time zone, and
   `--json` keeps the number it had.
 - **A passkey that kept being refused with "A request is already pending" is said with its cure, and does not

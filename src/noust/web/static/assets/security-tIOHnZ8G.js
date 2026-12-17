@@ -1,0 +1,1 @@
+import{r as e}from"./SecurityPages-CNuVMyXP.js";var t=e;export{t as component};

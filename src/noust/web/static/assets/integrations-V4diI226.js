@@ -1,1 +1,0 @@
-import{n as e}from"./OwnSections-c48g-L-Y.js";var t=e;export{t as component};

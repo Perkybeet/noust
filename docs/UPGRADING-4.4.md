@@ -55,6 +55,14 @@ Three more things, outside the stacks:
   update its service stops with a message that says what falls short, and `noust web install` (as root) gives it
   the copy, and `systemctl reset-failed noust-web && systemctl restart noust-web` starts it (the reset is for a service that used up its ten starts). Running the installer again does both. [Below](#the-consoles-own-web-packages).
 - **The installer under `--json` no longer prints the console's access key.** [Below](#the-access-key-under-json).
+- **The first request that needs the API's schema waits a few seconds** after the console starts: the API
+  reference, the MCP server or a central that reaches this server. The schema is built then and no longer when the
+  console starts, which is part of what it
+  [saves in memory](CHANGELOG-4.4.md#what-noust-costs-when-it-is-idle).
+- **The installer and `noust setup doctor` ask for 768 MB of memory**, where they asked for 512 MB. A server under it
+  that runs Noust today keeps running it, and the doctor now reports its memory as a failure.
+- **The monitor's unit is written again** when the package is updated. Where Noust was installed with pip, run
+  `noust monitor install` if `noust setup doctor` says that the monitor cannot write the store.
 - **A database with a very long name gets its backup scheduled.** [Below](#a-database-with-a-long-name).
 
 Check: run `noust setup compose-gate`, then `noust health`. Every stack is under the check

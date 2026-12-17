@@ -37,6 +37,7 @@ from noust.core.server_text import Param, ServerText, say
 from noust.core.utils import command_exists, run_command
 from noust.managers.server import platforms, requirements
 from noust.managers.store_location import StoreLocation, assess
+from noust.monitor import unit_paths
 
 logger = logging.getLogger(__name__)
 
@@ -956,7 +957,9 @@ def limits_section(systemd_dir: Path | None = None) -> DoctorSection | None:
     return DoctorSection("Noust's own units", tuple(items), key="limits")
 
 
-def store_section(location: StoreLocation | None = None) -> DoctorSection | None:
+def store_section(
+    location: StoreLocation | None = None, systemd_dir: Path | None = None
+) -> DoctorSection | None:
     """
     Say when Noust's store is not in the state directory, and what moves it there.
 
@@ -966,8 +969,13 @@ def store_section(location: StoreLocation | None = None) -> DoctorSection | None
     unseen. ``noust setup move-store`` moves the whole folder, the secrets sealed again under the
     key of where they go.
 
+    Where it is outside, the monitor's unit must open its directory too (item 229): a unit
+    written before that only opens the state directory leaves the monitor reading a store it
+    cannot write, and is named with the command that writes it again.
+
     Args:
         location: Where the store is; the machine's unless a test describes another.
+        systemd_dir: Where the units are; the system's unless a test describes another machine.
 
     Returns:
         The section, or None when the store is where it should be (or could not be found: the
@@ -991,7 +999,38 @@ def store_section(location: StoreLocation | None = None) -> DoctorSection | None
     ]
     if found.orphan is not None:
         items.append(item("info", "doctor.store.orphan", path=str(found.orphan)))
+    closed = _monitor_cannot_write(found, systemd_dir)
+    if closed is not None:
+        items.append(closed)
     return DoctorSection("Noust's store", tuple(items), key="store")
+
+
+def _monitor_cannot_write(location: StoreLocation, systemd_dir: Path | None) -> DoctorItem | None:
+    """
+    Say when the monitor's unit does not let it write the store where it is.
+
+    Args:
+        location: Where the store is, outside the state directory.
+        systemd_dir: Where the units are; the system's when None.
+
+    Returns:
+        The warning, or None when there is no unit (a monitor never installed is no finding) or it
+        opens the directory.
+    """
+    directory = systemd_dir if systemd_dir is not None else SYSTEMD_DIR
+    try:
+        text = (directory / f"{paths.MONITOR_UNIT}.service").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    if unit_paths.lets_write(text, location.store.parent, state=location.state):
+        return None
+    return item(
+        "warn",
+        "doctor.store.monitor_closed",
+        fix=_UNIT_REWRITES[paths.MONITOR_UNIT],
+        unit=paths.MONITOR_UNIT,
+        directory=str(location.store.parent),
+    )
 
 
 def stapling_section(sites_dir: Path | None = None) -> DoctorSection | None:

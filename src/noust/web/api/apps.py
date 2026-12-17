@@ -95,7 +95,7 @@ from noust.managers.database.service import OWN_DATABASE_TYPES, DatabaseService
 from noust.managers.port_claims import PortClaims
 from noust.managers.rollback_manager import RollbackManager
 from noust.managers.service_manager import ResourceLimits, ServiceManager
-from noust.managers.supervision import service_control
+from noust.managers.supervision import read_logs, service_control
 from noust.recipes import get_recipe
 from noust.recipes.deploy import refuse_conflicts, require_available, with_database
 from noust.terminal.targets import validate_service
@@ -113,7 +113,7 @@ from noust.web.api.deps import (
     strict_domain,
 )
 from noust.web.api.first_deploys import remember_attempt
-from noust.web.api.recipe_root import confirm_root_equivalent
+from noust.web.api.recipe_root import confirm_recipe
 from noust.web.api.scope import resolve_target_for
 from noust.web.auth import (
     actor_label,
@@ -1117,7 +1117,7 @@ def create_app(
         with_database(recipe, body.recipe_database)  # refused now, not by the job
         refuse_conflicts(source=body.source, app_type=body.app_type)
         require_available(recipe)
-        confirm_root_equivalent(recipe, domain, body.accept_root_equivalent, request, session)
+        confirm_recipe(recipe, domain, body, request, session)
     elif body.compose_document is not None:
         if body.source or container is not None:
             raise ValidationError(
@@ -1658,8 +1658,7 @@ def get_app_logs(
     chosen = validate_service(service)
 
     if app is not None and is_compose_backed(app.app_type):
-        # What the containers printed, with their secrets masked: the unit only
-        # ran 'docker compose up -d' once and says nothing of the application.
+        # The containers' output, secrets masked: the unit only ran 'compose up -d' once.
         from noust.deployers.docker_compose import stack_deployer
 
         deployer = stack_deployer(app)
@@ -1678,11 +1677,11 @@ def get_app_logs(
             services=services,
         )
 
-    logs = service_control(ServiceManager, verbose=False).logs(app_name, lines=lines)
+    control = service_control(ServiceManager, verbose=False)
+    logs = read_logs(control, app_name, lines, registered=app is not None)
     logs = logs or "No logs available"
 
-    # The application's own output is whatever it printed: a token in a debug
-    # line is as readable here as in any file (checklist G-12).
+    # The application's output may hold a token in a debug line (checklist G-12).
     return AppLogsResponse(domain=validated, logs=scrubber_for(validated).scrub(logs), lines=lines)
 
 

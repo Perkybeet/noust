@@ -248,7 +248,7 @@ and `tests/test_privacy.py` fails if a change adds a way out that is not declare
 ## Requirements
 
 - **Operating system and processor**: Debian 12 and 13, Ubuntu 22.04, 24.04 and 26.04, Fedora, openSUSE Leap and Tumbleweed, and the RHEL family through pip; amd64 and arm64, Raspberry Pi 64-bit included ([docs/PLATFORMS.md](https://noust.dev/docs/start/platforms/) says what each is, and what was tested where).
-- **Memory**: 2 GB recommended. With nothing deployed, Noust itself uses 650 to 900 MB installed from the packages, and about 400 MB installed with pip
+- **Memory**: 2 GB recommended. With nothing deployed, Noust itself (the console and the monitor) uses 300 to 500 MB installed from the packages
 - **Python**: 3.10 to 3.14
 - **Privileges**: root
 - **Installed by `noust setup init` when missing**: nginx or Apache, certbot, git, Node.js

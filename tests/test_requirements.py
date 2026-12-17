@@ -287,7 +287,7 @@ def test_memory_under_the_floor_is_a_failure(machine: dict[str, object]) -> None
     memory = section(machine)[0]
 
     assert memory.status == "fail"
-    assert "under the 512 MB Noust needs to run" in memory.text
+    assert "under the 768 MB Noust needs to run" in memory.text
 
 
 def test_swap_is_shown_next_to_the_memory(machine: dict[str, object]) -> None:

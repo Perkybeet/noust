@@ -1,0 +1,1 @@
+import{Ko as e}from"./routes-Bh8Lb0_m.js";import{t}from"./SettingsShell-84H_fwtm.js";import{Ir as n}from"./routes-work-BZcO6-lj.js";var r=n();function i(){return(0,r.jsx)(t,{children:(0,r.jsx)(e,{})})}export{i as component};

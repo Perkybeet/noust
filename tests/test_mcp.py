@@ -12,6 +12,7 @@ model has to give; what makes it accountable is the audit trail.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import Iterator
 from pathlib import Path
@@ -227,6 +228,63 @@ class TestTheTransport:
         )
 
         assert response.json()["error"]["code"] == -32600
+
+
+class TestTheSchemaIsBuiltOffTheLoop:
+    """
+    The API's schema is built by whoever asks first, and building it takes seconds.
+
+    It used to be built at start, in a thread. Now that nothing builds it before it is
+    asked for, a call that builds it on the event loop would stop every request and the
+    event stream for as long as it takes.
+    """
+
+    @pytest.fixture
+    def builds_on_loop(self, world: World, monkeypatch: pytest.MonkeyPatch) -> list[bool]:
+        """
+        The application's schema builder, noting whether a build ran on the event loop.
+
+        Reading the schema once it exists is cheap and may happen anywhere; only the call
+        that has to build it is the one that must not hold the loop.
+
+        Args:
+            world: The server.
+            monkeypatch: Patching helper, scoped to the test.
+
+        Returns:
+            One entry per build: true when it was made on a thread that runs an event loop.
+        """
+        app = world.client.app
+        build = app.openapi  # type: ignore[attr-defined]
+        app.openapi_schema = None  # type: ignore[attr-defined]
+        calls: list[bool] = []
+
+        def noting() -> Any:
+            if app.openapi_schema is None:  # type: ignore[attr-defined]
+                try:
+                    asyncio.get_running_loop()
+                except RuntimeError:
+                    calls.append(False)
+                else:
+                    calls.append(True)
+            return build()
+
+        monkeypatch.setattr(app, "openapi", noting)
+        return calls
+
+    def test_listing_the_tools_does_not_build_it_on_the_loop(
+        self, world: World, builds_on_loop: list[bool]
+    ) -> None:
+        result(world, "alice", "tools/list")
+
+        assert builds_on_loop and not any(builds_on_loop)
+
+    def test_calling_a_tool_does_not_build_it_on_the_loop(
+        self, world: World, builds_on_loop: list[bool]
+    ) -> None:
+        call(world, "alice", "list_applications")
+
+        assert builds_on_loop and not any(builds_on_loop)
 
 
 class TestWhatIsOffered:

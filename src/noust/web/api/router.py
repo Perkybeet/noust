@@ -125,6 +125,7 @@ from noust.web.api.mcp import router as mcp_router
 from noust.web.api.metrics import app_router as app_metrics_router
 from noust.web.api.metrics import router as metrics_router
 from noust.web.api.monitor import router as monitor_router
+from noust.web.api.mount_table import MountTable
 from noust.web.api.node_enroll import router as node_enroll_router
 from noust.web.api.node_link import router as node_link_router
 from noust.web.api.nodes import router as nodes_router
@@ -238,7 +239,7 @@ def node_proxy_router() -> APIRouter:
 # forget it (noust.web.api.approvals).
 # The last one only watches: it tells the long operations that answer on their request (a list the
 # server holds, noust.web.operations), after every guard has let the request through.
-router = APIRouter(
+router = MountTable(
     dependencies=[
         Depends(require_auth),
         Depends(enforce_scope),

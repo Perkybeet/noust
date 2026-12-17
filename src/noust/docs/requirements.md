@@ -27,16 +27,18 @@ or its own installation stops working, so the installer refuses (`--force` tries
 installer says so and asks (`--yes` accepts), and the doctor warns. The **recommended** size is
 what the figures below are comfortable at; nothing is judged against it.
 
-**Plan on 2 GB of memory for 4.3.0.** Installed from the packages, its console and its monitor use 650
-to 900 MB before you deploy anything ([measured below](#what-noust-costs-when-it-is-idle)). The floor and
-the minimum in the table are the sizes the installer of 4.3.0 checks, and they are too low for that: the
-installer accepts a server with 1 GB, and little of it is left for your applications.
+**Plan on 2 GB of memory.** Installed from the packages, its console and its monitor use 300 to 500 MB
+before you deploy anything ([measured below](#what-noust-costs-when-it-is-idle)), and the system itself
+takes about 200 MB. The floor and the minimum in the table are the sizes the installer checks: a server
+with 1 GB runs Noust with 300 to 500 MB left for your applications, and one at the floor (768 MB) runs
+it with little left for anything else. Up to 4.3 the floor was 512 MB, which does not hold Noust and
+the system together.
 
 <!-- BEGIN REQUIREMENTS (generated: scripts/sync_install_targets.py) -->
 
 | | Floor: below it Noust is not installed | Minimum: below it the installer asks and `noust setup doctor` warns | Recommended |
 |---|---|---|---|
-| **Memory** | 512 MB | 1 GB | 2 GB |
+| **Memory** | 768 MB | 1 GB | 2 GB |
 | **Processors** | 1 processor | 1 processor | 2 processors |
 | **Free disk** | 3 GB | 10 GB | 20 GB |
 
@@ -58,21 +60,44 @@ with the command that frees them. The installer asks the same before it installs
 Noust has two long-running processes: the console (`noust-web`) and the monitor
 (`noust-monitor`). Everything else it does happens in commands and jobs that finish.
 
-How much memory they use depends on how Noust was installed, because the packages use the FastAPI and
-pydantic of the distribution, and pip brings recent ones:
+How much memory they use depends on the packages the console runs on, because the distribution's
+FastAPI and pydantic are not the same on every system:
 
-| Installed from | System | `noust-web` | `noust-monitor` | Together |
-|---|---|---|---|---|
-| Packages | Debian 13 | 554 MB | 102 MB | 656 MB |
-| Packages | Ubuntu 24.04 | 796 MB | 91 MB | 887 MB |
-| pip | Debian 12 | 289 MB | 95 MB | 384 MB |
-| pip | Ubuntu 22.04 | 296 MB | 85 MB | 381 MB |
+| System | The console runs on | `noust-web` | `noust-monitor` | Together | `noust-web` once the API schema has been asked for |
+|---|---|---|---|---|---|
+| Debian 13 | the system's packages (FastAPI 0.115, pydantic 2.10) | 389 MB | 103 MB | 492 MB | 463 MB |
+| Debian 12 | a copy of its own (FastAPI 0.168, pydantic 2.14) | 231 MB | 96 MB | 326 MB | 304 MB |
+| Ubuntu 22.04 | a copy of its own (FastAPI 0.162, pydantic 2.14) | 212 MB | 86 MB | 298 MB | 300 MB |
+| Ubuntu 24.04 | the system's packages (FastAPI 0.101, pydantic 1.10) | 222 MB | 91 MB | 313 MB | 277 MB |
+| Ubuntu 26.04 | the system's packages (FastAPI 0.118, pydantic 2.12) | 274 MB | 110 MB | 384 MB | 345 MB |
 
-The figures are the median resident memory over 60 seconds, after a 120 second warm-up, of Noust 4.3.0 as
-the installer leaves it, with the monitor turned on (`noust monitor enable`) and no applications deployed.
-Each one is a new virtual machine with 1 processor and 2 GB, booted from the distribution's own cloud image.
-The monitor reached 137 MB for a moment, and the two processes together used less than a tenth of that
-processor.
+The figures are the median resident memory over 60 seconds, after the console has answered its first
+request and a 120 second warm-up, of Noust as the packages leave it, with the monitor turned on
+(`noust monitor enable`) and no applications deployed. Each one is a new virtual machine with 1 processor
+and 2 GB, booted from the distribution's own cloud image. On Debian 12 and Ubuntu 22.04 a console that
+nobody has opened is about 25 MB smaller than these; on Debian 13 the first request changes nothing.
+The monitor varies by about 10 MB from one run to the next.
+
+The last column is a console that has built its API schema, a document of more than a thousand operations
+that stays in memory once it exists. Nothing builds it at start: the API reference page, a central
+forwarding a call to this server for the first time and the MCP server ask for it, and the first of
+them waits a few seconds (1 to 6 on a virtual machine with one processor), while the rest of the
+console keeps answering. A server that a central
+manages ends up in the last column, and one that nobody manages stays in the fourth.
+
+Installed with pip (`--method pip`) the console runs on recent packages, the same stack as Debian 12
+and Ubuntu 22.04 above; it was not measured separately.
+
+Before the three changes below, on the same machines, the two processes used 660 MB on Debian 13 (the console
+554 MB), 891 MB on Ubuntu 24.04 (797 MB), 390 MB on Debian 12, 379 MB on Ubuntu 22.04 and 500 MB on
+Ubuntu 26.04. Where it went: on a system whose pydantic is 1.x (Ubuntu 24.04), every class check against
+a model kept a weak reference in each of the thousands of model classes, more than a million of them
+and most of the 575 MB that Ubuntu 24.04 gave back; on a FastAPI older than 0.13x (Debian 13) the API's
+routes were built again for every router they were included through, three or four copies of each; and
+the API schema was built at start and kept (55 to 90 MB, on every system). The first is one line in
+`noust/web/pydantic_compat.py`, the second is `noust/web/api/mount_table.py`, and the third is the
+schema being built when something asks for it. `tests/test_web_memory_budget.py` holds the three by
+counts that do not depend on the machine.
 
 How it is measured, so you can repeat it on your own server:
 
@@ -82,7 +107,9 @@ python scripts/measure_idle.py --attach --warmup 120 --seconds 60 --markdown
 
 With `--attach` the script finds `noust-web` and `noust-monitor` through systemd and reads the
 resident memory of each process and its children, the processor time used, the threads and the open
-files from the kernel once a second, for the window you give. Without it the script starts its own
+files from the kernel once a second, for the window you give; it also says how Noust was installed
+and which FastAPI, pydantic and Starlette the console imports, so that a figure is never read apart
+from the packages it was taken on. Without it the script starts its own
 copy of the console (`scripts/console_server.py`: the same FastAPI application under uvicorn, over a
 seeded store, with a model of systemd instead of the machine) and `noust monitor run` in a scratch
 directory, which is how a development machine measures them and gave smaller numbers (about 210 MB in

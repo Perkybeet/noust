@@ -82,6 +82,7 @@ from noust.monitor.reachability import (
 )
 from noust.monitor.signals import observe_processes
 from noust.monitor.timeseries import EVENT_UNIT_FAILED, EVENT_UNIT_RECOVERED
+from noust.monitor.unit_paths import read_write_line, store_directory
 from noust.monitor.watch_backups import BackupWatch
 from noust.monitor.watch_central import CentralWatch
 from noust.monitor.watch_certs import CertRenewalWatch
@@ -1694,7 +1695,7 @@ LogsDirectory={paths.NAME}
 # fail with EROFS. The '-' makes a missing directory no error: it is created
 # by the first command that records anything, 'noust monitor install' included.
 ReadWritePaths=-{paths.config_dir()}
-PrivateDevices=true
+{self._store_paths()}PrivateDevices=true
 RestrictSUIDSGID=true
 
 StandardOutput=journal
@@ -1704,6 +1705,32 @@ SyslogIdentifier={self.SERVICE_NAME}
 [Install]
 WantedBy=multi-user.target
 """
+
+    def _store_paths(self) -> str:
+        """
+        Write the lines that let the unit write the store where it is.
+
+        StateDirectory covers a store in the state directory. One that never left the user's
+        directory is read-only to a unit that does not open it, and the monitor failed on every
+        write with "OSError: [Errno 30] Read-only file system" (item 229).
+
+        Returns:
+            The lines, ending in a newline, or nothing when the store is in the state directory,
+            cannot be found or lives in a path a unit cannot carry.
+        """
+        try:
+            directory = store_directory(get_store().db_path, paths.state_dir())
+        except (NoustError, OSError, sqlite3.Error) as exc:
+            self.logger.debug(f"The store was not found for the unit: {exc}")
+            return ""
+        line = None if directory is None else read_write_line(directory)
+        if line is None:
+            return ""
+        return (
+            "# The store is not in the state directory: its directory, and not only the file,\n"
+            "# because SQLite makes its write-ahead log beside it.\n"
+            f"{line}\n"
+        )
 
     def install_service(self) -> bool:
         """

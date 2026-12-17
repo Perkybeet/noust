@@ -56,7 +56,7 @@ from noust.recipes.model import (
     RecipeBuild,
 )
 from noust.recipes.render import render_value
-from noust.recipes.requirements import refuse_unmet
+from noust.recipes.requirements import RUNTIME, SERVICE, SOURCE, TOOL, refuse_unmet
 from noust.recipes.variables import (
     DeploymentContext,
     refuse_compose_dollar,
@@ -446,8 +446,14 @@ def plan_recipe(
         refuse_compose_dollar(recipe.title, overrides)
 
     # Still nothing exists: a server that cannot run the recipe says so now,
-    # with every missing piece, not in the middle of the build.
-    refuse_unmet(recipe, install=install_requirements, logger=logger)
+    # with every missing piece (the tools of its deployer too: WordPress without PHP-FPM is
+    # told before its database is made), not in the middle of the build.
+    refuse_unmet(
+        recipe,
+        install=install_requirements,
+        logger=logger,
+        kinds=(TOOL, RUNTIME, SERVICE, SOURCE),
+    )
 
     # Still nothing exists: the extra addresses are judged and given their ports now.
     entrypoints, chosen = plan_entrypoints(

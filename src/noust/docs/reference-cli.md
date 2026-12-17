@@ -5901,6 +5901,7 @@ noust create [OPTIONS]
 | `--database` | Create a database for the application before its first build, owned by an account of its own, with its connection string in the environment (DATABASE_URL, REDIS_URL for Redis). NAME defaults to one derived from the domain. Not with --recipe. |  |
 | `--database-version` | The version of the --database engine, such as 17 or 11.4. The installed one when omitted; one the server does not run is refused with what it runs. |  |
 | `--install-database` | Install the --database engine, in --database-version, when it is not installed. Installs packages: the same as 'noust db install'. |  |
+| `--install-requirements` | With --recipe, install what the recipe needs and this server lacks (PHP, the language runtime, the database engine) instead of stopping and saying what to run. Installs packages. |  |
 | `--database-instance` | Make the --database on this instance Noust runs ('noust db instance list') instead of the host's engine. One is also chosen by itself when --database-version is what an instance runs and the host does not. |  |
 | `--compose-file` | Compose file to use, relative to the project. Detected when omitted. |  |
 | `--compose-profiles` | Activate this Docker Compose profile. Repeat to activate several. |  |

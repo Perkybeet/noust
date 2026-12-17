@@ -28,13 +28,13 @@ says why. Install on a release that is, or try at your own risk with `--force`.
 ## The machine is too small
 
 ```text
-warning: Memory is 384 MB, under the 512 MB Noust needs to run. Builds are what need it; a swap file helps (noust server swap create).
+warning: Memory is 384 MB, under the 768 MB Noust needs to run. Builds are what need it; a swap file helps (noust server swap create).
 error: This machine is smaller than Noust can run on.
 The sizes are in docs/requirements.md. Run it again with --force to try anyway.
 ```
 
 The warnings above the error say which size is short: memory, processors or free disk. Below
-1 GB of memory or 10 GB of free disk, the installer warns and asks; below 512 MB or 3 GB, it
+1 GB of memory or 10 GB of free disk, the installer warns and asks; below 768 MB or 3 GB, it
 refuses. [Requirements](requirements.md) has the sizes, and what a build needs
 on top.
 

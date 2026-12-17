@@ -1239,6 +1239,9 @@ export const serverText: Catalog<typeof en> = {
       },
     },
     store: {
+      monitor_closed: {
+        text: "{unit} no puede escribir el almacén: su unidad solo le deja escribir en el directorio de estado, y el almacén está en {directory}. El monitor lo lee y falla en cada escritura; una unidad escrita ahora abre ese directorio, y el monitor la toma al arrancar de nuevo",
+      },
       orphan: {
         text: "{path} es un archivo vacío que quedó donde iría el almacén: no es el almacén, y el traslado lo sustituye",
       },

@@ -983,12 +983,10 @@ async def lifespan(app: FastAPI):
     from noust.deployers.helpers.sandbox import sweep_at_start
 
     await asyncio.to_thread(sweep_at_start)
-    # Last, so the console is answering before this takes its share of the processor: the schema
-    # takes seconds to build, and the first to ask for it is a person on the API reference or a
-    # central about to forward a call here. A thread of its own, so a failure is only a log line.
-    from noust.web.api.openapi import warm_up
-
-    warming = warm_up(app)
+    # The OpenAPI schema is not built here: it is a document of a thousand operations that stays
+    # in memory once it exists, and what asks for it (the API reference, a central forwarding a
+    # call, the MCP server) waits the seconds it takes the first time. A console nobody asks
+    # keeps none of it (item 207).
     try:
         yield
     except asyncio.CancelledError:
@@ -999,11 +997,6 @@ async def lifespan(app: FastAPI):
         if not shutting_down():
             raise
     finally:
-        # The build ends before the console does: a thread still building it after the app has stopped reads
-        # what the next app (or the next test) set up, not this one's. Waited for here, on the way out, where
-        # nothing else is left to serve.
-        if warming.is_alive():
-            warming.join(15)
         settings_watcher.stop()
         stop_compose_gate()
         stop_collecting()
@@ -1180,7 +1173,7 @@ def create_app(config: SecurityConfig | None = None) -> FastAPI:
     # the package at module scope here would be circular.
     install_error_handlers(app)
 
-    app.include_router(api_router, prefix="/api")
+    api_router.include_into(app, prefix="/api")
     # Every operation behind sudo mode says so in the schema, for a central.
     install_openapi(app)
 

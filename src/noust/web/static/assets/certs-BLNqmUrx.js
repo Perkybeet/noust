@@ -1,0 +1,1 @@
+import{Yo as e,xo as t}from"./routes-Bh8Lb0_m.js";var n={all:[`certs`],details:[`cert`],detail:e=>[`cert`,e]},r=()=>e({queryKey:n.all,queryFn:({signal:e})=>t(`get`,`/api/certs`,{signal:e})});export{r as n,n as t};

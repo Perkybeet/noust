@@ -33,9 +33,10 @@ from noust.core.caller_policy import (
     Row,
 )
 from noust.core.callers import POLICED
-from noust.core.operation_classes import CHANGE_PERMISSIONS, classify_schema
+from noust.core.operation_classes import CHANGE_PERMISSIONS
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import NoustErrorRoute, require_elevated, require_person
+from noust.web.api.openapi import classify_routes
 from noust.web.permissions.principal import audit_actor
 from noust.web.pydantic_compat import bounded_list, dump_model
 
@@ -219,7 +220,10 @@ class PolicyChange(BaseModel):
 
 def _operations(request: Request) -> dict[str, tuple[int, int, int]]:
     """
-    Count what each permission governs, from the API's own schema, once per application.
+    Count what each permission governs, from the application's routes, once per application.
+
+    Read from the routes and not from the OpenAPI schema (item 207): the schema takes seconds to
+    build and stays in memory, and the first change to the table waited for it.
 
     Args:
         request: The request, for its application.
@@ -229,11 +233,12 @@ def _operations(request: Request) -> dict[str, tuple[int, int, int]]:
         decision whole)``.
     """
     app = request.app
-    schema = app.openapi()
+    routes = app.routes
     cached = getattr(app.state, _CLASSES_ATTRIBUTE, None)
-    if cached is None or cached[0] is not schema:
+    # The routes only change when somebody adds one, which an application does before it serves.
+    if cached is None or cached[0] != len(routes):
         counts: dict[str, tuple[int, int, int]] = {}
-        for found in classify_schema(schema).values():
+        for found in classify_routes(routes).values():
             if found.changes and found.permission in CHANGE_PERMISSIONS:
                 total, strong, person = counts.get(found.permission, (0, 0, 0))
                 counts[found.permission] = (
@@ -241,7 +246,7 @@ def _operations(request: Request) -> dict[str, tuple[int, int, int]]:
                     strong + int(found.strong),
                     person + int(found.person_decides),
                 )
-        cached = (schema, counts)
+        cached = (len(routes), counts)
         setattr(app.state, _CLASSES_ATTRIBUTE, cached)
     counted: dict[str, tuple[int, int, int]] = cached[1]
     return counted

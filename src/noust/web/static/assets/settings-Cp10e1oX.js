@@ -1,1 +1,0 @@
-import{Ko as e}from"./routes-C3BTcqPV.js";import{t}from"./SettingsShell-DSp5YS00.js";import{Ir as n}from"./routes-work-GSAcc4js.js";var r=n();function i(){return(0,r.jsx)(t,{children:(0,r.jsx)(e,{})})}export{i as component};

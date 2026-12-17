@@ -103,6 +103,7 @@ from noust.recipes.deploy import (
     plan_recipe,
     refuse_conflicts,
 )
+from noust.recipes.requirements import RUNTIME, SERVICE, SOURCE, TOOL, refuse_unmet
 from noust.validators.domain import should_include_www, validate_domain
 from noust.validators.environment import is_valid_env_name
 
@@ -804,12 +805,16 @@ def _create_from_recipe(
     for warning in warnings:
         logger.warning(warning)
     if not can_deploy:
-        logger.error("System is not ready for deployment")
-        for item in missing:
-            logger.error(f"  - {item}")
-        for requirement in chosen.needs:
-            logger.info(f"  {chosen.title} requires: {requirement}")
-        return 1
+        # A server just installed lacks more than one thing (PHP and the database engine for
+        # WordPress): everything the recipe asks of it is judged now, said in one answer and
+        # installed in one go when the operator asked, not one piece per run.
+        refuse_unmet(
+            chosen,
+            install=install_requirements,
+            logger=logger,
+            kinds=(TOOL, RUNTIME, SERVICE, SOURCE),
+            tools_missing=missing,
+        )
 
     overrides = {**(_read_env_file(env_file, logger) if env_file else {}), **env_vars}
 
@@ -2333,6 +2338,14 @@ def cli() -> None:
     "Installs packages: the same as 'noust db install'.",
 )
 @click.option(
+    "--install-requirements",
+    "install_requirements",
+    is_flag=True,
+    help="With --recipe, install what the recipe needs and this server lacks (PHP, the "
+    "language runtime, the database engine) instead of stopping and saying what to run. "
+    "Installs packages.",
+)
+@click.option(
     "--database-instance",
     metavar="NAME",
     help="Make the --database on this instance Noust runs ('noust db instance list') instead "
@@ -2416,6 +2429,7 @@ def create(
     database_spec: str | None,
     database_version: str | None,
     install_database: bool,
+    install_requirements: bool,
     database_instance: str | None,
     compose_file: str | None,
     compose_profiles: tuple[str, ...],
@@ -2472,6 +2486,8 @@ def create(
     database = _parse_database(database_spec) if database_spec is not None else None
     if recipe is not None and database is not None:
         raise click.UsageError("--database cannot be used with --recipe: the recipe has its own.")
+    if install_requirements and recipe is None:
+        raise click.UsageError("--install-requirements needs --recipe.")
     if (database_version or install_database or database_instance) and database is None:
         raise click.UsageError(
             "--database-version, --database-instance and --install-database need --database."
@@ -2510,6 +2526,7 @@ def create(
                 env_vars=env_vars,
                 package_manager=package_manager,
                 replace_existing=force,
+                install_requirements=install_requirements,
             )
         )
         return

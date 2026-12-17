@@ -46,15 +46,11 @@ from noust.web.api.auth import get_current_session
 from noust.web.api.deps import (
     JobAcceptedResponse,
     NoustErrorRoute,
-    ensure_elevated,
     require_elevated,
     strict_domain,
 )
-from noust.web.api.scope import require_instance_scope
 from noust.web.auth import actor_label
 from noust.web.jobs import JobType, get_job_manager
-from noust.web.permissions import Permission
-from noust.web.permissions.enforce import check_permission
 from noust.web.recipe_jobs import update_recipe_job
 
 router = APIRouter(route_class=NoustErrorRoute)
@@ -1146,11 +1142,6 @@ def install_recipe(
         raise HTTPException(status_code=404, detail=exc.message) from exc
     require_available(recipe)
     require_inputs(recipe.title, recipe.variables, body.variables)
-    if body.install_requirements:
-        # A package installed as root is the server's, whoever's application it is for.
-        require_instance_scope(Permission.SERVER_MANAGE)
-        check_permission(session, Permission.SERVER_MANAGE)
-        ensure_elevated(request, session)
     return create_app(
         CreateAppRequest(
             domain=body.domain,

@@ -23,8 +23,9 @@ from collections.abc import Callable
 from typing import Any, TypeVar, cast
 
 from noust import central
+from noust.core.exceptions import ServiceError
 
-__all__ = ["keeps_alive_with_docker", "remember_stack", "service_control"]
+__all__ = ["keeps_alive_with_docker", "read_logs", "remember_stack", "service_control"]
 
 T = TypeVar("T")
 
@@ -93,3 +94,33 @@ def remember_stack(deployer: Any) -> None:
         from noust.deployers.compose_supervisor import remember_options
 
         remember_options(deployer)
+
+
+def read_logs(control: Any, name: str, lines: int, *, registered: bool) -> str:
+    """
+    Read the log of an application, which has none before its first deployment.
+
+    An application is registered when its creation is accepted and gets its unit (or, on a container
+    host, its stack) with the first deployment: asking for the log of one that has neither is not an
+    error of the server. What is there is read as :meth:`ServiceManager.logs` reads it, guard
+    included; one nobody registered stays an error, as it was. The engine is asked whether the unit
+    is there only when reading it failed.
+
+    Args:
+        control: What :func:`service_control` returned.
+        name: The application's name.
+        lines: How many lines.
+        registered: The application is in the store.
+
+    Returns:
+        The log; nothing for a registered application with no unit yet.
+
+    Raises:
+        ServiceError: The unit is not Noust's, or there is none and the application is not registered.
+    """
+    try:
+        return str(control.logs(name, lines=lines))
+    except ServiceError:
+        if registered and not control.unit_exists(name):
+            return ""
+        raise

@@ -6229,6 +6229,9 @@ The version of the \-\-database engine, such as 17 or 11.4. The installed one wh
 .B \-\-install\-database
 Install the \-\-database engine, in \-\-database\-version, when it is not installed. Installs packages: the same as 'noust db install'.
 .TP
+.B \-\-install\-requirements
+With \-\-recipe, install what the recipe needs and this server lacks (PHP, the language runtime, the database engine) instead of stopping and saying what to run. Installs packages.
+.TP
 .B \-\-database\-instance
 Make the \-\-database on this instance Noust runs ('noust db instance list') instead of the host's engine. One is also chosen by itself when \-\-database\-version is what an instance runs and the host does not.
 .TP

@@ -99,17 +99,17 @@ class Requirement:
 
 
 #: Total memory the kernel offers, or the container's limit when that is lower. Noust's two
-#: processes idle at about 200 MB (docs/requirements.md); the web server, one application and
+#: processes idle at 300 to 500 MB (docs/requirements.md); the web server, one application and
 #: its build need the rest. A JavaScript framework's build is the heaviest thing a small server
 #: does, which is why the minimum is a gigabyte and a swap file is the advice below it.
 MEMORY = Requirement(
     key="memory",
     label="Memory",
     unit="MB",
-    floor=512,
+    floor=768,
     minimum=1024,
     recommended=2048,
-    why="Noust's own two processes idle at about 200 MB; builds and applications need the rest.",
+    why="Noust's own two processes idle at 300 to 500 MB; builds and applications need the rest.",
 )
 
 #: Processors the process may run on (the affinity mask, so a container's CPU set counts).

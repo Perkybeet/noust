@@ -1,0 +1,1 @@
+import{Wo as e}from"./routes-Bh8Lb0_m.js";function t(){return e({select:e=>(e.resolvedLocation??e.location).pathname})}function n(e){let t=e.matches.at(-1)?.fullPath??``;return t===`/fleet/$`?e.location.pathname:t}export{t as n,n as t};

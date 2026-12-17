@@ -15,6 +15,11 @@ from noust.core import web_stack
 # here first, so this is the one place (the command line, the service and the monitor alike).
 web_stack.activate_environment()
 
+from noust.web.pydantic_compat import plain_subclass_checks  # noqa: E402
+
+# Before the first model of the API is built, so the class checks of pydantic 1 keep nothing.
+plain_subclass_checks()
+
 from noust.web.auth import SecurityConfig, TokenManager  # noqa: E402
 from noust.web.server import create_app, run_server  # noqa: E402
 
