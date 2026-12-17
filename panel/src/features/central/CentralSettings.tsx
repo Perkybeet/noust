@@ -15,7 +15,7 @@ import { TextLink } from "../../components/ui/TextLink";
 import { useT } from "../../i18n";
 import { useServerList } from "../../nodes/servers";
 import { useCentral } from "./central";
-import { useContainerHost, useFeature } from "./features";
+import { useCentralContainerHost, useCentralFeature } from "./features";
 import { UnlockForm } from "./UnlockForm";
 import { OBJECT_ICONS } from "../../components/ui/objectIcons";
 
@@ -36,8 +36,8 @@ export function CentralSettings() {
   const reading = !loaded && !failed;
   const name = session?.hostname ?? "";
   // A hub is asked whether it deploys on its machine's Docker, and says it does when it was told to; the way to the page that checks it is here.
-  const containerHost = useContainerHost();
-  const canDeployHere = useFeature("deploy_here");
+  const containerHost = useCentralContainerHost();
+  const canDeployHere = useCentralFeature("deploy_here");
 
   const seal = central.locked
     ? { state: "warning" as const, label: t("servers.central.seal.locked") }

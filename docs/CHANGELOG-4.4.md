@@ -203,6 +203,10 @@ both (items 206 and 210).
   the fleet's. Nothing a server has is replaced until a person asks. The central no longer retries a value the server
   refused; it does when the value changes or the server runs another version of Noust. `GET /api/fleet/settings/status`
   carries it ([central-operate.md](central-operate.md)).
+- **With a server chosen, its pages speak of that server and no longer of the machine the central runs on** (item 232).
+  On a central that runs in a container on a NAS, a new application on another server asked for no domain and was
+  sent without HTTPS, Backups listed the NAS's own tasks and an application's page lost its diagnosis. A central that was
+  not told to deploy hid a server's domains and certificates too.
 
 ## What Noust costs when it is idle
 

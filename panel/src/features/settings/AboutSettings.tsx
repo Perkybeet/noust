@@ -27,7 +27,7 @@ import { isHttpUrl } from "../../lib/url";
 import { useNode } from "../../nodes/useNode";
 import { reportActionError } from "../apps/useAppActions";
 import { installMethodWords, readServerIdentity, selfUpdateQuery } from "./GeneralSettings.model";
-import { useFeature } from "../central/features";
+import { useCentralFeature } from "../central/features";
 import { InstallCheck } from "./InstallCheck";
 import { SupportReport } from "./SupportReport";
 import { UpdateNotes, WhatsNew } from "./WhatsNew";
@@ -382,7 +382,7 @@ export function AboutSettings() {
   useDocumentTitle(t("settings.about.documentTitle"), 1);
   const read = useAboutRead();
   // The installation check judges what a deployment needs (nginx, certbot): a hub deploys nothing and is not told to install them (item 187).
-  const installable = useFeature("server_setup");
+  const installable = useCentralFeature("server_setup");
   if (!read) return <AboutSkeleton />;
   return (
     <Sections>

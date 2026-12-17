@@ -13,7 +13,7 @@ import { Mono } from "../components/ui/Mono";
 import { StatusGlyph, stateTextClass } from "../components/ui/StatusPill";
 import { POPUP_MOTION } from "../components/ui/Tooltip";
 import { useCentral } from "../features/central/central";
-import { useFeature } from "../features/central/features";
+import { useCentralFeature } from "../features/central/features";
 import { useT } from "../i18n";
 import { cx } from "../lib/cx";
 import { NODE_STATE, nodeStatus, useHasFleet, useServerCount, useServerList } from "./servers";
@@ -110,7 +110,7 @@ export function ScopeSelector({ placement, className }: { placement: ScopePlacem
   const context = useConsoleContext();
   const hasFleet = useHasFleet();
   const { role } = useCentral();
-  const deploysHere = useFeature("applications");
+  const deploysHere = useCentralFeature("applications");
   const switchNode = useSwitchNode();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });

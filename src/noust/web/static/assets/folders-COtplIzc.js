@@ -1,0 +1,1 @@
+import{t as e}from"./GeneralSettings-D4p5FVap.js";import{Ir as t}from"./routes-work-FZwx9P0j.js";var n=t();function r(){return(0,n.jsx)(e,{part:`folders`})}export{r as component};

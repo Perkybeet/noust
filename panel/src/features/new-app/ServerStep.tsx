@@ -14,7 +14,7 @@ import type { T } from "../../i18n";
 import { cx } from "../../lib/cx";
 import { NODE_STATE, nodeStatus, useHasFleet, useServerList } from "../../nodes/servers";
 import { useNode } from "../../nodes/useNode";
-import { useFeature } from "../central/features";
+import { useCentralFeature } from "../central/features";
 import { accessOf, fleetViewQuery, originOf } from "../fleet/data";
 import type { AccessCeiling } from "../fleet/data";
 import type { Step } from "./wizard";
@@ -162,7 +162,7 @@ export function useServerStep(handlers: ServerStepHandlers): ServerStep {
   const navigate = useNavigate();
   const hasFleet = useHasFleet();
   const { node } = useNode();
-  const deploysHere = useFeature("applications");
+  const deploysHere = useCentralFeature("applications");
   const servers = useServerList();
   const fleet = useQuery({ ...fleetViewQuery("servers"), enabled: hasFleet });
   const answered = useRouterState({ select: (state) => state.location.state.newAppServer });

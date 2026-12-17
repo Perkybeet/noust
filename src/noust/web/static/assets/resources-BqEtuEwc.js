@@ -1,1 +1,0 @@
-import{t as e}from"./ConfigPage-Bg34cmFh.js";import{Ir as t,st as n}from"./routes-work-CO9AsyC8.js";var r=t();function i(){let{domain:t}=n.useParams();return(0,r.jsx)(e,{page:`resources`,domain:t})}export{i as component};

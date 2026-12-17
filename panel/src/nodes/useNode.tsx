@@ -17,18 +17,16 @@ import { allServersTargetOf, areaOf, entryAt, serverTargetOf } from "../app/nav"
 import { contextOf, nodeFromSearch, serverPath, switchTarget } from "../app/nodeRoute";
 import type { ConsoleContext } from "../app/nodeRoute";
 import { useCentral } from "../features/central/central";
-import { isOwnMachineOnly, scopedOffers, useOffers } from "../features/central/features";
+import { isOwnMachineOnly, scopedOffers, useCentralOffers } from "../features/central/features";
 import type { FeatureNeed } from "../features/central/features";
 import { rememberAll, rememberServer, useLastServer } from "./lastServer";
+import { NodeContext, THIS_SERVER, useNode } from "./nodeContext";
+import type { SelectedNode } from "./nodeContext";
 
-export interface SelectedNode {
-  /** The node's name on this central, or null for this server. */
-  node: string | null;
-}
-
-const THIS_SERVER: SelectedNode = { node: null };
-
-const NodeContext = createContext<SelectedNode>(THIS_SERVER);
+// The context lives in its own module (`useNode` is read by the filter of what a server can do, which this file imports): what was
+// imported from here stays importable from here.
+export { useNode };
+export type { SelectedNode };
 
 const THIS_SERVER_CONTEXT: ConsoleContext = { kind: "server", node: null };
 const FLEET_CONTEXT: ConsoleContext = { kind: "fleet" };
@@ -85,14 +83,6 @@ export function ProvideNode({ node, children }: { node: string | null; children:
 }
 
 /**
- * The server the page on screen is about: null for this one, and outside the signed-in
- * console (sign-in, a component rendered alone in a test).
- */
-export function useNode(): SelectedNode {
-  return useContext(NodeContext);
-}
-
-/**
  * Which context the page on screen is in: a server's page, the fleet's ("All servers"), or a page of the instance
  * that is no server's (the accounts, the tokens, the compliance: `central`). This server's outside the signed-in
  * console. The selector has two places, not three: an instance page leaves it where it was (`useSelection`).
@@ -128,7 +118,7 @@ export function useSelection(): Selection {
  */
 export function useScopeOffers(): (need: FeatureNeed | undefined) => boolean {
   const selection = useSelection();
-  const offered = useOffers();
+  const offered = useCentralOffers();
   const own = selection.kind === "server" && selection.node === null;
   return useMemo(() => scopedOffers(own, offered), [own, offered]);
 }
@@ -178,7 +168,7 @@ export function allServersTarget(pathname: string): string {
 export function useSwitchNode(): (target: string | null) => Promise<void> {
   const router = useRouter();
   const navigate = useNavigate();
-  const offered = useOffers();
+  const offered = useCentralOffers();
   return useCallback(
     async (target: string | null) => {
       const { location, matches } = router.state;

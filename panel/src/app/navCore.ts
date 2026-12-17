@@ -192,7 +192,7 @@ export interface NavContext {
   when?: Partial<Record<When, boolean>>;
   /** What the resource can do (a database's engine): a tab with `needs` is offered when it has any. Absent: all. */
   capabilities?: readonly string[];
-  /** Whether the server offers a function (`useOffers`). Absent: every destination is offered, whatever it needs. */
+  /** Whether the server offers a function (`useScopeOffers`). Absent: every destination is offered, whatever it needs. */
   features?: (need: FeatureNeed | undefined) => boolean;
   /** Include the screens that are only a route so far; for the register's own tests. */
   staged?: boolean;

@@ -4,7 +4,7 @@ import { DetailPage } from "../components/page/DetailPage";
 import { buttonClassName } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { OBJECT_ICONS } from "../components/ui/objectIcons";
-import { useOffers } from "../features/central/features";
+import { useCentralOffers } from "../features/central/features";
 import { useT } from "../i18n";
 import { useServerList } from "../nodes/servers";
 import { areaLabelKey, areaOf } from "./nav";
@@ -23,7 +23,7 @@ import type { Dest } from "./nav";
 export function OwnMachineOnly({ entry, node }: { entry: Dest; node: string }) {
   const t = useT();
   const { hostname } = useServerList();
-  const offered = useOffers();
+  const offered = useCentralOffers();
   const central = hostname ?? t("fleet.selector.thisServer");
   const area = areaOf(entry.to) ?? entry;
   const Icon = OBJECT_ICONS.central;

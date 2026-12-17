@@ -8,7 +8,7 @@ import { StatusPill } from "../../components/ui/StatusPill";
 import { OBJECT_ICONS } from "../../components/ui/objectIcons";
 import { useT } from "../../i18n";
 import { NODE_STATE, nodeStatus, useServerList } from "../../nodes/servers";
-import { useOffers } from "../central/features";
+import { useCentralOffers } from "../central/features";
 
 /**
  * The machine's areas (Network, Security) from "All servers": the servers, to choose one. What these areas hold
@@ -19,7 +19,7 @@ import { useOffers } from "../central/features";
 export function MachineAreaServers({ area }: { area: "network" | "security" }) {
   const t = useT();
   const servers = useServerList();
-  const offered = useOffers();
+  const offered = useCentralOffers();
   const label = t(area === "network" ? "nav.network.label" : "nav.security.label");
   const path = area === "network" ? "/network" : "/security";
   // The central is a row where it has something of the area (its table says): a hub has a network and no security checks to open here.

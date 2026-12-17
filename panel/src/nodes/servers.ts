@@ -9,7 +9,7 @@ import { sessionQuery } from "../api/queries/auth";
 import type { FleetServer } from "../components/page/fleetServers";
 import type { Status } from "../components/ui/StatusPill";
 import { centralOf } from "../features/central/central";
-import { isOwnMachineOnly, useFeature, useOffers } from "../features/central/features";
+import { isOwnMachineOnly, useCentralFeature, useCentralOffers } from "../features/central/features";
 import type { FeatureNeed } from "../features/central/features";
 import { nodeStatus, nodesQuery } from "../features/fleet/nodes";
 import type { NodeRecord, NodeStatus } from "../features/fleet/nodes";
@@ -99,7 +99,7 @@ export interface ServerCount {
  */
 export function useServerCount(): ServerCount {
   const list = useServerList();
-  const central = useFeature("applications");
+  const central = useCentralFeature("applications");
   return { total: list.nodes.length + (central ? 1 : 0), nodes: list.nodes.length, central, loaded: list.loaded };
 }
 
@@ -154,7 +154,7 @@ export interface ServerOfFleet {
 export function useFleetServers(feature?: FeatureNeed): ServerOfFleet[] {
   const t = useT();
   const list = useServerList();
-  const offered = useOffers();
+  const offered = useCentralOffers();
   const central: ServerOfFleet[] = offered(feature)
     ? [{ server: { name: list.hostname ?? t("fleet.selector.thisServer"), central: true }, node: null }]
     : [];

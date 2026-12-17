@@ -1,0 +1,1 @@
+import{n as e}from"./GatePage-dlnPjHXp.js";import{Ir as t}from"./routes-work-FZwx9P0j.js";var n=t();function r({session:t,onDone:r}){return(0,n.jsx)(e,{session:t,onDone:r})}export{r as default};

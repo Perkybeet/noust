@@ -20,7 +20,7 @@ import { StatusGlyph, StatusPill, stateTextClass } from "../../../components/ui/
 import { buttonClassName } from "../../../components/ui/Button";
 import { useT } from "../../../i18n";
 import { NODE_STATE, nodeStatus, useServerList } from "../../../nodes/servers";
-import { useFeature } from "../../central/features";
+import { useCentralFeature } from "../../central/features";
 import { nodeGet } from "../../fleet/nodes";
 import type { Fail2ban, SecurityOverview, SshStatus } from "../queries";
 
@@ -80,7 +80,7 @@ function Passwords({ node }: { node: string | null }) {
 export function FleetSecurity() {
   const t = useT();
   const servers = useServerList();
-  const checksHere = useFeature("server_security");
+  const checksHere = useCentralFeature("server_security");
   const label = t("nav.security.label");
   // The central is a row where it can check its machine: its own table says (a hub in a container has nothing to check).
   const rows = useMemo<ServerRow[]>(

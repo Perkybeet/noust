@@ -1,0 +1,1 @@
+import{t as e}from"./ConfigPage-Ba1xOx_Q.js";import{Ir as t,bt as n}from"./routes-work-FZwx9P0j.js";var r=t();function i(){let{domain:t}=n.useParams();return(0,r.jsx)(e,{page:`code`,domain:t})}export{i as component};

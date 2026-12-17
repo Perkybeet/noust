@@ -1,0 +1,1 @@
+import{t as e}from"./InvitePage-BuSJxzzF.js";var t=e;export{t as component};

@@ -10,7 +10,7 @@ import { Skeleton } from "../../../components/ui/Skeleton";
 import { useT } from "../../../i18n";
 import { useHasFleet, useServerList } from "../../../nodes/servers";
 import { useNode } from "../../../nodes/useNode";
-import { useFeature } from "../../central/features";
+import { useCentralFeature } from "../../central/features";
 import { FaceMark } from "../fleet/FaceMark";
 import type { Face } from "../fleet/faces";
 import { ServersTable } from "../fleet/ServersTable";
@@ -90,7 +90,7 @@ export function OwnByServer({ section, label, valueHeader, children }: { section
   const t = useT();
   const hasFleet = useHasFleet();
   const { node } = useNode();
-  const deploysHere = useFeature("applications");
+  const deploysHere = useCentralFeature("applications");
   if (!hasFleet) return <>{children}</>;
   if (node !== null) {
     return (

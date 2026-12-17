@@ -13,7 +13,7 @@ import { Notice } from "../../components/ui/Notice";
 import { useT } from "../../i18n";
 import { useServerCount, useServerList } from "../../nodes/servers";
 import { useCentral } from "../central/central";
-import { useFeature } from "../central/features";
+import { useCentralFeature } from "../central/features";
 import { CentralLockedNotice } from "../central/CentralLockedNotice";
 import { AddServer } from "./enroll/AddServer";
 import { FleetActionsProvider, useFleetActions } from "./BulkActionDialog";
@@ -85,8 +85,8 @@ export function FleetLayout({ adding: addingProp, onAddingChange }: FleetLayoutP
   const t = useT();
   const central = useCentral();
   // A central that cannot deploy (a hub) says so once on the fleet's first page: what it manages is its servers' (item 187).
-  const deploysHere = useFeature("applications");
-  const canDeployHere = useFeature("deploy_here");
+  const deploysHere = useCentralFeature("applications");
+  const canDeployHere = useCentralFeature("deploy_here");
   const servers = useServerList();
   const [addingState, setAddingState] = useState(false);
   const adding = addingProp ?? addingState;

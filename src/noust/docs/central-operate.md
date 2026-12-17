@@ -413,7 +413,8 @@ the value, is a `conflict` and not "behind": the watcher never queues it, becaus
 changes nothing, and nothing the server has is overwritten until a person asks. Taking it over
 (`adopt`, or "replace what a server already has under the same name" in the apply dialog)
 settles the first, and a new value of the fleet, or a server that accepts it, the second; a new
-value is tried again at the next look. If a server does not list its applications, nothing is sent
+value, or a server that has been updated to another Noust since it refused, is tried again at the
+next look. If a server does not list its applications, nothing is sent
 to it and the job says so (`fleet_settings.reach_unknown`).
 What a server already holds of a channel whose route stopped matching there is left exactly as it
 is: neither let go nor deleted.
