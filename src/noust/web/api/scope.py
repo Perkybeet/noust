@@ -753,6 +753,36 @@ def ensure_permission_at(
     ensure_permission(request, replace_permissions(session, held), permission)
 
 
+def ensure_permission_for(
+    request: Request, session: dict[str, Any], domain: str | None, permission: str
+) -> None:
+    """
+    Refuse a caller that does not hold a permission where what a domain names lives.
+
+    For a handler whose route names no application in its path: one read from the body, or kept with
+    what the request names.
+
+    Args:
+        request: The request, for the audit record of a refusal.
+        session: The authenticated payload.
+        domain: An application's domain (or a site's), or None for what is the server's and no
+            application's.
+        permission: What is needed, such as ``apps.deploy``.
+
+    Raises:
+        PermissionDenied: 403 when the caller lacks it there.
+    """
+    scope = scope_of(session)
+    if domain is None:
+        # A central says what its person holds over the server apart from what a team gives.
+        ensure_permission(
+            request, replace_permissions(session, scope.instance_permissions), permission
+        )
+        return
+    placed = ScopedStore(scope).placement_of_domain(domain)
+    ensure_permission_at(request, session, placed or _NO_TEAM, permission)
+
+
 def ensure_permission_in_team(
     request: Request, session: dict[str, Any], team_id: int, permission: str
 ) -> None:
@@ -788,6 +818,7 @@ __all__ = [
     "INSTANCE_PERMISSIONS_SINCE",
     "enforce_scope",
     "ensure_permission_at",
+    "ensure_permission_for",
     "ensure_permission_in_team",
     "hold_node_call",
     "hold_to_node_version",

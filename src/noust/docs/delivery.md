@@ -173,8 +173,8 @@ an update does.
 | `POST /api/apps/{domain}/rollout/pause` | `apps.manage` | pause, with an optional `reason` |
 | `POST /api/apps/{domain}/rollout/resume` | `apps.manage` | resume; answers how many pushes and tags were held |
 | `GET /api/deploy-freezes` | `apps.read` | the freezes that hold now or start later (`include_past` for the rest) |
-| `POST /api/deploy-freezes` | `apps.deploy` | freeze: `reason`, optional `domain`, `starts_at`, `ends_at` or `hours` |
-| `DELETE /api/deploy-freezes/{id}` | `apps.deploy` | lift one |
+| `POST /api/deploy-freezes` | `apps.deploy` where the application lives; on the server without `domain` | freeze: `reason`, optional `domain`, `starts_at`, `ends_at` or `hours` |
+| `DELETE /api/deploy-freezes/{id}` | as making it | lift one |
 | `GET`, `PUT`, `DELETE /api/apps/{domain}/update-schedule` | `apps.read`, `apps.manage` | when it updates itself, and how the last run ended |
 | `POST /api/apps/{domain}/releases/stage` | `apps.deploy` | build without serving (a job) |
 | `POST /api/apps/{domain}/releases/{id}/promote` | `apps.deploy` | make a waiting release serve (a job) |
