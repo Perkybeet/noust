@@ -27,7 +27,7 @@ from noust.web.api import dns as dns_api
 from tests.support.dns_support import FakeProvider
 from tests.support.node_bridge import Bridge, build_bridge
 from tests.support.node_teams_api import StoreManager, fleet, served  # noqa: F401
-from tests.support.teams_support import World, build_world, make_app
+from tests.support.teams_support import World, build_world, make_app, unowned_token
 
 # ruff: noqa: F811
 
@@ -152,6 +152,19 @@ class TestWhoRunsTheServer:
             )
             assert answer.status_code == 200, answer.text
             assert provider.holds("globex.example", name, "A", ELSEWHERE)
+
+    def test_a_token_nobody_owns_publishes_any_when_it_manages_the_server(self, world, provider):
+        """The route asks for less, so reaching it says nothing of the rest."""
+        apps = unowned_token("apps.read", "apps.manage")
+        server = unowned_token("apps.read", "apps.manage", "server.manage")
+
+        for body, code in (
+            ({"hostname": "mail.globex.example"}, "scope.name_not_of_app"),
+            ({"hostname": SHOP, "content": ELSEWHERE}, "scope.server_role"),
+        ):
+            assert ask(world, apps, **body).json()["coded"]["code"] == code
+            assert ask(world, server, **body).status_code == 200
+        assert ask(world, apps, hostname="www." + SHOP).status_code == 200
 
     def test_the_command_line_publishes_any(self, world, provider):
         ManagedDns().ensure("host.globex.example", ELSEWHERE, app_domain=SHOP)

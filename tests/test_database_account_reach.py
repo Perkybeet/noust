@@ -30,7 +30,7 @@ from noust.web.api.databases import jobs, links
 from noust.web.api.databases.common import JobAcceptedResponse
 from tests.support.node_bridge import Bridge, build_bridge
 from tests.support.node_teams_api import StoreManager, fleet, served  # noqa: F401
-from tests.support.teams_support import World, build_world, make_app, make_person
+from tests.support.teams_support import World, build_world, make_app, make_person, unowned_token
 
 # ruff: noqa: F811
 
@@ -204,6 +204,17 @@ class TestAnAccountIsNamed:
 
         assert answer.status_code == 202, answer.text
         assert "secret-of-shop_user" in desk.written["till.acme.example"]["DATABASE_URL"]
+
+    @pytest.mark.parametrize("name", ["blog_user", "reporting"])
+    def test_a_token_nobody_owns_gives_any_when_it_reads_secrets(self, world, desk, name):
+        held = ["apps.read", "apps.manage", "databases.write", "databases.manage"]
+
+        refused = link(world, unowned_token(*held), username=name)
+        assert refused.status_code == 403
+        assert refused.json()["coded"]["code"] == REFUSED
+        assert desk.written == {}
+        answer = link(world, unowned_token(*held, "secrets.reveal"), username=name)
+        assert answer.status_code == 202, answer.text
 
     @pytest.mark.parametrize("name", ["blog_user", "reporting"])
     def test_the_administrator_and_the_master_token_give_any(self, world, desk, name):
