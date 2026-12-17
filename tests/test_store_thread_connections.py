@@ -147,6 +147,41 @@ def test_closing_closes_only_the_calling_threads_connection(store):
         other.join(timeout=10)
 
 
+def test_a_store_dropped_while_another_thread_reads_leaves_that_thread_its_connection():
+    owner = [ThreadConnections()]
+    read: list[object] = []
+    ready, dropped = threading.Event(), threading.Event()
+
+    def opener() -> sqlite3.Connection:
+        return sqlite3.connect(":memory:", check_same_thread=False)
+
+    def reading() -> None:
+        # What a read holds between asking for the connection and running the statement: the
+        # connection, and no longer the store it came from.
+        connection = owner[0].get(opener)
+        ready.set()
+        dropped.wait(timeout=10)
+        try:
+            read.append(connection.execute("SELECT 1").fetchone())
+        except sqlite3.Error as exc:
+            read.append(exc)
+
+    mine = owner[0].get(opener)
+    reader = threading.Thread(target=reading)
+    reader.start()
+    try:
+        assert ready.wait(timeout=10)
+        # The last reference goes: the server's data is being put back, and the next read opens the new file.
+        owner.clear()
+    finally:
+        dropped.set()
+        reader.join(timeout=10)
+
+    assert read == [(1,)]
+    with pytest.raises(sqlite3.ProgrammingError):
+        mine.execute("SELECT 1")
+
+
 def test_a_connection_is_reused_by_its_own_thread():
     connections = ThreadConnections()
     opened: list[sqlite3.Connection] = []

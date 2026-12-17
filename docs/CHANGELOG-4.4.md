@@ -283,6 +283,9 @@ framework or your own setting turns on, and what it says now tells them apart (i
   PHP-FPM is now among what that option installs. Both ways the API has to install a recipe make the same checks.
 - **The log of an application that has not been deployed yet is empty**, not an error: `GET /api/apps/{domain}/logs`
   answered 500 between the registration of an application and its first deployment.
+- **Putting a server's data back from the console cannot end the console.** The database it replaces was closed
+  for every request at once, also for one that was reading it at that moment, which can end the whole process.
+  A request that is reading finishes with the database it has, and the next one opens the new one.
 - **`noust web status` says when the console started as a date** (item 210), in the server's time zone, and
   `--json` keeps the number it had.
 - **A passkey that kept being refused with "A request is already pending" is said with its cure, and does not

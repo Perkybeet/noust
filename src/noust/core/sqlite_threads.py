@@ -18,9 +18,10 @@ the console's own pages included, with "Too many open files".
 
 :class:`ThreadConnections` records which thread each connection belongs to and,
 before it opens a new one, closes those whose thread is gone, so a store holds
-at most one connection per thread alive. A store that is dropped closes all of
-its connections at once: the console creates an :class:`ObservationStore` per
-request, and each one used to leave its connection to the collector too.
+at most one connection per thread alive. A store that is dropped closes its
+connections at once, except one that another thread may be reading with: the
+console creates an :class:`ObservationStore` per request, and each one used to
+leave its connection to the collector too.
 
 A connection that fails while it is being set up is no different: it was opened, it is in the same
 cycle, and nobody else has it to close. :func:`configure` is where a store sets one up, and closes it
@@ -132,14 +133,25 @@ class ThreadConnections:
 
 def _close_all(by_thread: dict[threading.Thread, sqlite3.Connection], lock: threading.Lock) -> None:
     """
-    Close every connection of a store that has been dropped.
+    Close the connections of a store that has been dropped, save those another thread may be using.
+
+    A read asks the store for its connection and then runs its statement on it, and between the two
+    nothing holds the store. A store dropped right then (the console putting a server's data back) would
+    close the connection under the statement, which SQLite answers by ending the whole process. So the
+    connection of a thread that is alive and is not the one dropping the store is let go instead: that
+    thread finishes with it, and it closes when it is collected.
 
     Args:
         by_thread: The store's connections, by thread.
         lock: The lock that guards them.
     """
+    here = threading.current_thread()
     with lock:
-        connections = list(by_thread.values())
+        connections = [
+            connection
+            for thread, connection in by_thread.items()
+            if thread is here or not thread.is_alive()
+        ]
         by_thread.clear()
     for connection in connections:
         _close(connection)
