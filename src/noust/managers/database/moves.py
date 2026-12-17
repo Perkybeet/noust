@@ -54,9 +54,10 @@ from noust.deployers.helpers.databases import _password_secret
 from noust.managers.database.backups import DatabaseBackups
 from noust.managers.database.base import OWN_DUMP_OPTIONS, BaseDatabaseManager
 from noust.managers.database.extensions import Extensions
+from noust.managers.database.link_accounts import LINK_PROFILE
 from noust.managers.database.linking import change_app_env, restore_app_env
 from noust.managers.database.records import DatabaseLink
-from noust.managers.database.service import LINK_PROFILE, AccessView, DatabaseService
+from noust.managers.database.service import AccessView, DatabaseService
 from noust.managers.database.tls_links import check_link_tls
 
 __all__ = ["DatabaseMover", "MoveOutcome", "MovePlan"]

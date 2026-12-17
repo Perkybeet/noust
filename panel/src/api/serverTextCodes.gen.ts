@@ -1338,6 +1338,7 @@ export const SERVER_TEXT = {
   "roles.separation_role": { text: ["subject"], hint: ["governing", "running"], commands: [] },
   "roles.too_many": { text: ["max"], hint: ["command"], commands: ["command"] },
   "roles.unknown": { text: ["name"], hint: ["command"], commands: ["command"] },
+  "scope.database_account": { text: ["username"], hint: [], commands: [] },
   "scope.node_too_old": { text: ["node", "version"], hint: ["node", "since"], commands: [] },
   "scope.node_version_unknown": { text: ["node"], hint: ["command", "since"], commands: ["command"] },
   "scope.server_role": { text: ["permission"], hint: [], commands: [] },

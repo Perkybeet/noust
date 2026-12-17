@@ -6142,6 +6142,10 @@ export const serverText: Catalog<typeof en> = {
       text: "Esto afecta a todo el servidor, y tu rol en él no tiene el permiso '{permission}'",
       hint: "Lo que puedes hacer en un equipo vale para sus aplicaciones y sus bases de datos. Pídeselo a un administrador de este servidor.",
     },
+    database_account: {
+      text: "La cuenta de base de datos '{username}' no es una que puedas dar a una aplicación",
+      hint: "No indiques ninguna cuenta y Noust usará la de la propia base de datos o creará una para la aplicación. Para usar esta, pídeselo a alguien que pueda leer los secretos de todo lo que abre.",
+    },
   },
   web: {
     token_file_failed: {

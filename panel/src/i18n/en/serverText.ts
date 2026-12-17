@@ -6153,6 +6153,10 @@ export const serverText = {
       text: "This is about the whole server, and your role on it does not hold the '{permission}' permission",
       hint: "What you hold in a team covers that team's applications and databases. Ask an administrator of this server.",
     },
+    database_account: {
+      text: "The database account '{username}' is not one you can give to an application",
+      hint: "Leave the account out, and Noust uses the database's own or makes one for the application. To use this one, ask somebody who can read the secrets of everything it opens.",
+    },
   },
   web: {
     token_file_failed: {

@@ -155,4 +155,6 @@ SENTENCES: dict[str, str] = {
     "scope.node_version_unknown.hint": "It can from {since} on. An administrator of this central can read the version with '{command}', or make the call.",
     "scope.server_role": "This is about the whole server, and your role on it does not hold the '{permission}' permission",
     "scope.server_role.hint": "What you hold in a team covers that team's applications and databases. Ask an administrator of this server.",
+    "scope.database_account": "The database account '{username}' is not one you can give to an application",
+    "scope.database_account.hint": "Leave the account out, and Noust uses the database's own or makes one for the application. To use this one, ask somebody who can read the secrets of everything it opens.",
 }
