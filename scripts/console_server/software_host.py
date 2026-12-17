@@ -78,6 +78,7 @@ _PROGRAMS: dict[str, tuple[str, ...]] = {
     "apache2": ("apache2",),
     "fail2ban": ("fail2ban-client",),
     "rclone": ("rclone",),
+    "curl": ("curl",),
 }
 
 #: What nginx prints for ``-V`` without and with the dynamic stream module.

@@ -58,8 +58,9 @@ BUDGET_MB = {
 #: composition had 3.2.
 MOST_ROUTES_PER_ENDPOINT = 2.1
 
-#: Entries in the caches of every ABC: 5,000 to 12,000 measured, 1,350,000 before.
-MOST_ABC_ENTRIES = 60_000
+#: Entries in the caches of every ABC: 5,000 to 12,000 measured on Python 3.12 to 3.15 and 107,500 on
+#: 3.10 (with pydantic 2, in 201 MB: they are small there), 1,350,000 before.
+MOST_ABC_ENTRIES = 200_000
 
 
 @pytest.fixture(scope="module")

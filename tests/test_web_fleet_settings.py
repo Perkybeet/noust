@@ -396,6 +396,9 @@ def web_2_cells(client: TestClient) -> dict[str, dict[str, Any]]:
 def items_of(client: TestClient, job_id: str, node: str) -> dict[str, str]:
     job = client.get(f"/api/fleet/jobs/{job_id}").json()
     server = next(n for n in job["nodes"] if n["node"] == node)
+    # A server with nothing done says why in its own entry: shown, so that a failure on a machine
+    # nobody can look at again is not only a name that is not there.
+    assert server["items"], (server, client.get(f"/api/jobs/{job_id}").json())
     return {f"{i['resource']}/{i['name']}": i["state"] for i in server["items"]}
 
 
@@ -471,8 +474,8 @@ class TestLeavingTheFleetsSettingsAndComingBack:
 
         assert back["mode"] == "managed"
         wait(operator, back["apply"]["job_id"])
-        assert ("variable", "REGION") in nodes["web-2"].rows
         assert items_of(operator, back["apply"]["job_id"], "web-2")["variable/REGION"] == "created"
+        assert ("variable", "REGION") in nodes["web-2"].rows
         assert web_2_cells(operator)["REGION"]["sync"] == "in_sync"
 
     def test_what_it_kept_as_its_own_is_not_taken_over_unless_it_is_said(

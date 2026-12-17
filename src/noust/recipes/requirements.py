@@ -350,8 +350,11 @@ def refuse_unmet(
         install: Install what Noust knows how to install.
         logger: Where progress is reported.
         kinds: Which kinds of requirement stop the install. The tools a
-            deployer runs are checked by the deployment's own readiness check,
-            so they are not asked twice by default.
+            deployer runs are left to the deployment by default, because the
+            readiness check asks for what a server usually has (git, curl) and
+            not only for what this recipe uses; the one tool that always stops
+            an install is one Noust installs (PHP-FPM), which the recipe cannot
+            run without.
         tools_missing: What the readiness check already found missing, when the
             caller asked it before: it is not asked again to judge the tools.
 
@@ -359,18 +362,18 @@ def refuse_unmet(
         RecipeError: Something is missing: every missing piece is named with
             the command that provides it.
     """
-    missing = [
-        item
-        for item in unmet(check_requirements(recipe, tools_missing=tools_missing))
-        if item.kind in kinds
-    ]
+
+    def blocking(found: list[Requirement]) -> list[Requirement]:
+        return [item for item in unmet(found) if item.kind in kinds or item.installable]
+
+    missing = blocking(check_requirements(recipe, tools_missing=tools_missing))
     if not missing:
         return
     if install:
         for item in [entry for entry in missing if entry.installable]:
             logger.substep(f"Installing {item.name}")
             _install(item)
-        missing = [item for item in unmet(check_requirements(recipe)) if item.kind in kinds]
+        missing = blocking(check_requirements(recipe))
         if not missing:
             return
     lines = "; ".join(f"{item.name}: {item.detail}" for item in missing)

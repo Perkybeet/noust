@@ -152,6 +152,9 @@ class FakeServices:
     def logs(self, name: str, lines: int = 100) -> str:
         return FakeServices.journal
 
+    def unit_exists(self, name: str) -> bool:
+        return True
+
     def get_status(self, name: str) -> dict[str, Any]:
         return {"exists": True, "active": True}
 

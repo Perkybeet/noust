@@ -448,8 +448,8 @@ class TestTheInstallPassesThroughIt:
 
         assert seen["install"] is True
 
-    def test_the_tools_are_judged_with_the_rest_so_the_console_says_php_too(
-        self, monkeypatch: pytest.MonkeyPatch, recipe_store: Any
+    def test_the_console_says_php_and_the_engine_before_it_makes_the_database(
+        self, machine: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, recipe_store: Any
     ) -> None:
         """
         The console's job reaches no readiness check of the command line's: before a database is
@@ -457,12 +457,29 @@ class TestTheInstallPassesThroughIt:
         """
         from noust.recipes import deploy
 
-        seen: dict[str, Any] = {}
-        monkeypatch.setattr(deploy, "refuse_unmet", lambda recipe, **kwargs: seen.update(kwargs))
+        provisioned: list[str] = []
+        monkeypatch.setattr(
+            deploy, "_provision_requirements", lambda *a, **k: provisioned.append("database")
+        )
+        machine.tools_missing = [PHP_MISSING]
+        machine.engines = {}
 
-        deploy.plan_recipe("uptime-kuma", "kuma.example.com", port=3001, ssl=True, logger=Logger())
+        with pytest.raises(RecipeError) as refused:
+            deploy.plan_recipe(
+                "wordpress", "blog.example.com", port=None, ssl=True, logger=Logger()
+            )
 
-        assert set(seen["kinds"]) == {TOOL, RUNTIME, SERVICE, SOURCE}
+        assert "php-fpm" in refused.value.message
+        assert "mysql" in refused.value.message.lower()
+        assert provisioned == []
+
+    def test_a_server_without_curl_still_gets_a_recipe_that_does_not_use_it(
+        self, machine: SimpleNamespace
+    ) -> None:
+        """The readiness check asks for what a server usually has; the recipe needs none of it."""
+        machine.tools_missing = ["curl: Data transfer tool", "git: Version control system"]
+
+        refuse_unmet(stack(), install=False, logger=Logger())
 
 
 class TestTheCommand:
