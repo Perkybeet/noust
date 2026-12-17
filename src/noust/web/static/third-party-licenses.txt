@@ -374,7 +374,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ------------------------------------------------------------------------------
-@fontsource-variable/jetbrains-mono 5.3.0
+@fontsource-variable/jetbrains-mono 5.3.1
 License: OFL-1.1
 Source: https://github.com/fontsource/font-files
 ------------------------------------------------------------------------------
@@ -502,7 +502,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tanstack/query-core 5.104.5
+@tanstack/query-core 5.108.7
 License: MIT
 Source: https://github.com/TanStack/query
 ------------------------------------------------------------------------------
@@ -530,7 +530,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tanstack/react-query 5.104.5
+@tanstack/react-query 5.108.7
 License: MIT
 Source: https://github.com/TanStack/query
 ------------------------------------------------------------------------------
@@ -558,7 +558,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tanstack/react-router 1.170.46
+@tanstack/react-router 1.171.0
 License: MIT
 Source: https://github.com/TanStack/router
 ------------------------------------------------------------------------------
@@ -614,7 +614,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tanstack/react-virtual 3.14.22
+@tanstack/react-virtual 3.14.34
 License: MIT
 Source: https://github.com/TanStack/virtual
 ------------------------------------------------------------------------------
@@ -642,7 +642,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tanstack/router-core 1.171.39
+@tanstack/router-core 1.172.0
 License: MIT
 Source: https://github.com/TanStack/router
 ------------------------------------------------------------------------------
@@ -698,7 +698,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tanstack/virtual-core 3.19.7
+@tanstack/virtual-core 3.20.0
 License: MIT
 Source: https://github.com/TanStack/virtual
 ------------------------------------------------------------------------------
@@ -726,7 +726,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-lucide-react 1.61.0
+lucide-react 1.90.0
 License: ISC
 Source: https://github.com/lucide-icons/lucide
 ------------------------------------------------------------------------------
@@ -976,7 +976,7 @@ The pull request of icon removal must be submitted by the Simple Icons maintaine
 [the simple icons website]: https://simpleicons.org/
 
 ------------------------------------------------------------------------------
-tailwindcss 4.3.3
+tailwindcss 4.3.5
 License: MIT
 Source: https://github.com/tailwindlabs/tailwindcss
 ------------------------------------------------------------------------------

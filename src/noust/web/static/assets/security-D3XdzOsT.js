@@ -1,1 +1,0 @@
-import{n as e}from"./MachinePage-B-_PXH74.js";var t=e;export{t as component};
