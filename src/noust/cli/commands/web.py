@@ -746,6 +746,82 @@ def _remove_environment(logger: Logger, *, dry_run: bool) -> int:
     return 0
 
 
+def _renew(
+    verbose: bool,
+    *,
+    restart: bool = False,
+    dry_run: bool = False,
+) -> int:
+    """
+    Make Noust's own copy of the console's packages again, with the newest ones it is admitted on.
+
+    Where this server has no copy because its own packages suffice there is nothing to renew.
+    The console that runs keeps the packages it started on, and starts using the new ones when
+    it restarts: this says which it is. ``restart`` is for an update of Noust, which has already
+    restarted the console once and does it again so that it does not run on the old packages
+    until somebody remembers.
+
+    Args:
+        verbose: Whether to log verbosely.
+        restart: Restart the console on the new copy when it runs as a service.
+        dry_run: Say what would be done and do none of it.
+
+    Returns:
+        Exit code.
+
+    Raises:
+        DependencyError: When the copy cannot be made; the one there was is as it was.
+        ServiceError: When the console did not come back on the new copy; the previous one was
+            put back.
+    """
+    from noust.managers import console_packages
+
+    logger = Logger(verbose=verbose)
+    # The unit of an update of Noust runs this after its own command, whatever way that ended:
+    # an install that failed has nothing new to renew with, and the copy there is is the one
+    # that was tried.
+    ended = os.environ.get("SERVICE_RESULT")
+    if ended is not None and ended != "success":
+        logger.info(
+            f"The update did not end well ({ended}): the console's packages are left as they are"
+        )
+        return 0
+
+    logger.header("Renewing the console's packages")
+    if web_stack.environment_state().state == "absent" and web_stack.system_verdict().valid:
+        logger.success(
+            "This system's own packages are enough for the console and Noust keeps no copy of "
+            "its own: nothing to renew"
+        )
+        return 0
+
+    report = console_packages.renew(
+        restart=restart, dry_run=dry_run, on_step=logger.info, verbose=verbose
+    )
+    if dry_run:
+        return 0
+    renewal = report.renewal
+    if not renewal.changed:
+        logger.success("The console's packages are already the newest it can run on")
+        return 0
+    logger.success(f"The console's packages were renewed: {renewal.site}")
+    for name, before, after in renewal.changes:
+        logger.list_item(f"{name} {before or 'none'} -> {after or 'none'}")
+    if report.restarted:
+        logger.success("The console was restarted and runs on the new packages")
+    elif report.mode == "service":
+        logger.info(
+            "The console keeps using the previous packages until it restarts: "
+            "systemctl restart noust-web"
+        )
+    elif report.mode == "daemon":
+        logger.info(
+            "The console keeps using the previous packages until it restarts: "
+            "noust web restart --daemon (with the options it was started with)"
+        )
+    return 0
+
+
 def _install(
     use_apt: bool,
     use_pip: bool,
@@ -753,9 +829,11 @@ def _install(
     *,
     dry_run: bool = False,
     remove_environment: bool = False,
+    renew: bool = False,
+    restart: bool = False,
 ) -> int:
     """
-    Make the packages the panel needs enough, or remove the copy Noust keeps of them.
+    Make the packages the panel needs enough, renew the copy Noust keeps of them, or remove it.
 
     Where the system's own packages suffice nothing is installed. Where they do not (Debian 12
     and Ubuntu 22.04 install a FastAPI or a pydantic the console cannot run on), the packages
@@ -768,6 +846,8 @@ def _install(
         verbose: Whether to log verbosely.
         dry_run: Say what would be done and do none of it.
         remove_environment: Remove Noust's own copy instead of installing.
+        renew: Make Noust's own copy again with the newest packages, instead of installing.
+        restart: With ``renew``, restart the console on the new copy when it runs as a service.
 
     Returns:
         Exit code.
@@ -775,11 +855,14 @@ def _install(
     Raises:
         DependencyError: When Noust's own copy cannot be made or removed; the error says why
             and what to run.
+        ServiceError: When a renewed copy did not start the console and was put back.
     """
     logger = Logger(verbose=verbose)
 
     if remove_environment:
         return _remove_environment(logger, dry_run=dry_run)
+    if renew:
+        return _renew(verbose, restart=restart, dry_run=dry_run)
 
     logger.header("Installing Noust Web Dependencies")
 
@@ -1194,17 +1277,40 @@ def token_command(ctx: Context, issue: bool, regenerate: bool, assume_yes: bool)
     is_flag=True,
     help="Remove Noust's own copy of the console's packages, made by this command.",
 )
+@click.option(
+    "--renew",
+    "renew",
+    is_flag=True,
+    help=(
+        "Make Noust's own copy again with the newest packages the console is admitted on. "
+        "It is built beside the one in use and tried before it replaces it."
+    ),
+)
+@click.option(
+    "--restart",
+    "restart",
+    is_flag=True,
+    help="With --renew: restart the console, when it runs as a service, on the new packages.",
+)
 @global_flags
 @pass_context
 def install_command(
-    ctx: Context, use_apt: bool, use_pip: bool, remove_environment: bool
+    ctx: Context,
+    use_apt: bool,
+    use_pip: bool,
+    remove_environment: bool,
+    renew: bool,
+    restart: bool,
 ) -> NoReturn:
     """
-    Install the packages the panel needs.
+    Install the packages the panel needs, or renew the copy Noust keeps of them.
 
     Where this system's own packages are too old for the console (Debian 12, Ubuntu 22.04),
     they are installed into a copy of Noust's own, apart from the system's Python. Needs the
-    network and root; nothing is changed when the system's packages already suffice.
+    network and root; nothing is changed when the system's packages already suffice. With
+    --renew the copy is made again with the newest packages the console is admitted on: the
+    new one is built beside the one in use and tried before it replaces it, and the console
+    that runs keeps what it started on until it restarts.
     """
     if use_apt and use_pip:
         raise click.UsageError("Choose one of --apt or --pip, not both.")
@@ -1212,6 +1318,12 @@ def install_command(
         raise click.UsageError(
             "--remove-environment goes by itself: not both a removal and an install."
         )
+    if renew and (use_apt or use_pip or remove_environment):
+        raise click.UsageError(
+            "--renew makes the copy again by itself: not with --apt, --pip or --remove-environment."
+        )
+    if restart and not renew:
+        raise click.UsageError("--restart goes with --renew.")
     _exit(
         _install(
             use_apt,
@@ -1219,6 +1331,8 @@ def install_command(
             ctx.verbose,
             dry_run=ctx.dry_run,
             remove_environment=remove_environment,
+            renew=renew,
+            restart=restart,
         )
     )
 

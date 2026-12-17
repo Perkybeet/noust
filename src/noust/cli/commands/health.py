@@ -103,6 +103,7 @@ def _print_report(logger: Logger, report: HealthReport) -> None:
         or report.recipes is not None
         or report.accounts is not None
         or report.names is not None
+        or report.console_packages is not None
     ):
         logger.blank()
         logger.info("Checking builds, accounts, updates and the audit trail...")
@@ -110,6 +111,7 @@ def _print_report(logger: Logger, report: HealthReport) -> None:
         _print_check(logger, report.compose)
         _print_check(logger, report.accounts)
         _print_check(logger, report.names)
+        _print_check(logger, report.console_packages)
         _print_check(logger, report.updates)
         _print_check(logger, report.recipes)
         _print_check(logger, report.audit)

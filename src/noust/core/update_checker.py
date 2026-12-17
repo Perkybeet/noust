@@ -442,9 +442,49 @@ class UpdateChecker:
             )
             if generation == cls._generation:
                 cls._write_cache(result.to_cache())
+            # After the check's own answer is on the disk: what follows never costs the caller
+            # the version it came for.
+            cls._ask_about_web_stack()
             return result
         finally:
             cls._check_lock.release()
+
+    @classmethod
+    def _ask_about_web_stack(cls) -> None:
+        """
+        Start, off the caller's path, the daily look at the releases of the console's packages.
+
+        Only where Noust keeps a copy of them: a server without one never loads the module. The
+        decision is a stat, so a command that is not on such a server pays nothing.
+        """
+        if not paths.WEB_ENV_DIR.is_dir():
+            return
+        try:
+            threading.Thread(target=cls.refresh_web_stack, daemon=True).start()
+        except RuntimeError as exc:
+            # "can't start new thread": the look is cosmetic, the command is not.
+            logger.debug("Could not start the look at the console's packages: %s", exc)
+
+    @classmethod
+    def refresh_web_stack(cls) -> None:
+        """
+        Ask PyPI which releases the console's own packages have, when a day has passed.
+
+        It is part of the update check, so that the one switch, ``updates.check``, turns it off
+        and the request goes from where Noust already asks (:mod:`noust.core.web_stack_freshness`
+        says what it sends: the names of eight public packages, nothing of the server).
+        """
+        if not cls.enabled():
+            return
+        from noust.core import web_stack_freshness
+
+        try:
+            web_stack_freshness.refresh()
+        except (OSError, ValueError, NoustError) as exc:
+            # The top of a daemon thread, like _background_check: whatever this cannot read (an
+            # unreadable directory, a copy that is not ours) must not print over a command's
+            # output. A bug of another kind is not hidden: it reaches the thread's own hook.
+            logger.debug("Could not look at the console's packages: %s", exc, exc_info=True)
 
     @classmethod
     def _fetch_published_version(cls) -> str | None:

@@ -20,23 +20,38 @@ its own (:data:`noust.core.paths.WEB_ENV_DIR`), installed with pip, and puts it 
 upgrade of the package replaces the code and leaves the directory as it is, and the system's
 Python is never written to. Nothing here runs by itself at install time: a directory is made
 by ``noust web install`` and by the installer, which are commands somebody launched.
+
+The copy does not age by itself, and making it again must never leave the console without one
+(:func:`renew_environment`). Each copy is a *generation* of its own, ``python3.11-<stamp>``, and
+the marker (``environment.json``) names the live one: a new generation is built beside the live
+one, judged by the same rule, tried (the whole console is imported and its application built with
+it, in a process of its own) and only then does the marker change, in one atomic write. A console
+that is running keeps importing from the generation it started on, so the one before is kept until
+no process has any of its files mapped.
 """
 
 from __future__ import annotations
 
+import contextlib
+import errno
+import fcntl
 import importlib
 import importlib.metadata as metadata
 import json
 import logging
 import os
 import re
+import shutil
 import stat
 import sys
-from collections.abc import Callable, Mapping, Sequence
+import tempfile
+import time
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
+from noust import __version__
 from noust.core import paths
 from noust.core.exceptions import DependencyError
 from noust.core.fs import FileSystem, get_fs
@@ -53,6 +68,38 @@ MARKER_NAME = "environment.json"
 
 #: Time pip may take to fetch and unpack the whole set on a slow link and a slow disk.
 INSTALL_TIMEOUT = 900
+
+#: What an error tells the operator to run again: the command that makes the first copy, and the
+#: one that makes a copy that exists again.
+INSTALL_COMMAND = "noust web install"
+RENEW_COMMAND = "noust web install --renew"
+
+#: Time the trial of a new copy may take: the whole console is imported and its application and
+#: schema are built (24 seconds were measured on a small server, with the machine busy).
+PROBE_TIMEOUT = 300
+
+#: The module that makes that trial. It is outside ``noust.web`` on purpose: importing a package
+#: runs its ``__init__``, and the one of ``noust.web`` imports FastAPI before anything could put
+#: the copy under trial in front of it.
+PROBE_MODULE = "noust.core.web_stack_probe"
+
+#: Where ``python -m`` is run from. It puts the current directory ahead of everything it imports, and
+#: these run as root from wherever the operator is: a ``pip.py`` in somebody's home would be run.
+PYTHON_CWD = Path("/")
+
+#: Free space a renewal wants where the copy lives: the live one, the one being built beside it
+#: and what pip unpacks, which a full disk would otherwise stop halfway.
+MIN_FREE_BYTES = 400 * 1024 * 1024
+
+#: The file a renewal holds while it runs; another one finding it taken stops at once.
+LOCK_NAME = ".lock"
+
+#: What a generation is called: this interpreter's tag, and after a dash the moment it was made.
+#: The first copies of 4.4 are only the tag, which is still read.
+GENERATION = re.compile(r"python\d+\.\d+(?:-[0-9A-Za-z]{1,32})?")
+
+#: Where the processes' memory maps are read from, to know which generation a running one uses.
+_PROC = Path("/proc")
 
 
 @dataclass(frozen=True)
@@ -272,12 +319,12 @@ def system_verdict() -> StackVerdict:
     Judge the packages this process would import, as it is.
 
     Returns:
-        The verdict; ``environment`` when :func:`activate_environment` has put Noust's own copy
-        in front, ``system`` otherwise.
+        The verdict; ``environment`` when :func:`activate_environment` has put a generation of
+        Noust's own copy in front (the one this process started on, which a renewal since may
+        have replaced as the live one), ``system`` otherwise.
     """
-    site = environment_site()
     where: Literal["system", "environment"] = (
-        "environment" if site is not None and str(site) in sys.path else "system"
+        "environment" if running_generation() is not None else "system"
     )
     return judge(installed_versions(), where)
 
@@ -292,8 +339,7 @@ def distribution_verdict() -> StackVerdict:
     Returns:
         The verdict over every directory of ``sys.path`` but the copy's.
     """
-    site = environment_site()
-    search = [entry for entry in sys.path if site is None or entry != str(site)]
+    search = [entry for entry in sys.path if generation_of(entry) is None]
     return judge(installed_versions(search), "system")
 
 
@@ -318,17 +364,96 @@ def environment_root() -> Path:
     return paths.WEB_ENV_DIR
 
 
-def environment_site() -> Path | None:
+def _read_marker(root: Path) -> dict[str, Any]:
     """
-    Return where the packages for this interpreter are, when the directory has any.
+    Read the marker of the copy, whatever state it is in.
+
+    Args:
+        root: The copy's directory.
 
     Returns:
-        ``<root>/<python tag>``, or None when the directory is not there.
+        What it says; empty when it is missing, cannot be read or is not an object, so that a
+        marker somebody damaged is a state of the copy and not an exception of whoever asks.
+    """
+    try:
+        data = json.loads((root / MARKER_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _sites(marker: Mapping[str, Any]) -> dict[str, str]:
+    """The generation each Python tag has as live, as the marker names them and only the valid."""
+    named = marker.get("sites")
+    if not isinstance(named, dict):
+        return {}
+    return {
+        tag: name
+        for tag, name in named.items()
+        if isinstance(tag, str)
+        and isinstance(name, str)
+        and GENERATION.fullmatch(name)
+        and name.split("-", 1)[0] == tag
+    }
+
+
+def site_name(root: Path | None = None) -> str:
+    """
+    Name the live generation of this interpreter's packages.
+
+    Args:
+        root: The copy's directory; :func:`environment_root` when None.
+
+    Returns:
+        The directory under the root the marker names, or the tag alone (how the first copies
+        of 4.4 were laid out) when it names none. A name is only taken when it is a generation
+        of this Python: a marker that says ``../../etc`` is not followed.
+    """
+    return _sites(_read_marker(root or environment_root())).get(python_tag(), python_tag())
+
+
+def generation_of(entry: str | os.PathLike[str]) -> str | None:
+    """
+    Say whether a ``sys.path`` entry is a generation of Noust's own copy.
+
+    Args:
+        entry: A directory of ``sys.path``.
+
+    Returns:
+        Its name, or None when the entry is not one directly under the copy's directory.
+    """
+    path = Path(entry)
+    if path.parent != environment_root() or not GENERATION.fullmatch(path.name):
+        return None
+    return path.name
+
+
+def running_generation() -> str | None:
+    """
+    Name the generation this process imports from.
+
+    Returns:
+        The generation of the copy in front of this process's ``sys.path``, or None when there
+        is none. After a renewal it is not the live one for a process that was started before.
+    """
+    for entry in sys.path:
+        name = generation_of(entry)
+        if name is not None:
+            return name
+    return None
+
+
+def environment_site() -> Path | None:
+    """
+    Return where the live packages for this interpreter are, when the directory has any.
+
+    Returns:
+        ``<root>/<live generation>``, or None when the directory is not there.
     """
     root = environment_root()
     if not root.is_dir():
         return None
-    return root / python_tag()
+    return root / site_name(root)
 
 
 State = Literal["absent", "unmanaged", "unsafe", "other_python", "incomplete", "ready"]
@@ -415,7 +540,7 @@ def unsafe_reason(root: Path) -> str | None:
             reason = _unsafe_entry(path, owners, above=path != root)
             if reason is not None:
                 return reason
-    for path in (root / MARKER_NAME, root / python_tag()):
+    for path in (root / MARKER_NAME, root / site_name(root)):
         if path.exists() or path.is_symlink():
             reason = _unsafe_entry(path, owners)
             if reason is not None:
@@ -432,7 +557,7 @@ def environment_state() -> EnvironmentReport:
         for this Python and what is in it passes the same judgement as the system's would.
     """
     root = environment_root()
-    site = root / python_tag()
+    site = root / site_name(root)
     if not root.exists():
         return EnvironmentReport("absent", root, site)
     marker = root / MARKER_NAME
@@ -445,7 +570,11 @@ def environment_state() -> EnvironmentReport:
         return EnvironmentReport("unsafe", root, site, detail=reason)
     if not site.is_dir():
         made_for = sorted(
-            p.name for p in root.iterdir() if p.is_dir() and p.name.startswith("python")
+            {
+                p.name.split("-", 1)[0]
+                for p in root.iterdir()
+                if p.is_dir() and p.name.startswith("python")
+            }
         )
         return EnvironmentReport(
             "other_python",
@@ -484,7 +613,7 @@ def activate_environment() -> bool:
     site = environment_site()
     if site is None:
         return False
-    if str(site) in sys.path:
+    if running_generation() is not None:
         return True
     if judge(installed_versions(), "system").valid:
         return False
@@ -559,39 +688,388 @@ def _install_pip_command(runner: CommandRunner) -> str:
     return f"{INSTALL_COMMANDS[family]} {package}"
 
 
-def build_environment(
-    *,
-    runner: CommandRunner | None = None,
-    fs: FileSystem | None = None,
-    dry_run: bool = False,
-    on_step: Callable[[str], None] | None = None,
-) -> EnvironmentReport:
+@dataclass(frozen=True)
+class Renewal:
     """
-    Make Noust's own copy of the console's packages for this Python, all or nothing.
+    What making the copy again did.
 
-    The packages are installed by pip into a directory of waiting beside the final one, judged
-    there by the same rule as the system's, and moved into place only when they pass: a server
-    whose network failed halfway has the copy it had, or none, never a half.
+    Attributes:
+        changed: Whether a new generation is live now. False when what pip resolved was what the
+            live one already had (only its stamp was renewed), and under a rehearsal.
+        site: The live generation's directory.
+        previous: The name of the generation that was live before, kept so that a process that
+            started on it keeps its files, and so that the marker can be put back on it; None
+            when there was none.
+        changes: Each distribution whose version differs, as ``(name, before, after)``, those of
+            the console's table first.
+        previous_stamps: ``(made_at, confirmed_at)`` the marker had for the generation that was
+            live before, which the marker gives back when it is put back on it; None when it did
+            not say.
+    """
+
+    changed: bool
+    site: Path
+    previous: str | None = None
+    changes: tuple[tuple[str, str | None, str | None], ...] = ()
+    previous_stamps: tuple[str, str] | None = None
+
+
+def _canonical(name: str) -> str:
+    """The form of a distribution's name that two spellings of it share (PEP 503)."""
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def all_versions(directory: Path) -> dict[str, str]:
+    """
+    Read every distribution in a directory of packages, not only the console's table.
 
     Args:
-        runner: Runs pip; the process-wide one by default.
-        fs: Makes and moves directories; the process-wide one by default.
-        dry_run: Say what would be done and change nothing.
-        on_step: Told what is being done, for a terminal to show.
+        directory: A directory of packages.
 
     Returns:
-        The copy, ``ready``; under a rehearsal, what is there now.
+        Each distribution's version by its canonical name.
+    """
+    found: dict[str, str] = {}
+    for dist in metadata.Distribution.discover(path=[str(directory)]):
+        name = dist.metadata["Name"]
+        if name:
+            found.setdefault(_canonical(name), dist.version)
+    return found
+
+
+def _changes(
+    before: Mapping[str, str], after: Mapping[str, str]
+) -> tuple[tuple[str, str | None, str | None], ...]:
+    """Say what differs between two sets of versions, the console's table first."""
+    table = [requirement.distribution for requirement in REQUIREMENTS]
+    names = sorted(set(before) | set(after), key=lambda n: (n not in table, n))
+    return tuple(
+        (name, before.get(name), after.get(name))
+        for name in names
+        if before.get(name) != after.get(name)
+    )
+
+
+@contextlib.contextmanager
+def exclusive(root: Path, command: str = RENEW_COMMAND) -> Iterator[None]:
+    """
+    Hold the right to change the copy: one renewal at a time, across processes.
+
+    Two renewals would build in the same directory of waiting, and the second would clear the
+    first's work from under it. The lock belongs to the open file, so it is released when the
+    process ends, whatever way it ends.
+
+    Args:
+        root: The copy's directory, which must exist.
+        command: What the error tells the operator to run again.
+
+    Yields:
+        Nothing: the change runs inside the block.
 
     Raises:
-        DependencyError: When pip is not there, the directory is not Noust's or is not safe,
-            pip fails (its words are the output) or what it left is not enough.
+        DependencyError: When another run holds it.
     """
-    runner = runner or get_runner()
-    fs = fs or get_fs()
-    say_step = on_step or (lambda _text: None)
-    root = environment_root()
-    site = root / python_tag()
+    # O_NOFOLLOW: a link planted where the lock goes must not turn taking it into a write elsewhere.
+    descriptor = os.open(
+        root / LOCK_NAME, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600
+    )
+    try:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            if exc.errno in (errno.EWOULDBLOCK, errno.EAGAIN, errno.EACCES):
+                raise DependencyError.from_text(say("web_stack.busy", command=command)) from None
+            raise
+        yield
+    finally:
+        os.close(descriptor)
 
+
+def _generations_in_use(root: Path) -> set[str]:
+    """
+    Find the generations a running process has files of.
+
+    A console that was started before two renewals still imports from the generation it started
+    on, and its compiled extensions are mapped from there: that is what says it is in use.
+
+    Args:
+        root: The copy's directory.
+
+    Returns:
+        The names of the generations some process has mapped; empty when ``/proc`` cannot be read.
+    """
+    needle = re.compile(re.escape(str(root)) + r"/(" + GENERATION.pattern + r")/")
+    names: set[str] = set()
+    try:
+        processes = [entry for entry in _PROC.iterdir() if entry.name.isdigit()]
+    except OSError:
+        return names
+    for entry in processes:
+        try:
+            text = (entry / "maps").read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        names.update(needle.findall(text))
+    return names
+
+
+def _prune(fs: FileSystem, root: Path, keep: set[str]) -> None:
+    """
+    Remove the generations nobody can need any more.
+
+    Args:
+        fs: Removes.
+        root: The copy's directory.
+        keep: The live generation and the one before it.
+    """
+    in_use = _generations_in_use(root)
+    for entry in sorted(root.iterdir()):
+        if entry.is_symlink() or not entry.is_dir():
+            continue
+        mine = GENERATION.fullmatch(entry.name) and entry.name.split("-", 1)[0] == python_tag()
+        if not (mine or entry.name.startswith(".replaced-")):
+            continue
+        if entry.name not in keep and entry.name not in in_use:
+            _discard(fs, entry)
+
+
+def _marker_text(previous: Mapping[str, Any], *, site: str, made_at: str, confirmed_at: str) -> str:
+    """
+    Write the marker: what made the copy, when, for which Noust and which generation is live.
+
+    Args:
+        previous: The marker there was, whose entries for other Pythons are kept.
+        site: The live generation of this interpreter.
+        made_at: When the copy's packages were installed.
+        confirmed_at: When it was last found to be what pip resolves today.
+
+    Returns:
+        The document.
+    """
+    sites = _sites(previous)
+    sites[python_tag()] = site
+    return (
+        json.dumps(
+            {
+                "made_by": "noust web install",
+                "python": python_tag(),
+                "made_at": made_at,
+                "confirmed_at": confirmed_at,
+                "noust": __version__,
+                "requirements": [requirement.pip for requirement in REQUIREMENTS],
+                "sites": sites,
+            },
+            indent=2,
+        )
+        + "\n"
+    )
+
+
+def copy_stamp() -> str | None:
+    """
+    Say how new the live copy is.
+
+    Returns:
+        When it was last found to be what pip resolves (``confirmed_at``), else when it was made,
+        as an ISO 8601 UTC time; None when it says neither (a marker from before it did).
+    """
+    marker = _read_marker(environment_root())
+    for key in ("confirmed_at", "made_at"):
+        value = marker.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return None
+
+
+def _probe(runner: CommandRunner, staging: Path, command: str) -> None:
+    """
+    Try the whole console with the packages that are about to go live, in a process of its own.
+
+    Importing is not enough: Debian 12 imported FastAPI 0.92 and answered 422 on every route,
+    and the routes of the console are built lazily. The process builds the application and its
+    schema with the new copy in front, in a directory of its own so that nothing real is read
+    or written, and says where each package came from.
+
+    Args:
+        runner: Runs the trial.
+        staging: The new copy.
+        command: What the error tells the operator to run again.
+
+    Raises:
+        DependencyError: When the console does not start with it; the output is the trial's.
+    """
+    with tempfile.TemporaryDirectory(prefix="noust-probe-") as sandbox:
+        result = runner.run(
+            [sys.executable, "-m", PROBE_MODULE, str(staging)],
+            timeout=PROBE_TIMEOUT,
+            env={"NOUST_DATA_DIR": sandbox},
+            cwd=PYTHON_CWD,
+        )
+    if not result.success:
+        raise DependencyError.from_text(
+            say("web_stack.probe_failed", command=command),
+            output=(result.stderr or result.stdout).strip()[-4000:],
+        )
+
+
+def _make(
+    *,
+    runner: CommandRunner,
+    fs: FileSystem,
+    on_step: Callable[[str], None],
+    renewing: bool,
+) -> Renewal:
+    """
+    Build a new generation beside the live one and make it the live one if it passes.
+
+    Args:
+        runner: Runs pip and the trial.
+        fs: Makes, renames and removes.
+        on_step: Told what is being done.
+        renewing: Whether a copy that already resolves to the same packages is left as it is.
+
+    Returns:
+        What was done.
+
+    Raises:
+        DependencyError: When anything fails; the copy there was is then as it was.
+    """
+    root = environment_root()
+    tag = python_tag()
+    command = RENEW_COMMAND if renewing else INSTALL_COMMAND
+    staging = root / f".building-{tag}"
+    now = utc_now_iso()
+    unflipped: Path | None = None
+    old_umask = os.umask(0o022)
+    try:
+        try:
+            fs.make_dir(root, mode=0o755)
+            with exclusive(root, command):
+                # Read once the turn is ours: a run that ended a moment ago may have changed
+                # which generation is live, and the one it made must not be taken for an old one.
+                previous_marker = _read_marker(root)
+                live_before = environment_state()
+                live_name = live_before.site.name if live_before.site.is_dir() else None
+                before = all_versions(live_before.site) if live_before.ready else {}
+                free = shutil.disk_usage(root).free
+                if free < MIN_FREE_BYTES:
+                    raise DependencyError.from_text(
+                        say(
+                            "web_stack.no_space",
+                            path=str(root),
+                            free=free // (1024 * 1024),
+                            needed=MIN_FREE_BYTES // (1024 * 1024),
+                            command=command,
+                        )
+                    )
+                if staging.exists():
+                    fs.remove_tree(staging)
+                on_step(f"Installing the console's packages into {root}")
+                pip_argv = [
+                    sys.executable,
+                    "-m",
+                    "pip",
+                    "install",
+                    "--target",
+                    str(staging),
+                    "--disable-pip-version-check",
+                    "--no-input",
+                    "--no-cache-dir",
+                    "--retries",
+                    "2",
+                    "--timeout",
+                    "30",
+                    *(requirement.pip for requirement in REQUIREMENTS),
+                ]
+                result = runner.run(pip_argv, timeout=INSTALL_TIMEOUT, cwd=PYTHON_CWD)
+                if not result.success:
+                    raise DependencyError.from_text(
+                        say("web_stack.build_failed", python=tag, command=command),
+                        output=(result.stderr or result.stdout).strip(),
+                    )
+                verdict = judge(installed_versions([str(staging)]), "environment")
+                if not verdict.valid:
+                    raise DependencyError.from_text(
+                        say("web_stack.build_incomplete", found=verdict.describe(), command=command)
+                    )
+                on_step("Checking that the whole console starts with the new packages")
+                _probe(runner, staging, command)
+                reason = unsafe_reason_of_tree(staging)
+                if reason is not None:
+                    raise DependencyError.from_text(
+                        say("web_stack.unsafe", reason=reason, path=str(root))
+                    )
+                after = all_versions(staging)
+                wanted = [requirement.pip for requirement in REQUIREMENTS]
+                if (
+                    renewing
+                    and live_before.ready
+                    and before == after
+                    and previous_marker.get("requirements") == wanted
+                ):
+                    # What pip resolves is what is there: the copy is as new as it can be, and
+                    # the stamp says so (without it a package capped by another one would be
+                    # reported as behind forever).
+                    _discard(fs, staging)
+                    fs.write_text(
+                        root / MARKER_NAME,
+                        _marker_text(
+                            previous_marker,
+                            site=live_before.site.name,
+                            made_at=str(previous_marker.get("made_at") or now),
+                            confirmed_at=now,
+                        ),
+                        mode=0o644,
+                    )
+                    return Renewal(False, live_before.site, None, ())
+                name = f"{tag}-{time.strftime('%Y%m%d%H%M%S', time.gmtime())}{os.urandom(2).hex()}"
+                final = root / name
+                fs.rename(staging, final)
+                unflipped = final
+                fs.write_text(
+                    root / MARKER_NAME,
+                    _marker_text(previous_marker, site=name, made_at=now, confirmed_at=now),
+                    mode=0o644,
+                )
+                unflipped = None
+                keep = {name} | ({live_name} if live_name else set())
+                _prune(fs, root, keep)
+                return Renewal(
+                    True,
+                    final,
+                    live_name,
+                    _changes(before, after),
+                    previous_stamps=_stamps_of(previous_marker),
+                )
+        except OSError as exc:
+            raise DependencyError.from_text(
+                say(
+                    "web_stack.not_written",
+                    reason=exc.strerror or str(exc),
+                    path=str(root),
+                    command=command,
+                ),
+                output=str(exc),
+            ) from exc
+        finally:
+            _discard(fs, staging)
+            if unflipped is not None:
+                _discard(fs, unflipped)
+    finally:
+        os.umask(old_umask)
+
+
+def _guard(root: Path, runner: CommandRunner) -> None:
+    """
+    Refuse what must not be touched, before anything is run.
+
+    Args:
+        root: The copy's directory.
+        runner: Asked which package manager there is, for the pip command.
+
+    Raises:
+        DependencyError: When the directory is not Noust's or is not safe, or pip is not there.
+    """
     if root.exists() and not (root / MARKER_NAME).is_file():
         raise DependencyError.from_text(say("web_stack.not_ours", path=str(root)))
     reason = unsafe_reason(root) if root.exists() else None
@@ -605,67 +1083,132 @@ def build_environment(
                 python=sys.executable,
             )
         )
-    if dry_run:
-        say_step(f"would install the console's packages into {site}")
-        return environment_state()
 
-    staging = root / f".building-{python_tag()}"
-    say_step(f"Installing the console's packages into {site}")
-    old_umask = os.umask(0o022)
-    try:
-        fs.make_dir(root, mode=0o755)
-        if staging.exists():
-            fs.remove_tree(staging)
-        command = [
-            sys.executable,
-            "-m",
-            "pip",
-            "install",
-            "--target",
-            str(staging),
-            "--disable-pip-version-check",
-            "--no-input",
-            "--retries",
-            "2",
-            "--timeout",
-            "30",
-            *(requirement.pip for requirement in REQUIREMENTS),
-        ]
-        result = runner.run(command, timeout=INSTALL_TIMEOUT)
-        if not result.success:
-            _discard(fs, staging)
-            raise DependencyError.from_text(
-                say("web_stack.build_failed", python=python_tag()),
-                output=(result.stderr or result.stdout).strip(),
-            )
-        verdict = judge(installed_versions([str(staging)]), "environment")
-        if not verdict.valid:
-            _discard(fs, staging)
-            raise DependencyError.from_text(
-                say("web_stack.build_incomplete", found=verdict.describe())
-            )
-        reason = unsafe_reason_of_tree(staging)
-        if reason is not None:
-            _discard(fs, staging)
-            raise DependencyError.from_text(say("web_stack.unsafe", reason=reason, path=str(root)))
-        _swap_in(fs, staging, site)
-        fs.write_text(
-            root / MARKER_NAME,
-            json.dumps(
-                {
-                    "made_by": "noust web install",
-                    "python": python_tag(),
-                    "made_at": utc_now_iso(),
-                    "requirements": [requirement.pip for requirement in REQUIREMENTS],
-                },
-                indent=2,
-            )
-            + "\n",
-            mode=0o644,
-        )
-    finally:
-        os.umask(old_umask)
+
+def build_environment(
+    *,
+    runner: CommandRunner | None = None,
+    fs: FileSystem | None = None,
+    dry_run: bool = False,
+    on_step: Callable[[str], None] | None = None,
+) -> EnvironmentReport:
+    """
+    Make Noust's own copy of the console's packages for this Python, all or nothing.
+
+    The packages are installed by pip into a directory of waiting beside the live generation,
+    judged there by the same rule as the system's, tried (the whole console starts with them) and
+    made the live generation only when they pass: a server whose network failed halfway has the
+    copy it had, or none, never a half.
+
+    Args:
+        runner: Runs pip; the process-wide one by default.
+        fs: Makes and moves directories; the process-wide one by default.
+        dry_run: Say what would be done and change nothing.
+        on_step: Told what is being done, for a terminal to show.
+
+    Returns:
+        The copy, ``ready``; under a rehearsal, what is there now.
+
+    Raises:
+        DependencyError: When pip is not there, the directory is not Noust's or is not safe,
+            pip fails (its words are the output), what it left is not enough, the console does
+            not start with it, or another run is making it.
+    """
+    runner = runner or get_runner()
+    fs = fs or get_fs()
+    say_step = on_step or (lambda _text: None)
+    root = environment_root()
+    _guard(root, runner)
+    if dry_run:
+        say_step(f"would install the console's packages into {root}")
+        return environment_state()
+    _make(runner=runner, fs=fs, on_step=say_step, renewing=False)
     return environment_state()
+
+
+def renew_environment(
+    *,
+    runner: CommandRunner | None = None,
+    fs: FileSystem | None = None,
+    dry_run: bool = False,
+    on_step: Callable[[str], None] | None = None,
+) -> Renewal:
+    """
+    Make Noust's own copy again, with the newest packages the console is admitted on.
+
+    The same all-or-nothing build as :func:`build_environment`; where pip resolves to what the
+    live copy already holds nothing is replaced and only its stamp is renewed. A process that is
+    running keeps the generation it started on: the live one changes, theirs does not.
+
+    Args:
+        runner: Runs pip and the trial; the process-wide one by default.
+        fs: Makes, renames and removes; the process-wide one by default.
+        dry_run: Say what would be done and change nothing.
+        on_step: Told what is being done, for a terminal to show.
+
+    Returns:
+        What was done; under a rehearsal, nothing changed.
+
+    Raises:
+        DependencyError: As :func:`build_environment`; the copy there was is then as it was.
+    """
+    runner = runner or get_runner()
+    fs = fs or get_fs()
+    say_step = on_step or (lambda _text: None)
+    root = environment_root()
+    _guard(root, runner)
+    if dry_run:
+        say_step(
+            f"would build a new copy of the console's packages in {root}, try the whole console "
+            "with it, and make it the live one only if it works"
+        )
+        site = environment_site() or root / python_tag()
+        return Renewal(False, site, None, ())
+    return _make(runner=runner, fs=fs, on_step=say_step, renewing=True)
+
+
+def _stamps_of(marker: Mapping[str, Any]) -> tuple[str, str] | None:
+    """Read ``(made_at, confirmed_at)`` of a marker, or None when it says neither."""
+    made, confirmed = marker.get("made_at"), marker.get("confirmed_at")
+    if isinstance(made, str) and isinstance(confirmed, str) and made and confirmed:
+        return made, confirmed
+    return None
+
+
+def activate_generation(
+    name: str, *, fs: FileSystem | None = None, stamps: tuple[str, str] | None = None
+) -> None:
+    """
+    Make a generation the live one: the marker is put on it.
+
+    For going back to the one before, when the one just made did not serve.
+
+    Args:
+        name: The generation, as :attr:`Renewal.previous` names it.
+        fs: Writes the marker; the process-wide one by default.
+        stamps: ``(made_at, confirmed_at)`` of that generation (:attr:`Renewal.previous_stamps`).
+            Without them the marker keeps the ones it has, which belong to the generation being
+            left: a copy put back would read as made today and nothing would say it is behind.
+
+    Raises:
+        DependencyError: When it is not a generation of this Python that is there.
+    """
+    fs = fs or get_fs()
+    root = environment_root()
+    valid = GENERATION.fullmatch(name) and name.split("-", 1)[0] == python_tag()
+    if not valid or not (root / name).is_dir() or not (root / MARKER_NAME).is_file():
+        raise DependencyError.from_text(say("web_stack.no_generation", name=name))
+    marker = _read_marker(root)
+    stamp = utc_now_iso()
+    made_at, confirmed_at = stamps or (
+        str(marker.get("made_at") or stamp),
+        str(marker.get("confirmed_at") or stamp),
+    )
+    fs.write_text(
+        root / MARKER_NAME,
+        _marker_text(marker, site=name, made_at=made_at, confirmed_at=confirmed_at),
+        mode=0o644,
+    )
 
 
 def unsafe_reason_of_tree(tree: Path) -> str | None:
@@ -690,35 +1233,18 @@ def unsafe_reason_of_tree(tree: Path) -> str | None:
 
 
 def _discard(fs: FileSystem, path: Path) -> None:
-    """Remove a directory of waiting after a failure, without hiding the failure."""
+    """Remove a directory of waiting or an old generation, without hiding why a run failed."""
+    if not path.exists() and not path.is_symlink():
+        return
     try:
         fs.remove_tree(path)
     except OSError as exc:
         log.warning("Could not remove %s: %s", path, exc)
 
 
-def _swap_in(fs: FileSystem, staging: Path, site: Path) -> None:
-    """
-    Put the finished directory where the old one was, keeping the old until the new is in place.
-
-    Args:
-        fs: Moves and removes.
-        staging: The finished directory.
-        site: Where it goes.
-    """
-    previous = site.with_name(f".replaced-{site.name}")
-    if previous.exists():
-        fs.remove_tree(previous)
-    if site.exists():
-        fs.rename(site, previous)
-    fs.rename(staging, site)
-    if previous.exists():
-        _discard(fs, previous)
-
-
 def remove_environment(*, fs: FileSystem | None = None, dry_run: bool = False) -> bool:
     """
-    Remove Noust's own copy of the console's packages.
+    Remove Noust's own copy of the console's packages, every generation of it.
 
     Args:
         fs: Removes; the process-wide one by default.

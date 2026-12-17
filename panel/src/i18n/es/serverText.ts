@@ -6072,11 +6072,41 @@ export const serverText: Catalog<typeof en> = {
     },
     build_failed: {
       text: "No se pudieron instalar los paquetes propios de la consola para {python}",
-      hint: "No se ha cambiado nada: la copia que hubiera sigue como estaba. pip necesita red (PyPI) y los paquetes compilados para este sistema. Debajo está lo que dijo pip; vuelve a ejecutar 'noust web install' cuando lo arregles.",
+      hint: "No se ha cambiado nada: la copia que hubiera sigue como estaba. pip necesita red (PyPI) y los paquetes compilados para este sistema. Debajo está lo que dijo pip; vuelve a ejecutar '{command}' cuando lo arregles.",
     },
     build_incomplete: {
       text: "pip terminó, pero lo que dejó no basta: {found}",
-      hint: "No se ha cambiado nada. Vuelve a ejecutar 'noust web install'; si se repite, ejecútalo con -v para ver qué hace pip.",
+      hint: "No se ha cambiado nada. Vuelve a ejecutar '{command}'; si se repite, ejecútalo con -v para ver qué hace pip.",
+    },
+    busy: {
+      text: "Otra ejecución está haciendo ahora los paquetes propios de la consola",
+      hint: "Solo una ejecución a la vez los cambia. Espera a que acabe (tarda uno o dos minutos) y, si todavía hace falta, vuelve a ejecutar '{command}'.",
+    },
+    no_space: {
+      text: "No hay espacio libre suficiente en {path} para hacer una copia nueva de los paquetes de la consola: quedan {free} MB y hacen falta {needed} MB",
+      hint: "No se ha cambiado nada: la copia que había sigue sirviendo. Libera espacio (apt clean, registros viejos, imágenes de Docker que nadie use) y vuelve a ejecutar '{command}'.",
+    },
+    probe_failed: {
+      text: "La consola no arranca con los paquetes que se acaban de instalar",
+      hint: "No se ha cambiado nada: la copia que había sigue sirviendo. Debajo está lo que dijo la consola. Una versión de alguno de los paquetes con la que Noust no se ha probado puede causarlo: vuelve a ejecutar '{command}' más adelante y, si se repite, avísanos con lo que hay debajo.",
+    },
+    not_written: {
+      text: "La copia nueva de los paquetes de la consola no se pudo dejar en su sitio: {reason}",
+      hint: "No se ha cambiado nada: la copia que había sigue sirviendo. Arregla lo que dice el motivo ({path}) y vuelve a ejecutar '{command}'.",
+    },
+    no_generation: {
+      text: "{name} no es una copia de los paquetes de la consola que se pueda usar",
+      hint: "Haz una nueva con 'noust web install --renew'.",
+    },
+    restart_failed: {
+      text: "La consola no volvió a arrancar con los paquetes renovados: se han puesto otra vez los anteriores y se ha reiniciado con ellos",
+      hint: "La consola funciona con lo que tenía antes. Debajo está lo que dijo; el diario tiene el resto: journalctl -u {unit} -n 100. Vuelve a ejecutar 'noust web install --renew' cuando esté arreglado.",
+    },
+    behind: {
+      text: "La consola funciona con la copia propia de Noust de sus paquetes, y la copia se ha quedado atrás: {found}",
+    },
+    behind_note: {
+      text: "Se compara la copia con las versiones de PyPI que son más nuevas que ella, salieron después de hacerla y tienen al menos {days} días; no se leen avisos de seguridad. La renovación se prepara junto a la copia en uso y se prueba antes de sustituirla: la consola sigue funcionando mientras tanto y empieza a usar los paquetes nuevos cuando se reinicie.",
     },
     stale: {
       text: "La copia propia de Noust de los paquetes de la consola no se puede usar: {detail}",

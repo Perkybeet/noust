@@ -111,6 +111,8 @@ class HealthReport:
             upstream. Warnings only, each with what to change.
         descriptors: The files the console and the monitor hold open against their limit
             (issue 19); a warning from 80 %, an issue where requests are failing.
+        console_packages: Whether Noust's own copy of the console's packages is behind
+            (item 231); None when the console does not run on a copy, or the copy is not behind.
         domains: When the registrations of the domains served expire, as their registries last
             said (item 173); None while none was ever asked, which is how a server that never
             turned ``monitor.domain_expiry`` on looks. Reading it asks nobody.
@@ -135,6 +137,7 @@ class HealthReport:
     names: HealthCheck | None = None
     descriptors: HealthCheck | None = None
     domains: HealthCheck | None = None
+    console_packages: HealthCheck | None = None
 
     @property
     def checks(self) -> list[HealthCheck]:
@@ -154,6 +157,7 @@ class HealthReport:
                 self.compose,
                 self.accounts,
                 self.names,
+                self.console_packages,
                 self.updates,
                 self.recipes,
                 self.audit,
@@ -815,6 +819,32 @@ def _check_names(warnings: list[str]) -> HealthCheck | None:
     )
 
 
+def _check_console_packages(warnings: list[str]) -> HealthCheck | None:
+    """
+    Say when the copy of the console's packages Noust keeps is behind (item 231).
+
+    Reads what the daily look at PyPI learned, through the update check, and asks nobody: a
+    report is made on a request. Where the console runs on the system's own packages, or the
+    copy is as new as it can be, there is nothing to say.
+
+    Args:
+        warnings: Warning list to append the sentence to.
+
+    Returns:
+        The check, or None when the copy is not behind.
+    """
+    from noust.core import web_stack_freshness
+    from noust.core.server_text import say
+
+    newer = web_stack_freshness.behind()
+    if not newer:
+        return None
+    found = "; ".join(item.describe() for item in newer)
+    value = f"{say('web_stack.behind', found=found).text}. Renew it: noust web install --renew"
+    warnings.append(value)
+    return HealthCheck("Console packages", value, "warning")
+
+
 def _check_updates() -> HealthCheck | None:
     """
     Say which applications could update without a cut and do not.
@@ -1016,6 +1046,7 @@ def collect_health_report(
     compose_stacks = _check_compose_stacks(warnings)
     accounts = _check_accounts(warnings)
     names = _check_names(warnings)
+    console_packages = _check_console_packages(warnings)
     updates = _check_updates()
     recipes = _check_recipes()
     audit_check = _check_audit(issues, warnings)
@@ -1042,4 +1073,5 @@ def collect_health_report(
         security=security_check,
         descriptors=descriptors_check,
         domains=domains_check,
+        console_packages=console_packages,
     )

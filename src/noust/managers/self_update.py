@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from noust import __version__
-from noust.core import install_source, paths
+from noust.core import install_source, paths, web_stack
 from noust.core.exceptions import NoustError
 from noust.core.fs import SECRET_MODE, FileSystem, get_fs
 from noust.core.runner import CommandRunner, get_runner
@@ -306,6 +306,9 @@ class SelfUpdate:
             package names; the real ones (:mod:`noust.managers.upgrade_preflight`) when omitted.
         installed_from: The app store this was installed from, as :mod:`noust.core.install_source`
             says it, instead of reading ``NOUST_INSTALLED_FROM`` (tests).
+        renewal: Says the command that renews the console's own packages after the installation,
+            given whether the console is to be restarted by it; None for none. The real one
+            (:func:`noust.managers.console_packages.update_renewal`) when omitted.
     """
 
     def __init__(
@@ -322,8 +325,10 @@ class SelfUpdate:
         sleep: Callable[[float], None] = time.sleep,
         preflight: Callable[[str, Sequence[str]], PreflightReport] | None = None,
         installed_from: str | None = None,
+        renewal: Callable[[bool], Sequence[str] | None] | None = None,
     ) -> None:
         self._installed_from = installed_from
+        self._renewal = renewal or self._real_renewal
         self._runner = runner
         self.process_started = (
             process_started if process_started is not None else _process_started()
@@ -336,6 +341,21 @@ class SelfUpdate:
         self.version = version or __version__
         self._sleep = sleep
         self._preflight = preflight or self._real_preflight
+
+    @staticmethod
+    def _real_renewal(restart: bool) -> Sequence[str] | None:
+        """
+        Say the renewal of the console's packages that goes with an update, if this server has one.
+
+        Args:
+            restart: Whether the package restarted the console.
+
+        Returns:
+            The command, or None where Noust keeps no copy of the console's packages.
+        """
+        from noust.managers import console_packages
+
+        return console_packages.update_renewal(restart=restart)
 
     @property
     def runner(self) -> CommandRunner:
@@ -730,13 +750,19 @@ class SelfUpdate:
             record.unit = None
             self.write(record)
             result = self.runner.stream(
-                list(command.install), on_line=on_line, env=env, timeout=INSTALL_TIMEOUT
+                list(command.install),
+                on_line=on_line,
+                env=env,
+                timeout=INSTALL_TIMEOUT,
+                cwd=web_stack.PYTHON_CWD,
             )
             record.tail = (result.stdout + result.stderr).splitlines()[-TAIL_LINES:]
             record.status = "succeeded" if result.success else "failed"
             record.error = None if result.success else f"{command.install[0]} failed"
             record.finished_at = utc_now_iso()
             self.write(record)
+            if result.success:
+                self._renew_directly(on_line, env)
             return record
 
         record.unit = f"{UNIT_PREFIX}{update_id}"
@@ -753,6 +779,7 @@ class SelfUpdate:
         argv += [f"--setenv={name}={value}" for name, value in command.env]
         if paths.DATA_DIR_ENV in os.environ:
             argv.append(f"--setenv={paths.DATA_DIR_ENV}={os.environ[paths.DATA_DIR_ENV]}")
+        argv += self._renewal_properties(command, on_line)
         argv += ["--", *command.install]
         started = self.runner.run(argv, timeout=60)
         if not started.success:
@@ -768,6 +795,72 @@ class SelfUpdate:
                 output="\n".join(record.tail) or None,
             )
         return record
+
+    def _renewal_properties(
+        self, command: SelfUpdateCommand, on_line: Callable[[str], None]
+    ) -> list[str]:
+        """
+        Make systemd renew the console's packages when the installation is over.
+
+        ``ExecStopPost`` is run by systemd itself, after the installation and whatever way it
+        ended, so it also runs when the package restarted the console that asked: nothing
+        waits for a process the installation may have replaced. The command looks at
+        ``$SERVICE_RESULT`` and does nothing after an installation that failed.
+
+        Args:
+            command: How this installation method updates.
+            on_line: Told when the renewal could not be arranged.
+
+        Returns:
+            The ``--property`` arguments of ``systemd-run``; none where Noust keeps no copy.
+        """
+        renewal = self._renewal(command.restarts_console)
+        if renewal is None:
+            return []
+        from noust.managers import console_packages
+
+        line = console_packages.exec_line(renewal)
+        if line is None:
+            on_line(
+                "the console's own packages are not renewed with this update: "
+                f"{renewal[0]} cannot be written in a unit. Renew them after it: "
+                "noust web install --renew"
+            )
+            return []
+        return [
+            f"--property=TimeoutStopSec={console_packages.RENEW_TIMEOUT}",
+            f"--property=ExecStopPost={line}",
+        ]
+
+    def _renew_directly(self, on_line: Callable[[str], None], env: dict[str, str]) -> None:
+        """
+        Renew the console's packages after an installation made without a unit.
+
+        Where there is no systemd nothing restarts the console either, so this runs in the
+        process that asked, with the new code on disk. A renewal that fails is said and leaves
+        the update as what it was: the console runs on the copy it had.
+
+        Args:
+            on_line: Receives the renewal's output.
+            env: Environment of the installation.
+        """
+        renewal = self._renewal(False)
+        if renewal is None:
+            return
+        from noust.managers import console_packages
+
+        result = self.runner.stream(
+            list(renewal),
+            on_line=on_line,
+            env=env,
+            timeout=console_packages.RENEW_TIMEOUT,
+            cwd=web_stack.PYTHON_CWD,
+        )
+        if not result.success:
+            on_line(
+                "the console's own packages were not renewed; the copy that was there still "
+                "serves. Renew them: noust web install --renew"
+            )
 
     def follow(
         self,

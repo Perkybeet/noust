@@ -93,7 +93,8 @@ On Debian 12 and Ubuntu 22.04 the packages of the system are too old for the con
 knows it: it gives the console a copy of its own under `/opt/noust/web-env` and leaves the system's Python alone
 ([why](PLATFORMS.md#debian-12-and-ubuntu-2204)). Where the console answers `422` on every request, or the service
 restarts in a loop, that is the command to run, then `systemctl reset-failed noust-web && systemctl restart noust-web` (the reset is for a service that used up its ten starts in ten minutes, which systemd then refuses to start again). `noust setup doctor` has a
-`Console packages` section that says which packages the console runs on.
+`Console packages` section that says which packages the console runs on, and when the copy is behind. To renew it:
+`noust web install --renew` ([how it is kept new](PLATFORMS.md#keeping-the-copy-new)).
 
 ## The package for the new version is not there yet
 

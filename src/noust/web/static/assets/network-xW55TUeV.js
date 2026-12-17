@@ -1,1 +1,0 @@
-import{n as e}from"./MachinePage-DhmV5Jfc.js";var t=e;export{t as component};

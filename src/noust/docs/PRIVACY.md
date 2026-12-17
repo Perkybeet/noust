@@ -28,10 +28,13 @@ About and the fleet's "target version" know that a newer release exists.
 | The newest version this installation can install | The package repository it upgrades from (apt, dnf or zypper repository on `download.opensuse.org`, or `pypi.org` for pip) | An update is only announced once your package manager can install it |
 | The newest published release, and recent releases to spot a security one | `api.github.com` (`/repos/Perkybeet/noust/releases`) | To tell "on the way" from "not released" |
 | The release notes of a version, before you update to it | The same GitHub release | Settings > About Noust shows them before you decide |
+| The releases of the console's own web packages (FastAPI, Starlette, pydantic, uvicorn, psutil, httpx, websockets, cryptography) | `pypi.org` (`/simple/<package>/`), once a day, and only on a server where Noust keeps a copy of them of its own (Debian 12, Ubuntu 22.04, openSUSE Leap 15.6) | `noust health` and `noust setup doctor` say when that copy is behind, and give the command that renews it |
 
 What leaves your server: the request itself. The destination sees your server's IP address, as any
 request shows it, and a `User-Agent` of `noust-update-check`. There is no version, no host name, no
-cookie and no identifier in it, and the answer is cached for five minutes.
+cookie and no identifier in it, and the answer is cached for five minutes. The look at the console's
+own packages sends the name of a public package in the path of each request and nothing else; its
+answers are kept for a day.
 
 **Turn it off** with `noust config set updates.check false`, or `updates.check: false` in the
 configuration file. Off means the request is never made: no thread, no cache read, no banner. The

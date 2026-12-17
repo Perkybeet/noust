@@ -153,7 +153,8 @@ pydantic 1.10, uvicorn 0.27 and psutil 5.9**, and otherwise on a copy of its own
 `/opt/noust/web-env` (about 60 MB) made with pip by `noust web install`, which the installer runs; the console
 puts it in front of the system's packages when it starts and the service's `ExecStart` does not change.
 The system's Python is never written to (no `--break-system-packages`), nothing is downloaded by the package's own
-scripts, and the copy is made once: the next update of Noust leaves it alone.
+scripts, and `apt upgrade` does not renew it, because it is not a package: it is renewed by the update of Noust
+that goes through Noust itself, or by hand (below).
 
 | Release | Web packages of the system | The console runs on |
 |---|---|---|
@@ -173,10 +174,30 @@ depends on and the rpm recommends. It does not need `python3-venv`. Without pip 
 the command that mends it, and the console is not left half made. `noust web install --remove-environment` removes the copy (and `apt purge noust` does too, but only a
 directory that carries Noust's marker). `noust setup doctor` says which packages the console runs on.
 
-The copy is made once and `apt upgrade` does not renew it, because it is not a package: its versions are the
-newest PyPI had when it was made. To renew it, run `noust web install --remove-environment`, then
-`noust web install`, and restart the console.
+### Keeping the copy new
 
+The versions in the copy are the newest PyPI had when it was made. Three things renew it, and each is
+`noust web install --renew` in the end:
+
+- **You, by hand.** `noust web install --renew` builds a new copy beside the one in use, starts the whole console
+  with it in a process of its own (the application and its schema are built and the sign-in session is asked), and
+  only if that works makes it the live one. If anything fails (the network, pip, a release the console does not start
+  with, a full disk) the copy that was there keeps serving and the command says why. A console that is running keeps
+  the packages it started on and says so; it starts using the new ones when it restarts
+  (`systemctl restart noust-web`, or `noust web install --renew --restart` to do both). The previous copy is kept
+  until the one after it replaces it, so a restart that fails goes back to it. `--dry-run` changes nothing.
+- **An update of Noust** from the console, the fleet, `noust self-update run` or the automatic update (when you turned
+  it on) renews it when it finishes, in the same unit
+  and the same network use: on an installation that restarts the console by itself (apt, dnf, yum, zypper) the
+  console is restarted once more on the new packages. The package's own scripts still download nothing, and nothing
+  renews itself at night or on a timer of its own.
+- **Knowing it is behind.** Once a day, from the update check and only on a server whose console runs on this copy,
+  Noust asks PyPI which releases each of the eight packages has (their names are all the request says; see
+  [privacy](PRIVACY.md)). `noust health` and `noust setup doctor` (and so the console) say when the copy is behind and
+  give the command. "Behind" means a release the table admits, that this Python can install, newer than the copy's,
+  published after the copy was made, and at least thirty days old: age alone says nothing, and the thirty days keep a
+  release found broken the next day from being recommended. It does not read security advisories. `noust config set
+  updates.check false` turns the daily look off with the rest of the update check.
 `install.sh --method pip` is no longer needed on these two releases. It still exists, and where the system cannot
 make a virtual environment with pip in it (a minimal Debian or Ubuntu without `python3-venv`) it now installs the
 two packages it needs instead of failing with "ensurepip is not available".

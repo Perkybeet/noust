@@ -14,8 +14,11 @@ from __future__ import annotations
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 import pytest
+
+from noust.core.runner import CommandResult, FakeRunner
 
 DEBIAN_12 = {
     "fastapi": "0.92.0",
@@ -85,14 +88,16 @@ def pretend_system(
     state: dict[str, dict[str, str | None]] = {"versions": dict(versions)}
 
     def fake(search: Sequence[str] | None = None) -> dict[str, str | None]:
+        root = str(web_stack.environment_root())
+        if search and all(str(entry).startswith(root) for entry in search):
+            # A directory of the copy (the live one, a generation, the one being built): read it.
+            return real(search)
         looked_in = list(sys.path) if search is None else list(search)
-        site = str(web_stack.environment_root() / web_stack.python_tag())
-        if search is not None and all(entry == site for entry in looked_in):
-            return real(looked_in)
         merged: dict[str, str | None] = dict(state["versions"])
-        if site in looked_in:
+        live = web_stack.environment_site()
+        if live is not None and str(live) in looked_in:
             # What an import would find: the copy first, the system's for what it lacks.
-            merged.update({k: v for k, v in real([str(site)]).items() if v is not None})
+            merged.update({k: v for k, v in real([str(live)]).items() if v is not None})
         return merged
 
     monkeypatch.setattr(web_stack, "installed_versions", fake)
@@ -130,3 +135,108 @@ def make_ready_copy(root: Path, versions: Mapping[str, str] = DEBIAN_13) -> Path
     for path in (site, *site.iterdir()):
         path.chmod(0o755)
     return site
+
+
+def write_dist_info(directory: Path, name: str, version: str) -> None:
+    """
+    Leave the metadata pip leaves beside a package, which is what a version is read from.
+
+    Args:
+        directory: The directory of packages.
+        name: The distribution.
+        version: Its version.
+    """
+    info = directory / f"{name}-{version}.dist-info"
+    info.mkdir(parents=True)
+    (info / "METADATA").write_text(
+        f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n", encoding="utf-8"
+    )
+
+
+def write_stack(directory: Path, versions: Mapping[str, str]) -> Path:
+    """
+    Write a directory of packages at the given versions.
+
+    Args:
+        directory: Where.
+        versions: Each distribution's version.
+
+    Returns:
+        The directory.
+    """
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, version in versions.items():
+        write_dist_info(directory, name, version)
+    return directory
+
+
+class PipRunner(FakeRunner):
+    """
+    A runner whose pip leaves what a real one would leave in the directory it is given.
+
+    Attributes:
+        versions: What the next pip installs.
+        pip_exit_code: What pip answers.
+        pip_stderr: What pip says when it fails.
+        partial: Whether a failing pip leaves half of what it was installing behind.
+        targets: The ``--target`` of every pip run.
+        probe_exit_code: What the check that the whole console imports with the new copy answers.
+        probe_stderr: What it says when it fails.
+    """
+
+    def __init__(self, versions: Mapping[str, str] = DEBIAN_13, *, exit_code: int = 0) -> None:
+        super().__init__()
+        self.versions = dict(versions)
+        self.pip_exit_code = exit_code
+        self.pip_stderr = ""
+        self.partial = False
+        self.targets: list[Path] = []
+        self.probe_exit_code = 0
+        self.probe_stderr = ""
+        self.on_pip: Any = None
+
+    def run(self, argv: Sequence[str], **kwargs: Any) -> CommandResult:  # type: ignore[override]
+        if list(argv[1:4]) == ["-m", "pip", "install"]:
+            target = Path(argv[argv.index("--target") + 1])
+            self.targets.append(target)
+            self.calls.append(tuple(argv))
+            if self.on_pip is not None:
+                self.on_pip(target)
+            if self.pip_exit_code == 0:
+                write_stack(target, self.versions)
+                (target / "fastapi").mkdir(exist_ok=True)
+                (target / "fastapi" / "__init__.py").write_text("", encoding="utf-8")
+            elif self.partial:
+                write_stack(target, dict(list(self.versions.items())[:3]))
+            return CommandResult(
+                argv=tuple(argv), exit_code=self.pip_exit_code, stderr=self.pip_stderr
+            )
+        if list(argv[1:3]) == ["-m", "noust.core.web_stack_probe"]:
+            self.calls.append(tuple(argv))
+            return CommandResult(
+                argv=tuple(argv), exit_code=self.probe_exit_code, stderr=self.probe_stderr
+            )
+        return super().run(argv, **kwargs)
+
+
+def serve_on_the_own_copy(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """
+    Make this a server whose console runs on Noust's own copy: the system's packages are those of
+    Debian 12, and the copy is made by the real code over a pip that answers Debian 13's.
+
+    Args:
+        monkeypatch: The test's patcher.
+        tmp_path: Where the copy goes.
+
+    Returns:
+        The directory of the copy.
+    """
+    from noust.core import paths, web_stack
+
+    monkeypatch.setattr(paths, "WEB_ENV_DIR", tmp_path / "web-env")
+    monkeypatch.setattr(web_stack, "_pip_available", lambda: True)
+    monkeypatch.setattr(web_stack, "_PROC", tmp_path / "proc")
+    monkeypatch.setattr(web_stack, "in_virtualenv", lambda: False)
+    pretend_system(monkeypatch, DEBIAN_12)
+    web_stack.build_environment(runner=PipRunner(DEBIAN_13))
+    return tmp_path / "web-env"

@@ -55,12 +55,21 @@ both (items 206 and 210).
   installer, `noust web install`, `noust web enable`, `noust web start`, the service and `noust setup doctor`
   judge the packages by their version (FastAPI 0.101, Starlette 0.31.1, pydantic 1.10, uvicorn 0.27, psutil 5.9),
   not by whether they import. Debian 13 and Ubuntu 24.04 and 26.04 pass and use the system's, as before.
-- **Where they do not suffice the console runs on a copy of its own**, under `/opt/noust/web-env` (about 60 MB),
+- **Where they do not suffice the console runs on a copy of its own**, under `/opt/noust/web-env` (about 60 MB,
+  twice that once it has been renewed, because the one before is kept),
   made with pip by `noust web install` and put in front of the system's packages when the console starts. The
   system's Python is never written to, the service's `ExecStart` does not change, a package's own scripts
-  download nothing, and an update of Noust leaves the copy alone. `noust web install --remove-environment` removes
+  download nothing, and `apt upgrade` leaves the copy alone. `noust web install --remove-environment` removes
   it, and so does purging the deb (or removing the last version of the rpm), only a directory that carries Noust's
   marker. Without network or without pip the command stops with the cause and the exact command to run (on openSUSE Leap 15.6, which has no uvicorn package, that is `zypper install python311-pip`; the rpm now recommends pip).
+- **The copy is kept new and says when it is behind** (item 231). `noust web
+  install --renew` makes a new one beside the copy in use, starts the whole console with it in a process of its own
+  and only then changes to it; whatever fails, the copy that was there keeps serving, and a console that does not
+  come back on the new one is restarted on the one before. An update of Noust from the console, the fleet or
+  `noust self-update run` renews it too, and `noust health` and `noust setup doctor` say which packages are behind,
+  with the command. On a server with such a copy Noust asks PyPI once a day for the releases of eight public packages;
+  it is part of the update check, sends nothing of the server and is turned off with `updates.check`
+  ([PLATFORMS.md](PLATFORMS.md#keeping-the-copy-new)).
 - **`noust web install --pip` no longer says "All web dependencies are already installed" over packages that are
   too old**, and a console that cannot run says which package falls short and the one command that mends it
   instead of telling the operator to install again what the system already has.

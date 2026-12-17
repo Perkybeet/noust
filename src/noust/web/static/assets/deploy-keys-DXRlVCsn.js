@@ -1,1 +1,0 @@
-import{t as e}from"./OwnSections-Dl3DrATY.js";var t=e;export{t as component};

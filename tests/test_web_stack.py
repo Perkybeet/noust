@@ -16,7 +16,7 @@ from __future__ import annotations
 import os
 import re
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -26,15 +26,18 @@ from packaging.version import Version
 
 from noust.core import paths, web_stack
 from noust.core.exceptions import DependencyError
-from noust.core.runner import CommandResult, FakeRunner
+from noust.core.runner import FakeRunner
 from noust.core.web_stack import REQUIREMENTS, judge, parse_version
 from tests.support.web_stacks import (
     DEBIAN_12,
     DEBIAN_13,
     UBUNTU_22_04,
     UBUNTU_24_04,
+    PipRunner,
     make_ready_copy,
     pretend_system,
+    write_dist_info,
+    write_stack,
 )
 
 try:
@@ -161,19 +164,7 @@ class TestOneTable:
             assert requirement.system_package == f"python3-{requirement.module}"
 
 
-def _dist_info(directory: Path, name: str, version: str) -> None:
-    info = directory / f"{name}-{version}.dist-info"
-    info.mkdir(parents=True)
-    (info / "METADATA").write_text(
-        f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n", encoding="utf-8"
-    )
-
-
-def _stack(directory: Path, versions: Mapping[str, str]) -> Path:
-    directory.mkdir(parents=True, exist_ok=True)
-    for name, version in versions.items():
-        _dist_info(directory, name, version)
-    return directory
+_stack = write_stack
 
 
 class TestReadingVersions:
@@ -205,7 +196,7 @@ class TestReadingVersions:
         self, tmp_path: Path
     ) -> None:
         site = tmp_path / "site"
-        _dist_info(site, "FastAPI", "0.120.0")
+        write_dist_info(site, "FastAPI", "0.120.0")
 
         assert web_stack.installed_versions([str(site)])["fastapi"] == "0.120.0"
 
@@ -410,31 +401,6 @@ class TestPuttingTheCopyInFront:
         assert "web_stack" in source[: source.index("noust.web.auth")]
 
 
-class PipRunner(FakeRunner):
-    """A runner whose pip leaves what a real one would leave in the directory it is given."""
-
-    def __init__(self, versions: Mapping[str, str] = DEBIAN_13, *, exit_code: int = 0) -> None:
-        super().__init__()
-        self.versions = dict(versions)
-        self.pip_exit_code = exit_code
-        self.pip_stderr = ""
-        self.targets: list[Path] = []
-
-    def run(self, argv: Sequence[str], **kwargs: Any) -> CommandResult:  # type: ignore[override]
-        if list(argv[1:4]) == ["-m", "pip", "install"]:
-            target = Path(argv[argv.index("--target") + 1])
-            self.targets.append(target)
-            self.calls.append(tuple(argv))
-            if self.pip_exit_code == 0:
-                _stack(target, self.versions)
-                (target / "fastapi").mkdir(exist_ok=True)
-                (target / "fastapi" / "__init__.py").write_text("", encoding="utf-8")
-            return CommandResult(
-                argv=tuple(argv), exit_code=self.pip_exit_code, stderr=self.pip_stderr
-            )
-        return super().run(argv, **kwargs)
-
-
 class TestMakingTheCopy:
     @pytest.fixture(autouse=True)
     def _pip_is_there(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -456,7 +422,8 @@ class TestMakingTheCopy:
             assert requirement.pip in argv
         assert "--disable-pip-version-check" in argv and "--no-input" in argv
         assert report.ready
-        assert report.site == environment / web_stack.python_tag()
+        assert report.site.parent == environment
+        assert report.site.name.startswith(f"{web_stack.python_tag()}-")
 
     def test_the_directory_of_waiting_is_gone_and_the_marker_says_noust_made_it(
         self, environment: Path
@@ -470,10 +437,11 @@ class TestMakingTheCopy:
     def test_nobody_else_can_write_what_was_made(self, environment: Path) -> None:
         web_stack.build_environment(runner=PipRunner())
 
+        site = web_stack.environment_site()
+        assert site is not None
         assert web_stack.unsafe_reason(environment) is None
-        assert web_stack.unsafe_reason_of_tree(environment / web_stack.python_tag()) is None
-        mode = (environment / web_stack.python_tag()).stat().st_mode
-        assert mode & 0o022 == 0
+        assert web_stack.unsafe_reason_of_tree(site) is None
+        assert site.stat().st_mode & 0o022 == 0
 
     def test_a_restrictive_umask_of_the_caller_does_not_make_a_directory_nobody_can_read(
         self, environment: Path
@@ -484,7 +452,9 @@ class TestMakingTheCopy:
         finally:
             os.umask(previous)
 
-        assert (environment / web_stack.python_tag()).stat().st_mode & 0o755 == 0o755
+        site = web_stack.environment_site()
+        assert site is not None
+        assert site.stat().st_mode & 0o755 == 0o755
 
     def test_the_caller_gets_its_umask_back(self, environment: Path) -> None:
         previous = os.umask(0o027)
@@ -494,14 +464,18 @@ class TestMakingTheCopy:
         finally:
             os.umask(previous)
 
-    def test_making_it_again_replaces_it(self, environment: Path) -> None:
-        site = _make_ready(environment, UBUNTU_24_04)
-        (site / "left-over-of-the-old-one").write_text("x")
+    def test_making_it_again_puts_a_new_generation_live_and_keeps_the_old_for_who_runs_on_it(
+        self, environment: Path
+    ) -> None:
+        old = _make_ready(environment, UBUNTU_24_04)
+        (old / "left-over-of-the-old-one").write_text("x")
 
-        web_stack.build_environment(runner=PipRunner(DEBIAN_13))
+        report = web_stack.build_environment(runner=PipRunner(DEBIAN_13))
 
-        assert not (site / "left-over-of-the-old-one").exists()
-        assert web_stack.installed_versions([str(site)])["fastapi"] == "0.115.11"
+        assert report.site != old
+        assert not (report.site / "left-over-of-the-old-one").exists()
+        assert web_stack.installed_versions([str(report.site)])["fastapi"] == "0.115.11"
+        assert (old / "left-over-of-the-old-one").exists()
         assert not list(environment.glob(".replaced-*"))
 
     def test_when_pip_fails_the_copy_there_was_is_as_it_was_and_nothing_is_left_half_made(

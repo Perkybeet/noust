@@ -17196,7 +17196,7 @@ Arguments: `domain`
 
 ### noust web install
 
-Install the packages the panel needs.
+Install the packages the panel needs, or renew the copy Noust keeps of them.
 
 ```bash
 noust web install [OPTIONS]
@@ -17207,6 +17207,8 @@ noust web install [OPTIONS]
 | `--apt` | Install the distribution packages. |  |
 | `--pip` | Install with pip into a copy of Noust's own (never into the system's Python). |  |
 | `--remove-environment` | Remove Noust's own copy of the console's packages, made by this command. |  |
+| `--renew` | Make Noust's own copy again with the newest packages the console is admitted on. It is built beside the one in use and tried before it replaces it. |  |
+| `--restart` | With --renew: restart the console, when it runs as a service, on the new packages. |  |
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |

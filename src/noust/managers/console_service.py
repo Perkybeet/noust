@@ -23,7 +23,7 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from noust.core import paths, web_stack
 from noust.core.config import Config
@@ -535,7 +535,7 @@ def _install_with_pip(packages: list[str], verbose: bool = False) -> bool:
 
     logger.info(f"Installing: {' '.join(packages)}")
 
-    result = get_runner().run(cmd, timeout=INSTALL_TIMEOUT)
+    result = get_runner().run(cmd, timeout=INSTALL_TIMEOUT, cwd=web_stack.PYTHON_CWD)
     if not result.success:
         logger.error(result.stderr or result.stdout or f"pip exited with {result.exit_code}")
         return False
@@ -2136,6 +2136,25 @@ def restart_console_service(verbose: bool = False) -> None:
     manager = _service_manager(verbose)
     manager.restart(WEB_UNIT)
     _wait_until_serving(manager, normalize_host(options.host), options.port)
+
+
+def console_run_mode(verbose: bool = False) -> Literal["service", "daemon", "none"]:
+    """
+    Say how the console runs on this server, if it runs.
+
+    Args:
+        verbose: Whether to log verbosely.
+
+    Returns:
+        ``service`` when ``noust-web.service`` is active, ``daemon`` when a console started with
+        ``noust web start -d`` is, ``none`` when neither is.
+    """
+    status = _service_status(verbose)
+    if status is not None and status.get("active"):
+        return "service"
+    if _running_daemon_pid() is not None:
+        return "daemon"
+    return "none"
 
 
 def console_service_port() -> tuple[int, str]:

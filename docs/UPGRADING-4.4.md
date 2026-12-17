@@ -101,11 +101,12 @@ daemon-reload`, and the check runs in front of the start. Noust never deletes it
 ## The console's own web packages
 
 Where the packages of the system are too old or missing (Debian 12, Ubuntu 22.04 and openSUSE Leap 15.6, which has no uvicorn), `noust web install` makes a copy of
-what the console needs under `/opt/noust/web-env/python3.X/` with pip, which needs the network and `python3-pip`
+what the console needs under `/opt/noust/web-env` with pip, which needs the network and `python3-pip`
 (the deb depends on it, the rpm recommends it). Nothing in the package's own scripts downloads it: an update of the
 deb on such a server leaves the console stopped until the command is run, with the reason in the journal
 (`journalctl -u noust-web`). It does not touch the system's Python or `/usr/lib/python3`. `noust setup doctor`
-says which packages the console runs on, `noust web install --remove-environment` removes the copy (it removes only a directory
+says which packages the console runs on and when the copy is behind, `noust web install --renew` makes it again
+([how it is kept new](PLATFORMS.md#keeping-the-copy-new)), `noust web install --remove-environment` removes it (only a directory
 that carries Noust's marker), and purging the package removes it too.
 
 On Debian 13 and Ubuntu 24.04 and 26.04 there is no copy and nothing changes.

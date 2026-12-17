@@ -1,0 +1,1 @@
+import{t as e}from"./GeneralSettings-C51clE9r.js";var t=e;export{t as component};

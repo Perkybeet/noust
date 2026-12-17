@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
-from noust.core import descriptors, paths, web_stack
+from noust.core import descriptors, paths, web_stack, web_stack_freshness
 from noust.core.config import DEFAULT_APPS_DIR, DEFAULT_CONFIG_PATH, DEFAULT_LOG_DIR, SYSTEMD_DIR
 from noust.core.dependencies import NODE_RUNTIME_TYPES
 from noust.core.exceptions import NoustError
@@ -819,10 +819,22 @@ def web_stack_section() -> DoctorSection | None:
             key="web_stack",
         )
     if report.ready:
-        found = item(
-            "ok", "doctor.web_stack.own_copy", path=str(report.site), found=system.describe()
-        )
-    elif report.state == "absent":
+        items = [
+            item("ok", "doctor.web_stack.own_copy", path=str(report.site), found=system.describe())
+        ]
+        newer = web_stack_freshness.behind()
+        if newer:
+            items.append(
+                item(
+                    "warn",
+                    "web_stack.behind",
+                    fix=web_stack.RENEW_COMMAND,
+                    notes=(say("web_stack.behind_note", days=web_stack_freshness.GRACE_DAYS),),
+                    found="; ".join(entry.describe() for entry in newer),
+                )
+            )
+        return DoctorSection("Console packages", tuple(items), key="web_stack")
+    if report.state == "absent":
         # Counted only where the console is enabled: a server that never serves it deploys fine.
         found = item(
             "warn",

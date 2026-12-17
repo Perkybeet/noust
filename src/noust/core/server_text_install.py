@@ -29,12 +29,56 @@ SENTENCES: dict[str, str] = {
     "web_stack.build_failed.hint": (
         "Nothing was changed: the copy that was there, if any, is as it was. pip needs the network "
         "(PyPI) and the packages built for this system. What pip said is below; run "
-        "'noust web install' again once it is fixed."
+        "'{command}' again once it is fixed."
     ),
     "web_stack.build_incomplete": "pip finished, but what it left is not enough: {found}",
     "web_stack.build_incomplete.hint": (
-        "Nothing was changed. Run 'noust web install' again; if it repeats, run it with -v to see "
+        "Nothing was changed. Run '{command}' again; if it repeats, run it with -v to see "
         "what pip does."
+    ),
+    "web_stack.busy": "The console's own packages are already being made by another run",
+    "web_stack.busy.hint": (
+        "Only one run changes them at a time. Wait for it to end (it takes a minute or two) and "
+        "run '{command}' again if it is still needed."
+    ),
+    "web_stack.no_space": (
+        "There is not enough free space in {path} to make a new copy of the console's packages: "
+        "{free} MB free, {needed} MB needed"
+    ),
+    "web_stack.no_space.hint": (
+        "Nothing was changed: the copy that was there still serves. Free some space (apt clean, "
+        "old logs, images of Docker nobody uses) and run '{command}' again."
+    ),
+    "web_stack.probe_failed": "The console does not start with the packages that were just installed",
+    "web_stack.probe_failed.hint": (
+        "Nothing was changed: the copy that was there still serves. What the console said is "
+        "below. A release of one of the packages that Noust has not been tried with can do this: "
+        "run '{command}' again later, and if it repeats, report it with what is below."
+    ),
+    "web_stack.not_written": "The new copy of the console's packages could not be put in place: {reason}",
+    "web_stack.not_written.hint": (
+        "Nothing was changed: the copy that was there still serves. Fix what the reason says "
+        "({path}) and run '{command}' again."
+    ),
+    "web_stack.no_generation": "{name} is not a copy of the console's packages that can be used",
+    "web_stack.no_generation.hint": "Make a new one with 'noust web install --renew'.",
+    "web_stack.restart_failed": (
+        "The console did not come back on the renewed packages: the previous ones were put back "
+        "and it was restarted on them"
+    ),
+    "web_stack.restart_failed.hint": (
+        "The console runs on what it ran on before. What it said is below; the journal has the "
+        "rest: journalctl -u {unit} -n 100. Run 'noust web install --renew' again once it is fixed."
+    ),
+    "web_stack.behind": (
+        "The console runs on Noust's own copy of its packages, and the copy is behind: {found}"
+    ),
+    "web_stack.behind_note": (
+        "This compares the copy with the releases PyPI lists that are newer than it, were "
+        "published after it was made and are at least {days} days old; it does not read security "
+        "advisories. The renewal is built beside the copy in use and tried before it replaces "
+        "it: the console keeps running meanwhile and starts using the new packages when it "
+        "restarts."
     ),
     "web_stack.stale": "Noust's own copy of the console's packages cannot be used: {detail}",
     "web_stack.stale.hint": "Make it again with 'noust web install'.",

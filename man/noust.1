@@ -17835,7 +17835,7 @@ Print the outcome as JSON.
 Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set.
 
 .SS noust web install
-Install the packages the panel needs.
+Install the packages the panel needs, or renew the copy Noust keeps of them.
 .TP
 .B \-\-apt
 Install the distribution packages.
@@ -17845,6 +17845,12 @@ Install with pip into a copy of Noust's own (never into the system's Python).
 .TP
 .B \-\-remove\-environment
 Remove Noust's own copy of the console's packages, made by this command.
+.TP
+.B \-\-renew
+Make Noust's own copy again with the newest packages the console is admitted on. It is built beside the one in use and tried before it replaces it.
+.TP
+.B \-\-restart
+With \-\-renew: restart the console, when it runs as a service, on the new packages.
 .TP
 .B \-v, \-\-verbose
 Show the detail of each step.
