@@ -6173,6 +6173,10 @@ export const serverText: Catalog<typeof en> = {
       text: "El puerto {port} no es de ninguna de tus aplicaciones",
       hint: "Un sitio se dirige a un puerto en el que responde una aplicación tuya: arráncala antes, o publica el puerto en su fichero de Compose. Un administrador de este servidor puede usar cualquier otro.",
     },
+    health_port_not_here: {
+      text: "El puerto {port} no es uno en el que responda {domain}",
+      hint: "La comprobación de arranque pregunta a la propia aplicación: arráncala antes, o publica el puerto en su fichero de Compose. Un administrador de este servidor puede usar cualquier otro.",
+    },
   },
   web: {
     token_file_failed: {

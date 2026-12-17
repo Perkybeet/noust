@@ -20617,6 +20617,8 @@
   "serverText.scope.name_not_of_app.hint": "请使用该应用响应的名称，或其下无人占用的名称。此服务器的管理员可以使用任何其他名称。",
   "serverText.scope.port_not_here.text": "端口 {port} 不属于您的任何应用",
   "serverText.scope.port_not_here.hint": "站点应指向您的某个应用正在响应的端口：请先启动该应用，或在其 Compose 文件中发布该端口。此服务器的管理员可以使用任何其他端口。",
+  "serverText.scope.health_port_not_here.text": "端口 {port} 不是 {domain} 正在响应的端口",
+  "serverText.scope.health_port_not_here.hint": "启动检查询问的是应用本身：请先启动该应用，或在其 Compose 文件中发布该端口。此服务器的管理员可以使用任何其他端口。",
   "serverText.names.app_exists.text": "{domain} 上已有应用",
   "serverText.names.unit_reserved.text": "应用不能使用名称 {unit}",
   "serverText.names.unit_reserved.hint": "该名称属于 Noust 或系统的单元，无论此处是否已安装。请使用其他名称创建应用。",

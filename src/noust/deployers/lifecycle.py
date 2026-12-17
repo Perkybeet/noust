@@ -61,7 +61,6 @@ from noust.central import require_server_role
 from noust.core import app_rollout_store, audit, cancellation, deploy_events, deploy_guard
 from noust.core.app_health_store import HealthExtras
 from noust.core.app_health_store import set_extras as set_health_extras
-from noust.core.app_health_store import validated as validated_extras
 from noust.core.app_lookup import require_app
 from noust.core.appdir.layout import (
     INPLACE,
@@ -115,6 +114,7 @@ from noust.deployers.base import BaseDeployer
 from noust.deployers.bluegreen import BlueGreen, serving_port
 from noust.deployers.container import ContainerDeployer, pulls_image
 from noust.deployers.docker_compose import DockerComposeDeployer, stack_deployer
+from noust.deployers.health_settings import checked_extras
 from noust.deployers.helpers.compose_retention import ImageRelease
 from noust.deployers.helpers.container_compose import image_tag
 from noust.deployers.helpers.health import wait_until_healthy
@@ -3844,7 +3844,7 @@ def set_health_check(
         if extras is not None:
             # Checked before anything is written, so a refusal leaves the
             # check as it was and not half of the new one.
-            validated_extras(extras)
+            checked_extras(app, extras, store=store)
         store.set_app_health(app.domain, path=path, expect=expect, timeout=timeout)
         if extras is not None:
             set_health_extras(app.domain, extras, updated_by=updated_by, store=store)

@@ -21053,6 +21053,8 @@
   "serverText.scope.name_not_of_app.hint": "Utilisez un nom auquel l'application répond, ou un nom libre en dessous. Un administrateur de ce serveur peut utiliser n'importe quel autre nom.",
   "serverText.scope.port_not_here.text": "Le port {port} n'est celui d'aucune de vos applications",
   "serverText.scope.port_not_here.hint": "Un site pointe vers un port sur lequel répond l'une de vos applications : démarrez-la d'abord, ou publiez le port dans son fichier Compose. Un administrateur de ce serveur peut utiliser n'importe quel autre port.",
+  "serverText.scope.health_port_not_here.text": "Le port {port} n'est pas un port sur lequel répond {domain}",
+  "serverText.scope.health_port_not_here.hint": "La vérification de démarrage interroge l'application elle-même : démarrez-la d'abord, ou publiez le port dans son fichier Compose. Un administrateur de ce serveur peut utiliser n'importe quel autre port.",
   "serverText.names.app_exists.text": "Une application existe déjà sur {domain}",
   "serverText.names.unit_reserved.text": "{unit} n'est pas un nom qu'une application peut prendre",
   "serverText.names.unit_reserved.hint": "C'est celui d'une unité de Noust ou du système, installée ici ou non. Créez l'application sous un autre nom.",

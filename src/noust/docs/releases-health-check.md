@@ -35,7 +35,7 @@ has the timing of a container's health check. Each option not named keeps its va
 | `--method` | `GET`, `HEAD`, `OPTIONS` or `POST`, for an endpoint that only answers one of them. No body is sent. | `GET` |
 | `--scheme` | `http` or `https`: how the probe speaks to the application. It connects to `127.0.0.1` either way, and an `https` probe does not verify the certificate, because an address is not what a certificate names. | `http` |
 | `--host` | The `Host` header to present, for an application that answers one name and refuses the address (`shop.example.com`). | none |
-| `--port` | A port on `127.0.0.1` to probe instead of the application's own. | the application's |
+| `--port` | A port on `127.0.0.1` to probe instead of the application's own. In the console and the API, a team's member names one the application was given or answers on ([teams.md](teams.md#what-a-team-member-cannot-reach)). | the application's |
 | `--command`, `--service` | A command line, split like a POSIX shell would and run without one, **as the application** in its sandbox (`pg_isready`, `php artisan health:check`); for a Compose stack `--service` names the service it runs in, by `docker exec`. The application is up when the command exits 0. It replaces the request. | a request |
 | `--interval` | Seconds between two probes, 1 to 60. | 2 |
 | `--retries` | The most probes after the start period, 1 to 100. The timeout still ends the wait first if it comes first. | as many as fit in the timeout |

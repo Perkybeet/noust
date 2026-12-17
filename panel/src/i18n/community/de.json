@@ -21045,6 +21045,8 @@
   "serverText.scope.name_not_of_app.hint": "Verwenden Sie einen Namen, auf den die Anwendung antwortet, oder einen freien darunter. Ein Administrator dieses Servers kann jeden anderen verwenden.",
   "serverText.scope.port_not_here.text": "Port {port} gehört zu keiner Ihrer Anwendungen",
   "serverText.scope.port_not_here.hint": "Eine Website verweist auf einen Port, auf dem eine Ihrer Anwendungen antwortet: Starten Sie sie zuerst oder veröffentlichen Sie den Port in ihrer Compose-Datei. Ein Administrator dieses Servers kann jeden anderen verwenden.",
+  "serverText.scope.health_port_not_here.text": "Auf Port {port} antwortet {domain} nicht",
+  "serverText.scope.health_port_not_here.hint": "Die Startprüfung fragt die Anwendung selbst: Starten Sie sie zuerst oder veröffentlichen Sie den Port in ihrer Compose-Datei. Ein Administrator dieses Servers kann jeden anderen verwenden.",
   "serverText.names.app_exists.text": "Unter {domain} gibt es bereits eine Anwendung",
   "serverText.names.unit_reserved.text": "{unit} ist kein Name, den eine Anwendung verwenden kann",
   "serverText.names.unit_reserved.hint": "Eine Unit dieses Namens gehört zu Noust oder zum System, ob sie hier installiert ist oder nicht. Legen Sie die Anwendung unter einem anderen Namen an.",

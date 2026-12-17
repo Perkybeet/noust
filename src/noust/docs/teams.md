@@ -436,6 +436,7 @@ holds the permission in brackets names anything; a team's member names what its 
 | A DNS record (`server.manage`) | A name of the application or a free one under them, pointed at this server. A record that was already there is replaced by the server's administrator |
 | A certificate's names and webroot (`apps.manage`) | The names of the application or free ones under them, proven in Noust's own webroot |
 | The port of a site, of a prefix or of a name (`apps.manage`) | One that an application it manages answers on; for a name, the application's own |
+| The port a health check asks (`apps.manage`) | One the application was given, or that it answers on |
 
 Deleting an application with its databases needs `databases.manage` where the application lives, as
 dropping one of them does.
