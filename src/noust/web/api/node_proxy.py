@@ -961,6 +961,66 @@ async def proxy_api(
 # ------------------------------------------------------------- the events
 
 
+class _TeamFrames:
+    """
+    What of a server's event stream a team's member hears, as a stream of this server's decides it.
+
+    The server sees a central, which sees everything, so it sends every frame; the machine's, and
+    those of work that is no application's, are the server's and stop here.
+    """
+
+    #: The frames that say which application they are about, or about none.
+    _NAMED = frozenset({"job", "app", "operation"})
+    #: What the server sends right behind a job's frame, about the same job.
+    _FOLLOWING = frozenset({"state", "notice"})
+    _MAX_FRAME = 1024 * 1024
+
+    def __init__(self) -> None:
+        """Start with nothing read."""
+        self._pending = b""
+        self._follows = False
+
+    def feed(self, chunk: bytes) -> bytes:
+        """
+        Args:
+            chunk: The next bytes of the stream, cut anywhere.
+
+        Returns:
+            The whole frames to pass on, unchanged.
+        """
+        *frames, self._pending = (self._pending + chunk).split(b"\n\n")
+        if len(self._pending) > self._MAX_FRAME:
+            # No frame is this long: what is left of it names nothing, and is not passed on.
+            self._pending = b""
+        return b"".join(frame + b"\n\n" for frame in frames if self._is_a_teams(frame))
+
+    def _is_a_teams(self, frame: bytes) -> bool:
+        """
+        Args:
+            frame: One frame, without the blank line that ends it.
+
+        Returns:
+            Whether it is about an application, or is the comment that keeps the stream open.
+        """
+        lines = frame.decode("utf-8", "replace").split("\n")
+        if all(line.startswith(":") for line in lines):
+            return True
+        said = dict(line.partition(": ")[::2] for line in lines)
+        name = said.get("event", "")
+        if name in self._FOLLOWING:
+            return self._follows
+        if name not in self._NAMED:
+            return False
+        try:
+            payload = json.loads(said.get("data", ""))
+        except ValueError:
+            payload = None
+        named = isinstance(payload, dict) and bool(payload.get("domain"))
+        if name == "job":
+            self._follows = named
+        return named
+
+
 async def _relay_events(
     response: httpx.Response,
     client: httpx.AsyncClient,
@@ -979,13 +1039,17 @@ async def _relay_events(
         release: Returns the stream's lease on the tunnel, when it ends.
 
     Yields:
-        The node's frames, unchanged.
+        The node's frames, unchanged; for a member of some teams, the ones about applications.
     """
+    heard = _TeamFrames() if scope_of(session).restricted else None
     loop = asyncio.get_running_loop()
     recheck_at = loop.time() + CREDENTIAL_RECHECK_SECONDS
     try:
         async for chunk in response.aiter_raw():
-            yield chunk
+            if heard is None:
+                yield chunk
+            elif passed := heard.feed(chunk):
+                yield passed
             if shutting_down():
                 return
             if loop.time() >= recheck_at:

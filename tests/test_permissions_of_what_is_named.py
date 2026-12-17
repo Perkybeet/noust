@@ -17,11 +17,12 @@ from typing import Any
 import pytest
 
 from noust.core import deploy_freeze
-from noust.core.exceptions import NoustError
+from noust.core.exceptions import NoustError, ValidationError
 from noust.core.first_deploys import FirstDeploys
 from noust.core.store import JobRecord
 from noust.core.teams import ownership_target
 from noust.core.teams.ownership import bound_target
+from noust.web.api import app_promote, private_access
 from noust.web.api.databases import databases
 from tests.support.node_bridge import Bridge, build_bridge
 from tests.support.node_teams_api import (  # noqa: F401
@@ -241,3 +242,52 @@ class TestAFailedFirstDeployment:
         # What is left of a project that is gone is still the server's to put away.
         assert self.dismiss(world, world.master, failed["acme"]) == 204
         assert self.dismiss(world, world.master, failed["acme"]) == 404
+
+
+class TestWhatACallTakesFromTheServerThroughACentral:
+    def test_the_scheduled_tasks_of_a_clone_are_the_servers(
+        self, world: World, bridge: Bridge, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        told: list[bool] = []
+
+        def plan(*_: Any, server_parts: bool, **__: Any) -> Any:
+            told.append(server_parts)
+            raise ValidationError("noted")
+
+        monkeypatch.setattr(app_promote, "plan_clone", plan)
+        path, body = f"/api/apps/{SHOP}/clone", {"domain": "copy.acme.example"}
+
+        world.client.post(path, json=body, headers=world.as_("alice"))
+        bridge("alice", "POST", path, json=body)
+        assert told == [False, False]
+        bridge("admin", "POST", path, json=body)
+        assert told == [False, False, True]
+        bridge.runs("4.3.0")
+        arrived, answer = bridge("alice", "POST", path, json=body)
+        assert not arrived and answer.json()["error"] == "node_too_old"
+        assert bridge("admin", "POST", path, json=body)[0]
+
+    def test_the_certificate_of_its_private_name_is_the_servers(
+        self, world: World, bridge: Bridge, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        asked: list[str] = []
+
+        def certificate(domain: str) -> Any:
+            asked.append(domain)
+            raise ValidationError("noted")
+
+        monkeypatch.setattr(private_access.private_access, "tailnet_certificate", certificate)
+        path = f"/api/apps/{SHOP}/private/certificate"
+
+        assert bridge("alice", "POST", path)[1].status_code == 403
+        assert asked == []
+        bridge("admin", "POST", path)
+        assert asked == [SHOP]
+
+    def test_what_a_server_names_to_a_team_is_what_the_team_lists_there(
+        self, bridge: Bridge
+    ) -> None:
+        # A server given to a team is that team's whole: the names a refusal of it may say (who holds
+        # a port, whose a deploy key is) are of applications the same person already lists.
+        listed = bridge("alice", "GET", "/api/apps")[1].json()["apps"]
+        assert {SHOP, BLOG} <= {app["domain"] for app in listed}
