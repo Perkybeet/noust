@@ -359,19 +359,23 @@ def test_a_write_needs_root_equivalent_under_the_ens_profile(
     from noust.web.permissions.enforce import PermissionDenied
 
     payload = {"type": "session", "permissions": ["databases.read", "databases.write"]}
-    elevations: list[Any] = []
+    asked: list[Any] = []
     if ens:
         real_config.set("security.frameworks", ["ens-media"])
-    monkeypatch.setattr(query_api, "ensure_elevated", lambda request, session: elevations.append(1))
+    monkeypatch.setattr(query_api, "ensure_elevated", lambda request, session: asked.append("sudo"))
+    monkeypatch.setattr(
+        query_api, "ensure_second_person", lambda request, session, rule: asked.append(rule.action)
+    )
+    rule = query_api.SQL_WRITE_RULE
 
     if ens:
         with pytest.raises(PermissionDenied) as caught:
-            query_api.ensure_may_write(None, payload)  # type: ignore[arg-type]
+            query_api.ensure_may_write(None, payload, rule)  # type: ignore[arg-type]
         assert caught.value.permission == "root_equivalent"
-        assert not elevations
+        assert not asked
     else:
-        query_api.ensure_may_write(None, payload)  # type: ignore[arg-type]
-        assert elevations == [1]
+        query_api.ensure_may_write(None, payload, rule)  # type: ignore[arg-type]
+        assert asked == ["sudo", rule.action]
 
 
 def test_the_console_returns_nulls_and_its_timeout(client: TestClient, wired: SqlRunner) -> None:

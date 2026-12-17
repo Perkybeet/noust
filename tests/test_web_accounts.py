@@ -855,7 +855,7 @@ class TestWebSocketGates:
         client = build(sandbox)
         make_account("maria", "admin")
         issued = get_token_manager().create_api_token(
-            "fleet-watcher", "read", owner=accounts().find("maria"), permissions=["fleet.read"]
+            "watcher", "read", owner=accounts().find("maria"), permissions=["fleet.read"]
         )
         protocols = [WS_SUBPROTOCOL, f"{WS_TOKEN_PREFIX}{issued['token']}"]
         for path in ("/ws/events", "/ws/jobs", "/ws/jobs/x1", "/ws/logs/shop.example.com"):
