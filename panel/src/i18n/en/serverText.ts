@@ -4108,10 +4108,20 @@ export const serverText = {
       hint: "Nothing was switched over: what served before is still serving. Fix the hook or what it checks, and deploy again; its output is above and in the deployment's log.\n\n{output}",
     },
   },
+  deploy_nextjs: {
+    assets_not_copied: {
+      text: "{source} could not be put in {target}, where the standalone server looks for it",
+      hint: "Both have to be directories of the project the build can write: a link there that leads out of it is not followed.\n\n{output}",
+    },
+  },
   deploy_release: {
     release_built: {
       text: "No release is being built",
       hint: "The fetch step stages the release; it has to run first.",
+    },
+    served_outside: {
+      text: "The site would answer with files that are not the application's",
+      hint: "These lead out of it:\n\n{links}\n\nCommit or build the files themselves, or keep them in shared/ and link to them there.",
     },
   },
   deploy_site_service: {
@@ -4144,6 +4154,20 @@ export const serverText = {
     release_layout_2: {
       text: "{domain} is not on the release layout",
       hint: "A release can only be promoted into an application that builds releases.",
+    },
+  },
+  unit_command: {
+    program: {
+      text: "{directive} has to start with a program: {command}",
+      hint: "Name the program first, by its name (node) or by its path (./bin/server). systemd reads a sign in front of it, such as + or @, as an instruction to itself and not as part of the command.",
+    },
+    several: {
+      text: "{directive} runs one command, and this is more than one: {command}",
+      hint: "Put the commands in a script and run that (./scripts/run.sh), or quote the semicolon when it is an argument of the program.",
+    },
+    unfinished: {
+      text: "{directive} ends inside a quote or after a backslash: {command}",
+      hint: "Close every quote and take the last backslash away.",
     },
   },
   deployments_api: {

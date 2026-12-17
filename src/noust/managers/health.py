@@ -106,6 +106,8 @@ class HealthReport:
             compromised one could read the others' trees (4.0, B-59).
         recipes: How many applications were installed from a recipe the catalogue has a newer
             version of (D-15); informational, an old recipe is a choice.
+        unit_commands: The units Noust wrote whose command systemd runs as root whatever account
+            they name; None when there is none.
         names: What still has a name from before 4.0 and waits for the operator: a token a
             script still signs in with, a repository's overrides file, a site that names an
             upstream. Warnings only, each with what to change.
@@ -133,6 +135,7 @@ class HealthReport:
     updates: HealthCheck | None = None
     security: HealthCheck | None = None
     accounts: HealthCheck | None = None
+    unit_commands: HealthCheck | None = None
     recipes: HealthCheck | None = None
     names: HealthCheck | None = None
     descriptors: HealthCheck | None = None
@@ -156,6 +159,7 @@ class HealthReport:
                 self.builds,
                 self.compose,
                 self.accounts,
+                self.unit_commands,
                 self.names,
                 self.console_packages,
                 self.updates,
@@ -789,6 +793,34 @@ def _check_accounts(warnings: list[str]) -> HealthCheck | None:
     )
 
 
+def _check_unit_commands(warnings: list[str]) -> HealthCheck | None:
+    """
+    Name the units Noust wrote that run a command as root whatever account they name.
+
+    Args:
+        warnings: Warning list to append one sentence per command to.
+
+    Returns:
+        The check, or None when there is none.
+    """
+    from noust.managers.unit_privileges import root_commands
+
+    found = root_commands()
+    if not found:
+        return None
+    warnings.extend(
+        f"{item.unit} runs {item.directive}={item.command} as root: what is in front of the program "
+        "leaves the unit's account and sandbox aside. If nobody here asked for it, look at who wrote "
+        "the Procfile or the noust.yaml of the application. A process is stopped at once with "
+        "noust app process remove DOMAIN NAME, whoever declared it; noust update DOMAIN writes the "
+        "application's units again, but not while its file is refused"
+        for item in found
+    )
+    return HealthCheck(
+        "Unit commands", f"{len(found)} command(s) run as root in an application's unit", "warning"
+    )
+
+
 def _check_names(warnings: list[str]) -> HealthCheck | None:
     """
     Name what only the operator can finish of the renaming of 4.0.
@@ -1045,6 +1077,7 @@ def collect_health_report(
     builds = _check_builds(warnings)
     compose_stacks = _check_compose_stacks(warnings)
     accounts = _check_accounts(warnings)
+    unit_commands = _check_unit_commands(warnings)
     names = _check_names(warnings)
     console_packages = _check_console_packages(warnings)
     updates = _check_updates()
@@ -1066,6 +1099,7 @@ def collect_health_report(
         builds=builds,
         compose=compose_stacks,
         accounts=accounts,
+        unit_commands=unit_commands,
         names=names,
         updates=updates,
         recipes=recipes,

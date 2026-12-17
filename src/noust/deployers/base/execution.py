@@ -26,6 +26,7 @@ from noust.deployers.base.project import ProjectMixin
 from noust.deployers.base.state import COMMAND_TIMEOUT, _dotenv_files
 from noust.deployers.helpers import PrismaHelper
 from noust.deployers.helpers import sandbox as build_sandbox
+from noust.deployers.helpers.build_config import project_dir
 from noust.deployers.helpers.deployment_variables import DeploymentVariables, describe_deployment
 from noust.deployers.helpers.hooks import DeploymentHooks, prisma_applied_any
 from noust.deployers.helpers.release_build import REPO_CACHE_DIR
@@ -163,7 +164,24 @@ class ExecutionMixin(ProjectMixin):
                     **options,
                 )
                 self.logger.command_output(result.stdout, result.stderr)
+        if effective in (BuildPhase.INSTALL, BuildPhase.BUILD):
+            self._require_own_directory()
         return result
+
+    def _require_own_directory(self) -> None:
+        """
+        Check that the project's directory is still the one the command was given.
+
+        A command of the project can put a link where its ``base_directory`` was, and root goes
+        on to work in there by name: it writes what Noust says about the release, the ``.env``
+        link and, for a site, what the web server reads. Nothing of the command is still running
+        when this looks, so what it finds is what root then uses.
+
+        Raises:
+            ValidationError: The directory, or one above it in the tree, is a link or is gone.
+        """
+        if self.tree_root.is_dir():
+            project_dir(self.tree_root, self.build_config().base_directory)
 
     @contextlib.contextmanager
     def _env_file_for_build(self, phase: BuildPhase, *, sandboxed: bool) -> Iterator[None]:
@@ -209,6 +227,7 @@ class ExecutionMixin(ProjectMixin):
         try:
             yield
         finally:
+            self._require_own_directory()
             self.fs.remove(link)
             self.fs.symlink(target, link)
 

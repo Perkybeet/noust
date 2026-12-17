@@ -983,6 +983,10 @@ class PhpFpmDeployer(BaseDeployer):
         """
         return self.runtime_path if self.webroot == "." else self.runtime_path / self.webroot
 
+    def served_directory(self) -> Path | None:
+        """Name the web root, where nginx answers for everything but PHP."""
+        return self.build_path / self.webroot
+
     def _persist_settings(self) -> None:
         """Write the settings next to the application, for every later deploy."""
         path = self.app_path / PHP_SETTINGS_FILE

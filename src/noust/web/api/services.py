@@ -42,6 +42,7 @@ from noust.core.redact import scrubber_for
 from noust.core.resource_tags import KIND_SERVICE, ResourceTags
 from noust.core.store import get_store
 from noust.managers.service_manager import ServiceManager, readable_unit_name
+from noust.validators.environment import unit_command
 from noust.validators.names import resolve_within, validate_service_name
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import NoustErrorRoute, require_elevated
@@ -436,7 +437,7 @@ def _render_unit(data: CreateServiceRequest, service_name: str) -> str:
             details="Provide 'command', or send 'raw_content' with a full unit file.",
         )
 
-    command = _reject_control_characters(data.command, "command")
+    command = unit_command(_reject_control_characters(data.command, "command"))
     working_directory = _reject_control_characters(data.working_directory, "working_directory")
 
     if not working_directory.startswith("/"):

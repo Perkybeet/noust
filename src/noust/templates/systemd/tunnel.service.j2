@@ -12,7 +12,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart={{ esc.line(cloudflared) }} tunnel --no-autoupdate run
+ExecStart={{ esc.exec(cloudflared) }} tunnel --no-autoupdate run
 EnvironmentFile={{ esc.path(env_file) }}
 Restart=always
 RestartSec=5

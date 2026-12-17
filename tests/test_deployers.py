@@ -23,7 +23,7 @@ from noust.core.appdir.permissions import hand_over_tree
 from noust.core.exceptions import BuildError, DeploymentError
 from noust.core.fs import SECRET_MODE, DryRunFileSystem, RecordingFileSystem
 from noust.core.logger import Logger
-from noust.core.runner import FakeRunner
+from noust.core.runner import DryRunRunner, FakeRunner
 from noust.core.store import App, AppStatus, MonorepoWorkspace, NoustStore
 from noust.deployers.auto import AutoDeployer
 from noust.deployers.container import ContainerDeployer
@@ -1304,8 +1304,9 @@ def test_a_rehearsed_failed_deployment_deletes_nothing(
 def test_nextjs_standalone_copies_no_assets_in_a_rehearsal(
     tmp_path: Path, store: NoustStore, dry: DryRunFileSystem
 ) -> None:
-    """post_build copies the static and public trees into .next/standalone."""
-    deployer = NextJSDeployer(fs=dry)
+    """The copies are commands of the build, which a rehearsal says and does not run."""
+    runner = FakeRunner()
+    deployer = NextJSDeployer(runner=DryRunRunner(runner), fs=dry)
     deployer.configure("app.example.com", "src", app_path=tmp_path)
     (tmp_path / "next.config.js").write_text("module.exports = { output: 'standalone' }")
     (tmp_path / ".next" / "standalone").mkdir(parents=True)
@@ -1317,25 +1318,7 @@ def test_nextjs_standalone_copies_no_assets_in_a_rehearsal(
     assert deployer.is_standalone is True
     assert not (tmp_path / ".next" / "standalone" / ".next").exists()
     assert not (tmp_path / ".next" / "standalone" / "public").exists()
-    assert len(dry.skipped) == 2
-
-
-def test_nextjs_standalone_copies_assets_through_the_seam(
-    tmp_path: Path, store: NoustStore
-) -> None:
-    """The rehearsal must not have disarmed the real copy."""
-    filesystem = RecordingFileSystem()
-    deployer = NextJSDeployer(fs=filesystem)
-    deployer.configure("app.example.com", "src", app_path=tmp_path)
-    (tmp_path / "next.config.js").write_text("module.exports = { output: 'standalone' }")
-    (tmp_path / ".next" / "standalone").mkdir(parents=True)
-    (tmp_path / ".next" / "static").mkdir(parents=True)
-    (tmp_path / ".next" / "static" / "app.css").write_text("body{}")
-
-    deployer.post_build()
-
-    assert (tmp_path / ".next" / "standalone" / ".next" / "static" / "app.css").exists()
-    assert ("copy_tree", tmp_path / ".next" / "static") in filesystem.changes
+    assert runner.calls == []
 
 
 def test_monorepo_env_file_is_not_written_in_a_rehearsal(

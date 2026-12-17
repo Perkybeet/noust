@@ -388,6 +388,43 @@ def test_a_procfile_that_cannot_be_used_leaves_the_workers_a_deployment_declared
     assert processes_of(store) == {"worker": ("node worker.js", "repository", 1)}
 
 
+def test_a_process_a_unit_cannot_have_any_more_is_stopped_by_the_next_deployment(
+    tmp_path: Path,
+    root: Path,
+    store: NoustStore,
+    machine: SimpleNamespace,
+    world: ProcessServices,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    The Procfile that declares it is not read.
+
+    Its other processes stay, the operator's stays, and what it leaves behind is not started again.
+    """
+    files = {"Procfile": "web: node server.js\nworker: node worker.js\n"}
+    machine.git.publish(project(tmp_path, "v1", files, worker=GOOD_WORKER))
+    deploy_new(root, machine)
+    for name, command, source in (
+        ("asroot", "+/bin/sh ./worker.sh", "repository"),
+        ("mine", "node mine.js", "operator"),
+    ):
+        processes_store.put_process(
+            DOMAIN,
+            processes_store.ProcessRecord(name=name, command=command, source=source),
+            updated_by="x",
+            store=store,
+        )
+
+    files = {"Procfile": "web: node server.js\nasroot: +/bin/sh ./worker.sh\n"}
+    machine.git.publish(project(tmp_path, "v2", files, worker=GOOD_WORKER))
+    update(machine, monkeypatch)
+
+    assert processes_of(store) == {
+        "worker": ("node worker.js", "repository", 1),
+        "mine": ("node mine.js", "operator", 1),
+    }
+
+
 # ---------------------------------------------------------------------------
 # Zero downtime
 # ---------------------------------------------------------------------------

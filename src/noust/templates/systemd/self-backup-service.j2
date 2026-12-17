@@ -7,4 +7,4 @@ Description=Noust scheduled self-backup for {{ esc.line(target) }}
 
 [Service]
 Type=oneshot
-ExecStart={{ esc.line(noust) }} self-backup run --reason "Scheduled backup of Noust's own state"
+ExecStart={{ esc.exec(noust) }} self-backup run --reason "Scheduled backup of Noust's own state"

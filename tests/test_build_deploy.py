@@ -25,12 +25,12 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from jinja2 import Environment, PackageLoader
 
 from noust.core import app_build_store
 from noust.core.appdir.layout import RELEASES
 from noust.core.exceptions import DeploymentError, ValidationError
 from noust.core.store import NoustStore
+from noust.core.templates import text_environment
 from noust.deployers.helpers.build_config import set_operator_build
 from noust.deployers.nodejs import NodeJSDeployer
 from noust.deployers.python import PythonDeployer
@@ -70,9 +70,7 @@ class UnitServices(FakeServices):
 
     def create_service(self, name: str, **kwargs: Any) -> None:
         super().create_service(name, **kwargs)
-        unit = Environment(  # noqa: S701 - unit files, escaped by their own macros
-            loader=PackageLoader("noust", "templates/systemd"), trim_blocks=True, lstrip_blocks=True
-        ).get_template("app.service.j2")
+        unit = text_environment("templates/systemd").get_template("app.service.j2")
         self.texts[name] = unit.render(
             name=f"wasm-{name}",
             user="www-data",

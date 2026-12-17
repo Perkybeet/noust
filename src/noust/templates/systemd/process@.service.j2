@@ -31,7 +31,7 @@ EnvironmentFile=-{{ esc.path(environment_file) }}
 {% endif %}
 
 # Command
-ExecStart={{ esc.line(command) }}
+ExecStart={{ esc.exec(command) }}
 
 # Restart policy
 Restart=always

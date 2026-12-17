@@ -204,6 +204,11 @@ class ViteDeployer(BaseDeployer):
             for directory in self._pm_helper.directories_up(self.build_path, self.tree_root)
         ]
 
+    def served_directory(self) -> Path | None:
+        """Name the output of the build, unless a server of the project answers."""
+        self._detect_build_mode()
+        return None if self.is_ssr else self.build_path / self.output_dir
+
     def get_template_context(self) -> dict:
         """Get template context with Vite specifics."""
         context = super().get_template_context()

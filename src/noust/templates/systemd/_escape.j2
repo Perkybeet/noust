@@ -19,3 +19,11 @@
 {%- macro path(value) -%}
 {{ line(value) | replace('%', '%%') }}
 {%- endmacro -%}
+
+{#- The command of an Exec*= line, or the program that starts one: unit_command of
+    noust.validators.environment, which makes the program absolute and refuses what
+    systemd would read in front of it as an instruction. Every Exec*= line whose
+    command comes from a variable is written with it. -#}
+{%- macro exec(value) -%}
+{{ value | unit_command }}
+{%- endmacro -%}

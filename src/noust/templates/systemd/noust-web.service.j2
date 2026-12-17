@@ -32,7 +32,7 @@ WorkingDirectory=/
 # The foreground start, never -d: systemd supervises the process it started.
 # --under-systemd serves the token 'noust web enable' printed and issues none,
 # because standard output here is the journal.
-ExecStart={{ esc.line(exec_start) }}
+ExecStart={{ esc.exec(exec_start) }}
 Environment=PYTHONUNBUFFERED=1
 Restart=on-failure
 RestartSec=10

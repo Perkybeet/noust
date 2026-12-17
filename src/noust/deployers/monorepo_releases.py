@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING
 
 from noust.core import cancellation
 from noust.core.appdir.layout import RELEASES
+from noust.core.appdir.permissions import escapes, read_inside
 from noust.core.appdir.releases import ReleaseManager
 from noust.core.deploy_failures import release_unhealthy
 from noust.core.exceptions import DeploymentError
@@ -53,6 +54,10 @@ __all__ = ["ENV_FILE_NAME", "MonorepoReleases", "workspace_paths"]
 
 #: Releases kept when the application records no retention.
 DEFAULT_KEEP = 5
+
+
+#: The most a workspace's environment file may hold to be carried over.
+_ENV_READ_LIMIT = 1024 * 1024
 
 
 class MonorepoReleases:
@@ -208,15 +213,22 @@ class MonorepoReleases:
         for relative in workspace_paths(self.app(), units):
             source = active.path / relative / ENV_FILE_NAME
             target = staged.path / relative / ENV_FILE_NAME
-            # A link is a repository's doing, not ours: it could point out of the release.
+            # A link is a repository's or a running service's doing, not ours: it could lead out
+            # of the release, whether it is the file or a directory above it.
             if source.is_symlink() or not source.is_file() or target.is_symlink():
                 continue
-            if not (staged.path / relative).is_dir() or (staged.path / relative).is_symlink():
+            if not (staged.path / relative).is_dir() or escapes(target, staged.path):
                 deployer.logger.warning(
                     f"{relative} is not in the new release, so its environment file is not carried"
                 )
                 continue
-            fs.write_bytes(target, source.read_bytes(), mode=SECRET_MODE)
+            content = read_inside(source, active.path, limit=_ENV_READ_LIMIT)
+            if content is None:
+                deployer.logger.warning(
+                    f"{source} leads out of its release, so it is not carried over"
+                )
+                continue
+            fs.write_bytes(target, content, mode=SECRET_MODE)
             copied.append(f"{relative}/{ENV_FILE_NAME}")
         if copied:
             deployer.logger.substep(f"Environment carried over: {', '.join(copied)}")

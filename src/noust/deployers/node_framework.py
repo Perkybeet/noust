@@ -395,6 +395,10 @@ class NodeFrameworkDeployer(BaseDeployer):
         self.logger.debug(f"{self.DISPLAY_NAME} builds {mode}")
         return True
 
+    def served_directory(self) -> Path | None:
+        """Name the output of the build, unless a server of the project answers."""
+        return None if self._serves() else self.build_path / self._publish_directory()
+
     def get_template_context(self) -> dict:
         """Get template context: where the static files are, or the proxy."""
         context = super().get_template_context()

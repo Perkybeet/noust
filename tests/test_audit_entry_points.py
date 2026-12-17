@@ -118,7 +118,7 @@ def _template_calls() -> list[tuple[str, str, bool]]:
             # The stop hook of a one-time task (item 164) is a command a unit runs like ExecStart is.
             if not line.startswith(("ExecStart=", "ExecStopPost=")):
                 continue
-            if "esc.line(noust)" not in line and "esc.path(noust)" not in line:
+            if "esc.exec(noust)" not in line:
                 continue
             rest = line.split("}}", 1)[1]
             words = [word for word in rest.split() if not word.startswith("{{")]

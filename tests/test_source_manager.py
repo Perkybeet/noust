@@ -27,6 +27,7 @@ import pytest
 from noust.core.exceptions import SourceError
 from noust.core.fs import DryRunFileSystem, RecordingFileSystem
 from noust.core.runner import FakeRunner
+from noust.deployers.lifecycle import _refetch_without_deleting
 from noust.managers import source_manager as sm
 from noust.managers.source_manager import SourceManager
 
@@ -901,6 +902,68 @@ def test_extract_archive_still_extracts_through_the_real_seam(tmp_path: Path) ->
     assert ("mkdir", destination) in filesystem.changes
 
 
+def test_copy_local_goes_through_no_link_of_the_tree_it_is_copied_over(tmp_path: Path) -> None:
+    """An update in place copies over a tree the running application writes in."""
+    source, tree, other = tmp_path / "src", tmp_path / "app", tmp_path / "other"
+    for directory in (source / "data", tree, other):
+        directory.mkdir(parents=True)
+    (source / "settings.json").write_text("new")
+    (source / "data" / "x").write_text("new")
+    (other / "kept").write_text("another's")
+    (tree / "settings.json").symlink_to(other / "kept")
+
+    SourceManager().copy_local(source, tree)
+    assert (other / "kept").read_text() == "another's"
+    assert (tree / "settings.json").read_text() == "new"
+
+    (tree / "data" / "x").unlink()
+    (tree / "data").rmdir()
+    (tree / "data").symlink_to(other)
+    with pytest.raises(SourceError) as refused:
+        SourceManager().copy_local(source, tree)
+    assert "symbolic link" in refused.value.details
+    assert [entry.name for entry in other.iterdir()] == ["kept"]
+
+
+def test_an_update_in_place_keeps_the_env_file_as_what_it_is(tmp_path: Path) -> None:
+    """The .env of the tree stays, and one that is a link is neither read nor replaced by its file."""
+    source, tree = tmp_path / "src", tmp_path / "app"
+    source.mkdir()
+    tree.mkdir()
+    (source / ".env").write_text("A=of-the-folder\n")
+    (tmp_path / "another").write_text("A=another-application\n")
+
+    (tree / ".env").write_text("A=of-production\n")
+    _refetch_without_deleting(SourceManager(), str(source), tree, None)
+    assert (tree / ".env").read_text() == "A=of-production\n"
+
+    (tree / ".env").unlink()
+    (tree / ".env").symlink_to(tmp_path / "another")
+    _refetch_without_deleting(SourceManager(), str(source), tree, None)
+    assert os.readlink(tree / ".env") == str(tmp_path / "another")
+    assert (tmp_path / "another").read_text() == "A=another-application\n"
+
+
+def test_copy_local_copies_links_as_links_and_says_the_ones_that_lead_out(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source, tree = tmp_path / "src", tmp_path / "app"
+    (source / "node_modules").mkdir(parents=True)
+    (source / ".git").mkdir()
+    (source / "a.txt").write_text("a")
+    (source / "b.txt").symlink_to("a.txt")
+    (source / "out.txt").symlink_to("../outside.txt")
+    (tmp_path / "outside.txt").write_text("outside")
+    (tmp_path / "named-by-a-link").symlink_to(source)
+
+    SourceManager().copy_local(tmp_path / "named-by-a-link", tree)
+
+    assert sorted(entry.name for entry in tree.iterdir()) == ["a.txt", "b.txt", "out.txt"]
+    assert os.readlink(tree / "b.txt") == "a.txt"
+    assert os.readlink(tree / "out.txt") == "../outside.txt"
+    assert "out.txt" in capsys.readouterr().out
+
+
 def test_copy_local_copies_nothing_in_a_rehearsal(tmp_path: Path, dry: DryRunFileSystem) -> None:
     """The one call that copies a tree outside the extraction path."""
     source = tmp_path / "src"
@@ -1022,10 +1085,6 @@ SEAM_EXEMPTIONS: dict[tuple[str, str], str] = {
     ("source_manager.py", "download_archive"): "staging directory under /tmp, self-cleaning",
     ("source_manager.py", "foreign_git_config"): (
         "O_RDONLY|O_NOFOLLOW read of a checkout's .git/config; writes nothing"
-    ),
-    ("source_manager.py", "copy_local"): (
-        "shutil.copytree keeps the .git/node_modules ignore list the seam has no "
-        "parameter for; gated by _writes_directly"
     ),
 }
 

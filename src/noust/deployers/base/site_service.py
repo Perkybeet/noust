@@ -23,6 +23,7 @@ from noust.deployers.bluegreen import BlueGreen
 from noust.deployers.helpers.health import wait_until_healthy
 from noust.deployers.helpers.health_gate import HealthCheck
 from noust.deployers.helpers.release_build import StagedRelease
+from noust.deployers.helpers.served_files import leads_out
 from noust.deployers.helpers.site import (
     WriteOutcome,
     has_certificate,
@@ -95,6 +96,12 @@ class SiteServiceMixin(BuildMixin):
                     template=str(template),
                 )
             )
+
+        # Read again from the project each time a site is written, long after the deployment
+        # that looked at it, so it is judged here too.
+        root = context.get("static_dir") or context.get("document_root")
+        if root and self.uses_releases and leads_out(Path(str(root)), self.app_path):
+            raise DeploymentError.from_text(say("deploy_release.served_outside", links=str(root)))
 
         self.logger.substep(f"Web server: {self.webserver}")
         self.logger.substep(f"Template: {template}")

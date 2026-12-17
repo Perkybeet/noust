@@ -16,9 +16,10 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from jinja2 import Environment, PackageLoader
+from jinja2 import Environment
 
 from noust.core.store import App, NoustStore, Service, Site
+from noust.core.templates import text_environment
 from noust.deployers.base import BaseDeployer
 from noust.deployers.helpers.env_manager import EnvManager
 from noust.managers.service_manager import ServiceManager
@@ -47,11 +48,7 @@ def jinja() -> Environment:
     # Autoescape stays off, as in ServiceManager: HTML escaping would corrupt
     # unit files. Injection is handled by validation plus the systemd-specific
     # escaping macros, which is what these tests exercise.
-    return Environment(  # noqa: S701
-        loader=PackageLoader("noust", "templates/systemd"),
-        trim_blocks=True,
-        lstrip_blocks=True,
-    )
+    return text_environment("templates/systemd")
 
 
 def _directive_lines(unit: str, directive: str) -> list[str]:
@@ -107,15 +104,22 @@ def test_docker_compose_env_value_cannot_inject_directives(jinja: Environment) -
 
 def test_app_service_scalar_fields_cannot_inject_directives(jinja: Environment) -> None:
     """Description, command and working directory are interpolated too."""
-    unit = jinja.get_template("app.service.j2").render(
-        name="app-com",
-        description="WASM: app.com\nUser=root",
-        command="/usr/bin/node server.js\nExecStartPre=/bin/sh -c 'id'",
-        working_directory="/var/www/apps/app-com\nUser=root",
-        user="www-data",
-        group="www-data",
-        environment={},
-    )
+    template = jinja.get_template("app.service.j2")
+    values = {
+        "name": "app-com",
+        "description": "WASM: app.com\nUser=root",
+        "command": "/usr/bin/node server.js",
+        "working_directory": "/var/www/apps/app-com\nUser=root",
+        "user": "www-data",
+        "group": "www-data",
+        "environment": {},
+    }
+    with pytest.raises(EnvironmentValidationError):
+        template.render(
+            **{**values, "command": "/usr/bin/node server.js\nExecStartPre=/bin/sh -c 'id'"}
+        )
+
+    unit = template.render(**values)
 
     assert _directive_lines(unit, "ExecStartPre") == []
     assert _directive_lines(unit, "User") == ["User=www-data"]

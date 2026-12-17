@@ -15,7 +15,7 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=simple
-ExecStart={{ esc.line(exec_start) }}
+ExecStart={{ esc.exec(exec_start) }}
 Restart=always
 RestartSec=10
 

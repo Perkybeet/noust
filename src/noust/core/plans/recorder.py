@@ -31,7 +31,7 @@ import stat
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -440,7 +440,7 @@ class PlanFileSystem(DryRunFileSystem):
     def rename(self, source: Path, destination: Path) -> None:
         self._put(source, _Draft(str(source), "move", destination=str(destination)))
 
-    def copy_tree(self, source: Path, destination: Path) -> None:
+    def copy_tree(self, source: Path, destination: Path, *, skip: Collection[str] = ()) -> None:
         self._put(source, _Draft(str(source), "copy", destination=str(destination)))
 
     def chmod(self, path: Path, mode: int, *, follow_symlinks: bool = True) -> None:

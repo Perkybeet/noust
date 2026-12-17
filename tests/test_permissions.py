@@ -25,14 +25,41 @@ from pathlib import Path
 
 import pytest
 
-from noust.core.appdir.permissions import hand_over_file
+from noust.core.appdir.permissions import hand_over_file, hand_over_tree
 from noust.core.fs import RealFileSystem, _set_owner_entry
 from noust.core.logger import Logger
+from noust.core.runner import FakeRunner
 from tests.conftest import OwnershipChange
 
 
 def quiet(stream: io.StringIO | None = None) -> Logger:
     return Logger(no_color=True, stream=stream or io.StringIO())
+
+
+@pytest.mark.parametrize(
+    ("euid", "prefix"), [(0, ["runuser", "-u", "shop", "--"]), (1000, [])], ids=["root", "central"]
+)
+def test_a_tree_is_opened_up_by_the_account_that_owns_it_and_not_by_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, euid: int, prefix: list[str]
+) -> None:
+    """
+    ``chmod -R`` works by name, and the account's processes may be writing in the tree.
+
+    A file of it swapped for a link changes the mode of what the link names: run by the account,
+    that can only be something of its own. A central in a container is not root and has no account
+    to change to.
+    """
+    monkeypatch.setattr(os, "geteuid", lambda: euid)
+    runner = FakeRunner()
+
+    hand_over_tree(
+        tmp_path, user="shop", group="www-data", runner=runner, fs=RealFileSystem(), logger=quiet()
+    )
+
+    assert [list(call) for call in runner.calls] == [
+        ["chown", "-R", "shop:www-data", str(tmp_path)],
+        [*prefix, "chmod", "-R", "u+rwX,g+rX,o+rX", str(tmp_path)],
+    ]
 
 
 def test_hand_over_file_gives_the_entry_its_owner_and_mode(

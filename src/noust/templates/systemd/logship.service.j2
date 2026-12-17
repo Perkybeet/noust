@@ -16,7 +16,7 @@ Environment=HOME=/root USER=root LOGNAME=root PYTHONUNBUFFERED=1
 WorkingDirectory=/
 # A foreground loop: systemd supervises the process it started. It reads the
 # journal from where each destination got to, so a restart loses nothing.
-ExecStart={{ esc.line(exec_start) }}
+ExecStart={{ esc.exec(exec_start) }}
 Restart=on-failure
 RestartSec=10
 

@@ -20,7 +20,6 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from jinja2 import Environment, PackageLoader
 
 from noust.core import app_build_store, legacy_names
 from noust.core.appdir.layout import (
@@ -36,6 +35,7 @@ from noust.core.fs import DryRunFileSystem, set_fs
 from noust.core.logger import Logger
 from noust.core.runner import DryRunRunner, FakeRunner, is_read_only
 from noust.core.store import App, NoustStore, ReleaseStatus
+from noust.core.templates import text_environment
 from noust.deployers import lifecycle
 from noust.deployers.auto import AutoDeployer
 from noust.deployers.helpers.health_gate import collapse_attempts as _collapse_attempts
@@ -159,9 +159,7 @@ def test_the_unit_and_the_site_are_written_against_current(
     unit = machine.services.units["rel-example-com"]
     assert unit["working_directory"] == str(root / "current")
     rendered = (
-        Environment(  # noqa: S701 - unit files, escaped by their own macros
-            loader=PackageLoader("noust", "templates/systemd"), trim_blocks=True, lstrip_blocks=True
-        )
+        text_environment("templates/systemd")
         .get_template("app.service.j2")
         .render(name="wasm-rel-example-com", user="www-data", **unit)
     )

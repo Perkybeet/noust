@@ -89,7 +89,7 @@ from noust.core.exceptions import (
     SourceError,
     ValidationError,
 )
-from noust.core.fs import SECRET_MODE, get_fs, is_rehearsal
+from noust.core.fs import get_fs, is_rehearsal
 from noust.core.logger import Logger
 from noust.core.server_text import say
 from noust.core.store import (
@@ -119,6 +119,7 @@ from noust.deployers.helpers.compose_retention import ImageRelease
 from noust.deployers.helpers.container_compose import image_tag
 from noust.deployers.helpers.health import wait_until_healthy
 from noust.deployers.helpers.health_gate import HealthCheck, HealthGate, RestartingGate
+from noust.deployers.helpers.kept_env import kept_env_file
 from noust.deployers.helpers.process_declaration import declare_restored_release
 from noust.deployers.helpers.release_build import stage_release
 from noust.deployers.helpers.workspace_gates import WorkspaceGates
@@ -1447,20 +1448,14 @@ def _refetch_without_deleting(
         app_path: The application's directory.
         branch: Git branch to fetch.
     """
+    source_type, _ = validate_source(source)
     # Carried across either way: a source that ships its own .env (a local
     # development directory usually does) must not replace production's.
-    env_file = env_file_in(app_path, INPLACE)
-    env_backup = env_file.read_text() if env_file.is_file() else None
-
-    source_type, _ = validate_source(source)
-    if source_type == "git" and (app_path / ".git").exists():
-        source_manager.fetch(source, app_path, branch=branch, force=True)
-    else:
-        source_manager.fetch(source, app_path, branch=branch, clean=False)
-
-    if env_backup is not None:
-        fs = get_fs()
-        fs.write_text(env_file, env_backup, mode=SECRET_MODE)
+    with kept_env_file(env_file_in(app_path, INPLACE)):
+        if source_type == "git" and (app_path / ".git").exists():
+            source_manager.fetch(source, app_path, branch=branch, force=True)
+        else:
+            source_manager.fetch(source, app_path, branch=branch, clean=False)
 
 
 def _resolve_type(stored_type: str | None, app_path: Path, verbose: bool) -> str:

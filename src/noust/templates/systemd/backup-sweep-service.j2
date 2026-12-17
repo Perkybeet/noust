@@ -8,4 +8,4 @@ Description=Noust retention sweep of every backup policy
 [Service]
 Type=oneshot
 {# --reason is what the ENS profile asks of every change, so the timer keeps running under it. #}
-ExecStart={{ esc.line(noust) }} backup sweep --reason "Scheduled retention sweep"
+ExecStart={{ esc.exec(noust) }} backup sweep --reason "Scheduled retention sweep"
