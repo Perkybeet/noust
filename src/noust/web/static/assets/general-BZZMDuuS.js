@@ -1,0 +1,1 @@
+import{t as e}from"./GeneralSettings-D_ukCx-T.js";var t=e;export{t as component};

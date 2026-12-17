@@ -1,0 +1,1 @@
+import{n as e}from"./MachinePage-BK26V74k.js";var t=e;export{t as component};

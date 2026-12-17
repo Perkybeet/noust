@@ -1,1 +1,0 @@
-import{n as e}from"./OwnSections-CsD8_WrM.js";var t=e;export{t as component};
