@@ -36,6 +36,7 @@ from noust.core.accounts import Account, AuthenticationFailed
 from noust.core.accounts.local_login import LOCAL_METHODS, LocalLoginRefused, refuse_local_sign_in
 from noust.core.accounts.model import AccountError
 from noust.core.accounts.passkeys import PasskeyManager
+from noust.core.exceptions import PermissionError as NoustPermissionError
 from noust.core.server_text import ServerText, say
 from noust.core.token_presets import TOKEN_PRESETS
 from noust.core.totp import provisioning_uri
@@ -43,7 +44,12 @@ from noust.web.api.assistant_session import AssistantSession, session_assistant
 from noust.web.api.auth_accounts import AccountInfo
 from noust.web.api.auth_accounts import router as accounts_router
 from noust.web.api.central import SessionCentral, session_central
-from noust.web.api.deps import NoustErrorRoute, ensure_elevated, require_elevated
+from noust.web.api.deps import (
+    NoustErrorRoute,
+    caller_account,
+    ensure_elevated,
+    require_elevated,
+)
 from noust.web.api.first_start import FirstStart, session_first_start
 from noust.web.api.identity_proof import ensure_first_factor_proof
 from noust.web.auth import (
@@ -52,16 +58,19 @@ from noust.web.auth import (
     LEGACY_COOKIE_NAMES,
     SESSION_COOKIE_NAME,
     IssuedSession,
+    account_id_of,
     actor_label,
     audit_event,
     bearer_token,
     get_audit_logger,
     get_client_ip,
     is_fleet,
+    is_master,
     is_secure_request,
     record_auth_failure,
     require_auth,
     sign_in_lockout_key,
+    signed_in_account_id,
     verify_credential,
 )
 from noust.web.auth.records import TOKEN_NEVER_HOLDS
@@ -565,7 +574,7 @@ def set_session_cookies(response: Response, session: IssuedSession, secure: bool
     expire_legacy_cookies(response)
 
 
-def _account_of(session: dict[str, Any]) -> Account | None:
+def _signed_in(session: dict[str, Any]) -> Account | None:
     """
     Read the account a payload signed in as.
 
@@ -576,10 +585,31 @@ def _account_of(session: dict[str, Any]) -> Account | None:
         The account, or None for any credential that is not an account's
         session.
     """
-    account_id = session.get("account_id")
-    if account_id is None:
+    account_id = signed_in_account_id(session)
+    return None if account_id is None else get_token_manager().accounts.get(account_id)
+
+
+def _whose_sign_in(session: dict[str, Any]) -> Account | None:
+    """
+    Whose sign-in a caller manages: its second factor, its backup codes, its sudo mode.
+
+    Args:
+        session: The authenticated payload.
+
+    Returns:
+        The account signed in, or None for the master token, whose sign-in is the console's.
+
+    Raises:
+        PermissionError: 403 ``callers.person_only`` for an API token or a central: it acts for
+            somebody and has no sign-in of its own, and it is not the master token.
+        AccountNotFoundError: When the account is gone.
+    """
+    account_id = signed_in_account_id(session)
+    if account_id is not None:
+        return get_token_manager().accounts.require_id(account_id)
+    if is_master(session):
         return None
-    return get_token_manager().accounts.get(int(account_id))
+    raise NoustPermissionError.from_text(say("callers.person_only"))
 
 
 @router.post("/login", response_model=LoginResponse)
@@ -1233,7 +1263,7 @@ def get_session_info(request: Request) -> SessionInfo:
             first_start=session_first_start(has_accounts),
         )
 
-    account = _account_of(session)
+    account = _signed_in(session)
     notice_version = policy.notice_version
     notice = (
         NoticeInfo(text=policy.notice_text.strip(), version=notice_version)
@@ -1321,9 +1351,8 @@ def elevate(
     token_manager = get_token_manager()
     client_ip = get_client_ip(request)
 
-    account_id = session.get("account_id")
-    if account_id is not None:
-        account = token_manager.accounts.require_id(int(account_id))
+    account = _whose_sign_in(session)
+    if account is not None:
         if not account.has_mfa:
             raise AccountError.from_text(say("signin.sudo_mode_needs_second"))
         if token_manager.policy().sudo_require_password:
@@ -1545,22 +1574,30 @@ def create_ws_ticket(
     return WebSocketTicket(ticket=ticket, expires_in=expires_in)
 
 
-def _sessions_scope(session: dict[str, Any]) -> int | None:
+def _sessions_scope(session: dict[str, Any], *, ending: bool = False) -> int | None:
     """
     Whose sessions a caller manages from the session endpoints.
 
     Args:
         session: The authenticated payload.
+        ending: Whether sessions are being ended, which a token that does not govern accounts
+            does to nobody, its owner included: a token that only reads does not sign its owner
+            out of their browsers.
 
     Returns:
-        The caller's own account id for a person without ``accounts.manage``
-        (their own sessions only); None - every session, as in 3.0 - for the
-        master token and for whoever governs accounts.
+        The account's id for a person without ``accounts.manage`` (their own sessions only), and
+        for their token when it only reads; None - every session, as in 3.0 - for the master
+        token and for whoever governs accounts.
+
+    Raises:
+        PermissionError: 403 ``callers.person_only`` for a credential that manages none.
     """
-    account_id = session.get("account_id")
-    if account_id is None or has_permission(session, Permission.ACCOUNTS_MANAGE):
+    if is_master(session) or has_permission(session, Permission.ACCOUNTS_MANAGE):
         return None
-    return int(account_id)
+    account_id = signed_in_account_id(session) if ending else account_id_of(session)
+    if account_id is None:
+        raise NoustPermissionError.from_text(say("callers.person_only"))
+    return account_id
 
 
 @router.get("/sessions", response_model=SessionsListResponse)
@@ -1599,7 +1636,8 @@ def revoke_all_sessions(
 ) -> SuccessResponse:
     """
     Revoke every session, including the caller's: a person's own sessions,
-    every session for the master token.
+    every session for the master token. A token does it only when it governs
+    accounts, and then to its owner's.
 
     Args:
         request: The incoming request.
@@ -1608,13 +1646,17 @@ def revoke_all_sessions(
 
     Returns:
         A confirmation payload.
+
+    Raises:
+        PermissionError: 403 ``callers.person_only`` for a token that does not govern accounts.
     """
     token_manager = get_token_manager()
-    account_id = session.get("account_id")
+    _sessions_scope(session, ending=True)
+    account_id = account_id_of(session)
     if account_id is None:
         token_manager.revoke_all_sessions()
     else:
-        token_manager.sessions.revoke_account(int(account_id))
+        token_manager.sessions.revoke_account(account_id)
 
     response.delete_cookie(SESSION_COOKIE_NAME, path="/")
     response.delete_cookie(CSRF_COOKIE_NAME, path="/")
@@ -1662,10 +1704,7 @@ def revoke_other_sessions(
         raise refusal(400, say("signin.credential_browser_session_other"))
 
     token_manager = get_token_manager()
-    account_id = session.get("account_id")
-    revoked = token_manager.revoke_other_sessions(
-        current, int(account_id) if account_id is not None else None
-    )
+    revoked = token_manager.revoke_other_sessions(current, signed_in_account_id(session))
 
     audit_event(
         "auth.revoke_others",
@@ -1701,6 +1740,7 @@ def revoke_one_session(
 
     Raises:
         HTTPException: 404 when nothing the caller may revoke matches the prefix.
+        PermissionError: 403 ``callers.person_only`` for a token that does not govern accounts.
         SecurityError: When the prefix is malformed or ambiguous, or names the
             caller's own session - ending the session you are inside is
             sign-out, which also clears the browser's cookies.
@@ -1708,7 +1748,7 @@ def revoke_one_session(
     token_manager = get_token_manager()
     protect = session.get("sid") if session.get("type") == "session" else None
     revoked = token_manager.revoke_session_by_prefix(
-        sid_prefix, protect_sid=protect, account_id=_sessions_scope(session)
+        sid_prefix, protect_sid=protect, account_id=_sessions_scope(session, ending=True)
     )
 
     if revoked is None:
@@ -1829,8 +1869,11 @@ def two_factor_status(session: dict[str, Any] = Depends(require_auth)) -> TwoFac
 
     Returns:
         The state, never including any secret.
+
+    Raises:
+        PermissionError: 403 ``callers.person_only`` for a token, which has no sign-in.
     """
-    account = _account_of(session)
+    account = _whose_sign_in(session)
     if account is not None:
         return TwoFactorStatus(
             enabled=account.totp_enabled,
@@ -1875,9 +1918,10 @@ def two_factor_enroll(
             (see :mod:`noust.web.api.identity_proof`). 401
             ``invalid_credentials`` for a wrong password.
         AccountError: When the account already has an authenticator.
+        PermissionError: 403 ``callers.person_only`` for a token, which has no sign-in.
     """
     token_manager = get_token_manager()
-    account = _account_of(session)
+    account = _whose_sign_in(session)
     if account is not None:
         ensure_first_factor_proof(request, session, account, body.password if body else None)
         secret = token_manager.accounts.begin_totp(account.id)
@@ -1921,10 +1965,11 @@ def two_factor_confirm(
             verify. Not counted by the lockout: the pending secret is on the
             operator's own screen, so a wrong code here proves a typo, not a
             guess at a credential.
+        PermissionError: 403 ``callers.person_only`` for a token, which has no sign-in.
     """
     token_manager = get_token_manager()
     client_ip = get_client_ip(request)
-    account = _account_of(session)
+    account = _whose_sign_in(session)
     if account is not None:
         codes = token_manager.accounts.confirm_totp(account.id, body.code)
     else:
@@ -1978,8 +2023,9 @@ def two_factor_disable(
             second factor off, so a wrong code here is a credential guess by
             whoever holds the session.
         AccountError: For an account's session.
+        PermissionError: 403 ``callers.person_only`` for a token, which has no sign-in.
     """
-    if session.get("account_id") is not None:
+    if _whose_sign_in(session) is not None:
         raise AccountError.from_text(say("signin.account_second_factor_turned"))
     token_manager = get_token_manager()
     client_ip = get_client_ip(request)
@@ -2021,9 +2067,10 @@ def regenerate_backup_codes(
         HTTPException: 403 with ``error: "elevation_required"`` per
             :func:`noust.web.api.deps.require_elevated`.
         SecurityError: 400 when two-factor authentication is not enabled.
+        PermissionError: 403 ``callers.person_only`` for a token, which has no sign-in.
     """
     token_manager = get_token_manager()
-    account = _account_of(session)
+    account = _whose_sign_in(session)
     if account is not None:
         codes = token_manager.accounts.regenerate_backup_codes(account.id)
     else:
@@ -2076,20 +2123,19 @@ def change_password(
             wrong.
         ValidationError: When the new password is refused.
     """
-    account_id = session.get("account_id")
+    account_id = signed_in_account_id(session)
     if account_id is None:
         raise refusal(400, say("signin.account_password_credential"))
     token_manager = get_token_manager()
     client_ip = get_client_ip(request)
     try:
         token_manager.accounts.change_password(
-            int(account_id), body.current_password, body.new_password, client_ip=client_ip
+            account_id, body.current_password, body.new_password, client_ip=client_ip
         )
     except AuthenticationFailed as exc:
         record_auth_failure(client_ip, "/api/auth/password", "password")
         raise login_failure("invalid_credentials", INVALID_CREDENTIALS) from exc
-    if session.get("type") == "session":
-        token_manager.revoke_other_sessions(str(session["sid"]), int(account_id))
+    token_manager.revoke_other_sessions(str(session["sid"]), account_id)
     audit_event(
         "auth.password.change",
         "success",
@@ -2133,10 +2179,10 @@ def accept_notice(
         HTTPException: 400 for a credential that is not an account's session.
         ValidationError: When the version is not the one in force.
     """
-    account_id = session.get("account_id")
+    account_id = signed_in_account_id(session)
     if account_id is None:
         raise refusal(400, say("signin.person_accepts_notice_credential"))
-    get_token_manager().accounts.accept_notice(int(account_id), body.version)
+    get_token_manager().accounts.accept_notice(account_id, body.version)
     audit_event(
         "auth.notice.accept",
         "success",
@@ -2346,10 +2392,8 @@ def _token_scope(session: dict[str, Any]) -> tuple[bool, int | None]:
     """
     if has_permission(session, Permission.ACCOUNTS_MANAGE):
         return True, None
-    owner = session.get("account_id") or session.get("owner_account_id")
-    if owner is not None:
-        return True, int(owner)
-    return False, None
+    owner = account_id_of(session)
+    return owner is not None, owner
 
 
 # Synchronous like the two-factor handlers, and for the same reason: the
@@ -2401,8 +2445,9 @@ def create_api_token(
     Issue a named, scoped API token, returned in clear exactly once.
 
     A person's token belongs to them and acts with at most their role, checked
-    on every use. The master token's belongs to nobody until the first admin
-    account adopts it.
+    on every use. One issued with a token belongs to that token's owner and
+    holds no more than the token it was issued with. The master token's belongs
+    to nobody until the first admin account adopts it.
 
     Args:
         request: The incoming request.
@@ -2430,7 +2475,7 @@ def create_api_token(
         # A token minting tokens is a standing credential multiplying itself
         # out of anybody's sight; only a 3.0 admin token ever could.
         raise refusal(403, say("signin.api_token_issue_api"))
-    owner = _account_of(session)
+    owner = caller_account(session)
     bound = AccessManager().bound_scope(
         team=body.team, project=body.project, environment=body.environment
     )

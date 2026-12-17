@@ -88,7 +88,7 @@ def _maria(email: str | None = "maria@example.com") -> str:
     secret = manager.begin_totp(account.id)
     assert manager.confirm_totp(account.id, totp.totp_now(secret)) is not None
     if email:
-        manager.set_email("maria", email)
+        manager.set_email("maria", email, by=None)
     return secret
 
 

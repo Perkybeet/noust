@@ -242,7 +242,7 @@ class TestAnEntraSynchronisation:
         assert maria is not None
         # The person signs in (through their provider) and holds a session and an API token.
         tokens.accounts.activate_external(maria.id)
-        tokens.accounts.update_profile("maria", display_name="Maria")
+        tokens.accounts.update_profile("maria", by=None, display_name="Maria")
         issued = tokens.create_api_token("ci", "read", owner=tokens.accounts.find("maria"))
         bearer = {"Authorization": f"Bearer {issued['token']}"}
         assert self.client.get("/api/auth/verify", headers=bearer).status_code == 200

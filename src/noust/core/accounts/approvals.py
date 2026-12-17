@@ -326,6 +326,28 @@ POLICY_RULE = ApprovalRule(
     "A call from a token or the built-in assistant that this server's approval policy holds for a person.",
 )
 
+#: What the code that decides that a call is root on the server asks a second person for, by name
+#: (:func:`noust.web.api.approvals.ensure_second_person`), so it is the same rule whichever route led there.
+LOCAL_SOURCE_RULE = ApprovalRule(
+    "apps.local_source",
+    KIND_INFRASTRUCTURE,
+    "Deploying an application from a directory of this server.",
+)
+HOST_ACCESS_RULE = ApprovalRule(
+    "apps.host_access",
+    KIND_INFRASTRUCTURE,
+    "Giving this server to a container or a job of an application: a path of it, the Docker "
+    "daemon, or a command the document of an import chose.",
+)
+SQL_WRITE_RULE = ApprovalRule(
+    "db.query.write", KIND_INFRASTRUCTURE, "A SQL statement that may write."
+)
+SQL_ANALYZE_RULE = ApprovalRule(
+    "db.query.analyze",
+    KIND_INFRASTRUCTURE,
+    "EXPLAIN ANALYZE, which runs the statement it explains.",
+)
+
 #: Routes that need one by what they are.
 ROUTE_RULES: dict[tuple[str, str], ApprovalRule] = {
     ("POST", "/api/nodes"): ApprovalRule(
@@ -479,6 +501,13 @@ def _writes_sql(body: Any, _params: Mapping[str, str]) -> bool:
     return isinstance(body, Mapping) and body.get("mode") == "write"
 
 
+def _says_yes(body: Any, name: str) -> bool:
+    # As the route's own model reads it: ``1``, ``"true"`` and ``"on"`` are a yes there too.
+    from noust.core.operation_classes import says_yes
+
+    return isinstance(body, Mapping) and says_yes(body.get(name))
+
+
 def _local_source(body: Any, _params: Mapping[str, str]) -> bool:
     if not isinstance(body, Mapping) or not isinstance(body.get("source"), str):
         return False
@@ -487,9 +516,63 @@ def _local_source(body: Any, _params: Mapping[str, str]) -> bool:
     return is_local_path(body["source"])
 
 
+def _imports_local_source(body: Any, params: Mapping[str, str]) -> bool:
+    # The source given with the document, or the one the document was exported with.
+    if not isinstance(body, Mapping):
+        return False
+    if body.get("source"):
+        return _local_source(body, params)
+    document = body.get("document")
+    app = document.get("app") if isinstance(document, Mapping) else None
+    return _local_source(app, params)
+
+
+def _imports_host_access(body: Any, _params: Mapping[str, str]) -> bool:
+    document = body.get("document") if isinstance(body, Mapping) else None
+    return isinstance(document, Mapping) and bool(host_access_of_import(document))
+
+
+def _binds_a_path(body: Any, _params: Mapping[str, str]) -> bool:
+    return isinstance(body, Mapping) and body.get("kind") == "path"
+
+
+def _accepts_host_access(body: Any, _params: Mapping[str, str]) -> bool:
+    # A preview registers nothing.
+    return _says_yes(body, "accept_host_access") and not _says_yes(body, "preview")
+
+
+def _accepts_root_recipe(body: Any, _params: Mapping[str, str]) -> bool:
+    return _says_yes(body, "accept_root_equivalent")
+
+
+def host_access_of_import(document: Mapping[str, Any]) -> tuple[str, ...]:
+    """
+    Say what the document of an import creates that is root on the server when made on its own.
+
+    A cron job runs the command the document chose, and a bound path gives a directory of the
+    server to a container: each has a route that asks for ``root_equivalent``, and an import that
+    carries them is that same change.
+
+    Args:
+        document: The export document, as the client sent it or already checked.
+
+    Returns:
+        ``cron`` and ``path``, those it has; empty when it has neither.
+    """
+    found = []
+    cron, mounts = document.get("cron"), document.get("mounts")
+    if isinstance(cron, Sequence) and len(cron):
+        found.append("cron")
+    if isinstance(mounts, Sequence) and any(
+        isinstance(mount, Mapping) and mount.get("kind") == "path" for mount in mounts
+    ):
+        found.append("path")
+    return tuple(found)
+
+
 def _analyzes(body: Any, _params: Mapping[str, str]) -> bool:
     # EXPLAIN ANALYZE executes the statement it explains, writes included.
-    return isinstance(body, Mapping) and body.get("analyze") is True
+    return _says_yes(body, "analyze")
 
 
 def _accounts_exist(_body: Any, _params: Mapping[str, str]) -> bool:
@@ -501,6 +584,14 @@ def _accounts_exist(_body: Any, _params: Mapping[str, str]) -> bool:
 
     return AccountManager().any_exist()
 
+
+#: A link to a person at a sign-in source and taking off the second factor open an account as its recovery does.
+_WAY_IN = ApprovalRule(
+    "user.way_in",
+    KIND_ROLE_CHANGE,
+    "Opening a way into an account: linking it to a person at a sign-in source, or taking off "
+    "its second factor.",
+)
 
 #: Every way to set the roles of an account is the same decision, so they share one rule.
 _ROLE_CHANGE = ApprovalRule("user.role_change", KIND_ROLE_CHANGE, "Changing an account's role.")
@@ -543,26 +634,17 @@ _POLICY_CHANGE = ApprovalRule(
 #: Routes that need one by what their body asks.
 BODY_RULES: dict[tuple[str, str], tuple[ApprovalRule, BodyCheck]] = {
     ("PUT", "/api/config/approval-policy"): (_POLICY_CHANGE, policy_requests.loosens_policy),
-    ("POST", "/api/databases/query"): (
-        ApprovalRule("db.query.write", KIND_INFRASTRUCTURE, "A SQL statement that may write."),
-        _writes_sql,
-    ),
-    ("POST", "/api/apps"): (
-        ApprovalRule(
-            "apps.local_source",
-            KIND_INFRASTRUCTURE,
-            "Deploying an application from a directory of this server.",
-        ),
-        _local_source,
-    ),
-    ("POST", "/api/databases/query/explain"): (
-        ApprovalRule(
-            "db.query.analyze",
-            KIND_INFRASTRUCTURE,
-            "EXPLAIN ANALYZE, which runs the statement it explains.",
-        ),
-        _analyzes,
-    ),
+    ("POST", "/api/databases/query"): (SQL_WRITE_RULE, _writes_sql),
+    ("POST", "/api/databases/query/explain"): (SQL_ANALYZE_RULE, _analyzes),
+    ("POST", "/api/apps"): (LOCAL_SOURCE_RULE, _local_source),
+    ("PUT", "/api/apps/{domain}/source"): (LOCAL_SOURCE_RULE, _local_source),
+    ("POST", "/api/apps/{domain}/clone"): (LOCAL_SOURCE_RULE, _local_source),
+    ("POST", "/api/workspaces/deploy"): (LOCAL_SOURCE_RULE, _local_source),
+    ("POST", "/api/apps/import"): (LOCAL_SOURCE_RULE, _imports_local_source),
+    ("PUT", "/api/apps/{domain}/mounts"): (HOST_ACCESS_RULE, _binds_a_path),
+    ("POST", "/api/apps/adopt"): (HOST_ACCESS_RULE, _accepts_host_access),
+    ("POST", "/api/docker/stacks/{name}/bring"): (HOST_ACCESS_RULE, _accepts_host_access),
+    ("POST", "/api/recipes/{name}/install"): (HOST_ACCESS_RULE, _accepts_root_recipe),
     ("PATCH", "/api/auth/accounts/{username}"): (_ROLE_CHANGE, changes_account_roles),
     ("PUT", "/api/auth/accounts/{username}/roles"): (_ROLE_CHANGE, changes_account_roles),
     ("POST", "/api/auth/accounts"): (
@@ -588,6 +670,8 @@ BODY_RULES: dict[tuple[str, str], tuple[ApprovalRule, BodyCheck]] = {
         ),
         _accounts_exist,
     ),
+    ("POST", "/api/auth/oidc/identities"): (_WAY_IN, _accounts_exist),
+    ("POST", "/api/auth/accounts/{username}/reset-mfa"): (_WAY_IN, _accounts_exist),
     ("PUT", "/api/auth/oidc/config/{provider}"): (
         _SOURCE_ROLES,
         source_changes_roles("oidc", "provider"),
@@ -604,6 +688,13 @@ BODY_RULES: dict[tuple[str, str], tuple[ApprovalRule, BodyCheck]] = {
         _SOURCE_ROLES,
         source_changes_roles("scim", "name"),
     ),
+}
+
+
+#: A second rule on the same route, asked when the first does not apply.
+SECOND_BODY_RULES: dict[tuple[str, str], tuple[ApprovalRule, BodyCheck]] = {
+    ("POST", "/api/apps"): (HOST_ACCESS_RULE, _accepts_root_recipe),
+    ("POST", "/api/apps/import"): (HOST_ACCESS_RULE, _imports_host_access),
 }
 
 
@@ -657,10 +748,11 @@ def rule_for(
     key = (verb, template)
     if key in ROUTE_RULES:
         return ROUTE_RULES[key]
-    if key in BODY_RULES:
-        rule, applies = BODY_RULES[key]
-        if applies(body, path_params):
-            return rule
+    for table in (BODY_RULES, SECOND_BODY_RULES):
+        if key in table:
+            rule, applies = table[key]
+            if applies(body, path_params):
+                return rule
     if "root_equivalent" in set(permissions) and key not in EXEMPT_ROUTES:
         return ROOT_EQUIVALENT_RULE
     return None
@@ -670,10 +762,12 @@ def rule_for(
 _CONDITIONS: dict[str, str] = {
     "db.query.write": "mode is 'write'",
     "apps.local_source": "source is a directory of this server",
+    "apps.host_access": "the call gives this server to a container or to a job",
     "user.role_change": "role or roles differ from the account's",
     "db.query.analyze": "analyze is true",
     "user.create": "an account already exists",
     "user.invite": "an account already exists",
+    "user.way_in": "an account already exists",
     "access.grant": "an account already exists",
     "team.member": "the account is not a member yet, or the role is above the one it has",
     "access.role_widen": "the role would hold a permission it does not hold now",
@@ -705,6 +799,9 @@ def route_requirement(
     elif key in BODY_RULES:
         rule = BODY_RULES[key][0]
         when = _CONDITIONS.get(rule.action, "depends on the body")
+        if key in SECOND_BODY_RULES:
+            second = SECOND_BODY_RULES[key][0]
+            when = f"{when}, or {_CONDITIONS.get(second.action, 'depends on the body')}"
     else:
         rule, when = ROOT_EQUIVALENT_RULE, "always"
     return {"action": rule.action, "kind": rule.kind, "when": when}
@@ -737,7 +834,8 @@ def describe_rules() -> builtins.list[dict[str, Any]]:
             "description": rule.description,
             "when": _CONDITIONS.get(rule.action, "depends on the body"),
         }
-        for (method, template), (rule, _check) in BODY_RULES.items()
+        for table in (BODY_RULES, SECOND_BODY_RULES)
+        for (method, template), (rule, _check) in table.items()
     )
     rules.append(
         {
@@ -1083,7 +1181,7 @@ class ApprovalRequest:
         for rule in (ROOT_EQUIVALENT_RULE, POLICY_RULE, *ROUTE_RULES.values()):
             if rule.action == self.action:
                 return rule.description
-        for rule, _check in BODY_RULES.values():
+        for rule, _check in (*BODY_RULES.values(), *SECOND_BODY_RULES.values()):
             if rule.action == self.action:
                 return rule.description
         return self.action

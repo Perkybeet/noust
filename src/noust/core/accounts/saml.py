@@ -49,9 +49,11 @@ from noust.core.accounts.federation import (
     apply_admission_setting,
     check_references,
     name_in_use,
+    refuse_to_answer_for_an_owner,
     settle,
 )
 from noust.core.accounts.manager import AccountManager
+from noust.core.accounts.model import Account
 from noust.core.accounts.oidc import Begun, Check
 from noust.core.accounts.oidc_model import (
     IdentityClaims,
@@ -103,6 +105,9 @@ SETTINGS: tuple[str, ...] = (
     "clock_skew_seconds",
     *ADMISSION_SETTINGS,
 )
+
+#: The settings that say who answers for its people (:func:`refuse_to_answer_for_an_owner`).
+TRUSTED_SETTINGS: tuple[str, ...] = ("idp_entity_id", "certificates", "subject_attribute")
 
 MAX_ATTRIBUTE_VALUES = 2000
 MAX_CERTIFICATES = 6
@@ -783,7 +788,12 @@ class SamlManager:
         ]
 
     def configure(
-        self, name: str, changes: Mapping[str, object], *, actor: str | None = None
+        self,
+        name: str,
+        changes: Mapping[str, object],
+        *,
+        by: Account | None,
+        actor: str | None = None,
     ) -> SamlProvider:
         """
         Add a provider, or change one: only the settings named are touched.
@@ -793,6 +803,7 @@ class SamlManager:
             changes: Setting to value, from :data:`SETTINGS`. ``idp_metadata`` (the provider's
                 metadata XML) fills the entity id, the sign-in address and the certificates,
                 which the settings given beside it override.
+            by: The account asking (a token's owner); None for root and the master token.
             actor: Who is making the change, for the record.
 
         Returns:
@@ -842,6 +853,9 @@ class SamlManager:
             )
         provider = replace(provider, updated_at=now, updated_by=actor)
         check_references(provider, self.accounts)
+        refuse_to_answer_for_an_owner(
+            self.accounts, provider, existing, by=by, trusted=TRUSTED_SETTINGS
+        )
         if existing is not None and existing.enabled and not provider.enabled:
             from noust.core.accounts.local_login import refuse_to_lose_a_way_in
 
@@ -1186,7 +1200,15 @@ class SamlManager:
             amr=assertion.classes,
         )
 
-    def link(self, name: str, username: str, subject: str, *, actor: str | None = None) -> Identity:
+    def link(
+        self,
+        name: str,
+        username: str,
+        subject: str,
+        *,
+        by: Account | None,
+        actor: str | None = None,
+    ) -> Identity:
         """
         Link an account to a person at a provider by hand.
 
@@ -1194,17 +1216,20 @@ class SamlManager:
             name: The provider.
             username: The account.
             subject: The identifier the provider guarantees for the person (their NameID).
+            by: The account asking (a token's owner); None for root and the master token.
             actor: Who links it, for the record.
 
         Returns:
             The identity.
 
         Raises:
+            AccessError: When the account is an owner's and the one asking is not an owner.
             ValidationError: When the subject is empty or too long.
             OidcError: ``already_linked`` when that person is linked already.
         """
         provider = self.require_provider(name)
         account = self.accounts.require(username)
+        self.accounts.check_grant(account, by, "link a person to", own=True)
         text = (subject or "").strip()
         if not text or len(text) > 255 or any(ord(char) < 32 for char in text):
             raise ValidationError(

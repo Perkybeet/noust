@@ -21,7 +21,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from noust.fleet.central_calls import central_of_token
+from noust.core.fleet_tokens import central_calling
 from noust.fleet.policy import current_access
 from noust.web.api.deps import NoustErrorRoute, require_auth
 
@@ -73,6 +73,6 @@ def fleet_self(session: Annotated[dict[str, Any], Depends(require_auth)]) -> Fle
         host_access=access.host_access,
         fleet=fleet,
         token_name=str(token_name) if token_name else None,
-        central=central_of_token(str(token_name) if token_name else None),
+        central=central_calling(session),
         updated_at=str(row["updated_at"]) if row else None,
     )

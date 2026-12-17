@@ -1056,7 +1056,10 @@ def update_account(
         _refuse_self(session, username, "change_person")
     if body.display_name is not None or body.person_ref is not None:
         account = accounts.update_profile(
-            username, display_name=body.display_name, person_ref=body.person_ref
+            username,
+            by=caller_account(session),
+            display_name=body.display_name,
+            person_ref=body.person_ref,
         )
         audit_event(
             "user.update",
@@ -1066,7 +1069,7 @@ def update_account(
             target=f"account:{account.username}",
         )
     if body.email is not None and (clean_email(body.email) or "") != (account.email or ""):
-        account = accounts.set_email(username, body.email)
+        account = accounts.set_email(username, body.email, by=caller_account(session))
         audit_event(
             "user.email",
             "success",
@@ -1343,7 +1346,7 @@ def reset_account_mfa(
     """
     _refuse_self(session, username, "reset_second_factor")
     token_manager = get_token_manager()
-    account = token_manager.accounts.reset_mfa(username)
+    account = token_manager.accounts.reset_mfa(username, by=caller_account(session))
     token_manager.sessions.revoke_account(account.id)
     audit_event(
         "auth.mfa.reset",

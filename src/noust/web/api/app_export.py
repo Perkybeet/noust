@@ -23,6 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from noust.core import legacy_names
+from noust.core.accounts.approvals import HOST_ACCESS_RULE, host_access_of_import
 from noust.core.server_text import say
 from noust.core.teams import scoped_store
 from noust.deployers.app_clone import deploy_through_job
@@ -36,7 +37,8 @@ from noust.deployers.app_export import (
 )
 from noust.deployers.recorder import CapturingLogger
 from noust.managers.port_claims import PortClaims
-from noust.web.api.apps import DEFAULT_PORT, _require_local_source_privilege
+from noust.web.api.approvals import ensure_second_person
+from noust.web.api.apps import DEFAULT_PORT
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import (
     JobAcceptedResponse,
@@ -45,8 +47,11 @@ from noust.web.api.deps import (
     require_elevated,
     strict_domain,
 )
+from noust.web.api.local_source import require_local_source_privilege
 from noust.web.auth import actor_label, ensure_scope, get_audit_logger, get_client_ip
 from noust.web.jobs import JobContext, JobType, get_job_manager
+from noust.web.permissions import Permission
+from noust.web.permissions.enforce import check_permission
 from noust.web.pydantic_compat import dump_model
 
 router = APIRouter(route_class=NoustErrorRoute)
@@ -396,9 +401,15 @@ def queue_import(
 
     Raises:
         HTTPException: 403 for a local source the credential may not deploy, 503 when no
-            port is free.
+            port is free, 202 ``approval_required`` when a second person decides.
+        PermissionDenied: 403 when the document creates cron jobs or binds a path of the server
+            and the caller may not do either.
     """
-    _require_local_source_privilege(request, session, plan.create.source)
+    require_local_source_privilege(request, session, plan.create.source, deploys=True)
+    if host_access_of_import(plan.document):
+        # A cron job and a bound path have a route each, and each asks for this.
+        check_permission(session, Permission.ROOT_EQUIVALENT)
+        ensure_second_person(request, session, HOST_ACCESS_RULE)
     if plan.create.port is None:
         # As POST /api/apps does: the deploy job would otherwise fall back to
         # the type's default port, which another application may hold.

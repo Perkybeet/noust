@@ -92,7 +92,8 @@ are shown once, and are stored only as a salted hash. Manage them with
 and `DELETE /api/auth/tokens/{id}`. An account issues and lists its own tokens there; issuing
 one from a browser session needs sudo mode.
 
-`POST /api/auth/tokens` takes `name`, `scope` (`read`, `deploy` or `admin`), `expires_hours`,
+`POST /api/auth/tokens` takes `name` (unique, 1 to 64 characters; one that starts with `fleet-` is a
+central's, and `noust fleet authorize` gives it), `scope` (`read`, `deploy` or `admin`), `expires_hours`,
 `permissions` (a list to narrow it to, each held by the issuing account) or `preset` (a name for
 the sets a job usually needs, `deploy_only` among them; `GET /api/auth/roles` lists them as
 `token_presets`, and what no token holds, whatever its owner holds, as `token_never`: `assistant.use`, since the
@@ -573,7 +574,8 @@ The stream starts with a `: connected` comment and sends a `: keepalive` comment
 seconds of silence. It sends no `id:` or `retry:` fields: after a disconnection, reconnect and
 refetch what you display. A client that cannot keep up loses the oldest queued frames. The
 credential is checked again every 25 seconds; once it is revoked, rotated or expired the
-stream ends, and the reconnection answers `401`.
+stream ends, and the reconnection answers `401`. It also ends when the credential holds less than when
+it opened (a role taken away, a team left): reconnect, and the new one shows what it holds now.
 
 | Event | When | Data |
 |---|---|---|
@@ -608,14 +610,15 @@ A handshake authenticates with any one of:
 A long-lived token is never accepted in the query string. A handshake from a foreign
 `Origin` is refused.
 
-Close codes: `4401` not authenticated, or the credential stopped being valid while the socket
-was open; `4403` forbidden (origin, address, or a unit Noust does not manage); `4408` the
+Close codes: `4401` not authenticated, or the credential stopped being valid, or holds less than when
+the socket opened (ask for another ticket: it is refused when the credential is over); `4403` forbidden (origin, address, or a unit Noust does not manage); `4408` the
 socket reached its 12 hour lifetime, reconnect; `4429` rate limited, locked out, or the
 credential already holds 8 open sockets.
 
 An open socket re-checks its credential every 30 seconds: revoking the API token, rotating
 the master token or signing out closes it with `4401` (after an `{"type": "error"}` frame).
-A session renewal does not close it.
+So does holding less than when the socket opened: a role taken away, a team left, a permission gone
+from a role. A session renewal does not close it, nor does holding more.
 
 Frames are JSON:
 

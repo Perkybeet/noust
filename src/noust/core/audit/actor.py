@@ -197,10 +197,12 @@ class Actor:
             return cls(kind="anonymous", source=source)
         if text == "master":
             return cls(kind="master", id="master", source=source)
-        if " on behalf of " in text:
+        prefix, colon, rest = text.partition(":")
+        named = bool(colon) and prefix in ("token", "cli", "system")
+        # A central's label is its token's bare name; what follows a prefix is a name somebody chose.
+        if " on behalf of " in text and not named:
             via, _, behalf = text.partition(" on behalf of ")
             return cls(kind="fleet", id=via, name=behalf, via=via, source=source)
-        prefix, colon, rest = text.partition(":")
         if colon and prefix == "token":
             return cls(kind="token", id=rest, name=rest, source=source)
         if colon and prefix == "cli":

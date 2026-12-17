@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from typing import Any
 from urllib.parse import unquote
 
@@ -53,6 +54,7 @@ from noust.core.accounts.approvals import (
     ApprovalManager,
     ApprovalPolicy,
     ApprovalRequest,
+    ApprovalRule,
     describe_rules,
     may_need_approval,
     one_time_fields,
@@ -65,16 +67,23 @@ from noust.core.callers import ASSISTANT, PERSON, caller_of
 from noust.core.compliance import explain
 from noust.core.operation_classes import confirmation_in
 from noust.core.server_text import Param, ServerText, say
-from noust.core.teams import current_scope, scoped_store
+from noust.core.teams import scoped_store
 from noust.web.api import caller_gate
 from noust.web.api.deps import NoustErrorRoute, ensure_elevated, require_elevated
 from noust.web.api.openapi import api_routes, route_requires_elevation
-from noust.web.auth import FLEET_ACTOR_PATTERN, get_client_ip, is_fleet, require_auth
+from noust.web.auth import (
+    FLEET_ACTOR_PATTERN,
+    account_id_of,
+    get_client_ip,
+    is_fleet,
+    require_auth,
+    signed_in_account_id,
+)
 from noust.web.permissions import Permission
 from noust.web.permissions.enforce import has_permission, required_permissions, route_template
-from noust.web.permissions.principal import actor_of, principal_of
+from noust.web.permissions.principal import actor_of, principal_of, scope_of
 from noust.web.permissions.registry import NODE_PROXY_TEMPLATE, match_path, proxied_path
-from noust.web.permissions.team_roles import instance_permissions_of, permissions_at
+from noust.web.permissions.team_roles import permissions_anywhere, permissions_at
 
 router = APIRouter(route_class=NoustErrorRoute)
 
@@ -159,8 +168,8 @@ class ApprovalInfo(BaseModel):
         id: Its id; the value of ``X-Noust-Approval``.
         action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,
             ``db.query.write``, ``db.query.analyze``, ``db.rows.write``,
-            ``apps.local_source``, ``user.role_change``, ``user.create``,
-            ``user.invite``, ``access.grant``, ``team.member``,
+            ``apps.local_source``, ``apps.host_access``, ``user.role_change``,
+            ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,
             ``access.role_widen`` or ``auth.source_roles``.
         kind: ``infrastructure`` or ``role_change``.
         description: What the action is, in one sentence.
@@ -321,16 +330,13 @@ def approval_actor(
         so its owner never decides what it asked for.
     """
     principal = principal_of(session)
-    behind: str | None = None
-    if principal.kind == "account":
-        behind = principal.id
-    elif principal.kind == "token" and session.get("owner_account_id") is not None:
-        behind = str(session["owner_account_id"])
+    account_id = account_id_of(session)
+    behind = str(account_id) if account_id is not None else None
     person_ref = None
-    if behind is not None:
+    if account_id is not None:
         from noust.web.server import get_token_manager
 
-        account = get_token_manager().accounts.get(int(behind))
+        account = get_token_manager().accounts.get(account_id)
         person_ref = account.person_ref if account is not None else None
     return ApprovalActor(
         kind=principal.kind,
@@ -353,14 +359,17 @@ def _held_for(session: dict[str, Any], domain: str | None) -> frozenset[str]:
 
     Returns:
         What the principal holds there: its permissions in the team, project and environment of the
-        application when it sees it, only what it holds on the server when the request names none, and
-        nothing for an application it does not see.
+        application when it sees it. A request about the server, or about a domain it finds no
+        application for, is judged by what it may do to the server as a whole
+        (:meth:`~noust.core.teams.scope.Scope.holds_on_server`), which is nothing while a team is
+        hidden from it, here and through a central.
     """
-    if domain is None:
-        return instance_permissions_of(session)
-    placement = scoped_store().placement_of_domain(domain)
+    placement = scoped_store().placement_of_domain(domain) if domain is not None else None
     if placement is None:
-        return frozenset() if current_scope().restricted else instance_permissions_of(session)
+        scope = scope_of(session)
+        return frozenset(
+            held for held in permissions_anywhere(session) if scope.holds_on_server(held)
+        )
     return permissions_at(
         session, placement.team_id, placement.project_id, placement.environment_id
     )
@@ -717,9 +726,94 @@ async def require_approval(
         policy = manager.policy()
     if raw is None:
         raw = await request.body()
+    _hold(
+        request,
+        session,
+        four_eyes=four_eyes,
+        judgement=judgement if held else None,
+        manager=manager,
+        template=template,
+        rule_template=rule_template,
+        raw=raw,
+    )
+
+
+def ensure_second_person(request: Request, session: Mapping[str, Any], rule: ApprovalRule) -> None:
+    """
+    Ask a second person for what the code that decides has just found to be root on the server.
+
+    The guard (:func:`require_approval`) reads the call before it runs, from a table of routes. This
+    is the same question asked by whoever decides, at the one place every route to it goes through:
+    a route nobody wrote in the table, or a body the table reads another way, is held here. Nothing
+    has been changed yet, and a call the guard already passed is not asked twice.
+
+    Args:
+        request: The call.
+        session: The authenticated payload.
+        rule: What the call was found to be.
+
+    Raises:
+        HTTPException: What :func:`require_approval` answers.
+        RuntimeError: The body of the call is not one an approval can name (a form): the route has
+            to take JSON.
+    """
+    if getattr(request.state, "noust_second_person", False):
+        return
+    manager = approvals()
+    if not manager.policy().enabled:
+        return
+    template = route_template(request) or request.url.path
+    # What FastAPI read to build the body the handler was given; Starlette keeps it on the request.
+    raw = getattr(request, "_body", None)
+    if raw is None:
+        raise RuntimeError(f"{request.method} {template} needs a second person and takes no JSON")
+    _hold(
+        request,
+        dict(session),
+        four_eyes=rule,
+        judgement=None,
+        manager=manager,
+        template=template,
+        rule_template=template,
+        raw=raw,
+    )
+
+
+def _hold(
+    request: Request,
+    session: dict[str, Any],
+    *,
+    four_eyes: ApprovalRule | None,
+    judgement: caller_gate.Judgement | None,
+    manager: ApprovalManager,
+    template: str,
+    rule_template: str,
+    raw: bytes,
+) -> None:
+    """
+    Pass a call a person decided, or turn it into a request for one.
+
+    Args:
+        request: The call.
+        session: The authenticated payload.
+        four_eyes: The rule that asks for a second person; None when only the approval policy does.
+        judgement: What the approval policy says of a caller that is not a person, when it holds
+            the call; None when it does not.
+        manager: The approval manager.
+        template: The route's path template.
+        rule_template: The route the rules know it by (the node's own, for a call through the proxy).
+        raw: The call's body.
+
+    Raises:
+        HTTPException: What :func:`require_approval` answers.
+    """
+    method = request.method.upper()
+    policy = manager.policy()
+    held = judgement is not None
     if is_fleet(session):
         if four_eyes is not None:
             _vouched_by_central(request, session, four_eyes.action)
+            request.state.noust_second_person = True
         return
 
     client_ip = get_client_ip(request)
@@ -754,6 +848,7 @@ async def require_approval(
             )
             raise _http(exc) from exc
         request.state.noust_approval = approval
+        request.state.noust_second_person = four_eyes is not None
         return
 
     if _route_needs_elevation(request, method, template):
@@ -826,7 +921,8 @@ def _sees_all(session: dict[str, Any], manager: ApprovalManager) -> bool:
     if has_permission(session, Permission.AUDIT_READ):
         return True
     return (
-        session.get("account_id") is not None and session.get("role") in manager.policy().approvers
+        signed_in_account_id(session) is not None
+        and session.get("role") in manager.policy().approvers
     )
 
 

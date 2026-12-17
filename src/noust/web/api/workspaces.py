@@ -31,9 +31,10 @@ from noust.deployers.workspaces import (
     workspace_document,
 )
 from noust.web.api.app_export import queue_import
-from noust.web.api.apps import _require_local_source_privilege, _run_until_disconnected
+from noust.web.api.apps import _run_until_disconnected
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import JobAcceptedResponse, NoustErrorRoute, require_elevated, strict_domain
+from noust.web.api.local_source import require_local_source_privilege
 
 router = APIRouter(route_class=NoustErrorRoute)
 
@@ -115,7 +116,7 @@ async def _report(
     cancel = threading.Event()
 
     def work() -> WorkspaceReport:
-        _require_local_source_privilege(request, session, source)
+        require_local_source_privilege(request, session, source, deploys=False)
         return inspect_workspaces(source, branch=branch, cancel=cancel)
 
     return await _run_until_disconnected(request, cancel, work)
@@ -181,6 +182,7 @@ async def deploy_workspaces(
             details="Each is one application with its own domain.",
             field="apps",
         )
+    require_local_source_privilege(request, session, body.source, deploys=True)
     report = await _report(request, session, body.source, body.branch)
     if report.tool == "none" or not report.workspaces:
         raise ValidationError(

@@ -36,10 +36,11 @@ from __future__ import annotations
 import logging
 import re
 import secrets
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 
+from noust.core.access.builtin import ROLE_OWNER
 from noust.core.access.model import AccessError
 from noust.core.accounts.manager import AccountManager
 from noust.core.accounts.model import (
@@ -76,6 +77,7 @@ from noust.core.accounts.oidc_store import (
 from noust.core.audit import record as audit_record
 from noust.core.audit.actor import Actor
 from noust.core.exceptions import ValidationError
+from noust.core.server_text import say
 from noust.core.teams.model import INSTANCE_ONLY_ROLES, TEAM_ROLES, TeamConflictError, TeamError
 from noust.core.teams.repository import TeamStore
 
@@ -167,6 +169,14 @@ class Source(Protocol):
     @property
     def group_mappings(self) -> tuple[GroupMapping, ...]:
         """What each group means."""
+
+
+class FiledSource(Source, Protocol):
+    """A source whose people have identities here."""
+
+    @property
+    def issuer(self) -> str:
+        """What its identities are filed under."""
 
 
 S = TypeVar("S")
@@ -352,6 +362,42 @@ def name_in_use(store: Any, name: str, *, except_protocol: str | None = None) ->
     if except_protocol != "saml" and SamlStore(store).get_provider(name) is not None:
         return True
     return except_protocol != "ldap" and DirectoryStore(store).get_directory(name) is not None
+
+
+def refuse_to_answer_for_an_owner(
+    accounts: AccountManager,
+    source: FiledSource,
+    before: FiledSource | None,
+    *,
+    by: Account | None,
+    trusted: Sequence[str],
+) -> None:
+    """
+    Refuse changing what a source is believed by when it alone opens an owner's account.
+
+    Who answers for a source's people is decided by its certificate or its address: whoever
+    changes it says who signs in as each of them. The account's own second factor is asked
+    whatever the source answers, so this is only about an owner who signs in through the source
+    and has none yet: that source is an owner's to change, like the account itself.
+
+    Args:
+        accounts: The account manager.
+        source: The source as it would be.
+        before: As it is, or None for a new one.
+        by: The account asking (a token's owner); None for root and the master token.
+        trusted: The settings that say who answers for it.
+
+    Raises:
+        AccessError: When the account asking is not an owner and the change would do that.
+    """
+    if by is None or ROLE_OWNER in by.roles:
+        return
+    if before is not None and all(getattr(before, s) == getattr(source, s) for s in trusted):
+        return
+    for account_id in OidcStore(accounts.store).accounts_linked_to(source.issuer):
+        account = accounts.get(account_id)
+        if account is not None and ROLE_OWNER in account.roles and not account.has_mfa:
+            raise AccessError.from_text(say("roles.owner_source"))
 
 
 def link_command(source: Source) -> str:
@@ -795,7 +841,8 @@ class Admission:
         Recomputed on every sign-in, so a person removed from a group at the source
         loses what it gave at their next sign-in. What an administrator set by hand
         is never touched: a role changed since the mapping gave it, a membership or
-        a binding somebody else added.
+        a binding somebody else added, and the owner role, which an owner gives and
+        takes and no group does.
 
         Args:
             source: The source.
@@ -819,7 +866,7 @@ class Admission:
             return False
         current = account
         mapped: str | None = mapped_role
-        if account.role not in INSTANCE_ONLY_ROLES:
+        if account.role not in INSTANCE_ONLY_ROLES and ROLE_OWNER not in account.roles:
             wanted = next(
                 (m.role for m in source.group_mappings if m.role and m.group in groups), None
             )

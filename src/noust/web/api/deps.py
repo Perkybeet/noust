@@ -117,6 +117,7 @@ from noust.terminal.tickets import TicketRefused
 from noust.validators.domain import validate_domain, validate_server_name
 from noust.web.auth import (
     SCOPE_RANK,
+    account_id_of,
     actor_label,
     authenticates_itself,
     ensure_scope,
@@ -1070,14 +1071,8 @@ def caller_account(session: dict[str, Any]) -> Account | None:
     """
     from noust.web.server import get_token_manager
 
-    if session.get("fleet"):
-        return None
-    raw = session.get("account_id")
-    if raw is None and session.get("type") == "api_token":
-        raw = session.get("owner_account_id")
-    if raw is None:
-        return None
-    return get_token_manager().accounts.get(int(raw))
+    account_id = account_id_of(session)
+    return None if account_id is None else get_token_manager().accounts.get(account_id)
 
 
 def strict_server_name(value: str) -> str:

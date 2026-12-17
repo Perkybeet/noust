@@ -42,6 +42,7 @@ from noust.core.accounts.federation import (
     apply_admission_setting,
     check_references,
     name_in_use,
+    refuse_to_answer_for_an_owner,
     settle,
 )
 from noust.core.accounts.ldap_client import (
@@ -95,6 +96,17 @@ SETTINGS: tuple[str, ...] = (
     "group_filter",
     "timeout_seconds",
     *ADMISSION_SETTINGS,
+)
+
+#: The settings that say who answers for its people (:func:`refuse_to_answer_for_an_owner`).
+TRUSTED_SETTINGS: tuple[str, ...] = (
+    "host",
+    "port",
+    "tls",
+    "ca_file",
+    "user_base",
+    "user_filter",
+    "subject_attribute",
 )
 
 #: What a sign-in against a directory proves, the way an authentication method is named (RFC 8176).
@@ -439,6 +451,7 @@ class DirectoryManager:
         *,
         bind_password: str | None = None,
         clear_bind_password: bool = False,
+        by: Account | None,
         actor: str | None = None,
     ) -> LdapDirectory:
         """
@@ -450,6 +463,7 @@ class DirectoryManager:
                 ``user_base``.
             bind_password: The service account's password to store, when there is one to set.
             clear_bind_password: Forget it (the directory is searched anonymously).
+            by: The account asking (a token's owner); None for root and the master token.
             actor: Who is making the change, for the record.
 
         Returns:
@@ -513,6 +527,9 @@ class DirectoryManager:
                 field="bind_dn",
             )
         check_references(directory, self.accounts)
+        refuse_to_answer_for_an_owner(
+            self.accounts, directory, existing, by=by, trusted=TRUSTED_SETTINGS
+        )
         if existing is not None and existing.enabled and not directory.enabled:
             from noust.core.accounts.local_login import refuse_to_lose_a_way_in
 
@@ -890,7 +907,15 @@ class DirectoryManager:
 
     # -------------------------------------------------------------------- links
 
-    def link(self, name: str, username: str, subject: str, *, actor: str | None = None) -> Identity:
+    def link(
+        self,
+        name: str,
+        username: str,
+        subject: str,
+        *,
+        by: Account | None,
+        actor: str | None = None,
+    ) -> Identity:
         """
         Link an account to a person in a directory by hand.
 
@@ -900,17 +925,20 @@ class DirectoryManager:
             name: The directory.
             username: The account.
             subject: The directory's stable id for the person (``entryUUID``, ``objectGUID``).
+            by: The account asking (a token's owner); None for root and the master token.
             actor: Who links it, for the record.
 
         Returns:
             The identity.
 
         Raises:
+            AccessError: When the account is an owner's and the one asking is not an owner.
             ValidationError: When the subject is empty or too long.
             OidcError: ``already_linked`` when that person is linked already.
         """
         directory = self.require_directory(name)
         account = self.accounts.require(username)
+        self.accounts.check_grant(account, by, "link a person to", own=True)
         text = (subject or "").strip()
         if not text or len(text) > 255 or any(ord(char) < 33 for char in text):
             raise ValidationError(

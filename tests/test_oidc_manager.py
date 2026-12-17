@@ -182,7 +182,7 @@ class TestTheFlow:
     ) -> None:
         configure(manager, idp)
         maria = secure(accounts, "maria")
-        manager.link("corp", "maria", "sub-maria")
+        manager.link("corp", "maria", "sub-maria", by=None)
 
         answer = run(manager, idp)
 
@@ -214,7 +214,7 @@ class TestTheFlow:
     ) -> None:
         configure(manager, idp)
         secure(accounts, "maria")
-        manager.link("corp", "maria", "sub-maria")
+        manager.link("corp", "maria", "sub-maria", by=None)
 
         run(manager, idp)
 
@@ -229,7 +229,7 @@ class TestTheFlow:
         idp.discovery_overrides["token_endpoint_auth_methods_supported"] = ["client_secret_post"]
         configure(manager, idp)
         secure(accounts, "maria")
-        manager.link("corp", "maria", "sub-maria")
+        manager.link("corp", "maria", "sub-maria", by=None)
 
         run(manager, idp)
 
@@ -241,7 +241,7 @@ class TestTheFlow:
         idp.client_secret = None
         manager.configure("corp", {"issuer": idp.issuer, "client_id": idp.client_id})
         secure(accounts, "maria")
-        manager.link("corp", "maria", "sub-maria")
+        manager.link("corp", "maria", "sub-maria", by=None)
 
         run(manager, idp)
 
@@ -255,7 +255,7 @@ class TestTheFlow:
         idp.published = [idp.key.jwk()]
         configure(manager, idp)
         secure(accounts, "maria")
-        manager.link("corp", "maria", "sub-maria")
+        manager.link("corp", "maria", "sub-maria", by=None)
 
         assert run(manager, idp).account.username == "maria"
 
@@ -289,7 +289,7 @@ class TestTokensAreJudged:
     ) -> None:
         configure(manager, idp)
         secure(accounts, "maria")
-        manager.link("corp", "maria", "sub-maria")
+        manager.link("corp", "maria", "sub-maria", by=None)
 
     def test_a_token_with_a_changed_payload_is_refused(
         self, manager: OidcManager, idp: FakeIdP
@@ -509,7 +509,7 @@ class TestKeyRotation:
     ) -> None:
         configure(manager, idp)
         secure(accounts, "maria")
-        manager.link("corp", "maria", "sub-maria")
+        manager.link("corp", "maria", "sub-maria", by=None)
 
     def test_a_rotated_key_is_fetched_when_a_token_names_it(
         self, manager: OidcManager, idp: FakeIdP, clock: Clock
@@ -553,7 +553,7 @@ class TestEmail:
     ) -> None:
         configure(manager, idp)
         secure(accounts, "maria")
-        manager.link("corp", "maria", "sub-maria")
+        manager.link("corp", "maria", "sub-maria", by=None)
 
     def test_an_unverified_email_is_refused_by_default(
         self, manager: OidcManager, idp: FakeIdP
@@ -747,7 +747,7 @@ class TestWhoIsAllowedIn:
     ) -> None:
         configure(manager, idp)
         secure(accounts, "maria")
-        manager.link("corp", "maria", "sub-maria", actor="cli:root")
+        manager.link("corp", "maria", "sub-maria", by=None, actor="cli:root")
 
         assert run(manager, idp).account.username == "maria"
 
@@ -757,10 +757,10 @@ class TestWhoIsAllowedIn:
         configure(manager, idp)
         secure(accounts, "maria")
         secure(accounts, "juan")
-        manager.link("corp", "maria", "sub-maria")
+        manager.link("corp", "maria", "sub-maria", by=None)
 
         with pytest.raises(OidcError) as caught:
-            manager.link("corp", "juan", "sub-maria")
+            manager.link("corp", "juan", "sub-maria", by=None)
         assert caught.value.reason == "already_linked"
 
     def test_an_unlinked_person_signs_in_no_more(
@@ -768,7 +768,7 @@ class TestWhoIsAllowedIn:
     ) -> None:
         configure(manager, idp)
         secure(accounts, "maria")
-        identity = manager.link("corp", "maria", "sub-maria")
+        identity = manager.link("corp", "maria", "sub-maria", by=None)
         manager.unlink_identity(identity.id)
 
         assert refused(manager, idp).reason == "no_account"
@@ -788,7 +788,7 @@ class TestWhoIsAllowedIn:
     ) -> None:
         configure(manager, idp)
         secure(accounts, "maria")
-        manager.link("corp", "maria", "sub-maria")
+        manager.link("corp", "maria", "sub-maria", by=None)
         accounts.disable("maria", "left the company")
 
         assert refused(manager, idp).reason == reason
@@ -798,7 +798,7 @@ class TestWhoIsAllowedIn:
     ) -> None:
         configure(manager, idp)
         maria = secure(accounts, "maria")
-        manager.link("corp", "maria", "sub-maria")
+        manager.link("corp", "maria", "sub-maria", by=None)
         for _ in range(AuthPolicy().lockout_threshold):
             accounts.record_failure(maria.id, "198.51.100.9")
 
@@ -1057,11 +1057,20 @@ class TestGroups:
     ) -> None:
         assert run(manager, idp, groups="noust-ops").account.role == "operator"
 
+    def test_the_owner_role_is_neither_given_nor_taken_by_a_group(
+        self, manager: OidcManager, idp: FakeIdP, accounts: AccountManager
+    ) -> None:
+        run(manager, idp, groups=["noust-ops"])
+        accounts.set_roles("maria", ["owner"])
+
+        assert run(manager, idp, groups=["noust-admins"]).account.roles == ("owner",)
+        assert run(manager, idp, groups=[]).account.roles == ("owner",)
+
     def test_a_security_officer_is_never_demoted_by_a_group(
         self, manager: OidcManager, idp: FakeIdP, accounts: AccountManager
     ) -> None:
         secure(accounts, "sofia", "security")
-        manager.link("corp", "sofia", "sub-sofia")
+        manager.link("corp", "sofia", "sub-sofia", by=None)
 
         answer = run(
             manager,
@@ -1132,7 +1141,7 @@ class TestTheTicket:
     ) -> None:
         configure(manager, idp)
         secure(accounts, "maria")
-        manager.link("corp", "maria", "sub-maria")
+        manager.link("corp", "maria", "sub-maria", by=None)
 
     def test_a_ticket_is_collected_once(self, manager: OidcManager, idp: FakeIdP) -> None:
         answer = run(manager, idp)

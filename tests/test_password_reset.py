@@ -75,7 +75,7 @@ def _code(accounts: AccountManager, secret: str, ahead: int = 0) -> str:
 @pytest.fixture
 def maria(accounts: AccountManager) -> str:
     accounts.create("maria", "operator", password=PASSWORD)
-    accounts.set_email("maria", "Maria@Example.COM")
+    accounts.set_email("maria", "Maria@Example.COM", by=None)
     return _with_authenticator(accounts, "maria")
 
 
@@ -83,7 +83,7 @@ class TestTheAddress:
     def test_it_is_stored_lower_case_and_shown_back(self, accounts: AccountManager) -> None:
         accounts.create("ana", "viewer", password=PASSWORD)
 
-        account = accounts.set_email("ana", " Ana@Example.COM ")
+        account = accounts.set_email("ana", " Ana@Example.COM ", by=None)
 
         assert account.email == "ana@example.com"
         assert account.to_dict()["email"] == "ana@example.com"
@@ -103,17 +103,17 @@ class TestTheAddress:
         accounts.create("ana", "viewer", password=PASSWORD)
 
         with pytest.raises(ValidationError, match="address"):
-            accounts.set_email("ana", bad)
+            accounts.set_email("ana", bad, by=None)
 
     def test_an_empty_address_clears_it(self, accounts: AccountManager) -> None:
         accounts.create("ana", "viewer", password=PASSWORD)
-        accounts.set_email("ana", "ana@example.com")
+        accounts.set_email("ana", "ana@example.com", by=None)
 
-        assert accounts.set_email("ana", "").email is None
+        assert accounts.set_email("ana", "", by=None).email is None
 
     def test_accounts_are_found_by_it_in_any_case(self, accounts: AccountManager) -> None:
         accounts.create("ana", "viewer", password=PASSWORD)
-        accounts.set_email("ana", "ana@example.com")
+        accounts.set_email("ana", "ana@example.com", by=None)
 
         assert [a.username for a in accounts.find_by_email("ANA@example.com")] == ["ana"]
         assert accounts.find_by_email("nobody@example.com") == []
@@ -131,7 +131,7 @@ class TestTheAddress:
 
     def test_it_is_never_a_way_in(self, accounts: AccountManager) -> None:
         accounts.create("ana", "viewer", password=PASSWORD)
-        accounts.set_email("ana", "ana@example.com")
+        accounts.set_email("ana", "ana@example.com", by=None)
 
         with pytest.raises(AuthenticationFailed):
             accounts.authenticate_password("ana@example.com", PASSWORD, client_ip="203.0.113.5")
@@ -285,7 +285,7 @@ class TestFinishingOne:
 
     def test_a_backup_code_will_do(self, resets: PasswordResets, accounts: AccountManager) -> None:
         accounts.create("lia", "viewer", password=PASSWORD)
-        accounts.set_email("lia", "lia@example.com")
+        accounts.set_email("lia", "lia@example.com", by=None)
         account = accounts.require("lia")
         secret = accounts.begin_totp(account.id)
         backup = accounts.confirm_totp(account.id, totp.totp_now(secret, t=accounts.now()))
@@ -310,7 +310,7 @@ class TestFinishingOne:
         self, resets: PasswordResets, accounts: AccountManager
     ) -> None:
         accounts.create("raw", "viewer", password=PASSWORD)
-        accounts.set_email("raw", "raw@example.com")
+        accounts.set_email("raw", "raw@example.com", by=None)
 
         # Nothing to prove the person with: the link is not even issued.
         assert resets.request("raw", client_ip="203.0.113.5") is None

@@ -170,12 +170,17 @@ class TestWhoIsMissed:
 
 class TestACentralThatIsNoLongerLetIn:
     def live(self, *names: str) -> list[dict[str, object]]:
-        return [{"name": name, "revoked_at": None, "expires_at": None} for name in names]
+        return [
+            {"name": name, "scope": "fleet", "revoked_at": None, "expires_at": None}
+            for name in names
+        ]
 
     def test_a_central_whose_token_was_revoked_is_not_missed(self, rig: Rig) -> None:
         calls(rig).note("nas", heartbeat_s=30)
         quiet_for(rig, 20)
-        tokens = [{"name": "fleet-nas", "revoked_at": rig.now - 600, "expires_at": None}]
+        tokens = [
+            {"name": "fleet-nas", "scope": "fleet", "revoked_at": rig.now - 600, "expires_at": None}
+        ]
 
         CentralWatch(tokens=lambda: tokens).check(rig.services)
 
@@ -187,18 +192,34 @@ class TestACentralThatIsNoLongerLetIn:
         calls(rig).note("nas", heartbeat_s=30)
         quiet_for(rig, 20)
         tokens = [
-            {"name": "fleet-nas", "revoked_at": rig.now - 600, "expires_at": None},
-            {"name": "fleet-nas.2", "revoked_at": None, "expires_at": None},
+            {
+                "name": "fleet-nas",
+                "scope": "fleet",
+                "revoked_at": rig.now - 600,
+                "expires_at": None,
+            },
+            {"name": "fleet-nas.2", "scope": "fleet", "revoked_at": None, "expires_at": None},
         ]
 
         CentralWatch(tokens=lambda: tokens).check(rig.services)
 
         assert rig.codes() == ["central.silent"]
 
+    def test_a_token_with_the_name_of_a_central_is_not_one(self, rig: Rig) -> None:
+        calls(rig).note("nas", heartbeat_s=30)
+        quiet_for(rig, 20)
+        tokens = [{"name": "fleet-nas", "scope": "read", "revoked_at": None, "expires_at": None}]
+
+        CentralWatch(tokens=lambda: tokens).check(rig.services)
+
+        assert rig.sent == []
+
     def test_a_token_that_expired_lets_nobody_in_either(self, rig: Rig) -> None:
         calls(rig).note("nas", heartbeat_s=30)
         quiet_for(rig, 20)
-        tokens = [{"name": "fleet-nas", "revoked_at": None, "expires_at": rig.now - 1}]
+        tokens = [
+            {"name": "fleet-nas", "scope": "fleet", "revoked_at": None, "expires_at": rig.now - 1}
+        ]
 
         CentralWatch(tokens=lambda: tokens).check(rig.services)
 

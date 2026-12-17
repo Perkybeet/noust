@@ -309,7 +309,7 @@ def set_command(
 
     manager = _manager()
     existed = manager.provider(name) is not None
-    provider = manager.configure(name, changes, actor="cli")
+    provider = manager.configure(name, changes, by=None, actor="cli")
     record_audit(
         "auth.saml.config",
         f"provider:{provider.name}",
@@ -451,7 +451,7 @@ def link_command(ctx: Context, name: str, username: str, subject: str) -> None:
     The way in for a provider whose first sign-in is 'off', and for an account whose
     e-mail is not the person's address there.
     """
-    identity = _manager().link(name, username, subject, actor="cli")
+    identity = _manager().link(name, username, subject, by=None, actor="cli")
     record_audit(
         "auth.saml.link",
         f"account:{username}",

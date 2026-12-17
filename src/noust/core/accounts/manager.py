@@ -1132,13 +1132,20 @@ class AccountManager:
         return self.require(username)
 
     def update_profile(
-        self, username: str, *, display_name: str | None = None, person_ref: str | None = None
+        self,
+        username: str,
+        *,
+        by: Account | None,
+        display_name: str | None = None,
+        person_ref: str | None = None,
     ) -> Account:
         """
         Change an account's display name or person reference.
 
         Args:
             username: The account's name.
+            by: The account asking (a token's owner); None for root, the master
+                token and what a sign-in source says of its own people.
             display_name: The new display name, or None to keep it.
             person_ref: The new person reference, ``""`` to clear it, or None
                 to keep it.
@@ -1148,7 +1155,10 @@ class AccountManager:
 
         Raises:
             AccountNotFoundError: When no account has that name.
-            AccountError: When the new person already holds an incompatible role.
+            AccessError: When the account is an owner's, its person would change and
+                the one asking is not an owner.
+            AccountError: When the new person already holds an incompatible role, or it is
+                one's own account.
         """
         row = self._require(username)
         changes: dict[str, Any] = {}
@@ -1156,13 +1166,16 @@ class AccountManager:
             changes["display_name"] = clean_display_name(display_name)
         if person_ref is not None:
             ref = clean_person_ref(person_ref)
+            if ref != row["person_ref"]:
+                # A sign-in source is matched to an account by its person.
+                self.check_grant(self.require(username), by, "change the person of")
             self._check_separation(ref, _account(row).roles, exclude_id=int(row["id"]))
             changes["person_ref"] = ref
         if changes:
             self._update(int(row["id"]), **changes)
         return self.require(username)
 
-    def set_email(self, username: str, email: str | None) -> Account:
+    def set_email(self, username: str, email: str | None, *, by: Account | None) -> Account:
         """
         Set the address an account's invitations and password resets are mailed to.
 
@@ -1172,16 +1185,21 @@ class AccountManager:
         Args:
             username: The account's name.
             email: The address, or an empty string to forget it.
+            by: The account asking (a token's owner); None for root and the master token.
 
         Returns:
             The account after the change.
 
         Raises:
             AccountNotFoundError: When no account has that name.
+            AccessError: When the account is an owner's and the one asking is not an owner.
             ValidationError: When the address is not one.
         """
         row = self._require(username)
-        self._update(int(row["id"]), email=clean_email(email))
+        address = clean_email(email)
+        if address != row["email"]:
+            self.check_grant(self.require(username), by, "change the address of", own=True)
+        self._update(int(row["id"]), email=address)
         return self.require(username)
 
     def find_by_email(self, email: str) -> list[Account]:
@@ -1308,7 +1326,7 @@ class AccountManager:
         self._update(int(row["id"]), **changes)
         return self.require(username)
 
-    def reset_mfa(self, username: str) -> Account:
+    def reset_mfa(self, username: str, *, by: Account | None) -> Account:
         """
         Remove an account's authenticator, passkeys and backup codes.
 
@@ -1316,14 +1334,18 @@ class AccountManager:
 
         Args:
             username: The account's name.
+            by: The account asking (a token's owner); None for root and the master token.
 
         Returns:
             The account after the change.
 
         Raises:
             AccountNotFoundError: When no account has that name.
+            AccessError: When the account is an owner's and the one asking is not an owner.
+            AccountError: When the account is the one asking.
         """
         row = self._require(username)
+        self.check_grant(self.require(username), by, "reset the second factor of")
         self._update(
             int(row["id"]),
             totp_secret=None,
@@ -2048,15 +2070,21 @@ class AccountManager:
 
     # ------------------------------------------------ separation of duties
 
-    def check_grant(self, account: Account, by: Account | None, action: str) -> None:
+    def check_grant(
+        self, account: Account, by: Account | None, action: str, *, own: bool = False
+    ) -> None:
         """
         Refuse handing an account's role to the person who asks for it.
 
-        A recovery invitation (and a role change) gives an account's role to
-        whoever ends up holding it. Asked by the account itself, that is one
-        person granting themselves a role, whatever the profile. Asked by
-        another account of the same person holding a role incompatible with it,
-        it is the same thing across two accounts, which only matters where the
+        Whatever opens or clears a way into an account gives its role to whoever
+        ends up holding it: a recovery invitation, linking it to a person at a
+        sign-in source, taking off its second factor, changing the address its
+        links are mailed to or the person it belongs to. They are one decision
+        and they are judged here, so the owner's account is reached by an owner
+        through every one of them. Asked by the account itself, it is one person
+        granting themselves a role, whatever the profile. Asked by another
+        account of the same person holding a role incompatible with it, it is
+        the same thing across two accounts, which only matters where the
         separation of duties is asked for.
 
         Args:
@@ -2064,6 +2092,8 @@ class AccountManager:
             by: The account asking (a token's owner), or None for a principal
                 that is no account (the master token, root).
             action: What was attempted, for the message.
+            own: The action is one a person may take on their own account (linking
+                it to themselves at a sign-in source, their own address).
 
         Raises:
             AccessError: When the account holds the owner role and the one asking is not an owner.
@@ -2073,6 +2103,8 @@ class AccountManager:
             return
         role_rules.refuse_owner_hand_over(by, (), account.roles)
         if by.id == account.id:
+            if own:
+                return
             raise AccountError(
                 f"You cannot {action} your own account",
                 details="Another administrator can, or root with 'noust user'.",

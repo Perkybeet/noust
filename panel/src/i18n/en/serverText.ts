@@ -2441,6 +2441,10 @@ export const serverText = {
       text: "The owner role cannot be changed or deleted",
       hint: "It holds every permission there is, so that the server always has somebody who can do everything. To give a person all of it, give them the owner role.",
     },
+    owner_source: {
+      text: "An owner signs in through this source and has no second factor yet",
+      hint: "Who answers for the source decides who signs in as them. An owner makes this change, or that owner sets up a second factor first.",
+    },
     permissions_many: {
       text: "A role holds at most {max} permissions",
     },
@@ -3821,6 +3825,10 @@ export const serverText = {
       text: "A fleet token cannot be issued here",
       hint: "Fleet tokens are created on this server by 'noust fleet authorize --central-key KEY --name <central>', which also installs the central's restricted SSH key and prints the join code for it.",
     },
+    name_of_a_central: {
+      text: "A token name that starts with fleet- is a central's",
+      hint: "Give it another name, such as 'ci-deploy'. Tokens that already have one go on working.",
+    },
     prefix_matches_sessions: {
       text: "The prefix {candidate} matches {count} sessions",
       hint: "Send more characters of the session id so exactly one matches.",
@@ -3892,6 +3900,10 @@ export const serverText = {
     unknown_api_token_scope: {
       text: "Unknown API token scope: {scope}",
       hint: "Use one of: {items}.",
+    },
+    local_source_needs_person: {
+      text: "Deploying from a local path needs the access token or a console session",
+      hint: "API tokens deploy from a repository URL. To deploy a directory on this machine, use the console (it asks you to confirm it's you) or 'noust create' on the server.",
     },
     unknown_caller_api_token: {
       text: "Unknown caller for an API token: {caller}",

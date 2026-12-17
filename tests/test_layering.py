@@ -149,7 +149,7 @@ OVERSIZE_MODULES = {
     "noust.managers.service_manager": 3367,
     "noust.managers.source_manager": 4319,
     "noust.managers.webserver": 3734,
-    "noust.web.api.apps": 3376,
+    "noust.web.api.apps": 3293,
     "noust.web.jobs": 3282,
 }
 

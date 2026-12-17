@@ -845,7 +845,7 @@ class ScimService:
             if wanted != account.display_name:
                 try:
                     account = self.accounts.update_profile(
-                        account.username, display_name=clean_display_name(wanted)
+                        account.username, by=None, display_name=clean_display_name(wanted)
                     )
                 except ValidationError as exc:
                     raise ScimError(400, exc.message, "invalidValue") from exc
@@ -889,7 +889,7 @@ class ScimService:
         if self.accounts.find_by_person(email):
             raise ScimError(409, "Another account already has this e-mail", "uniqueness")
         try:
-            account = self.accounts.update_profile(account.username, person_ref=email)
+            account = self.accounts.update_profile(account.username, by=None, person_ref=email)
         except (AccountError, ValidationError) as exc:
             raise ScimError(409, exc.message, "uniqueness") from exc
         self._audit(

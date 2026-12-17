@@ -73,6 +73,32 @@ describe("StreamSocket", () => {
     expect(statuses.at(-1)).toBe("closed");
   });
 
+  it("opens again with a new ticket when an open stream is closed with 4401", async () => {
+    const onSessionExpired = vi.fn();
+    configureApi({ onSessionExpired });
+    let issued = 0;
+    const socket = new StreamSocket({
+      path: "/ws/logs/shop.example.com",
+      getTicket: () => Promise.resolve(`ticket-${String((issued += 1))}`),
+      connect,
+      onFrame: () => undefined,
+      onStatus: () => undefined,
+    });
+    socket.start();
+    await flush();
+    FakeWebSocket.latest().open();
+    FakeWebSocket.latest().drop(WS_CLOSE_UNAUTHORIZED);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(new URL(FakeWebSocket.latest().url).searchParams.get("ticket")).toBe("ticket-2");
+    expect(onSessionExpired).not.toHaveBeenCalled();
+
+    // Refused before it opens: the session is gone.
+    FakeWebSocket.latest().drop(WS_CLOSE_UNAUTHORIZED);
+    expect(onSessionExpired).toHaveBeenCalledOnce();
+  });
+
   it("reconnects at once and quietly on a 4408 close, its maximum lifetime reached", async () => {
     let issued = 0;
     const statuses: string[] = [];

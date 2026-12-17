@@ -1560,7 +1560,7 @@ class Applications:
 
         Adopt App
 
-        Needs: permission `apps.manage`, sudo mode."""
+        Needs: permission `apps.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", "/api/apps/adopt", query=None, body=body)
 
     def adopt_site(self, body: "AdoptSiteRequest") -> "AdoptSiteResponse":
@@ -1576,7 +1576,7 @@ class Applications:
 
         Import App
 
-        Needs: permission `apps.manage`, sudo mode."""
+        Needs: permission `apps.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", "/api/apps/import", query=None, body=body)
 
     def inspect_app_source(self, body: "InspectSourceRequest") -> "SourceInspectionResponse":
@@ -1720,7 +1720,7 @@ class Applications:
 
         Clone App
 
-        Needs: permission `apps.manage`, sudo mode."""
+        Needs: permission `apps.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", f"/api/apps/{quote(str(domain), safe='')}/clone", query=None, body=body)
 
     def get_compose_settings(self, domain: str) -> "ComposeSettingsResponse":
@@ -2216,7 +2216,7 @@ class Applications:
 
         Put Mount
 
-        Needs: permission `apps.manage`, sudo mode."""
+        Needs: permission `apps.manage`, sudo mode, a second person's approval can be required."""
         return self._call("PUT", f"/api/apps/{quote(str(domain), safe='')}/mounts", query=None, body=body)
 
     def delete_mount(self, domain: str, *, target: str) -> "MountList":
@@ -2688,7 +2688,7 @@ class Applications:
 
         Put Source
 
-        Needs: permission `apps.manage`, sudo mode."""
+        Needs: permission `apps.manage`, sudo mode, a second person's approval can be required."""
         return self._call("PUT", f"/api/apps/{quote(str(domain), safe='')}/source", query=None, body=body)
 
     def get_source_options(self, domain: str) -> "SourceOptionsResponse":
@@ -2904,7 +2904,7 @@ class Applications:
 
         Deploy Workspaces
 
-        Needs: permission `apps.manage`, sudo mode."""
+        Needs: permission `apps.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", "/api/workspaces/deploy", query=None, body=body)
 
     def inspect_workspace_source(self, body: "WorkspaceInspectRequest") -> "WorkspacesResponse":
@@ -3280,7 +3280,7 @@ class Authentication:
 
         Reset Account Mfa
 
-        Needs: permission `accounts.manage`, sudo mode."""
+        Needs: permission `accounts.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", f"/api/auth/accounts/{quote(str(username), safe='')}/reset-mfa", query=None, body=None)
 
     def set_account_roles(self, username: str, body: "AccountRolesRequest") -> "AccountInfo":
@@ -6648,7 +6648,7 @@ class Docker:
 
         Bring Stack
 
-        Needs: permission `docker.manage`, sudo mode."""
+        Needs: permission `docker.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", f"/api/docker/stacks/{quote(str(name), safe='')}/bring", query=None, body=body)
 
     def preview_bring(self, name: str, body: "DockerBringPreviewRequest") -> "DockerBringOut":
@@ -9298,7 +9298,7 @@ class Recipes:
 
         Install Recipe
 
-        Needs: permission `apps.manage`."""
+        Needs: permission `apps.manage`, a second person's approval can be required."""
         return self._call("POST", f"/api/recipes/{quote(str(name), safe='')}/install", query=None, body=body)
 
     def get_recipe_logo(self, name: str, *, scheme: Union[Literal["light", "dark"], None] = None) -> bytes:
@@ -10506,7 +10506,7 @@ class SingleSignOn:
 
         Link Identity
 
-        Needs: permission `accounts.manage`, sudo mode."""
+        Needs: permission `accounts.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", "/api/auth/oidc/identities", query=None, body=body)
 
     def unlink_identity(self, identity_id: int | str) -> "RemovedResponse":

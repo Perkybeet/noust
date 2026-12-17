@@ -2430,6 +2430,10 @@ export const serverText: Catalog<typeof en> = {
       text: "El rol de propietario no se puede cambiar ni eliminar",
       hint: "Tiene todos los permisos que existen, para que el servidor siempre conserve a alguien que pueda hacerlo todo. Para dar todo eso a una persona, dale el rol de propietario.",
     },
+    owner_source: {
+      text: "Un propietario inicia sesión con este proveedor y todavía no tiene segundo factor",
+      hint: "Quien responde por el proveedor decide quién entra como él. Haz este cambio desde una cuenta de propietario, o pídele que active antes su segundo factor.",
+    },
     permissions_many: {
       text: "Un rol tiene como máximo {max} permisos",
     },
@@ -3810,6 +3814,10 @@ export const serverText: Catalog<typeof en> = {
       text: "Aquí no se puede emitir un token de flota",
       hint: "Los tokens de flota se crean en este servidor con 'noust fleet authorize --central-key CLAVE --name <central>', que también instala la clave SSH restringida de la central y muestra el código de unión para ella.",
     },
+    name_of_a_central: {
+      text: "Los nombres de token que empiezan por fleet- son los de una central",
+      hint: "Ponle otro nombre, por ejemplo «ci-deploy». Los tokens que ya lo tienen siguen funcionando.",
+    },
     prefix_matches_sessions: {
       text: "El prefijo {candidate} coincide con {count} sesiones",
       hint: "Envía más caracteres del id de la sesión para que coincida exactamente una.",
@@ -3881,6 +3889,10 @@ export const serverText: Catalog<typeof en> = {
     unknown_api_token_scope: {
       text: "Alcance de token de API desconocido: {scope}",
       hint: "Usa uno de estos: {items}.",
+    },
+    local_source_needs_person: {
+      text: "Para desplegar desde una ruta de este servidor hace falta el token de acceso o una sesión de la consola",
+      hint: "Los tokens de API despliegan desde la dirección de un repositorio. Para desplegar un directorio de esta máquina, usa la consola (te pide confirmar que eres tú) o «noust create» en el servidor.",
     },
     unknown_caller_api_token: {
       text: "Llamador desconocido para un token de API: {caller}",

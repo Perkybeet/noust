@@ -79,11 +79,11 @@ def configure(**changes: Any) -> None:
         "label": "Acme SSO",
         **changes,
     }
-    manager().configure("corp", settings)
+    manager().configure("corp", settings, by=None)
 
 
 def link(username: str, subject: str = "uuid-maria") -> None:
-    manager().link("corp", username, subject)
+    manager().link("corp", username, subject, by=None)
 
 
 def started(client: TestClient, **params: str) -> Any:
@@ -123,6 +123,7 @@ class TestTheButton:
                 "certificates": [pem],
                 "enabled": False,
             },
+            by=None,
         )
 
         body = browser(app).get("/api/auth/oidc/providers").json()

@@ -471,7 +471,7 @@ class TestSignIn:
     def test_reset_mfa_removes_the_authenticator(self, accounts, clock):
         account = accounts.create("maria", "admin", password=PASSWORD)
         enrol(accounts, account.id, clock)
-        assert not accounts.reset_mfa("maria").has_mfa
+        assert not accounts.reset_mfa("maria", by=None).has_mfa
         assert accounts.authenticate("maria", PASSWORD, None, client_ip="10.0.0.1")
 
     def test_a_second_authenticator_is_refused_while_one_is_enrolled(self, accounts, clock):

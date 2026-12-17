@@ -222,7 +222,7 @@ PERSON_ROUTES: frozenset[tuple[str, str]] = frozenset(
 _TRUE_WORDS = frozenset({"1", "true", "t", "yes", "y", "on"})
 
 
-def _says_yes(value: Any) -> bool:
+def says_yes(value: Any) -> bool:
     """
     Read a boolean the way the routes' own models do, which is the reading that makes a flag a confirmation.
 
@@ -255,7 +255,7 @@ def confirmation_in(arguments: Mapping[str, Any] | None) -> str | None:
     if not arguments:
         return None
     for name in sorted(PERSON_CONFIRMATIONS):
-        if _says_yes(arguments.get(name)):
+        if says_yes(arguments.get(name)):
             return name
     return None
 

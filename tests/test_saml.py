@@ -83,7 +83,7 @@ def configure(saml: SamlManager, **changes: Any) -> Any:
         "label": "Acme SSO",
         **changes,
     }
-    return saml.configure("corp", settings)
+    return saml.configure("corp", settings, by=None)
 
 
 def begin(saml: SamlManager) -> Any:
@@ -183,7 +183,9 @@ class TestMetadata:
 
 class TestConfiguration:
     def test_a_provider_is_added_with_its_metadata(self, saml: SamlManager) -> None:
-        provider = saml.configure("corp", {"idp_metadata": metadata_xml(), "label": "Acme SSO"})
+        provider = saml.configure(
+            "corp", {"idp_metadata": metadata_xml(), "label": "Acme SSO"}, by=None
+        )
 
         assert (provider.idp_entity_id, provider.sso_url) == (ISSUER, SSO)
         assert len(provider.certificates) == 1
@@ -192,7 +194,9 @@ class TestConfiguration:
 
     def test_a_setting_beside_the_metadata_overrides_it(self, saml: SamlManager) -> None:
         provider = saml.configure(
-            "corp", {"idp_metadata": metadata_xml(), "sso_url": "https://idp.acme.test/other"}
+            "corp",
+            {"idp_metadata": metadata_xml(), "sso_url": "https://idp.acme.test/other"},
+            by=None,
         )
 
         assert provider.sso_url == "https://idp.acme.test/other"
@@ -207,7 +211,7 @@ class TestConfiguration:
 
     def test_a_new_provider_needs_all_three_halves(self, saml: SamlManager) -> None:
         with pytest.raises(ValidationError, match="entity id, sign-in URL and certificate"):
-            saml.configure("corp", {"idp_entity_id": ISSUER})
+            saml.configure("corp", {"idp_entity_id": ISSUER}, by=None)
         assert saml.providers() == []
 
     @pytest.mark.parametrize(
@@ -286,7 +290,7 @@ class TestConfiguration:
     def test_changing_one_setting_leaves_the_rest(self, saml: SamlManager) -> None:
         configure(saml, provisioning="auto", default_role="operator")
 
-        provider = saml.configure("corp", {"label": "Acme single sign-on"})
+        provider = saml.configure("corp", {"label": "Acme single sign-on"}, by=None)
 
         assert provider.label == "Acme single sign-on"
         assert (provider.provisioning, provider.default_role) == ("auto", "operator")
@@ -310,11 +314,11 @@ class TestConfiguration:
         from noust.core.accounts.local_login import survivors
 
         configure(saml)
-        saml.link("corp", "root-admin", "uuid-root")
+        saml.link("corp", "root-admin", "uuid-root", by=None)
 
         assert survivors(saml.accounts.store, exempt=[]) == ["root-admin"]
         assert survivors(saml.accounts.store, exempt=[], without_provider="corp") == []
-        saml.configure("corp", {"enabled": False})
+        saml.configure("corp", {"enabled": False}, by=None)
         assert survivors(saml.accounts.store, exempt=[]) == []
 
     def test_the_last_way_in_is_not_taken_away_while_local_sign_in_is_off(
@@ -323,14 +327,14 @@ class TestConfiguration:
         from noust.core.accounts import local_login
 
         configure(saml)
-        saml.link("corp", "root-admin", "uuid-root")
+        saml.link("corp", "root-admin", "uuid-root", by=None)
         policy = local_login.LocalLoginPolicy(enabled=False, exempt=frozenset())
         monkeypatch.setattr(local_login, "load_policy", lambda: policy)
 
         with pytest.raises(LocalLoginRefused, match="nobody able to administer"):
             saml.remove("corp")
         with pytest.raises(LocalLoginRefused, match="nobody able to administer"):
-            saml.configure("corp", {"enabled": False})
+            saml.configure("corp", {"enabled": False}, by=None)
         assert saml.provider("corp") is not None
 
     def test_the_provider_is_checked_without_signing_anybody_in(self, saml: SamlManager) -> None:
@@ -537,7 +541,7 @@ class TestSigningIn:
         configure(self.saml)
         secure(self.accounts, "maria")
 
-        identity = self.saml.link("corp", "maria", "uuid-maria", actor="root-admin")
+        identity = self.saml.link("corp", "maria", "uuid-maria", by=None, actor="root-admin")
 
         assert (identity.issuer, identity.subject, identity.protocol) == (
             ISSUER,
@@ -551,7 +555,7 @@ class TestSigningIn:
         secure(self.accounts, "maria")
 
         with pytest.raises(ValidationError, match="Invalid subject"):
-            self.saml.link("corp", "maria", "  ")
+            self.saml.link("corp", "maria", "  ", by=None)
 
     def test_groups_give_roles_on_every_sign_in(self, idp: FakeIdp) -> None:
         configure(
@@ -891,7 +895,7 @@ class TestTheSignInItself:
     def test_a_provider_switched_off_mid_sign_in(self, idp: FakeIdp) -> None:
         begun = begin(self.saml)
         response, relay = idp.answer(begun.url)
-        self.saml.configure("corp", {"enabled": False})
+        self.saml.configure("corp", {"enabled": False}, by=None)
 
         with pytest.raises(OidcError) as caught:
             finish(self.saml, begun, response, relay)

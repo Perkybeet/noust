@@ -498,7 +498,7 @@ def remove_command(ctx: Context, name: str, force: bool) -> None:
 @pass_context
 def link_command(ctx: Context, name: str, username: str, subject: str) -> None:
     """Link an account to a person at a provider, so they sign in as it."""
-    identity = _manager().link(name, username, subject, actor="cli")
+    identity = _manager().link(name, username, subject, by=None, actor="cli")
     record_audit(
         "auth.oidc.link",
         f"account:{username.strip().lower()}",

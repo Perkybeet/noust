@@ -467,7 +467,7 @@ def set_email_command(ctx: Context, username: str, address: str) -> None:
 
     ADDRESS left out (or empty) forgets it. It is never a way to sign in.
     """
-    account = _manager().set_email(username, address)
+    account = _manager().set_email(username, address, by=None)
     _record("user.email", f"account:{account.username}", {"set": bool(account.email)})
     _show(
         ctx,
@@ -570,7 +570,7 @@ def unlock_command(ctx: Context, username: str) -> None:
 @pass_context
 def reset_mfa_command(ctx: Context, username: str) -> None:
     """Remove an account's authenticator; it enrols a new one at its next sign-in."""
-    account = _manager().reset_mfa(username)
+    account = _manager().reset_mfa(username, by=None)
     manager = _console_tokens()
     if manager is not None:
         manager.sessions.revoke_account(account.id)

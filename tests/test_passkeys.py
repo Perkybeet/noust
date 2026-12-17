@@ -556,7 +556,7 @@ class TestSecondFactor:
         self, manager: PasskeyManager, accounts: AccountManager
     ) -> None:
         enrol(manager, owner_of(accounts))
-        accounts.reset_mfa("maria")
+        accounts.reset_mfa("maria", by=None)
         assert manager.count(accounts.require("maria").id) == 0
         assert not accounts.require("maria").has_mfa
 

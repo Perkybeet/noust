@@ -887,7 +887,13 @@ class OidcManager:
         return self.data.list_identities(self.accounts.require(username).id)
 
     def link(
-        self, provider_name: str, username: str, subject: str, *, actor: str | None = None
+        self,
+        provider_name: str,
+        username: str,
+        subject: str,
+        *,
+        by: Account | None,
+        actor: str | None = None,
     ) -> Identity:
         """
         Link an account to a person at a provider by hand.
@@ -899,17 +905,20 @@ class OidcManager:
             provider_name: The provider.
             username: The account.
             subject: The provider's id (``sub``) for the person.
+            by: The account asking (a token's owner); None for root and the master token.
             actor: Who links it, for the record.
 
         Returns:
             The identity.
 
         Raises:
+            AccessError: When the account is an owner's and the one asking is not an owner.
             ValidationError: When the subject is empty or too long.
             OidcError: ``already_linked`` when that person is linked already.
         """
         provider = self.require_provider(provider_name)
         account = self.accounts.require(username)
+        self.accounts.check_grant(account, by, "link a person to", own=True)
         text = (subject or "").strip()
         if not text or len(text) > 255 or any(ord(char) < 33 for char in text):
             raise ValidationError(

@@ -16,7 +16,7 @@ import secrets
 import sqlite3
 import threading
 import time
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -26,6 +26,7 @@ from noust.core.accounts import AccountManager, AuthPolicy
 from noust.core.accounts.model import Account
 from noust.core.console_exposure_store import console_published
 from noust.core.exceptions import SecurityError
+from noust.core.fleet_tokens import is_reserved_name
 from noust.core.fs import SECRET_MODE, get_fs
 from noust.core.server_text import say
 from noust.core.store import StoreError
@@ -59,7 +60,7 @@ from noust.web.auth.constants import (
     WS_TICKET_TTL,
 )
 from noust.web.auth.files import _file_stamp, _generation, write_private_file
-from noust.web.auth.payload import CredentialRefused, master_payload
+from noust.web.auth.payload import CredentialRefused, holds_less, master_payload
 from noust.web.auth.records import (
     ASSISTANT_CALLER,
     CALLERS,
@@ -114,6 +115,28 @@ class IssuedSession:
     csrf_token: str
     expires_at: float
     max_age: int
+
+
+def _refuse_more_than_issuer(
+    permissions: Iterable[str], issuer_permissions: frozenset[str] | None
+) -> None:
+    """
+    Refuse naming permissions that whoever issues a token does not hold.
+
+    Args:
+        permissions: The permissions asked for.
+        issuer_permissions: What whoever issues it holds; None for root.
+
+    Raises:
+        SecurityError: When one is missing, naming them.
+    """
+    if issuer_permissions is None:
+        return
+    missing = sorted(set(permissions) - issuer_permissions)
+    if missing:
+        raise SecurityError.from_text(
+            say("tokens.token_hold_more_owner_2", items=", ".join(missing))
+        )
 
 
 class TokenManager:
@@ -216,6 +239,26 @@ class TokenManager:
             logger.error("Cannot read account %s from the store: %s", account_id, exc)
             return None
 
+    def _teams_of(self, account: Account) -> dict[str, Any]:
+        """
+        What an account holds, outside any team and at each place it has a role.
+
+        A payload carries both, so a route is held to the ceiling first and to the resource's own
+        team after (:mod:`noust.web.permissions.team_roles`).
+
+        Args:
+            account: The account.
+
+        Returns:
+            The fields of :func:`~noust.web.permissions.team_roles.team_fields`.
+        """
+        return team_fields(
+            account.id,
+            instance_role_of(account),
+            permissions_of_account(account, self.accounts.store),
+            self.accounts.store,
+        )
+
     def account_fields(self, account: Account) -> dict[str, Any]:
         """
         What a session payload says about the account behind it.
@@ -228,15 +271,7 @@ class TokenManager:
             to, and whether it must enrol a second factor or accept the usage
             notice before anything else.
         """
-        # What the role holds outside any team, and what its team roles add:
-        # the payload carries both so a route is held to the ceiling first and
-        # to the resource's own team after (noust.web.permissions.team_roles).
-        teams = team_fields(
-            account.id,
-            instance_role_of(account),
-            permissions_of_account(account, self.accounts.store),
-            self.accounts.store,
-        )
+        teams = self._teams_of(account)
         permissions = teams["permissions"]
         policy = self.policy()
         notice = policy.notice_version
@@ -517,22 +552,27 @@ class TokenManager:
         Every stream calls this on its heartbeat, so revoking a token,
         rotating the master token, signing out or letting a session expire
         ends the streams it had already opened, not only the ones it opens
-        next.
+        next. So does holding less than when the stream was opened - a role
+        taken away, a team left -, because what a stream shows was decided
+        then; the client opens another with what it holds now. Holding more
+        ends nothing.
 
         Args:
             payload: The payload the credential authenticated, as
                 :func:`check_credential` or a WebSocket ticket built it.
 
         Returns:
-            True while the same credential would still be accepted. A
-            session is judged by its sign-in (``family``), not its sid, so a
+            True while the same credential would still be accepted and holds
+            at least what it held. A session is judged by its sign-in (``family``), not its sid, so a
             renewal - which replaces the sid - does not end it. A payload of
             no known type is not current.
         """
         kind = payload.get("type")
         if kind == "master":
             generation = payload.get("generation")
-            return generation is not None and generation == self.current_master_generation()
+            if generation is None or generation != self.current_master_generation():
+                return False
+            return not holds_less(payload, {"permissions": GRANT_PERMISSIONS[self.master_grant()]})
 
         if kind == "api_token":
             record = self.sessions.get_api_token_by_name(str(payload.get("token_name") or ""))
@@ -541,12 +581,18 @@ class TokenManager:
             expires_at = record["expires_at"]
             if expires_at is not None and float(expires_at) <= time.time():
                 return False
-            owner = record.get("owner_account_id")
-            if owner is not None:
-                account = self._account(owner)
-                if account is None or not account.can_sign_in():
-                    return False
-            return payload.get("generation") == self._key_generation()
+            if payload.get("generation") != self._key_generation():
+                return False
+            if record["scope"] == FLEET_SCOPE:
+                # Whose permissions they are is the central's to say; the ceiling is this server's.
+                from noust.web.auth.fleet import fleet_ceiling
+
+                permits = fleet_ceiling()
+                return all(permits(held) for held in payload.get("permissions") or ())
+            try:
+                return not holds_less(payload, self._token_principal(record, payload.get("ip")))
+            except CredentialRefused:
+                return False
 
         if kind == "session":
             family = payload.get("family") or payload.get("sid")
@@ -557,8 +603,10 @@ class TokenManager:
                 return False
             if row.get("kind") == SESSION_KIND_ACCOUNT:
                 account = self._account(row.get("account_id"))
-                return account is not None and account.can_sign_in()
-            return True
+                if account is None or not account.can_sign_in():
+                    return False
+                return not holds_less(payload, self._teams_of(account))
+            return not holds_less(payload, {"permissions": GRANT_PERMISSIONS[self.master_grant()]})
 
         return False
 
@@ -895,7 +943,9 @@ class TokenManager:
                 The owner must reach it.
             issuer_permissions: What the person or credential asking for the
                 token holds, when it is not root (the console passes the
-                session's; the command line is root and leaves it out). A token
+                session's; the command line is root and leaves it out). What is
+                granted is never more, whether permissions were named or only a
+                scope, and whoever the token belongs to. A token
                 that acts in sudo mode is a standing exemption from a fresh
                 proof, so only whoever governs accounts may hand one out, and
                 nobody hands one to themselves from a lesser role.
@@ -910,7 +960,8 @@ class TokenManager:
 
         Raises:
             SecurityError: When the name is empty or taken, the scope is not
-                a scope, is ``fleet`` (see :meth:`create_fleet_token`), the
+                a scope, is ``fleet`` or the name is a central's
+                (see :meth:`create_fleet_token`), the
                 expiry is not positive or too long, a permission or network
                 is not valid, the owner does not hold a permission asked, a
                 token is bound without an owner or to a scope its owner does
@@ -932,6 +983,9 @@ class TokenManager:
             # else: POST /api/auth/tokens and 'noust token create' both land
             # here, and neither may mint it.
             raise SecurityError.from_text(say("tokens.fleet_token_issued"))
+        if is_reserved_name(name):
+            # A central is told by its scope and named by its token: one name, one meaning.
+            raise SecurityError.from_text(say("tokens.name_of_a_central"))
         if scope not in API_TOKEN_SCOPES:
             raise SecurityError.from_text(
                 say(
@@ -978,6 +1032,8 @@ class TokenManager:
             held = owned["permissions"]
             if permissions is None:
                 granted = TOKEN_SCOPES[scope] & held
+                if issuer_permissions is not None:
+                    granted = (granted & issuer_permissions) | {Permission.SELF}
             else:
                 unknown = sorted(set(permissions) - ALL_PERMISSIONS)
                 if unknown:
@@ -993,6 +1049,7 @@ class TokenManager:
                             role=str(owner.role),
                         )
                     )
+                _refuse_more_than_issuer(permissions, issuer_permissions)
                 granted = frozenset(permissions) | {Permission.SELF}
             stored_permissions = sorted(granted)
             scope = legacy_scope(granted)
@@ -1005,13 +1062,14 @@ class TokenManager:
                 raise SecurityError.from_text(
                     say("tokens.unknown_permissions", items=", ".join(unknown))
                 )
-            held_by_issuer = ALL_PERMISSIONS if issuer_permissions is None else issuer_permissions
-            missing = sorted(set(permissions) - held_by_issuer)
-            if missing:
-                raise SecurityError.from_text(
-                    say("tokens.token_hold_more_owner_2", items=", ".join(missing))
-                )
+            _refuse_more_than_issuer(permissions, issuer_permissions)
             granted = frozenset(permissions) | {Permission.SELF}
+            stored_permissions = sorted(granted)
+            scope = legacy_scope(granted)
+        elif issuer_permissions is not None and not LEGACY_SCOPES[scope] <= issuer_permissions:
+            # Asked for by its scope alone, by an issuer that holds less than the scope does: what
+            # it may do is written down, so whoever adopts it later adds nothing to it.
+            granted = (LEGACY_SCOPES[scope] & issuer_permissions) | {Permission.SELF}
             stored_permissions = sorted(granted)
             scope = legacy_scope(granted)
         networks = _validated_networks(allowed_cidrs)
@@ -1484,12 +1542,7 @@ class TokenManager:
                     action="auth.token.denied",
                 )
             role = owner.role
-            teams = team_fields(
-                owner.id,
-                instance_role_of(owner),
-                permissions_of_account(owner, self.accounts.store),
-                self.accounts.store,
-            )
+            teams = self._teams_of(owner)
             if bound_kind and record.get("bound_id") is not None:
                 teams = {
                     **teams,

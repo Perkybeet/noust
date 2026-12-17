@@ -95,7 +95,7 @@ class TestSigningIn:
         self.client = build(sandbox, trusted_proxies=[])
         make_account("root-admin", "admin")
         manager().configure(
-            "corp", settings(server, provisioning="auto"), bind_password="service password"
+            "corp", settings(server, provisioning="auto"), bind_password="service password", by=None
         )
 
     def post(self, username: str = "maria", password: str | None = None, **more: Any) -> Any:
@@ -120,7 +120,7 @@ class TestSigningIn:
 
     def test_an_account_with_a_second_factor_owes_it_after_the_directory(self) -> None:
         codes = make_account("maria", "operator", person_ref="maria@acme.test")
-        manager().link("corp", "maria", "uuid-maria")
+        manager().link("corp", "maria", "uuid-maria", by=None)
 
         first = self.post().json()
 
@@ -154,7 +154,7 @@ class TestSigningIn:
         assert self.post().status_code == 429
 
     def test_a_person_the_policy_does_not_admit_is_told_so_and_is_not_counted(self) -> None:
-        manager().configure("corp", {"allowed_domains": ["acme.test"]})
+        manager().configure("corp", {"allowed_domains": ["acme.test"]}, by=None)
 
         for _ in range(8):
             refused = self.post(username="olga", password="other secret")
@@ -164,13 +164,13 @@ class TestSigningIn:
         assert self.post().status_code == 200
 
     def test_a_directory_that_is_down_is_a_503_and_is_not_counted(self) -> None:
-        manager().configure("corp", {"port": 1})
+        manager().configure("corp", {"port": 1}, by=None)
 
         for _ in range(8):
             down = self.post()
             assert down.status_code == 503 and down.json()["error"] == "sign_in_unavailable"
 
-        manager().configure("corp", {"port": self.server.port})
+        manager().configure("corp", {"port": self.server.port}, by=None)
         assert self.post().status_code == 200
 
     def test_a_directory_that_does_not_exist_is_unavailable(self) -> None:

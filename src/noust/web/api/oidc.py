@@ -42,6 +42,7 @@ from pydantic import BaseModel, Field
 from noust.core.accounts.local_login import SETTING_ENABLED, SETTING_EXEMPT
 from noust.core.accounts.local_login import load_policy as load_local_login
 from noust.core.accounts.local_login import survivors as local_login_survivors
+from noust.core.accounts.model import Account
 from noust.core.accounts.oidc import OidcManager
 from noust.core.accounts.oidc_model import OidcError, OidcProvider
 from noust.core.accounts.oidc_store import digest
@@ -50,7 +51,7 @@ from noust.core.exceptions import ConfigError, DependencyError
 from noust.core.server_text import say
 from noust.web.api.auth import LoginResponse, external_sign_in, login_failure
 from noust.web.api.config import persist
-from noust.web.api.deps import NoustErrorRoute, require_elevated
+from noust.web.api.deps import NoustErrorRoute, caller_account, require_elevated
 from noust.web.api.federation_models import CheckInfo, Mapping, TestResponse
 from noust.web.api.ldap import directory_manager
 from noust.web.api.saml import saml_manager
@@ -909,7 +910,7 @@ def list_identities(
 LINK_EVENTS = {"oidc": "auth.oidc.link", "saml": "auth.saml.link", "ldap": "auth.ldap.link"}
 
 
-def _link_by_hand(oidc: OidcManager, body: LinkRequest, actor: str) -> Any:
+def _link_by_hand(oidc: OidcManager, body: LinkRequest, by: Account | None, actor: str) -> Any:
     """
     Link a person to an account at whichever source has the name: names are shared by every way
     of signing in, so the name says which.
@@ -917,7 +918,8 @@ def _link_by_hand(oidc: OidcManager, body: LinkRequest, actor: str) -> Any:
     Args:
         oidc: The OpenID Connect manager.
         body: The source, the account and the source's id for the person.
-        actor: Who links it.
+        by: The account asking, or None for the master token.
+        actor: Who links it, for the record.
 
     Returns:
         The identity.
@@ -925,11 +927,11 @@ def _link_by_hand(oidc: OidcManager, body: LinkRequest, actor: str) -> Any:
     if oidc.provider(body.provider) is None:
         saml = saml_manager()
         if saml.provider(body.provider) is not None:
-            return saml.link(body.provider, body.username, body.subject, actor=actor)
+            return saml.link(body.provider, body.username, body.subject, by=by, actor=actor)
         directories = directory_manager()
         if directories.directory(body.provider) is not None:
-            return directories.link(body.provider, body.username, body.subject, actor=actor)
-    return oidc.link(body.provider, body.username, body.subject, actor=actor)
+            return directories.link(body.provider, body.username, body.subject, by=by, actor=actor)
+    return oidc.link(body.provider, body.username, body.subject, by=by, actor=actor)
 
 
 @router.post("/identities", response_model=IdentityInfo, status_code=201)
@@ -949,12 +951,14 @@ def link_identity(
 
     Raises:
         HTTPException: 404 when the provider does not exist.
+        AccessError: 400 ``roles.owner_by_owner`` when the account is an owner's and the caller
+            is not an owner.
         OidcError: ``already_linked`` when that person is linked already.
         AccountNotFoundError: When there is no such account.
     """
     oidc = manager()
     try:
-        identity = _link_by_hand(oidc, body, actor_label(session))
+        identity = _link_by_hand(oidc, body, caller_account(session), actor_label(session))
     except ConfigError as exc:
         raise _not_found(exc) from exc
     audit_event(

@@ -41,7 +41,7 @@ from noust.core.app_tags import AppTags, validate_tag
 from noust.core.appdir.layout import RELEASES, app_root
 from noust.core.appdir.releases import is_release_id
 from noust.core.config import REDACTED
-from noust.core.exceptions import DeploymentError, NoustError, SourceError, ValidationError
+from noust.core.exceptions import DeploymentError, NoustError, ValidationError
 from noust.core.redact import scrubber_for
 from noust.core.runner import CommandCancelled
 from noust.core.secret_detection import Secrecy, classify
@@ -100,7 +100,6 @@ from noust.recipes import get_recipe
 from noust.recipes.deploy import refuse_conflicts, require_available, with_database
 from noust.terminal.targets import validate_service
 from noust.validators.environment import EnvironmentValidationError
-from noust.validators.source import is_upload_tree, validate_source
 from noust.web.api.app_container import ContainerSettingsRequest
 from noust.web.api.app_inspection import SourceInspectionResponse, inspection_response
 from noust.web.api.app_new import check_initial_health, database_for_job, new_container_settings
@@ -113,6 +112,7 @@ from noust.web.api.deps import (
     strict_domain,
 )
 from noust.web.api.first_deploys import remember_attempt
+from noust.web.api.local_source import require_local_source_privilege
 from noust.web.api.recipe_root import confirm_recipe
 from noust.web.api.scope import resolve_target_for
 from noust.web.auth import (
@@ -679,89 +679,6 @@ def public_source(source: str | None) -> str | None:
     return _HTTP_USERINFO.sub(lambda match: f"{match.group('prefix')}{REDACTED}@", redacted)
 
 
-def _is_local_source(source: str) -> bool:
-    """
-    Report whether a source names a directory on this machine.
-
-    Decided by :func:`noust.validators.source.validate_source`, the same
-    classification :meth:`noust.managers.source_manager.SourceManager.fetch`
-    acts on, so the answer here is what the build would actually do.
-
-    Args:
-        source: The source as the client sent it.
-
-    Returns:
-        True for a local path. A source that is not valid at all is not
-        local: the fetch refuses it on its own, with its own reason.
-    """
-    try:
-        kind, normalized = validate_source(source)
-    except SourceError:
-        return False
-    # An uploaded archive is a directory Noust extracted itself, reached only by the identifier
-    # it printed: it is not a path somebody typed, and so not the operator's privilege.
-    return kind == "local" and not is_upload_tree(normalized)
-
-
-def _require_local_source_privilege(
-    request: Request, session: Mapping[str, Any], source: str
-) -> None:
-    """
-    Refuse a local-path source to anyone but the operator in person.
-
-    A build runs as root and copies the directory it is given into an
-    application that is then served, so a local path reaches every file on
-    the machine. The master token is root by definition; a console session
-    may, once it has confirmed in sudo mode; an API token never may, whatever
-    its scope, because it is a standing credential held by a script. Checked
-    here, at the two endpoints that fetch a source over HTTP; the CLI runs as
-    root already and is not asked.
-
-    Args:
-        request: The incoming request, for the audit record.
-        session: The authenticated payload.
-        source: The source as the client sent it.
-
-    Raises:
-        HTTPException: 403 ``elevation_required`` for a console session that
-            has not confirmed recently, 403 ``forbidden`` for any other
-            credential.
-    """
-    if not _is_local_source(source):
-        return
-
-    kind = session.get("type")
-    if kind == "master":
-        return
-    if kind == "session":
-        ensure_elevated(request, dict(session))
-        return
-
-    audit = get_audit_logger()
-    if audit:
-        audit.record(
-            action="apps.source",
-            result="denied",
-            client_ip=get_client_ip(request),
-            actor=actor_label(session),
-            resource=request.url.path,
-            detail="local path source refused to a non-interactive credential",
-        )
-    raise HTTPException(
-        status_code=403,
-        detail={
-            "error": "forbidden",
-            "detail": "Deploying from a local path needs the master token or a console session",
-            "hint": (
-                "API tokens deploy from a repository URL. To deploy a directory on "
-                "this machine, use the console (it asks you to confirm it's you) or "
-                "'noust create' on the server."
-            ),
-            "fields": {"source": "local paths are not accepted from an API token"},
-        },
-    )
-
-
 def _to_app_info(
     app: App,
     state: AppState,
@@ -1069,7 +986,7 @@ def create_app(
 
     Admin scope, through the blanket policy: the build runs as root. A local
     path as the source is further reserved to the operator in person; see
-    :func:`_require_local_source_privilege`.
+    :func:`require_local_source_privilege`.
 
     Args:
         body: The deployment request.
@@ -1139,7 +1056,7 @@ def create_app(
             "from GET /api/recipes.",
         )
     elif body.source:
-        _require_local_source_privilege(request, session, body.source)
+        require_local_source_privilege(request, session, body.source, deploys=True)
     app_type = recipe.app_type if recipe is not None else body.app_type
     if body.compose_document is not None:
         app_type = "docker-compose"
@@ -1408,7 +1325,7 @@ async def inspect_app_source(
     cancel = threading.Event()
 
     def work() -> SourceInspection:
-        _require_local_source_privilege(request, session, body.source)
+        require_local_source_privilege(request, session, body.source, deploys=False)
         return inspect_source(
             body.source,
             branch=body.branch,

@@ -38,6 +38,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from noust.core import compliance
+from noust.core.accounts.approvals import SQL_ANALYZE_RULE, SQL_WRITE_RULE, ApprovalRule
 from noust.core.exceptions import DatabaseNotFoundError
 from noust.managers.database.base import DEFAULT_STRUCTURED_ROW_CAP
 from noust.managers.database.console import (
@@ -45,6 +46,7 @@ from noust.managers.database.console import (
     HISTORY_LIMIT,
     QueryConsole,
 )
+from noust.web.api.approvals import ensure_second_person
 from noust.web.api.auth import get_current_session
 from noust.web.api.databases.common import ActionResponse, service
 from noust.web.api.deps import NoustErrorRoute, ensure_elevated
@@ -58,27 +60,31 @@ router = APIRouter(route_class=NoustErrorRoute)
 TimeoutSeconds = Literal[5, 30, 120]
 
 
-def ensure_may_write(http_request: Request, session: dict[str, Any]) -> None:
+def ensure_may_write(http_request: Request, session: dict[str, Any], rule: ApprovalRule) -> None:
     """
     Hold a statement that may change data to what a write needs.
 
     ``databases.write`` always; ``root_equivalent`` too under the
     ``ens-medium`` profile, because the statement runs as the engine's
-    superuser; and sudo mode. The permission is checked first, so a
-    principal that may never write is not asked to confirm who it is.
+    superuser; sudo mode; and a second person where the server asks for one.
+    The permission is checked first, so a principal that may never write is
+    not asked to confirm who it is.
 
     Args:
         http_request: The request, for the elevation's audit record.
         session: The authenticated session.
+        rule: What a second person is asked about the statement.
 
     Raises:
         PermissionDenied: 403 ``permission_denied`` for a missing permission.
-        HTTPException: 403 ``elevation_required`` without sudo mode.
+        HTTPException: 403 ``elevation_required`` without sudo mode; 202
+            ``approval_required`` when a second person decides.
     """
     check_permission(session, Permission.DATABASES_WRITE)
     if compliance.is_on("db_write_root_equivalent"):
         check_permission(session, Permission.ROOT_EQUIVALENT)
     ensure_elevated(http_request, session)
+    ensure_second_person(http_request, session, rule)
 
 
 def console(session: dict[str, Any]) -> QueryConsole:
@@ -346,7 +352,7 @@ def execute_query(
             that has not confirmed recently.
     """
     if request.mode == "write":
-        ensure_may_write(http_request, session)
+        ensure_may_write(http_request, session, SQL_WRITE_RULE)
     # One execution, through the structured path alone: running the
     # plain-text path as well would run a write statement twice.
     result = console(session).run(
@@ -393,7 +399,7 @@ def explain_query(
         HTTPException: 403 when ``analyze`` lacks what a write needs.
     """
     if request.analyze:
-        ensure_may_write(http_request, session)
+        ensure_may_write(http_request, session, SQL_ANALYZE_RULE)
     result = console(session).explain(
         request.engine,
         request.database,

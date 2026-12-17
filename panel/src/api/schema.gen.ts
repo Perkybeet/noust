@@ -577,7 +577,7 @@ export interface paths {
          *
          *     Admin scope, through the blanket policy: the build runs as root. A local
          *     path as the source is further reserved to the operator in person; see
-         *     :func:`_require_local_source_privilege`.
+         *     :func:`require_local_source_privilege`.
          *
          *     Args:
          *         body: The deployment request.
@@ -628,6 +628,7 @@ export interface paths {
          *
          *     Args:
          *         body: The stack.
+         *         request: The incoming request, for a second person's approval of what it accepts.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -4008,6 +4009,7 @@ export interface paths {
          *     Args:
          *         domain: Domain of the application.
          *         body: What to mount.
+         *         request: The incoming request, for a second person's approval of a path.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -8275,6 +8277,9 @@ export interface paths {
          *
          *     Returns:
          *         The state, never including any secret.
+         *
+         *     Raises:
+         *         PermissionError: 403 ``callers.person_only`` for a token, which has no sign-in.
          */
         get: operations["two_factor_status_api_auth_2fa_get"];
         put?: never;
@@ -8314,6 +8319,7 @@ export interface paths {
          *         HTTPException: 403 with ``error: "elevation_required"`` per
          *             :func:`noust.web.api.deps.require_elevated`.
          *         SecurityError: 400 when two-factor authentication is not enabled.
+         *         PermissionError: 403 ``callers.person_only`` for a token, which has no sign-in.
          */
         post: operations["regenerate_backup_codes_api_auth_2fa_backup_codes_post"];
         delete?: never;
@@ -8352,6 +8358,7 @@ export interface paths {
          *             verify. Not counted by the lockout: the pending secret is on the
          *             operator's own screen, so a wrong code here proves a typo, not a
          *             guess at a credential.
+         *         PermissionError: 403 ``callers.person_only`` for a token, which has no sign-in.
          */
         post: operations["two_factor_confirm_api_auth_2fa_confirm_post"];
         delete?: never;
@@ -8392,6 +8399,7 @@ export interface paths {
          *             second factor off, so a wrong code here is a credential guess by
          *             whoever holds the session.
          *         AccountError: For an account's session.
+         *         PermissionError: 403 ``callers.person_only`` for a token, which has no sign-in.
          */
         post: operations["two_factor_disable_api_auth_2fa_disable_post"];
         delete?: never;
@@ -8439,6 +8447,7 @@ export interface paths {
          *             (see :mod:`noust.web.api.identity_proof`). 401
          *             ``invalid_credentials`` for a wrong password.
          *         AccountError: When the account already has an authenticator.
+         *         PermissionError: 403 ``callers.person_only`` for a token, which has no sign-in.
          */
         post: operations["two_factor_enroll_api_auth_2fa_enroll_post"];
         delete?: never;
@@ -9670,6 +9679,8 @@ export interface paths {
          *
          *     Raises:
          *         HTTPException: 404 when the provider does not exist.
+         *         AccessError: 400 ``roles.owner_by_owner`` when the account is an owner's and the caller
+         *             is not an owner.
          *         OidcError: ``already_linked`` when that person is linked already.
          *         AccountNotFoundError: When there is no such account.
          */
@@ -10642,7 +10653,8 @@ export interface paths {
         /**
          * Revoke All Sessions
          * @description Revoke every session, including the caller's: a person's own sessions,
-         *     every session for the master token.
+         *     every session for the master token. A token does it only when it governs
+         *     accounts, and then to its owner's.
          *
          *     Args:
          *         request: The incoming request.
@@ -10651,6 +10663,9 @@ export interface paths {
          *
          *     Returns:
          *         A confirmation payload.
+         *
+         *     Raises:
+         *         PermissionError: 403 ``callers.person_only`` for a token that does not govern accounts.
          */
         post: operations["revoke_all_sessions_api_auth_sessions_revoke_all_post"];
         delete?: never;
@@ -10727,6 +10742,7 @@ export interface paths {
          *
          *     Raises:
          *         HTTPException: 404 when nothing the caller may revoke matches the prefix.
+         *         PermissionError: 403 ``callers.person_only`` for a token that does not govern accounts.
          *         SecurityError: When the prefix is malformed or ambiguous, or names the
          *             caller's own session - ending the session you are inside is
          *             sign-out, which also clears the browser's cookies.
@@ -10856,8 +10872,9 @@ export interface paths {
          * @description Issue a named, scoped API token, returned in clear exactly once.
          *
          *     A person's token belongs to them and acts with at most their role, checked
-         *     on every use. The master token's belongs to nobody until the first admin
-         *     account adopts it.
+         *     on every use. One issued with a token belongs to that token's owner and
+         *     holds no more than the token it was issued with. The master token's belongs
+         *     to nobody until the first admin account adopts it.
          *
          *     Args:
          *         request: The incoming request.
@@ -20601,6 +20618,7 @@ export interface paths {
          *         name: The Compose project's name.
          *         body: The name the application will have, whether to only preview, whether to accept a
          *             rehearsal that changes something, and the digest of the lines that were accepted.
+         *         request: The incoming request, for a second person's approval of what it accepts.
          *         session: The authenticated session, in sudo mode.
          *
          *     Returns:
@@ -37684,8 +37702,8 @@ export interface components {
          *         id: Its id; the value of ``X-Noust-Approval``.
          *         action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,
          *             ``db.query.write``, ``db.query.analyze``, ``db.rows.write``,
-         *             ``apps.local_source``, ``user.role_change``, ``user.create``,
-         *             ``user.invite``, ``access.grant``, ``team.member``,
+         *             ``apps.local_source``, ``apps.host_access``, ``user.role_change``,
+         *             ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,
          *             ``access.role_widen`` or ``auth.source_roles``.
          *         kind: ``infrastructure`` or ``role_change``.
          *         description: What the action is, in one sentence.
