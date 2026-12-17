@@ -4369,7 +4369,7 @@
         "type": "object"
       },
       "ApprovalInfo": {
-        "description": "One request for a second person's approval.\n\nAttributes:\n    id: Its id; the value of ``X-Noust-Approval``.\n    action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,\n        ``db.query.write``, ``db.query.analyze``, ``db.rows.write``,\n        ``apps.local_source``, ``apps.host_access``, ``user.role_change``,\n        ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,\n        ``access.role_widen`` or ``auth.source_roles``.\n    kind: ``infrastructure`` or ``role_change``.\n    description: What the action is, in one sentence.\n    method: The call's method.\n    path: The call's path.\n    parameters: What the call carries, secrets redacted: ``method``,\n        ``path``, ``query`` and ``body``.\n    fingerprint: SHA-256 of the exact call the approval allows.\n    reason: Why the requester asked.\n    state: ``requested``, ``approved``, ``rejected``, ``expired`` or\n        ``executed``.\n    requester: Who asked.\n    created_at: When, UNIX seconds.\n    expires_at: When it expires undecided.\n    decided_at: When it was decided.\n    decider: Who decided.\n    decision_comment: What they said.\n    execute_by: Until when an approval allows the call.\n    executed_at: When the call ran.\n    mine: Whether the caller asked for it.\n    can_decide: Whether the caller may approve or reject it now.\n    origin: What made it wait: ``rule`` (the second-person rule), ``policy`` (the approval policy for\n        a token or the built-in assistant) or ``both``. A request of the policy can be decided by\n        a person who holds what the call needs, the token's owner included; one the rule holds\n        asks for another person.\n    caller: The class of caller that made the call: ``token`` or ``assistant``; None when a\n        person asked.\n    environment: ``production`` or ``other``: where the resource the call names lives, read by the\n        server and never from what the caller sent; None when a person asked.\n    domain: The application the call names, when it names one.\n    needs: The permissions the call needs, which a person holds to decide a request of the policy.\n    client: What the token's client said of itself, labelled as what it said; None when nobody was\n        seen.\n    credential: The token that made the call, when a token did.\n    owned: Whether the caller is the account the token acts for.",
+        "description": "One request for a second person's approval.\n\nAttributes:\n    id: Its id; the value of ``X-Noust-Approval``.\n    action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,\n        ``db.query.write``, ``db.query.analyze``, ``db.rows.write``, ``db.restore``,\n        ``db.restore.superuser``,\n        ``apps.local_source``, ``apps.host_access``, ``user.role_change``,\n        ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,\n        ``access.role_widen`` or ``auth.source_roles``.\n    kind: ``infrastructure`` or ``role_change``.\n    description: What the action is, in one sentence.\n    method: The call's method.\n    path: The call's path.\n    parameters: What the call carries, secrets redacted: ``method``,\n        ``path``, ``query`` and ``body``.\n    fingerprint: SHA-256 of the exact call the approval allows.\n    reason: Why the requester asked.\n    state: ``requested``, ``approved``, ``rejected``, ``expired`` or\n        ``executed``.\n    requester: Who asked.\n    created_at: When, UNIX seconds.\n    expires_at: When it expires undecided.\n    decided_at: When it was decided.\n    decider: Who decided.\n    decision_comment: What they said.\n    execute_by: Until when an approval allows the call.\n    executed_at: When the call ran.\n    mine: Whether the caller asked for it.\n    can_decide: Whether the caller may approve or reject it now.\n    origin: What made it wait: ``rule`` (the second-person rule), ``policy`` (the approval policy for\n        a token or the built-in assistant) or ``both``. A request of the policy can be decided by\n        a person who holds what the call needs, the token's owner included; one the rule holds\n        asks for another person.\n    caller: The class of caller that made the call: ``token`` or ``assistant``; None when a\n        person asked.\n    environment: ``production`` or ``other``: where the resource the call names lives, read by the\n        server and never from what the caller sent; None when a person asked.\n    domain: The application the call names, when it names one.\n    needs: The permissions the call needs, which a person holds to decide a request of the policy.\n    client: What the token's client said of itself, labelled as what it said; None when nobody was\n        seen.\n    credential: The token that made the call, when a token did.\n    owned: Whether the caller is the account the token acts for.",
         "properties": {
           "action": {
             "title": "Action",
@@ -99537,7 +99537,7 @@
     },
     "/api/backup-collection/restore": {
       "post": {
-        "description": "Queue restoring a copy that the central gave back.\n\nA restore replaces what an application, a database or Noust's own state holds, so it asks for\nsudo mode exactly as restoring a backup does, and it goes through the manager of the kind of\ncopy it is: its safety copy, its health gate, its refusals. Noust's own state is not restored\nhere: it is put where ``noust self-backup restore`` reads it.\n\nArgs:\n    body: The upload and what the operator confirms.\n    session: The authenticated, elevated session; only the one that started the upload.\n\nReturns:\n    The queued job.\n\nRaises:\n    ValidationError: 400 for an unknown kind or an upload that is not finished.",
+        "description": "Queue restoring a copy that the central gave back.\n\nA restore replaces what an application, a database or Noust's own state holds, so it asks for\nsudo mode exactly as restoring a backup does, and it goes through the manager of the kind of\ncopy it is: its safety copy, its health gate, its refusals. Noust's own state is not restored\nhere: it is put where ``noust self-backup restore`` reads it.\n\nArgs:\n    body: The upload and what the operator confirms.\n    request: The request, for what a second person is asked.\n    session: The authenticated, elevated session; only the one that started the upload.\n\nReturns:\n    The queued job.\n\nRaises:\n    ValidationError: 400 for an unknown kind or an upload that is not finished.",
         "operationId": "restore_returned_copy_api_backup_collection_restore_post",
         "requestBody": {
           "content": {
@@ -99576,6 +99576,11 @@
           "Backup Collection"
         ],
         "x-noust-permission": "backups.manage",
+        "x-noust-requires-approval": {
+          "action": "db.restore",
+          "kind": "infrastructure",
+          "when": "the copy is of a database or of an application"
+        },
         "x-noust-requires-elevation": true
       }
     },
@@ -101188,7 +101193,7 @@
     },
     "/api/central-backups": {
       "get": {
-        "description": "List the copies the central holds.\n\nA person of a team sees the copies of the servers assigned to their teams, and a server that is\nnot one of those is as if it had none.\n\nArgs:\n    session: The authenticated session.\n    node: Only this server's.\n    kind: Only this kind.\n    owner: Only copies of this application, database or ``noust``.\n    limit: The most to return.\n\nReturns:\n    The copies, newest first.",
+        "description": "List the copies the central holds.\n\nA person of a team sees the copies of the applications on the servers assigned to their teams. A\nserver that is not one of those is as if it had none, and the copies of Noust itself, or of\nsomething no application has, are for whoever reads the backups of the server.\n\nArgs:\n    session: The authenticated session.\n    node: Only this server's.\n    kind: Only this kind.\n    owner: Only copies of this application, database or ``noust``.\n    limit: The most to return.\n\nReturns:\n    The copies, newest first.",
         "operationId": "list_copies_api_central_backups_get",
         "parameters": [
           {
@@ -101519,7 +101524,7 @@
     },
     "/api/central-backups/{node}/{kind}/restore": {
       "post": {
-        "description": "Give a copy back to a server and restore it there, as a job.\n\nTo the server it came from, or to another of the fleet. The copy is checked whole on the central\nbefore a byte leaves, the file travels as an upload that resumes, and the server restores it with\nthe manager of its kind, as the person who asked. Moving a copy between two servers passes it\nthrough this central's line; that is why it is asked for and never done by itself.\n\nArgs:\n    node: The server the copy is of.\n    kind: The kind of copy.\n    body: Which copy, where it goes and what is confirmed.\n    request: The incoming request, for the audit record of a refusal.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job.\n\nRaises:\n    ResourceNotFoundError: The central holds no such copy, or the target is not a server the\n        caller sees.\n    PermissionDenied: 403 when the caller may not manage backups in the team of the server it\n        goes to.",
+        "description": "Give a copy back to a server and restore it there, as a job.\n\nTo the server it came from, or to another of the fleet. The copy is checked whole on the central\nbefore a byte leaves, the file travels as an upload that resumes, and the server restores it with\nthe manager of its kind, as the person who asked. Moving a copy between two servers passes it\nthrough this central's line; that is why it is asked for and never done by itself.\n\nArgs:\n    node: The server the copy is of.\n    kind: The kind of copy.\n    body: Which copy, where it goes and what is confirmed.\n    request: The incoming request, for the audit record of a refusal.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job.\n\nRaises:\n    ResourceNotFoundError: The central holds no such copy, or the target is not a server the\n        caller sees.\n    PermissionDenied: 403 when the caller may not manage backups in the team of the server it\n        goes to, or gives a database's copy to another database than its application's without\n        managing the backups of the server.",
         "operationId": "restore_copy_api_central_backups__node___kind__restore_post",
         "parameters": [
           {
@@ -101578,6 +101583,11 @@
           "Central Backups"
         ],
         "x-noust-permission": "backups.manage",
+        "x-noust-requires-approval": {
+          "action": "db.restore",
+          "kind": "infrastructure",
+          "when": "the copy is of a database or of an application"
+        },
         "x-noust-requires-elevation": true
       }
     },
@@ -104890,7 +104900,7 @@
     },
     "/api/databases/backups/restore": {
       "post": {
-        "description": "Queue restoring one of the engine's own dumps, with sudo mode.\n\nThe dump is named, not pathed, and must exist before the job is queued.\n\nArgs:\n    request: The restore request.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job.\n\nRaises:\n    DatabaseBackupError: 404 when the named dump does not exist.",
+        "description": "Queue restoring one of the engine's own dumps, with sudo mode.\n\nThe dump is named, not pathed, and must exist before the job is queued.\n\nArgs:\n    request: The restore request.\n    http_request: The request, for what a second person is asked.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job.\n\nRaises:\n    DatabaseBackupError: 404 when the named dump does not exist.",
         "operationId": "restore_backup_api_databases_backups_restore_post",
         "requestBody": {
           "content": {
@@ -104929,12 +104939,17 @@
           "Databases"
         ],
         "x-noust-permission": "databases.manage",
+        "x-noust-requires-approval": {
+          "action": "db.restore",
+          "kind": "infrastructure",
+          "when": "always"
+        },
         "x-noust-requires-elevation": true
       }
     },
     "/api/databases/backups/restore-remote": {
       "post": {
-        "description": "Queue restoring a dump from a destination, with sudo mode.\n\nThe dump is downloaded, checked against the digest recorded when it was\nsent and verified before anything is touched; replacing a database takes a\nsafety copy first and puts it back when the restore fails.\n\nArgs:\n    request: The restore request.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job.",
+        "description": "Queue restoring a dump from a destination, with sudo mode.\n\nThe dump is downloaded, checked against the digest recorded when it was\nsent and verified before anything is touched; replacing a database takes a\nsafety copy first and puts it back when the restore fails.\n\nArgs:\n    request: The restore request.\n    http_request: The request, for what a second person is asked.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job.",
         "operationId": "restore_remote_backup_api_databases_backups_restore_remote_post",
         "requestBody": {
           "content": {
@@ -104973,6 +104988,11 @@
           "Databases"
         ],
         "x-noust-permission": "databases.manage",
+        "x-noust-requires-approval": {
+          "action": "db.restore",
+          "kind": "infrastructure",
+          "when": "always"
+        },
         "x-noust-requires-elevation": true
       }
     },
@@ -109068,7 +109088,7 @@
     },
     "/api/databases/imports": {
       "post": {
-        "description": "Queue importing a dump, with sudo mode.\n\nWhat is checked here is checked before the job exists, so a mistake is an\nanswer and not a failed job: the upload is finished (or the path is in an\nallowed folder), the engine is running and the database name is valid.\n\nArgs:\n    request: The engine, the database, the dump and the options.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job; its result says what the file was and what was done.\n\nRaises:\n    ValidationError: 400 for an unfinished upload, a path outside the\n        allowed folders or an unusable name.\n    ConfirmationRequired: 400 ``confirmation_required`` for\n        ``as_superuser`` without ``confirm_superuser``.\n    DatabaseEngineError: When the engine is not running.",
+        "description": "Queue importing a dump, with sudo mode.\n\nWhat is checked here is checked before the job exists, so a mistake is an\nanswer and not a failed job: the upload is finished (or the path is in an\nallowed folder), the engine is running and the database name is valid.\n\nArgs:\n    request: The engine, the database, the dump and the options.\n    http_request: The request, for what a second person is asked.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job; its result says what the file was and what was done.\n\nRaises:\n    ValidationError: 400 for an unfinished upload, a path outside the\n        allowed folders or an unusable name.\n    ConfirmationRequired: 400 ``confirmation_required`` for\n        ``as_superuser`` without ``confirm_superuser``.\n    DatabaseEngineError: When the engine is not running.",
         "operationId": "import_dump_api_databases_imports_post",
         "requestBody": {
           "content": {
@@ -109107,12 +109127,17 @@
           "Databases"
         ],
         "x-noust-permission": "databases.manage",
+        "x-noust-requires-approval": {
+          "action": "db.restore",
+          "kind": "infrastructure",
+          "when": "always"
+        },
         "x-noust-requires-elevation": true
       }
     },
     "/api/databases/imports/cluster": {
       "post": {
-        "description": "Queue importing a dump of all databases, with sudo mode.\n\nWhat can be checked is checked before the job exists: the dump is a finished upload or a file\nin an allowed folder, the engine reads such a dump, and the accounts, when asked for, were\naccepted.\n\nArgs:\n    request: The engine, the dump and the options.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job; its result lists, per database, what happened.\n\nRaises:\n    ValidationError: 400 for an unfinished upload, a path outside the allowed folders or an\n        engine with no such dump.\n    ConfirmationRequired: 400 ``confirmation_required`` for ``restore_users`` without\n        ``confirm_users``.",
+        "description": "Queue importing a dump of all databases, with sudo mode.\n\nWhat can be checked is checked before the job exists: the dump is a finished upload or a file\nin an allowed folder, the engine reads such a dump, and the accounts, when asked for, were\naccepted.\n\nArgs:\n    request: The engine, the dump and the options.\n    http_request: The request, for what a second person is asked.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job; its result lists, per database, what happened.\n\nRaises:\n    ValidationError: 400 for an unfinished upload, a path outside the allowed folders or an\n        engine with no such dump.\n    ConfirmationRequired: 400 ``confirmation_required`` for ``restore_users`` without\n        ``confirm_users``.",
         "operationId": "import_cluster_api_databases_imports_cluster_post",
         "requestBody": {
           "content": {
@@ -109151,6 +109176,11 @@
           "Databases"
         ],
         "x-noust-permission": "databases.manage",
+        "x-noust-requires-approval": {
+          "action": "db.restore",
+          "kind": "infrastructure",
+          "when": "always"
+        },
         "x-noust-requires-elevation": true
       }
     },
@@ -110921,7 +110951,7 @@
     },
     "/api/databases/pitr/restore": {
       "post": {
-        "description": "Queue a recovery to an instant, with sudo mode.\n\nThe plan is made first, so a refusal (no base backup that old, a gap in the log) answers\nnow and not from a job.\n\nArgs:\n    request: The instant, the base backup and the confirmation.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job.\n\nRaises:\n    ValidationError: When the replacement of the cluster was not confirmed.",
+        "description": "Queue a recovery to an instant, with sudo mode.\n\nThe plan is made first, so a refusal (no base backup that old, a gap in the log) answers\nnow and not from a job.\n\nArgs:\n    request: The instant, the base backup and the confirmation.\n    http_request: The request, for what a second person is asked.\n    session: The authenticated, elevated session.\n\nReturns:\n    The queued job.\n\nRaises:\n    ValidationError: When the replacement of the cluster was not confirmed.",
         "operationId": "restore_api_databases_pitr_restore_post",
         "requestBody": {
           "content": {
@@ -110960,6 +110990,11 @@
           "Databases"
         ],
         "x-noust-permission": "databases.manage",
+        "x-noust-requires-approval": {
+          "action": "db.restore",
+          "kind": "infrastructure",
+          "when": "always"
+        },
         "x-noust-requires-elevation": true
       }
     },

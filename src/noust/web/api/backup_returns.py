@@ -28,11 +28,13 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from noust.core.accounts.approvals import DATABASE_LOAD_RULE, loads_a_database
 from noust.core.exceptions import ValidationError
 from noust.core.server_text import say
 from noust.managers.backup_catalogue import KINDS
 from noust.managers.backup_return import BackupReturn, ReturnRequest
 from noust.managers.database.uploads import Upload, UploadOffsetError, UploadProfile, UploadStore
+from noust.web.api.approvals import ensure_second_person
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import JobAcceptedResponse, NoustErrorRoute, require_elevated
 from noust.web.auth import actor_label
@@ -322,7 +324,9 @@ def return_restore_job(
 
 @router.post("/restore", response_model=JobAcceptedResponse, status_code=202)
 def restore_returned_copy(
-    body: ReturnRestore, session: Annotated[dict[str, Any], Depends(require_elevated)]
+    body: ReturnRestore,
+    request: Request,
+    session: Annotated[dict[str, Any], Depends(require_elevated)],
 ) -> JobAcceptedResponse:
     """
     Queue restoring a copy that the central gave back.
@@ -334,6 +338,7 @@ def restore_returned_copy(
 
     Args:
         body: The upload and what the operator confirms.
+        request: The request, for what a second person is asked.
         session: The authenticated, elevated session; only the one that started the upload.
 
     Returns:
@@ -357,6 +362,8 @@ def restore_returned_copy(
             ),
             field="upload_id",
         )
+    if loads_a_database(body.kind):
+        ensure_second_person(request, session, DATABASE_LOAD_RULE)
     domain = str(body.target.get("domain") or body.meta.get("domain") or "")
     metadata: dict[str, Any] = {"backup_id": body.upload_id, "from_central": True}
     if domain:

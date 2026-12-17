@@ -207,6 +207,21 @@ class TestAWholeCopyGoesBack:
         assert node.restore_body["options"] == {"restore_env": False}
         assert result["node"] == "web-2" and result["result"] == {"restored": "x"}
 
+    def test_the_restore_says_who_approved_it_and_no_other_call_does(
+        self, node: ReturnNode, central: tuple[Layout, Collected], tmp_path: Path
+    ) -> None:
+        layout, copy = central
+        approval = {"X-Noust-Approval": "7", "X-Noust-Approved-By": "sam"}
+
+        give(node, layout, copy, tmp_path, approval=approval).run()
+
+        said = {
+            request.url.path: request.headers.get("X-Noust-Approved-By")
+            for request in node.requests
+        }
+        assert said.pop("/api/backup-collection/restore") == "sam"
+        assert set(said.values()) == {None}
+
     def test_the_server_sees_the_person_and_their_sudo_mode_and_nothing_wider(
         self, node: ReturnNode, central: tuple[Layout, Collected], tmp_path: Path
     ) -> None:

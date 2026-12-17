@@ -20,6 +20,7 @@ import pytest
 
 from noust.core.exceptions import ValidationError
 from noust.deployers.helpers.nginx_config import NginxAdvancedConfig, NginxConfigBuilder
+from tests.support.nginx_routes import any_port
 
 ROUTES = "routes:\n  - path: /\n    port: 3000\n"
 
@@ -51,7 +52,7 @@ def _config(tmp_path: Path, text: str) -> NginxAdvancedConfig:
 def test_a_custom_directive_outside_the_list_is_refused(tmp_path: Path, directive: str) -> None:
     builder = NginxConfigBuilder()
     config = _config(tmp_path, ROUTES + f"custom_directives:\n  - {directive!r}\n")
-    errors = builder.validate(config)
+    errors = builder.validate(config, reaches=any_port)
     assert any("custom_directives" in error for error in errors), errors
     with pytest.raises(ValidationError) as raised:
         builder.build_context(config, "example.com", app_path="/var/www/apps/x")
@@ -75,7 +76,7 @@ def test_a_custom_directive_outside_the_list_is_refused(tmp_path: Path, directiv
 def test_safe_tuning_directives_are_kept(tmp_path: Path, directive: str) -> None:
     builder = NginxConfigBuilder()
     config = _config(tmp_path, ROUTES + f"custom_directives:\n  - {directive!r}\n")
-    assert builder.validate(config) == []
+    assert builder.validate(config, reaches=any_port) == []
     context = builder.build_context(config, "example.com", app_path="/var/www/apps/x")
     assert context["custom_directives"] == [directive]
 
@@ -93,7 +94,7 @@ def test_safe_tuning_directives_are_kept(tmp_path: Path, directive: str) -> None
 def test_other_values_cannot_close_their_directive(tmp_path: Path, text: str) -> None:
     builder = NginxConfigBuilder()
     config = _config(tmp_path, (ROUTES if not text.startswith("routes") else "") + text)
-    assert builder.validate(config), "accepted"
+    assert builder.validate(config, reaches=any_port), "accepted"
     with pytest.raises(ValidationError):
         builder.build_context(config, "example.com", app_path="/var/www/apps/x")
 
@@ -106,6 +107,6 @@ def test_a_static_route_through_a_link_out_of_the_tree_is_refused(tmp_path: Path
     (tree / "assets").mkdir()
     builder = NginxConfigBuilder()
     linked = _config(tmp_path, "routes:\n  - path: /files/\n    static: public\n")
-    assert any("static" in error for error in builder.validate(linked, tree=tree))
+    assert any("static" in error for error in builder.validate(linked, tree=tree, reaches=any_port))
     plain = _config(tmp_path, "routes:\n  - path: /files/\n    static: assets\n")
-    assert builder.validate(plain, tree=tree) == []
+    assert builder.validate(plain, tree=tree, reaches=any_port) == []

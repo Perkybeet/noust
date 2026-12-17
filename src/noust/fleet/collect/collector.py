@@ -34,7 +34,7 @@ import sqlite3
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -73,6 +73,7 @@ from noust.fleet.collect.records import (
 from noust.fleet.collect.settings import Follows, SettingsStore
 from noust.fleet.collect.space import DiskFullError, Guard, Space, space_of
 from noust.fleet.collect.throttle import Throttle
+from noust.managers.backup_catalogue import META_APPLICATION
 
 __all__ = ["NOTIFY_AFTER", "NodeCollector", "PassResult"]
 
@@ -383,6 +384,11 @@ class NodeCollector:
         collected = CollectedStore(self.store)
         rows = {(c.kind, c.item_id): c for c in collected.list(node=node, state=None)}
         collected.forget_retired_except(node, {(i.kind, i.id) for i in catalogue.items})
+        for item in catalogue.items:
+            row, said = rows.get((item.kind, item.id)), item.meta.get(META_APPLICATION)
+            if row is not None and said and META_APPLICATION not in row.meta:
+                # Taken from a server that did not say yet which application it is of.
+                collected.add(replace(row, meta={**row.meta, META_APPLICATION: said}))
         plan = make_plan(catalogue.items, rows, kinds=settings.kinds)
         result.held = plan.held
         result.left = [

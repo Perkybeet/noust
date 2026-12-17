@@ -69,7 +69,9 @@ With `approval.enabled: true`, and always where a framework asks for approvals (
 root on the host by another name need a second person: raw units, cron commands, backup hooks,
 raw site configuration, deploy hooks, moving an application to its own account and building as
 root (`root_equivalent`); SQL that writes, row edits
-and `EXPLAIN ANALYZE` included; deploying from a directory on the server, by whichever route (a new
+and `EXPLAIN ANALYZE` included; importing a dump, putting one back over a database, taking a cluster
+back to an instant, and restoring the copy of a database or of an application that a central gives
+back, because a dump is SQL; deploying from a directory on the server, by whichever route (a new
 application, its source, a clone, an import, the workspaces of a repository); giving the server to a
 container or a job (a path bound into a container, a recipe or a stack accepted with what it gives its
 containers, an import whose document creates cron jobs or binds a path); adding and removing

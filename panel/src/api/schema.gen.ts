@@ -11277,6 +11277,7 @@ export interface paths {
          *
          *     Args:
          *         body: The upload and what the operator confirms.
+         *         request: The request, for what a second person is asked.
          *         session: The authenticated, elevated session; only the one that started the upload.
          *
          *     Returns:
@@ -12296,8 +12297,9 @@ export interface paths {
          * List Copies
          * @description List the copies the central holds.
          *
-         *     A person of a team sees the copies of the servers assigned to their teams, and a server that is
-         *     not one of those is as if it had none.
+         *     A person of a team sees the copies of the applications on the servers assigned to their teams. A
+         *     server that is not one of those is as if it had none, and the copies of Noust itself, or of
+         *     something no application has, are for whoever reads the backups of the server.
          *
          *     Args:
          *         session: The authenticated session.
@@ -12506,7 +12508,8 @@ export interface paths {
          *         ResourceNotFoundError: The central holds no such copy, or the target is not a server the
          *             caller sees.
          *         PermissionDenied: 403 when the caller may not manage backups in the team of the server it
-         *             goes to.
+         *             goes to, or gives a database's copy to another database than its application's without
+         *             managing the backups of the server.
          */
         post: operations["restore_copy_api_central_backups__node___kind__restore_post"];
         delete?: never;
@@ -14773,6 +14776,7 @@ export interface paths {
          *
          *     Args:
          *         request: The restore request.
+         *         http_request: The request, for what a second person is asked.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -14807,6 +14811,7 @@ export interface paths {
          *
          *     Args:
          *         request: The restore request.
+         *         http_request: The request, for what a second person is asked.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -16691,6 +16696,7 @@ export interface paths {
          *
          *     Args:
          *         request: The engine, the database, the dump and the options.
+         *         http_request: The request, for what a second person is asked.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -16729,6 +16735,7 @@ export interface paths {
          *
          *     Args:
          *         request: The engine, the dump and the options.
+         *         http_request: The request, for what a second person is asked.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -17887,6 +17894,7 @@ export interface paths {
          *
          *     Args:
          *         request: The instant, the base backup and the confirmation.
+         *         http_request: The request, for what a second person is asked.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -37724,7 +37732,8 @@ export interface components {
          *     Attributes:
          *         id: Its id; the value of ``X-Noust-Approval``.
          *         action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,
-         *             ``db.query.write``, ``db.query.analyze``, ``db.rows.write``,
+         *             ``db.query.write``, ``db.query.analyze``, ``db.rows.write``, ``db.restore``,
+         *             ``db.restore.superuser``,
          *             ``apps.local_source``, ``apps.host_access``, ``user.role_change``,
          *             ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,
          *             ``access.role_widen`` or ``auth.source_roles``.

@@ -3464,7 +3464,7 @@ class DatabaseService:
         if engine_of(engine_name) == "redis":
             user = username or "default"
         port = manager.server_port()
-        password = self._password(engine_name, user) if user else None
+        password = LinkAccounts(self).password_for(engine_name, user, database) if user else None
         config = Config()
         address = server or config.get(PUBLIC_ADDRESS_SETTING) or public_address() or "<server>"
         tunnel = tunnel_instructions(

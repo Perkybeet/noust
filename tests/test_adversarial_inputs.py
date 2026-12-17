@@ -159,13 +159,41 @@ def verdict(
 # Names that become paths, unit names and SQL
 # ---------------------------------------------------------------------------
 
+
+def new_unit(name: str) -> str:
+    """The name of a unit an application is about to have, as ``ServiceManager`` takes it."""
+    return names.validate_new_unit(names.validate_service_name(name))
+
+
 NAME_VALIDATORS = [
+    (new_unit, names.MAX_SERVICE_NAME_LENGTH, "@"),
     (names.validate_service_name, names.MAX_SERVICE_NAME_LENGTH, "@"),
     (names.validate_app_name, names.MAX_APP_NAME_LENGTH, ""),
     (names.validate_database_name, names.MAX_DATABASE_NAME_LENGTH, ""),
     (names.validate_database_user, names.MAX_DATABASE_USER_LENGTH, ""),
     (names.validate_filename, names.MAX_FILENAME_LENGTH, ""),
 ]
+
+
+class TestNamesOfUnitsThatAreNotAnApplications:
+    """However the domain is spelled, what is judged is the name of the unit it makes."""
+
+    @pytest.mark.parametrize(
+        "spelling",
+        [
+            "noust-web",
+            "noust.web",
+            "NOUST.WEB",
+            "noust--web",
+            "noust..web",
+            ".noust.web.",
+            "noust_web",
+        ],
+    )
+    def test_every_spelling_of_one_is_refused(self, spelling: str) -> None:
+        accepted, _ = verdict(names.validate_new_app, spelling)
+
+        assert not accepted
 
 
 class TestNamesThatBecomePathsUnitsAndSql:

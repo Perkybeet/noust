@@ -3632,7 +3632,7 @@ class BackupCollection:
 
         Restore Returned Copy
 
-        Needs: permission `backups.manage`, sudo mode."""
+        Needs: permission `backups.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", "/api/backup-collection/restore", query=None, body=body)
 
     def start_return(self, body: "ReturnStart") -> "ReturnOut":
@@ -4072,7 +4072,7 @@ class CentralBackups:
 
         Restore Copy
 
-        Needs: permission `backups.manage`, sudo mode."""
+        Needs: permission `backups.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", f"/api/central-backups/{quote(str(node), safe='')}/{quote(str(kind), safe='')}/restore", query=None, body=body)
 
 
@@ -5184,7 +5184,7 @@ class Databases:
 
         Restore Backup
 
-        Needs: permission `databases.manage`, sudo mode."""
+        Needs: permission `databases.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", "/api/databases/backups/restore", query=None, body=body)
 
     def restore_remote_backup(self, body: "NoustWebApiDatabasesBackupsRestoreRemoteRequest") -> "JobAcceptedResponse":
@@ -5192,7 +5192,7 @@ class Databases:
 
         Restore Remote Backup
 
-        Needs: permission `databases.manage`, sudo mode."""
+        Needs: permission `databases.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", "/api/databases/backups/restore-remote", query=None, body=body)
 
     def suggest_restore_name(self, *, database: str, engine: str, backup_name: Union[str, None] = None) -> "SuggestedNameResponse":
@@ -5736,7 +5736,7 @@ class Databases:
 
         Import Dump
 
-        Needs: permission `databases.manage`, sudo mode."""
+        Needs: permission `databases.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", "/api/databases/imports", query=None, body=body)
 
     def import_cluster(self, body: "ClusterRequest") -> "JobAcceptedResponse":
@@ -5744,7 +5744,7 @@ class Databases:
 
         Import Cluster
 
-        Needs: permission `databases.manage`, sudo mode."""
+        Needs: permission `databases.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", "/api/databases/imports/cluster", query=None, body=body)
 
     def plan_cluster_import(self, body: "ClusterRequest") -> "ClusterPlanResponse":
@@ -6072,7 +6072,7 @@ class Databases:
 
         Restore
 
-        Needs: permission `databases.manage`, sudo mode."""
+        Needs: permission `databases.manage`, sudo mode, a second person's approval can be required."""
         return self._call("POST", "/api/databases/pitr/restore", query=None, body=body)
 
     def plan_restore(self, body: "PitrRestoreRequest") -> "PitrRestorePlanResponse":

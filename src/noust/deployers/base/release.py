@@ -340,6 +340,7 @@ class ReleaseMixin(SiteServiceMixin):
         """Activate the release behind the health gate, then record that it runs."""
         self._activate_release()
         self._mark_running()
+        self._settle_routes()
 
     def _require_staged(self) -> StagedRelease:
         """
@@ -763,6 +764,7 @@ class ReleaseMixin(SiteServiceMixin):
         """Start the service and record that the deployment succeeded."""
         self.start()
         self._mark_running()
+        self._settle_routes()
 
     def _mark_running(self) -> None:
         """Record that the deployment succeeded and the application runs."""

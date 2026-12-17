@@ -15,6 +15,7 @@ from pathlib import Path
 
 from noust.core.config import SYSTEMD_DIR
 from noust.core.store import App, NoustStore, Service, Site
+from noust.validators.names import validate_new_app
 
 
 class StoreRegistrar:
@@ -107,8 +108,14 @@ class StoreRegistrar:
 
         Returns:
             The stored application row.
+
+        Raises:
+            ValidationError: A new application would take the name of a unit of Noust's or the
+                system's.
         """
         existing = self.store.get_app(domain)
+        if existing is None:
+            validate_new_app(domain)
         app = App(
             id=existing.id if existing else None,
             domain=domain,

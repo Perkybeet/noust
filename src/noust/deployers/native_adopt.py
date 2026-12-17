@@ -63,6 +63,7 @@ from noust.managers.siteconf import Kind, ParseError, SiteStructure, parse, stru
 from noust.managers.siteconf.model import Location, Server
 from noust.managers.webserver import WebServerManager, config_serves_tls, list_all_sites
 from noust.validators.domain import DOMAIN_PATTERN, validate_domain
+from noust.validators.names import validate_new_app
 
 #: The properties asked of the unit being adopted. ``WorkingDirectory`` is where its code is.
 _UNIT_FIELDS = ("Id", "ActiveState", "WorkingDirectory", "FragmentPath")
@@ -667,6 +668,7 @@ def plan_adoption(
             details=f"Adopting registers a site Noust has no record of. See it with: noust status {domain}",
             field="domain",
         )
+    validate_new_app(domain)
     manager, file_name, text, enabled = _find(
         domain, site, list(managers) if managers is not None else _managers()
     )

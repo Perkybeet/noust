@@ -354,12 +354,12 @@ class TestThroughACentral:
 PASSWORD_READERS = {
     "service.DatabaseService._link_views": "masked before it is shown",
     "service.DatabaseService.access": "says whether Noust keeps it, never what it is",
-    "service.DatabaseService.connection_info": "says whether Noust keeps it, never what it is",
     "service.DatabaseService.link_variables": "a link's own account, already written there",
     "service.DatabaseService.reveal_password": "the server's route, with secrets.reveal",
     "service.DatabaseService.reveal_url": "a link's own, with secrets.reveal on the application",
     "service.DatabaseService.rotate_password": "kept to put it back",
     "link_accounts.LinkAccounts.choose": "asks SecretReach first",
+    "link_accounts.LinkAccounts.password_for": "an account of the database asked about from",
     "moves.DatabaseMover._accounts": "the server's route: a move between engines",
 }
 

@@ -358,7 +358,8 @@ is off by default and its runs are in the audit trail.
 - `ServiceManager` refuses to touch a unit that Noust does not own, whatever the caller.
 - A repository's `noust.yaml` and `noust.nginx.yaml` are read with closed schemas: an unknown key
   is refused, and the values of a route (its path, sizes, timeouts, rates and redirect target) are
-  checked to be exactly what their directive takes. A `static` route stays inside the application.
+  checked to be exactly what their directive takes. A `static` route stays inside the application, and
+  a route that proxies goes to a port of the application, never to what else listens on the server.
   `custom_directives` in `noust.nginx.yaml` is the exception: its lines go into the site's
   `server` block as written, behind only the web server's own test, so read it as you would read
   a site before deploying a repository you do not control.

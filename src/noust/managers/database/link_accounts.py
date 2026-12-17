@@ -156,6 +156,33 @@ class LinkAccounts:
                 others.append(self._everything.placement_of_domain(maker))
         return known and all(reach.reads(target) for target in others)
 
+    def password_for(self, engine: str, username: str, database: str) -> str | None:
+        """
+        Read the password Noust keeps for an account, asked about from one database.
+
+        Answered for the accounts of that database: its own, and the ones an application signs in to
+        it as. Any other is answered like one Noust keeps nothing of, unless the caller's role on the
+        server reads its databases.
+
+        Args:
+            engine: Canonical engine name.
+            username: The account.
+            database: The database it is asked about from.
+
+        Returns:
+            The password, or None.
+        """
+        service = self.service
+        row = service.store.get_database(database, engine)
+        own = "default" if engine_of(engine) == "redis" else (row.username if row else None)
+        if (
+            username == own
+            or current_scope().holds_on_server(Permission.DATABASES_READ)
+            or service.records.links(engine=engine, db_name=database, username=username)
+        ):
+            return service._password(engine, username)
+        return None
+
     def require(
         self,
         manager: BaseDatabaseManager,

@@ -27,6 +27,7 @@ Two shapes:
 """
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, ClassVar
@@ -589,12 +590,21 @@ class NginxConfigBuilder:
             "return_to": route.redirect[1] if route.redirect else "",
         }
 
-    def validate(self, config: NginxAdvancedConfig, *, tree: Path | None = None) -> list[str]:
+    def validate(
+        self,
+        config: NginxAdvancedConfig,
+        *,
+        reaches: Callable[[NginxRoute], str | None],
+        tree: Path | None = None,
+    ) -> list[str]:
         """
         Validate an advanced Nginx configuration.
 
         Args:
             config: Configuration to validate.
+            reaches: Says why a route may not be sent to its port, or None when it may: a
+                repository writes the file, and the port is one of this machine
+                (:class:`~noust.deployers.helpers.route_ports.RoutePorts`).
             tree: The checkout the file came from, when at hand: a ``static``
                 directory must resolve inside it, links followed, because
                 nginx's ``alias`` follows them.
@@ -618,7 +628,11 @@ class NginxConfigBuilder:
 
         proxy_mode = config.proxies_the_app
         for index, route in enumerate(config.routes):
-            errors.extend(self._route_errors(route, f"routes[{index}]", proxy_mode=proxy_mode))
+            found = self._route_errors(route, f"routes[{index}]", proxy_mode=proxy_mode)
+            if not found and route.proxies and not (proxy_mode and route.path == "/"):
+                problem = reaches(route)
+                found = [f"routes[{index}]: {problem}"] if problem else []
+            errors.extend(found)
             if tree is not None and route.static and not PurePosixPath(route.static).is_absolute():
                 real_tree = tree.resolve()
                 real = (tree / route.static).resolve()

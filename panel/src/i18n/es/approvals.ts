@@ -32,6 +32,8 @@ export const approvals: Catalog<typeof en> = {
     dbRowsWrite: "Cambiar filas de una base de datos",
     dbQueryWrite: "Ejecutar SQL que puede cambiar datos",
     dbQueryAnalyze: "Ejecutar una sentencia para medirla",
+    dbRestore: "Cargar un volcado o una copia en una base de datos",
+    dbRestoreSuperuser: "Cargar un volcado como superusuario del motor",
     appsLocalSource: "Desplegar una aplicación desde una carpeta de este servidor",
     appsHostAccess: "Dar acceso a este servidor a un contenedor o a una tarea de una aplicación",
     userRoleChange: "Cambiar el rol de una cuenta",

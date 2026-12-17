@@ -115,6 +115,7 @@ from noust.terminal.recording import RecordingNotFound
 from noust.terminal.sessions import TerminalDisabledError, TerminalGone, TerminalLimitError
 from noust.terminal.tickets import TicketRefused
 from noust.validators.domain import validate_domain, validate_server_name
+from noust.validators.names import validate_new_app
 from noust.web.auth import (
     SCOPE_RANK,
     account_id_of,
@@ -129,7 +130,7 @@ from noust.web.auth import (
     require_auth,
 )
 from noust.web.pydantic_compat import dump_model
-from noust.web.refusal import ERROR_BY_STATUS, default_error_for_status
+from noust.web.refusal import ERROR_BY_STATUS, default_error_for_status, refusal
 from noust.web.versioning import API_PREFIX
 
 if TYPE_CHECKING:
@@ -1127,6 +1128,22 @@ def strict_domain(value: str) -> str:
             ),
         )
     return normalised
+
+
+def require_free_name(domain: str) -> None:
+    """
+    Refuse a domain that is an application's, or that would name one after a unit that is not its.
+
+    Args:
+        domain: The domain of an application about to be created.
+
+    Raises:
+        HTTPException: 409 when an application answers on it, whoever owns it.
+        ValidationError: Its unit would be one of Noust's or of the system's.
+    """
+    if scoped_store().domain_is_taken(domain):
+        raise refusal(409, say("names.app_exists", domain=domain))
+    validate_new_app(domain)
 
 
 def _visible_app(domain: str) -> tuple[str, App]:

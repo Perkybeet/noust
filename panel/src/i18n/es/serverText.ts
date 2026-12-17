@@ -2041,6 +2041,13 @@ export const serverText: Catalog<typeof en> = {
     },
   },
   names: {
+    app_exists: {
+      text: "Ya hay una aplicación en {domain}",
+    },
+    unit_reserved: {
+      text: "El nombre {unit} no está libre para una aplicación",
+      hint: "Es el de una unidad de Noust o del sistema, esté instalada aquí o no. Crea la aplicación con otro nombre.",
+    },
     rule: {
       dashes: {
         text: "Usa letras minúsculas, dígitos y guiones sueltos, empezando por una letra, con un máximo de {max} caracteres.",
@@ -6174,6 +6181,10 @@ export const serverText: Catalog<typeof en> = {
     port_not_here: {
       text: "El puerto {port} no es de ninguna de tus aplicaciones",
       hint: "Un sitio se dirige a un puerto en el que responde una aplicación tuya: arráncala antes, o publica el puerto en su fichero de Compose. Un administrador de este servidor puede usar cualquier otro.",
+    },
+    health_port_not_here: {
+      text: "El puerto {port} no es uno en el que responda {domain}",
+      hint: "La comprobación de arranque pregunta a la propia aplicación: arráncala antes, o publica el puerto en su fichero de Compose. Un administrador de este servidor puede usar cualquier otro.",
     },
   },
   web: {

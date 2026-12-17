@@ -513,6 +513,9 @@ SERVER_PARTS: dict[tuple[str, str], str] = {
     # A freeze of every application.
     ("POST", "/api/deploy-freezes"): Permission.APPS_DEPLOY,
     ("DELETE", "/api/deploy-freezes/{freeze_id}"): Permission.APPS_DEPLOY,
+    # The copies a central holds of a server's Noust, or of what is of no application.
+    ("DELETE", "/api/central-backups/{node}/{kind}"): Permission.BACKUPS_MANAGE,
+    ("POST", "/api/central-backups/{node}/{kind}/restore"): Permission.BACKUPS_MANAGE,
     # What the assistant of everybody cost.
     ("GET", "/api/assistant/usage"): Permission.SETTINGS_READ,
     # The server's from beginning to end, which their rule says too.

@@ -64,7 +64,7 @@ from noust.core.store import App, NoustStore, get_store
 from noust.core.utils import domain_to_app_name
 from noust.validators.domain import validate_domain
 from noust.validators.environment import validate_environment, validate_unit_value
-from noust.validators.names import MAX_SERVICE_NAME_LENGTH
+from noust.validators.names import MAX_SERVICE_NAME_LENGTH, validate_new_unit
 
 if TYPE_CHECKING:
     from noust.deployers.helpers.processes import ProcessSet
@@ -662,6 +662,8 @@ class ProcessManager:
         record = validate_record(app, record)
         with app_lock(app.domain, "process change"):
             before = store_module.get_process(app.domain, record.name, store=self.store)
+            if before is None:
+                validate_new_unit(base_name(app, record.name))
             store_module.put_process(app.domain, record, updated_by=actor, store=self.store)
             # A copy that runs what the definition says is left running: scaling
             # up starts the new copies and restarts none of the others.
@@ -862,6 +864,8 @@ class ProcessManager:
                 name=process.name, command=process.command, source=SOURCE_REPOSITORY
             )
             try:
+                if process.name not in before:
+                    validate_new_unit(base_name(app, process.name))
                 wanted.append(validate_record(app, candidate))
             except ValidationError as exc:
                 skipped.append((process.name, _words(exc)))

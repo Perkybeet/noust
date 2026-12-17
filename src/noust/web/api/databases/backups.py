@@ -29,11 +29,12 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from noust.core import audit
+from noust.core.accounts.approvals import DATABASE_LOAD_RULE
 from noust.core.exceptions import BackupError, DatabaseBackupError, ValidationError
 from noust.core.job_titles import database_backup_name
 from noust.core.server_text import say
@@ -41,6 +42,7 @@ from noust.managers.backup_scheduler import SCHEDULE_ALIASES, validate_calendar
 from noust.managers.database.backup_records import STATUS_FAILED
 from noust.managers.database.backups import ORIGIN_MANUAL, DatabaseBackups, PolicyView
 from noust.managers.database.scope import Exclusions
+from noust.web.api.approvals import ensure_second_person
 from noust.web.api.auth import get_current_session
 from noust.web.api.databases.common import ActionResponse, queue, service, session_actor
 from noust.web.api.databases.jobs import _done, _service
@@ -1012,7 +1014,9 @@ def restore_remote_job(
 
 @router.post("/backups/restore-remote", response_model=JobAcceptedResponse, status_code=202)
 def restore_remote_backup(
-    request: RestoreRemoteRequest, session: Annotated[dict, Depends(require_elevated)]
+    request: RestoreRemoteRequest,
+    http_request: Request,
+    session: Annotated[dict, Depends(require_elevated)],
 ) -> JobAcceptedResponse:
     """
     Queue restoring a dump from a destination, with sudo mode.
@@ -1023,6 +1027,7 @@ def restore_remote_backup(
 
     Args:
         request: The restore request.
+        http_request: The request, for what a second person is asked.
         session: The authenticated, elevated session.
 
     Returns:
@@ -1031,6 +1036,7 @@ def restore_remote_backup(
     manager = service(session).running(request.engine)
     database = manager.validate_database_name(request.database)
     target = request.new_name or database
+    ensure_second_person(http_request, session, DATABASE_LOAD_RULE)
     return queue(
         session,
         job_type=JobType.RESTORE,

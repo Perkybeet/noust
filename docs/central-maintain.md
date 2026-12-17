@@ -112,6 +112,12 @@ and restores or deletes a copy. The knobs are `kinds` (applications, databases, 
 state; all by default), `rate_limit_kbps`, `poll_seconds`, `pass_hours`, `retention_count` (30 scheduled
 copies of each application by default), `retention_days`, `retention_gb` and `min_free_gb` (1 GB).
 
+With teams, a member sees, deletes and gives back the copies of the applications on the servers of their
+teams (a database's too, when its server says which application it is of: one on 4.4 or later). The copies
+of Noust's own state, and of what no application has, are the server's: reading them takes `backups.read`
+in the account's role on the central, and changing them `backups.manage` there. So does giving a database's
+copy to another database than the one it was taken from, or to another server.
+
 **Where they are.** In `<backup directory>/.collected/<server>/<folder>/<kind>/<copy>/`, which in the
 container is `/data/backups/.collected`. They can be large: mount a disk or a NAS folder of its own at
 `/data/backups` (`packaging/container/compose.yaml` shows how, and the folder must belong to uid

@@ -21,6 +21,7 @@ from typing import Any
 
 from noust.core.store import NoustStore, get_store
 from noust.core.timeutil import utc_now_iso
+from noust.managers.backup_catalogue import KIND_DATABASE, KIND_NOUST, META_APPLICATION
 
 __all__ = [
     "HELD",
@@ -99,6 +100,17 @@ class Collected:
     verified: str
     state: str = HELD
     meta: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def of_an_application(self) -> bool:
+        """
+        Whether it is the copy of something an application has, as its server says it.
+
+        Noust's own state is not, whatever came with it, and neither is a copy that names no
+        application: those are the server's.
+        """
+        said = META_APPLICATION if self.kind == KIND_DATABASE else "domain"
+        return self.kind != KIND_NOUST and bool(self.meta.get(said))
 
     def to_dict(self) -> dict[str, Any]:
         """

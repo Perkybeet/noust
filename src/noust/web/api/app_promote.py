@@ -37,7 +37,13 @@ from noust.deployers.recorder import CapturingLogger
 from noust.managers.port_claims import PortClaims
 from noust.web.api.apps import DEFAULT_PORT
 from noust.web.api.auth import get_current_session
-from noust.web.api.deps import JobAcceptedResponse, NoustErrorRoute, require_elevated, strict_domain
+from noust.web.api.deps import (
+    JobAcceptedResponse,
+    NoustErrorRoute,
+    require_elevated,
+    require_free_name,
+    strict_domain,
+)
 from noust.web.api.local_source import require_local_source_privilege
 from noust.web.api.scope import holds_instance_scope, resolve_target_for
 from noust.web.auth import actor_label
@@ -288,8 +294,7 @@ def clone_app(
     app = scoped.get_app(source)
     if app is None:
         raise HTTPException(status_code=404, detail=f"Application not found: {source}")
-    if scoped.domain_is_taken(new):
-        raise HTTPException(status_code=409, detail=f"Application already exists: {new}")
+    require_free_name(new)
     if body.source:
         require_local_source_privilege(request, session, body.source, deploys=True)
     # Where it goes: the original's project and environment, or what is named.

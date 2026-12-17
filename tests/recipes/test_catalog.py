@@ -440,6 +440,7 @@ def test_the_nginx_settings_a_recipe_ships_are_valid_for_the_builder_that_reads_
 ) -> None:
     """Upload size and read timeout, in the file the Compose deployer's site is built from."""
     from noust.deployers.helpers.nginx_config import NginxConfigBuilder
+    from tests.support.nginx_routes import any_port
 
     shipped_any = 0
     for recipe in compose_recipes():
@@ -452,7 +453,7 @@ def test_the_nginx_settings_a_recipe_ships_are_valid_for_the_builder_that_reads_
 
         config = builder.parse(path)
 
-        assert builder.validate(config) == [], recipe.name
+        assert builder.validate(config, reaches=any_port) == [], recipe.name
         assert config.proxies_the_app, recipe.name
         assert config.max_body_size, recipe.name
         context = builder.proxy_context(config, "site.example.com")

@@ -15,9 +15,11 @@ from noust.core.appdir.permissions import hand_over_file
 from noust.core.exceptions import DeploymentError
 from noust.core.fs import SECRET_MODE
 from noust.core.server_text import say
+from noust.core.store import App
 from noust.core.variables.model import BUILD
 from noust.deployers.base.execution import ExecutionMixin
 from noust.deployers.helpers import preflight
+from noust.deployers.helpers.route_ports import RoutePorts
 from noust.managers.apache_manager import ApacheManager
 from noust.managers.nginx_manager import NginxManager
 from noust.validators.environment import validate_environment
@@ -180,9 +182,23 @@ class CommandsMixin(ExecutionMixin):
                 self.logger.warning(notice)
             self._nginx_advanced_config = self._nginx_config_builder.parse(config_path)
 
-            errors = self._nginx_config_builder.validate(
-                self._nginx_advanced_config, tree=self.build_path
+            ports = RoutePorts(
+                self._app_row()
+                or App(
+                    domain=self.domain or "",
+                    app_type=self.APP_TYPE,
+                    app_path=str(self.app_path),
+                    port=self.port,
+                ),
+                manager=self._webserver_manager(),
+                logger=self.logger,
+                store=self.store,
+                runner=self.runner,
             )
+            errors = self._nginx_config_builder.validate(
+                self._nginx_advanced_config, tree=self.build_path, reaches=ports
+            )
+            self._routes_refused = ports if ports.refused else None
             if errors:
                 self.logger.warning(f"Nginx config validation errors: {', '.join(errors)}")
                 self._nginx_advanced_config = None

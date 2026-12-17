@@ -16,6 +16,8 @@ const ACTIONS: Readonly<Record<string, PlainKey>> = {
   "db.rows.write": "approvals.actions.dbRowsWrite",
   "db.query.write": "approvals.actions.dbQueryWrite",
   "db.query.analyze": "approvals.actions.dbQueryAnalyze",
+  "db.restore": "approvals.actions.dbRestore",
+  "db.restore.superuser": "approvals.actions.dbRestoreSuperuser",
   "apps.local_source": "approvals.actions.appsLocalSource",
   "apps.host_access": "approvals.actions.appsHostAccess",
   "user.role_change": "approvals.actions.userRoleChange",

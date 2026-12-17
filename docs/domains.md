@@ -53,7 +53,7 @@ noust domain add shop.example.com api.example.com --own-certificate
   Compose stack may send a name to a port the stack publishes on the host (read from its `.env`, as
   Compose reads it, so a recipe that gives a service an address of its own works this way,
   [recipes.md](recipes-format.md#several-public-addresses)) and to no other, and routes by path with
-  `noust.nginx.yaml`, where each route names its port. A team's member names a port the application
+  `noust.nginx.yaml`, where each route names one of its ports. A team's member names a port the application
   answers on, so it has to be running ([teams.md](teams.md#what-a-team-member-cannot-reach)).
 - **Another site already answers on the name.** Adding it is refused, naming the site, unless
   `--force` says it is meant (a wildcard that covers the name counts). In the console it is a

@@ -30,6 +30,8 @@ export const approvals = {
     dbRowsWrite: "Change rows of a database",
     dbQueryWrite: "Run SQL that may change data",
     dbQueryAnalyze: "Run a statement to measure it",
+    dbRestore: "Load a dump or a copy into a database",
+    dbRestoreSuperuser: "Load a dump as the engine's superuser",
     appsLocalSource: "Deploy an application from a folder of this server",
     appsHostAccess: "Give this server to an application's container or scheduled job",
     userRoleChange: "Change the role of an account",
