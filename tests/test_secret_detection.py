@@ -99,6 +99,13 @@ def test_a_jwt_is_a_secret_by_its_value() -> None:
     assert verdict == Secrecy(secret=True, reason="value: jwt", marked=False)
 
 
+def test_a_jwt_whose_header_came_in_the_plain_alphabet_is_still_one() -> None:
+    header = base64.b64encode(b'{"alg":"HS256","kid":"a??>"}').decode().rstrip("=")
+    assert "/" in header or "+" in header
+
+    assert classify("BEARER", f"{header}.e30.c2ln").reason == "value: jwt"
+
+
 @pytest.mark.parametrize(
     "value",
     [

@@ -99,10 +99,13 @@ class TestSealedFiles:
         assert right.success
         assert opened.read_bytes() == plain.read_bytes()
 
-        wrong = machine.run(
+        # Another key gives noise, and once in 256 the noise ends like a padding and openssl says it
+        # went well: what holds is that the text does not come out, not the exit status.
+        machine.run(
             [*seal, "-d", "-in", str(sealed), "-out", str(tmp_path / "no")], env={"KEY": "two"}
         )
-        assert not wrong.success
+        noise = tmp_path / "no"
+        assert not noise.exists() or noise.read_bytes() != plain.read_bytes()
 
 
 class TestDatabaseOpenedToTheNetwork:

@@ -90,6 +90,9 @@ def test_surrounding_space_from_a_paste_is_ignored() -> None:
         "noust-replica:v2:abcd",
         "noust-wasm:v1:abcd",
         "noust-replica:v1:!!!not base64!!!",
+        # The plain alphabet's two characters: Python 3.15 warns of them and a later one refuses them.
+        "noust-replica:v1:000/",
+        "noust-replica:v1:00+0",
         "noust-replica:v1:" + base64.urlsafe_b64encode(b"not json").decode(),
         "noust-replica:v1:" + base64.urlsafe_b64encode(b"[1, 2]").decode(),
         "noust-replica:v1:" + base64.urlsafe_b64encode(b"x" * 70000).decode(),

@@ -254,9 +254,12 @@ def _looks_like_jwt(value: str) -> bool:
     if len(parts) != 3 or not all(parts):
         return False
     header = parts[0]
-    padded = header + "=" * (-len(header) % 4)
+    # Read in the plain alphabet, so a "+" or a "/" in the header decodes on every Python: the
+    # URL-safe reader is going to stop taking them (3.15 warns), and here a stricter reader would
+    # show a secret instead of hiding it.
+    padded = header.replace("-", "+").replace("_", "/") + "=" * (-len(header) % 4)
     try:
-        decoded = base64.urlsafe_b64decode(padded.encode("ascii"))
+        decoded = base64.b64decode(padded.encode("ascii"))
         payload = json.loads(decoded)
     except (ValueError, UnicodeDecodeError):
         return False

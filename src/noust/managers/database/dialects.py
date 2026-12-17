@@ -37,6 +37,7 @@ import base64
 import binascii
 import json
 import math
+import re
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
@@ -87,6 +88,10 @@ FILTER_OPERATORS: tuple[str, ...] = (
 
 #: Operators that take no value.
 _UNARY_OPERATORS = frozenset({"null", "notnull"})
+
+#: What :func:`encode_cursor` writes: URL-safe base64 with no padding. A cursor comes back from the
+#: browser, and Python's reader drops or takes what is not in this alphabet, depending on its version.
+_CURSOR = re.compile(r"[A-Za-z0-9_-]+")
 
 #: The comparison each binary operator stands for.
 _COMPARISONS: Mapping[str, str] = {
@@ -584,6 +589,8 @@ def decode_cursor(token: str, width: int) -> tuple[str, ...]:
         ValidationError: When the token is not a cursor for this key.
     """
     try:
+        if not _CURSOR.fullmatch(token):
+            raise ValueError("a character no cursor has")
         padded = token + "=" * (-len(token) % 4)
         values = json.loads(base64.urlsafe_b64decode(padded.encode()).decode())
     except (ValueError, binascii.Error, UnicodeDecodeError) as exc:

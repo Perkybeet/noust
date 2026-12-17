@@ -175,7 +175,16 @@ def test_a_cursor_round_trips() -> None:
     assert decode_cursor(token, 2) == ("42", "a/b")
 
 
-@pytest.mark.parametrize("token", ["!!!", encode_cursor(["1"]), "e30"])
+@pytest.mark.parametrize(
+    "token",
+    [
+        "!!!",
+        encode_cursor(["1"]),
+        "e30",
+        encode_cursor(["42", "x"]) + "!",
+        encode_cursor(["42", "a??>"]).replace("_", "/").replace("-", "+"),
+    ],
+)
 def test_a_foreign_cursor_is_refused(token: str) -> None:
     with pytest.raises(ValidationError, match="cursor"):
         decode_cursor(token, 2)

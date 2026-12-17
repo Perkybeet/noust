@@ -54,6 +54,10 @@ REQUIRED_SETTINGS = (
     "max_worker_processes",
 )
 
+#: What follows the prefix. Judged before it is decoded: Python's URL-safe reader also takes the "+" and
+#: the "/" of the plain alphabet, which a code never has, and is going to stop (3.15 warns).
+_BASE64URL = re.compile(r"[A-Za-z0-9_-]+={0,2}")
+
 #: The password Noust generates: letters and digits, long.
 _PASSWORD = re.compile(r"[A-Za-z0-9]{24,128}")
 
@@ -187,8 +191,11 @@ def parse(text: str) -> ReplicaToken:
     line = text.strip() if isinstance(text, str) else ""
     if not line.startswith(PREFIX) or "\n" in line or "\r" in line:
         raise _bad("token", "it does not start with noust-replica:v1:")
+    payload = line.removeprefix(PREFIX)
+    if not _BASE64URL.fullmatch(payload):
+        raise _bad("token", "it was cut or changed on the way")
     try:
-        raw = base64.b64decode(line.removeprefix(PREFIX), altchars=b"-_", validate=True)
+        raw = base64.b64decode(payload, altchars=b"-_", validate=True)
     except (binascii.Error, ValueError) as exc:
         raise _bad("token", "it was cut or changed on the way") from exc
     if len(raw) > MAX_DECODED:
