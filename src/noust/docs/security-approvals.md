@@ -69,7 +69,10 @@ With `approval.enabled: true`, and always where a framework asks for approvals (
 root on the host by another name need a second person: raw units, cron commands, backup hooks,
 raw site configuration, deploy hooks, moving an application to its own account and building as
 root (`root_equivalent`); SQL that writes, row edits
-and `EXPLAIN ANALYZE` included; deploying from a directory on the server; adding and removing
+and `EXPLAIN ANALYZE` included; deploying from a directory on the server, by whichever route (a new
+application, its source, a clone, an import, the workspaces of a repository); giving the server to a
+container or a job (a path bound into a container, a recipe or a stack accepted with what it gives its
+containers, an import whose document creates cron jobs or binds a path); adding and removing
 fleet servers, giving one a new key, moving it to the tunnel account and accepting its new SSH host
 key; opening a root shell on the server in the browser (see
 [Terminal and one-off commands](terminal.md)); and role grants. The OpenAPI schema marks those
@@ -87,7 +90,8 @@ A role grant is anything that leaves somebody able to do more than before, by wh
 
 - the roles of an account (`PATCH` with `role` or `roles`, and `PUT .../roles`): any change counts,
   a reorder or a role taken away included, because the role an account is known by is what an
-  approval judges a decider by; a new account and a recovery invitation;
+  approval judges a decider by; a new account and a recovery invitation; linking an account by hand
+  to a person at a sign-in source and resetting its second factor, which open it as a recovery does;
 - a role on the server, a team, a project or an environment, through the access bindings or the
   team's own routes; adding an account to a team, or giving a member a higher role there;
 - a permission added to a role, which every account that holds it holds from its next request: a

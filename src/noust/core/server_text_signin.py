@@ -135,6 +135,8 @@ SENTENCES: dict[str, str] = {
     "tokens.two_factor_state_file.hint": "Noust refuses to guess whether two-factor authentication was on. Restore the file from backup, or delete it with 'rm {path}' to disable the second factor on purpose.",
     "tokens.unknown_api_token_scope": "Unknown API token scope: {scope}",
     "tokens.unknown_api_token_scope.hint": "Use one of: {items}.",
+    "tokens.local_source_needs_person": "Deploying from a local path needs the access token or a console session",
+    "tokens.local_source_needs_person.hint": "API tokens deploy from a repository URL. To deploy a directory on this machine, use the console (it asks you to confirm it's you) or 'noust create' on the server.",
     "tokens.unknown_caller_api_token": "Unknown caller for an API token: {caller}",
     "tokens.unknown_caller_api_token.hint": "Use one of: {items}, or none.",
     "tokens.unknown_permissions": "Unknown permissions: {items}",

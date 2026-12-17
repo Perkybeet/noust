@@ -188,7 +188,7 @@ STATIC_DOMAIN = "fleet-static.test"
 #: Where the git daemon install_fixtures() starts serves the static site
 #: fixture from - a git source, not a local path, so a fleet token (never
 #: exempt from the local-source privilege check; see apps.py
-#: _require_local_source_privilege) may deploy it through the proxy.
+#: require_local_source_privilege) may deploy it through the proxy.
 STATIC_SITE_GIT_URL = "git://127.0.0.1/static-site"
 
 #: The store of a freshly installed Noust (matches run.py's NOUST_DB).
@@ -1102,7 +1102,7 @@ def scenario_deploy_through_central(env: FleetEnv) -> None:
     """Create a static app through the central's proxy, and see it served by the node's own nginx.
 
     Deployed from a git source (not a local path): apps.py's
-    `_require_local_source_privilege` reserves a local path to the master
+    `require_local_source_privilege` reserves a local path to the master
     token or an elevated session in person, and a fleet token - a standing
     credential a script holds - is neither, so it would be refused. A git
     source has no such restriction, and is exactly what an operator deploying

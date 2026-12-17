@@ -50,9 +50,9 @@ Every operation of the HTTP API. Each is served at `/api/...` and, the same, at 
 |---|---|---|---|---|---|
 | GET | `/api/apps` | List Apps | `apps.read` |  |  |
 | POST | `/api/apps` | Create App | `apps.manage` |  | yes |
-| POST | `/api/apps/adopt` | Adopt App | `apps.manage` | yes |  |
+| POST | `/api/apps/adopt` | Adopt App | `apps.manage` | yes | yes |
 | POST | `/api/apps/adopt-site` | Adopt Site | `apps.manage` | yes |  |
-| POST | `/api/apps/import` | Import App | `apps.manage` | yes |  |
+| POST | `/api/apps/import` | Import App | `apps.manage` | yes | yes |
 | POST | `/api/apps/inspect` | Inspect App Source | `apps.manage` |  |  |
 | GET | `/api/apps/native-sites` | List Native Sites | `apps.manage` |  |  |
 | GET | `/api/apps/types` | List App Types | `apps.read` |  |  |
@@ -70,7 +70,7 @@ Every operation of the HTTP API. Each is served at `/api/...` and, the same, at 
 | DELETE | `/api/apps/{domain}/build` | Delete App Build | `apps.manage` |  |  |
 | GET | `/api/apps/{domain}/build-cache` | Get Build Cache | `apps.read` |  |  |
 | DELETE | `/api/apps/{domain}/build-cache` | Delete Build Cache | `apps.deploy` |  |  |
-| POST | `/api/apps/{domain}/clone` | Clone App | `apps.manage` | yes |  |
+| POST | `/api/apps/{domain}/clone` | Clone App | `apps.manage` | yes | yes |
 | GET | `/api/apps/{domain}/compose` | Get Compose Settings | `apps.read` |  |  |
 | PUT | `/api/apps/{domain}/compose` | Put Compose Settings | `apps.manage` | yes |  |
 | DELETE | `/api/apps/{domain}/compose` | Delete Compose Settings | `apps.manage` | yes |  |
@@ -132,7 +132,7 @@ Every operation of the HTTP API. Each is served at `/api/...` and, the same, at 
 | POST | `/api/apps/{domain}/migrate` | Migrate App | `apps.manage` | yes |  |
 | GET | `/api/apps/{domain}/migrate/plan` | Get Migration Plan | `apps.read` |  |  |
 | GET | `/api/apps/{domain}/mounts` | List Mounts | `apps.read` |  |  |
-| PUT | `/api/apps/{domain}/mounts` | Put Mount | `apps.manage` | yes |  |
+| PUT | `/api/apps/{domain}/mounts` | Put Mount | `apps.manage` | yes | yes |
 | DELETE | `/api/apps/{domain}/mounts` | Delete Mount | `apps.manage` | yes |  |
 | GET | `/api/apps/{domain}/mounts/content` | Read Mount | `secrets.reveal` | yes |  |
 | GET | `/api/apps/{domain}/networks` | Get Networks | `apps.read` |  |  |
@@ -191,7 +191,7 @@ Every operation of the HTTP API. Each is served at `/api/...` and, the same, at 
 | POST | `/api/apps/{domain}/sandbox/enable` | Post Sandbox Enable | `apps.manage` |  |  |
 | POST | `/api/apps/{domain}/sandbox/test` | Post Sandbox Test | `apps.deploy` |  |  |
 | GET | `/api/apps/{domain}/site-logs` | Get Site Logs | `apps.read` |  |  |
-| PUT | `/api/apps/{domain}/source` | Put Source | `apps.manage` | yes |  |
+| PUT | `/api/apps/{domain}/source` | Put Source | `apps.manage` | yes | yes |
 | GET | `/api/apps/{domain}/source-options` | Get Source Options | `apps.read` |  |  |
 | PUT | `/api/apps/{domain}/source-options` | Put Source Options | `apps.manage` |  |  |
 | DELETE | `/api/apps/{domain}/source-options` | Delete Source Options | `apps.manage` |  |  |
@@ -218,7 +218,7 @@ Every operation of the HTTP API. Each is served at `/api/...` and, the same, at 
 | PUT | `/api/uploads/{upload_id}` | Send Chunk | `apps.manage` |  |  |
 | DELETE | `/api/uploads/{upload_id}` | Discard Upload | `apps.manage` |  |  |
 | POST | `/api/uploads/{upload_id}/complete` | Complete Upload | `apps.manage` |  |  |
-| POST | `/api/workspaces/deploy` | Deploy Workspaces | `apps.manage` | yes |  |
+| POST | `/api/workspaces/deploy` | Deploy Workspaces | `apps.manage` | yes | yes |
 | POST | `/api/workspaces/inspect` | Inspect Workspace Source | `apps.manage` |  |  |
 
 ## Approvals
@@ -774,7 +774,7 @@ Every operation of the HTTP API. Each is served at `/api/...` and, the same, at 
 | GET | `/api/docker/restart-loss` | Get Restart Loss | `docker.read` |  |  |
 | GET | `/api/docker/stacks` | List Stacks | `docker.read` |  |  |
 | GET | `/api/docker/stacks/{name}` | Get Stack | `docker.read` |  |  |
-| POST | `/api/docker/stacks/{name}/bring` | Bring Stack | `docker.manage` | yes |  |
+| POST | `/api/docker/stacks/{name}/bring` | Bring Stack | `docker.manage` | yes | yes |
 | POST | `/api/docker/stacks/{name}/bring/preview` | Preview Bring | `docker.read` |  |  |
 | GET | `/api/docker/stacks/{name}/compose` | Get Compose | `secrets.reveal` |  |  |
 | PUT | `/api/docker/stacks/{name}/compose` | Save Compose | `docker.manage` | yes |  |
@@ -1196,7 +1196,7 @@ Every operation of the HTTP API. Each is served at `/api/...` and, the same, at 
 | POST | `/api/recipes/private/check` | Check Private Recipe | `server.manage` |  |  |
 | DELETE | `/api/recipes/private/{name}` | Remove Private Recipe | `server.manage` | yes |  |
 | GET | `/api/recipes/{name}` | Get Recipe Detail | `apps.read` |  |  |
-| POST | `/api/recipes/{name}/install` | Install Recipe | `apps.manage` |  |  |
+| POST | `/api/recipes/{name}/install` | Install Recipe | `apps.manage` |  | yes |
 | GET | `/api/recipes/{name}/logo` | Get Recipe Logo | `apps.read` |  |  |
 | GET | `/api/recipes/{name}/requirements` | Get Recipe Requirements | `apps.read` |  |  |
 

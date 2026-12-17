@@ -15,13 +15,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from noust.core import audit
+from noust.core.accounts.approvals import HOST_ACCESS_RULE
 from noust.core.store import DeploymentTrigger
 from noust.deployers.compose_adopt import AdoptionRefusedError
 from noust.managers.docker_bring import StackBringer
+from noust.web.api.approvals import ensure_second_person
 from noust.web.api.deps import NoustErrorRoute, error_response
 from noust.web.api.docker import Elevated, Session, _acted, _engine, _gate
 from noust.web.api.docker_change_models import (
@@ -178,7 +180,7 @@ def preview_bring(name: str, body: DockerBringPreviewRequest, session: Session) 
         409: {"description": "It cannot be brought, or starting it as Noust would changes it"}
     },
 )
-def bring_stack(name: str, body: DockerBringRequest, session: Elevated) -> Any:
+def bring_stack(name: str, body: DockerBringRequest, request: Request, session: Elevated) -> Any:
     """
     Bring a stack that already runs to Noust, or say what that would do.
 
@@ -205,6 +207,7 @@ def bring_stack(name: str, body: DockerBringRequest, session: Elevated) -> Any:
         name: The Compose project's name.
         body: The name the application will have, whether to only preview, whether to accept a
             rehearsal that changes something, and the digest of the lines that were accepted.
+        request: The incoming request, for a second person's approval of what it accepts.
         session: The authenticated session, in sudo mode.
 
     Returns:
@@ -220,6 +223,8 @@ def bring_stack(name: str, body: DockerBringRequest, session: Elevated) -> Any:
     if body.accept_host_access:
         # What the stack runs with is root on this server: accepting it records the compose exception.
         check_permission(session, Permission.ROOT_EQUIVALENT)
+        if not body.preview:
+            ensure_second_person(request, session, HOST_ACCESS_RULE)
     gate = _gate()
     gate.require_usable(_engine(gate))
     bringer = StackBringer(gate)

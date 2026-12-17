@@ -19,9 +19,11 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import Request
 
+from noust.core.accounts.approvals import HOST_ACCESS_RULE
 from noust.core.store import get_store
 from noust.recipes import Recipe
 from noust.recipes.deploy import record_root_equivalent, require_root_equivalent_confirmed
+from noust.web.api.approvals import ensure_second_person
 from noust.web.api.deps import actor_label, ensure_elevated
 from noust.web.api.scope import require_instance_scope
 from noust.web.permissions import Permission
@@ -73,7 +75,8 @@ def confirm_root_equivalent(
         RecipeError: The recipe is root on the server and the request did not accept it (400, with
             the sentence for the console and the command that confirms).
         HTTPException: The credential lacks the server's permission (403), or has not confirmed
-            recently (403 ``elevation_required``).
+            recently (403 ``elevation_required``), or a second person decides (202
+            ``approval_required``).
     """
     if recipe.root_equivalent is None:
         return
@@ -86,6 +89,7 @@ def confirm_root_equivalent(
     check_permission(session, Permission.SERVER_MANAGE)
     ensure_elevated(request, dict(session))
     if accepted:
+        ensure_second_person(request, session, HOST_ACCESS_RULE)
         record_root_equivalent(recipe, domain, actor_label(session), store)
 
 

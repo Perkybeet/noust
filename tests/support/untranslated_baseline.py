@@ -466,7 +466,7 @@ UNTRANSLATED: dict[str, int] = {
     "web/api/app_staged.py": 2,
     "web/api/app_tags.py": 3,
     "web/api/approvals.py": 4,
-    "web/api/apps.py": 20,
+    "web/api/apps.py": 19,
     "web/api/assistant.py": 2,
     "web/api/assistant_chat.py": 5,
     "web/api/audit.py": 2,

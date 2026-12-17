@@ -4369,7 +4369,7 @@
         "type": "object"
       },
       "ApprovalInfo": {
-        "description": "One request for a second person's approval.\n\nAttributes:\n    id: Its id; the value of ``X-Noust-Approval``.\n    action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,\n        ``db.query.write``, ``db.query.analyze``, ``db.rows.write``,\n        ``apps.local_source``, ``user.role_change``, ``user.create``,\n        ``user.invite``, ``access.grant``, ``team.member``,\n        ``access.role_widen`` or ``auth.source_roles``.\n    kind: ``infrastructure`` or ``role_change``.\n    description: What the action is, in one sentence.\n    method: The call's method.\n    path: The call's path.\n    parameters: What the call carries, secrets redacted: ``method``,\n        ``path``, ``query`` and ``body``.\n    fingerprint: SHA-256 of the exact call the approval allows.\n    reason: Why the requester asked.\n    state: ``requested``, ``approved``, ``rejected``, ``expired`` or\n        ``executed``.\n    requester: Who asked.\n    created_at: When, UNIX seconds.\n    expires_at: When it expires undecided.\n    decided_at: When it was decided.\n    decider: Who decided.\n    decision_comment: What they said.\n    execute_by: Until when an approval allows the call.\n    executed_at: When the call ran.\n    mine: Whether the caller asked for it.\n    can_decide: Whether the caller may approve or reject it now.\n    origin: What made it wait: ``rule`` (the second-person rule), ``policy`` (the approval policy for\n        a token or the built-in assistant) or ``both``. A request of the policy can be decided by\n        a person who holds what the call needs, the token's owner included; one the rule holds\n        asks for another person.\n    caller: The class of caller that made the call: ``token`` or ``assistant``; None when a\n        person asked.\n    environment: ``production`` or ``other``: where the resource the call names lives, read by the\n        server and never from what the caller sent; None when a person asked.\n    domain: The application the call names, when it names one.\n    needs: The permissions the call needs, which a person holds to decide a request of the policy.\n    client: What the token's client said of itself, labelled as what it said; None when nobody was\n        seen.\n    credential: The token that made the call, when a token did.\n    owned: Whether the caller is the account the token acts for.",
+        "description": "One request for a second person's approval.\n\nAttributes:\n    id: Its id; the value of ``X-Noust-Approval``.\n    action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,\n        ``db.query.write``, ``db.query.analyze``, ``db.rows.write``,\n        ``apps.local_source``, ``apps.host_access``, ``user.role_change``,\n        ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,\n        ``access.role_widen`` or ``auth.source_roles``.\n    kind: ``infrastructure`` or ``role_change``.\n    description: What the action is, in one sentence.\n    method: The call's method.\n    path: The call's path.\n    parameters: What the call carries, secrets redacted: ``method``,\n        ``path``, ``query`` and ``body``.\n    fingerprint: SHA-256 of the exact call the approval allows.\n    reason: Why the requester asked.\n    state: ``requested``, ``approved``, ``rejected``, ``expired`` or\n        ``executed``.\n    requester: Who asked.\n    created_at: When, UNIX seconds.\n    expires_at: When it expires undecided.\n    decided_at: When it was decided.\n    decider: Who decided.\n    decision_comment: What they said.\n    execute_by: Until when an approval allows the call.\n    executed_at: When the call ran.\n    mine: Whether the caller asked for it.\n    can_decide: Whether the caller may approve or reject it now.\n    origin: What made it wait: ``rule`` (the second-person rule), ``policy`` (the approval policy for\n        a token or the built-in assistant) or ``both``. A request of the policy can be decided by\n        a person who holds what the call needs, the token's owner included; one the rule holds\n        asks for another person.\n    caller: The class of caller that made the call: ``token`` or ``assistant``; None when a\n        person asked.\n    environment: ``production`` or ``other``: where the resource the call names lives, read by the\n        server and never from what the caller sent; None when a person asked.\n    domain: The application the call names, when it names one.\n    needs: The permissions the call needs, which a person holds to decide a request of the policy.\n    client: What the token's client said of itself, labelled as what it said; None when nobody was\n        seen.\n    credential: The token that made the call, when a token did.\n    owned: Whether the caller is the account the token acts for.",
         "properties": {
           "action": {
             "title": "Action",
@@ -81673,7 +81673,7 @@
         "x-noust-permission": "apps.read"
       },
       "post": {
-        "description": "Queue the deployment of a new application.\n\nAdmin scope, through the blanket policy: the build runs as root. A local\npath as the source is further reserved to the operator in person; see\n:func:`_require_local_source_privilege`.\n\nArgs:\n    body: The deployment request.\n    request: The incoming request, for the audit record of a refusal.\n    session: The authenticated session.\n\nReturns:\n    The queued job.\n\nRaises:\n    HTTPException: 409 when the domain is already deployed, 503 when no\n        port is free, 403 when the source is a local path and the\n        credential may not deploy one.\n    PortError: When the requested port is not usable.\n    DomainError: When the domain is not acceptable.\n    ValidationError: A resource limit is out of range (400, with the\n        range) - the same check ``PATCH .../limits`` runs, so a limit\n        given at creation cannot be more permissive than one set later -\n        or ``package_manager`` names one Noust does not drive, or neither a\n        source nor a recipe was given.\n    RecipeError: The recipe does not exist or is not available, or a\n        source or a type was given with it (400).",
+        "description": "Queue the deployment of a new application.\n\nAdmin scope, through the blanket policy: the build runs as root. A local\npath as the source is further reserved to the operator in person; see\n:func:`require_local_source_privilege`.\n\nArgs:\n    body: The deployment request.\n    request: The incoming request, for the audit record of a refusal.\n    session: The authenticated session.\n\nReturns:\n    The queued job.\n\nRaises:\n    HTTPException: 409 when the domain is already deployed, 503 when no\n        port is free, 403 when the source is a local path and the\n        credential may not deploy one.\n    PortError: When the requested port is not usable.\n    DomainError: When the domain is not acceptable.\n    ValidationError: A resource limit is out of range (400, with the\n        range) - the same check ``PATCH .../limits`` runs, so a limit\n        given at creation cannot be more permissive than one set later -\n        or ``package_manager`` names one Noust does not drive, or neither a\n        source nor a recipe was given.\n    RecipeError: The recipe does not exist or is not available, or a\n        source or a type was given with it (400).",
         "operationId": "create_app_api_apps_post",
         "requestBody": {
           "content": {
@@ -81715,13 +81715,13 @@
         "x-noust-requires-approval": {
           "action": "apps.local_source",
           "kind": "infrastructure",
-          "when": "source is a directory of this server"
+          "when": "source is a directory of this server, or the call gives this server to a container or to a job"
         }
       }
     },
     "/api/apps/adopt": {
       "post": {
-        "description": "Adopt a Docker Compose stack that already runs, or preview the adoption.\n\nA stack that runs with what gives this server to a container is refused with the lines and their digest\n(``host_access``, ``host_access_digest``). Accepting them is accepting those lines: ``accept_host_access``\ngoes with ``host_access_digest``, and when it is missing or the lines are not those any more the answer\nis a 409 with the lines as they are now and nothing is registered.\n\nArgs:\n    body: The stack.\n    session: The authenticated, elevated session.\n\nReturns:\n    What was found and done; 409 with Compose's output when starting the\n    stack as Noust would recreate something that was not accepted.\n\nRaises:\n    DeploymentError: The domain is deployed, the directory is not a\n        usable checkout, or the site is ambiguous.",
+        "description": "Adopt a Docker Compose stack that already runs, or preview the adoption.\n\nA stack that runs with what gives this server to a container is refused with the lines and their digest\n(``host_access``, ``host_access_digest``). Accepting them is accepting those lines: ``accept_host_access``\ngoes with ``host_access_digest``, and when it is missing or the lines are not those any more the answer\nis a 409 with the lines as they are now and nothing is registered.\n\nArgs:\n    body: The stack.\n    request: The incoming request, for a second person's approval of what it accepts.\n    session: The authenticated, elevated session.\n\nReturns:\n    What was found and done; 409 with Compose's output when starting the\n    stack as Noust would recreate something that was not accepted.\n\nRaises:\n    DeploymentError: The domain is deployed, the directory is not a\n        usable checkout, or the site is ambiguous.",
         "operationId": "adopt_app_api_apps_adopt_post",
         "requestBody": {
           "content": {
@@ -81770,6 +81770,11 @@
           "Applications"
         ],
         "x-noust-permission": "apps.manage",
+        "x-noust-requires-approval": {
+          "action": "apps.host_access",
+          "kind": "infrastructure",
+          "when": "the call gives this server to a container or to a job"
+        },
         "x-noust-requires-elevation": true
       }
     },
@@ -81858,6 +81863,11 @@
           "Applications"
         ],
         "x-noust-permission": "apps.manage",
+        "x-noust-requires-approval": {
+          "action": "apps.local_source",
+          "kind": "infrastructure",
+          "when": "source is a directory of this server, or the call gives this server to a container or to a job"
+        },
         "x-noust-requires-elevation": true
       }
     },
@@ -83035,6 +83045,11 @@
           "Applications"
         ],
         "x-noust-permission": "apps.manage",
+        "x-noust-requires-approval": {
+          "action": "apps.local_source",
+          "kind": "infrastructure",
+          "when": "source is a directory of this server"
+        },
         "x-noust-requires-elevation": true
       }
     },
@@ -87712,7 +87727,7 @@
         "x-noust-permission": "apps.read"
       },
       "put": {
-        "description": "Keep a file for the application, or bind a path of the server into its container.\n\nArgs:\n    domain: Domain of the application.\n    body: What to mount.\n    session: The authenticated, elevated session.\n\nReturns:\n    The mount.\n\nRaises:\n    HTTPException: 404 when the application is unknown.\n    ValidationError: A target, content, mode or path that cannot be mounted (400).",
+        "description": "Keep a file for the application, or bind a path of the server into its container.\n\nArgs:\n    domain: Domain of the application.\n    body: What to mount.\n    request: The incoming request, for a second person's approval of a path.\n    session: The authenticated, elevated session.\n\nReturns:\n    The mount.\n\nRaises:\n    HTTPException: 404 when the application is unknown.\n    ValidationError: A target, content, mode or path that cannot be mounted (400).",
         "operationId": "put_mount_api_apps__domain__mounts_put",
         "parameters": [
           {
@@ -87762,6 +87777,11 @@
           "Applications"
         ],
         "x-noust-permission": "apps.manage",
+        "x-noust-requires-approval": {
+          "action": "apps.host_access",
+          "kind": "infrastructure",
+          "when": "the call gives this server to a container or to a job"
+        },
         "x-noust-requires-elevation": true
       }
     },
@@ -92383,6 +92403,11 @@
           "Applications"
         ],
         "x-noust-permission": "apps.manage",
+        "x-noust-requires-approval": {
+          "action": "apps.local_source",
+          "kind": "infrastructure",
+          "when": "source is a directory of this server"
+        },
         "x-noust-requires-elevation": true
       }
     },
@@ -115576,7 +115601,7 @@
     },
     "/api/docker/stacks/{name}/bring": {
       "post": {
-        "description": "Bring a stack that already runs to Noust, or say what that would do.\n\nTo only look, without sudo mode, use ``POST .../bring/preview``: it is the same preview, read with the\npermission to read the zone. ``preview`` here is kept for who already sends it, and asks sudo mode like\nthe rest of this route.\n\nThis is ``noust app adopt`` where the zone shows the stack: Noust registers it as it runs, and nothing\nthat runs is recreated, restarted or changed, nor is its compose file rewritten. The folder and the file\nare what the stack's containers say; the name the application will have is the only thing typed. With\n``preview`` nothing is registered and the answer is what would be: that the folder is on this server,\nwhat the rehearsed ``up`` says, the counts, what would not come back after a restart. Compose's own\nwords, when starting it the way Noust would changes something, are in ``output`` of a 409 and are not\nparaphrased. What is already Noust's, what is not on this server and a stack started from several files\nare refused first with the reason as a code (409 ``docker_blocked``). Needs the permission to change\nDocker, the one to manage applications, and sudo mode.\n\nWhat a stack that runs with what gives this server to a container is accepted with is what the person was\nshown: ``accept_host_access`` goes with ``host_access_digest``, the digest the preview or the refusal that\nlisted the lines gave. Without it, or when the lines are not those any more, the answer is a 409 with the\nlines as they are now and nothing is registered.\n\nArgs:\n    name: The Compose project's name.\n    body: The name the application will have, whether to only preview, whether to accept a\n        rehearsal that changes something, and the digest of the lines that were accepted.\n    session: The authenticated session, in sudo mode.\n\nReturns:\n    What was, or would be, registered.\n\nRaises:\n    DockerNotFoundError: 404 when there is no such stack.\n    DockerOwnedError: 409 when an engine or Noust owns it.\n    DockerBlockedError: 409 ``docker_blocked`` with the reason.\n    DeploymentError: 409 when adopting is refused (Compose's rehearsal, a unit that exists).",
+        "description": "Bring a stack that already runs to Noust, or say what that would do.\n\nTo only look, without sudo mode, use ``POST .../bring/preview``: it is the same preview, read with the\npermission to read the zone. ``preview`` here is kept for who already sends it, and asks sudo mode like\nthe rest of this route.\n\nThis is ``noust app adopt`` where the zone shows the stack: Noust registers it as it runs, and nothing\nthat runs is recreated, restarted or changed, nor is its compose file rewritten. The folder and the file\nare what the stack's containers say; the name the application will have is the only thing typed. With\n``preview`` nothing is registered and the answer is what would be: that the folder is on this server,\nwhat the rehearsed ``up`` says, the counts, what would not come back after a restart. Compose's own\nwords, when starting it the way Noust would changes something, are in ``output`` of a 409 and are not\nparaphrased. What is already Noust's, what is not on this server and a stack started from several files\nare refused first with the reason as a code (409 ``docker_blocked``). Needs the permission to change\nDocker, the one to manage applications, and sudo mode.\n\nWhat a stack that runs with what gives this server to a container is accepted with is what the person was\nshown: ``accept_host_access`` goes with ``host_access_digest``, the digest the preview or the refusal that\nlisted the lines gave. Without it, or when the lines are not those any more, the answer is a 409 with the\nlines as they are now and nothing is registered.\n\nArgs:\n    name: The Compose project's name.\n    body: The name the application will have, whether to only preview, whether to accept a\n        rehearsal that changes something, and the digest of the lines that were accepted.\n    request: The incoming request, for a second person's approval of what it accepts.\n    session: The authenticated session, in sudo mode.\n\nReturns:\n    What was, or would be, registered.\n\nRaises:\n    DockerNotFoundError: 404 when there is no such stack.\n    DockerOwnedError: 409 when an engine or Noust owns it.\n    DockerBlockedError: 409 ``docker_blocked`` with the reason.\n    DeploymentError: 409 when adopting is refused (Compose's rehearsal, a unit that exists).",
         "operationId": "bring_stack_api_docker_stacks__name__bring_post",
         "parameters": [
           {
@@ -115629,6 +115654,11 @@
           "Docker"
         ],
         "x-noust-permission": "docker.manage",
+        "x-noust-requires-approval": {
+          "action": "apps.host_access",
+          "kind": "infrastructure",
+          "when": "the call gives this server to a container or to a job"
+        },
         "x-noust-requires-elevation": true
       }
     },
@@ -126267,7 +126297,12 @@
         "tags": [
           "Recipes"
         ],
-        "x-noust-permission": "apps.manage"
+        "x-noust-permission": "apps.manage",
+        "x-noust-requires-approval": {
+          "action": "apps.host_access",
+          "kind": "infrastructure",
+          "when": "the call gives this server to a container or to a job"
+        }
       }
     },
     "/api/recipes/{name}/logo": {
@@ -140925,6 +140960,11 @@
           "Applications"
         ],
         "x-noust-permission": "apps.manage",
+        "x-noust-requires-approval": {
+          "action": "apps.local_source",
+          "kind": "infrastructure",
+          "when": "source is a directory of this server"
+        },
         "x-noust-requires-elevation": true
       }
     },

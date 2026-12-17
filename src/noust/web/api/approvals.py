@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from typing import Any
 from urllib.parse import unquote
 
@@ -53,6 +54,7 @@ from noust.core.accounts.approvals import (
     ApprovalManager,
     ApprovalPolicy,
     ApprovalRequest,
+    ApprovalRule,
     describe_rules,
     may_need_approval,
     one_time_fields,
@@ -166,8 +168,8 @@ class ApprovalInfo(BaseModel):
         id: Its id; the value of ``X-Noust-Approval``.
         action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,
             ``db.query.write``, ``db.query.analyze``, ``db.rows.write``,
-            ``apps.local_source``, ``user.role_change``, ``user.create``,
-            ``user.invite``, ``access.grant``, ``team.member``,
+            ``apps.local_source``, ``apps.host_access``, ``user.role_change``,
+            ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,
             ``access.role_widen`` or ``auth.source_roles``.
         kind: ``infrastructure`` or ``role_change``.
         description: What the action is, in one sentence.
@@ -721,9 +723,94 @@ async def require_approval(
         policy = manager.policy()
     if raw is None:
         raw = await request.body()
+    _hold(
+        request,
+        session,
+        four_eyes=four_eyes,
+        judgement=judgement if held else None,
+        manager=manager,
+        template=template,
+        rule_template=rule_template,
+        raw=raw,
+    )
+
+
+def ensure_second_person(request: Request, session: Mapping[str, Any], rule: ApprovalRule) -> None:
+    """
+    Ask a second person for what the code that decides has just found to be root on the server.
+
+    The guard (:func:`require_approval`) reads the call before it runs, from a table of routes. This
+    is the same question asked by whoever decides, at the one place every route to it goes through:
+    a route nobody wrote in the table, or a body the table reads another way, is held here. Nothing
+    has been changed yet, and a call the guard already passed is not asked twice.
+
+    Args:
+        request: The call.
+        session: The authenticated payload.
+        rule: What the call was found to be.
+
+    Raises:
+        HTTPException: What :func:`require_approval` answers.
+        RuntimeError: The body of the call is not one an approval can name (a form): the route has
+            to take JSON.
+    """
+    if getattr(request.state, "noust_second_person", False):
+        return
+    manager = approvals()
+    if not manager.policy().enabled:
+        return
+    template = route_template(request) or request.url.path
+    # What FastAPI read to build the body the handler was given; Starlette keeps it on the request.
+    raw = getattr(request, "_body", None)
+    if raw is None:
+        raise RuntimeError(f"{request.method} {template} needs a second person and takes no JSON")
+    _hold(
+        request,
+        dict(session),
+        four_eyes=rule,
+        judgement=None,
+        manager=manager,
+        template=template,
+        rule_template=template,
+        raw=raw,
+    )
+
+
+def _hold(
+    request: Request,
+    session: dict[str, Any],
+    *,
+    four_eyes: ApprovalRule | None,
+    judgement: caller_gate.Judgement | None,
+    manager: ApprovalManager,
+    template: str,
+    rule_template: str,
+    raw: bytes,
+) -> None:
+    """
+    Pass a call a person decided, or turn it into a request for one.
+
+    Args:
+        request: The call.
+        session: The authenticated payload.
+        four_eyes: The rule that asks for a second person; None when only the approval policy does.
+        judgement: What the approval policy says of a caller that is not a person, when it holds
+            the call; None when it does not.
+        manager: The approval manager.
+        template: The route's path template.
+        rule_template: The route the rules know it by (the node's own, for a call through the proxy).
+        raw: The call's body.
+
+    Raises:
+        HTTPException: What :func:`require_approval` answers.
+    """
+    method = request.method.upper()
+    policy = manager.policy()
+    held = judgement is not None
     if is_fleet(session):
         if four_eyes is not None:
             _vouched_by_central(request, session, four_eyes.action)
+            request.state.noust_second_person = True
         return
 
     client_ip = get_client_ip(request)
@@ -758,6 +845,7 @@ async def require_approval(
             )
             raise _http(exc) from exc
         request.state.noust_approval = approval
+        request.state.noust_second_person = four_eyes is not None
         return
 
     if _route_needs_elevation(request, method, template):

@@ -3897,6 +3897,10 @@ export const serverText = {
       text: "Unknown API token scope: {scope}",
       hint: "Use one of: {items}.",
     },
+    local_source_needs_person: {
+      text: "Deploying from a local path needs the access token or a console session",
+      hint: "API tokens deploy from a repository URL. To deploy a directory on this machine, use the console (it asks you to confirm it's you) or 'noust create' on the server.",
+    },
     unknown_caller_api_token: {
       text: "Unknown caller for an API token: {caller}",
       hint: "Use one of: {items}, or none.",

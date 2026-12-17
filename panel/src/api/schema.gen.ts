@@ -577,7 +577,7 @@ export interface paths {
          *
          *     Admin scope, through the blanket policy: the build runs as root. A local
          *     path as the source is further reserved to the operator in person; see
-         *     :func:`_require_local_source_privilege`.
+         *     :func:`require_local_source_privilege`.
          *
          *     Args:
          *         body: The deployment request.
@@ -628,6 +628,7 @@ export interface paths {
          *
          *     Args:
          *         body: The stack.
+         *         request: The incoming request, for a second person's approval of what it accepts.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -4008,6 +4009,7 @@ export interface paths {
          *     Args:
          *         domain: Domain of the application.
          *         body: What to mount.
+         *         request: The incoming request, for a second person's approval of a path.
          *         session: The authenticated, elevated session.
          *
          *     Returns:
@@ -20616,6 +20618,7 @@ export interface paths {
          *         name: The Compose project's name.
          *         body: The name the application will have, whether to only preview, whether to accept a
          *             rehearsal that changes something, and the digest of the lines that were accepted.
+         *         request: The incoming request, for a second person's approval of what it accepts.
          *         session: The authenticated session, in sudo mode.
          *
          *     Returns:
@@ -37699,8 +37702,8 @@ export interface components {
          *         id: Its id; the value of ``X-Noust-Approval``.
          *         action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,
          *             ``db.query.write``, ``db.query.analyze``, ``db.rows.write``,
-         *             ``apps.local_source``, ``user.role_change``, ``user.create``,
-         *             ``user.invite``, ``access.grant``, ``team.member``,
+         *             ``apps.local_source``, ``apps.host_access``, ``user.role_change``,
+         *             ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,
          *             ``access.role_widen`` or ``auth.source_roles``.
          *         kind: ``infrastructure`` or ``role_change``.
          *         description: What the action is, in one sentence.

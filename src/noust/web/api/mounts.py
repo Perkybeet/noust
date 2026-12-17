@@ -19,12 +19,14 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
+from noust.core.accounts.approvals import HOST_ACCESS_RULE
 from noust.core.exceptions import ValidationError
 from noust.core.teams import scoped_store
 from noust.managers.app_mounts import MountManager
+from noust.web.api.approvals import ensure_second_person
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import NoustErrorRoute, known_app, require_elevated
 from noust.web.auth import actor_label
@@ -137,7 +139,10 @@ def read_mount(
 
 @router.put("/{domain}/mounts", response_model=MountInfo)
 def put_mount(
-    domain: str, body: PutMountRequest, session: Annotated[dict, Depends(require_elevated)]
+    domain: str,
+    body: PutMountRequest,
+    request: Request,
+    session: Annotated[dict, Depends(require_elevated)],
 ) -> MountInfo:
     """
     Keep a file for the application, or bind a path of the server into its container.
@@ -145,6 +150,7 @@ def put_mount(
     Args:
         domain: Domain of the application.
         body: What to mount.
+        request: The incoming request, for a second person's approval of a path.
         session: The authenticated, elevated session.
 
     Returns:
@@ -172,6 +178,7 @@ def put_mount(
                 "Binding a path of the server into a container is root-equivalent",
                 "Ask an administrator, or keep the files in a volume or a file mount.",
             )
+        ensure_second_person(request, session, HOST_ACCESS_RULE)
         if body.source is None:
             raise ValidationError("A bound path needs its source on the server", field="source")
         view = manager.put_path(

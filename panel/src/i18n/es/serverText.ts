@@ -3886,6 +3886,10 @@ export const serverText: Catalog<typeof en> = {
       text: "Alcance de token de API desconocido: {scope}",
       hint: "Usa uno de estos: {items}.",
     },
+    local_source_needs_person: {
+      text: "Para desplegar desde una ruta de este servidor hace falta el token de acceso o una sesión de la consola",
+      hint: "Los tokens de API despliegan desde la dirección de un repositorio. Para desplegar un directorio de esta máquina, usa la consola (te pide confirmar que eres tú) o «noust create» en el servidor.",
+    },
     unknown_caller_api_token: {
       text: "Llamador desconocido para un token de API: {caller}",
       hint: "Usa uno de estos: {items}, o ninguno.",

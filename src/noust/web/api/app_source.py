@@ -26,9 +26,9 @@ from pydantic import BaseModel, Field
 from noust.core import app_source_store
 from noust.core.exceptions import ValidationError
 from noust.deployers import source_change
-from noust.web.api.apps import _require_local_source_privilege
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import NoustErrorRoute, known_app, require_elevated
+from noust.web.api.local_source import require_local_source_privilege
 from noust.web.auth import actor_label
 from noust.web.pydantic_compat import dump_model
 
@@ -238,7 +238,7 @@ def plan_source_change(
         SourceError: The remote cannot be read, or has no such branch (400).
     """
     validated = known_app(domain)
-    _require_local_source_privilege(request, session, body.source)
+    require_local_source_privilege(request, session, body.source, deploys=False)
     plan = source_change.plan_change(validated, body.source, body.branch, check=body.check)
     return SourcePlanResponse(**plan.to_dict())
 
@@ -274,7 +274,7 @@ def put_source(
         AppBusyError: Another operation is running on the application (409).
     """
     validated = known_app(domain)
-    _require_local_source_privilege(request, session, body.source)
+    require_local_source_privilege(request, session, body.source, deploys=True)
     done = source_change.change_source(
         validated, body.source, body.branch, check=body.check, actor=actor_label(session)
     )

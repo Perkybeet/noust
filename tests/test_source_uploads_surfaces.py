@@ -285,18 +285,18 @@ class TestWhoMayTouchAnUpload:
 
 class TestAnUploadIsNotAPathSomebodyTyped:
     def test_the_privilege_a_directory_needs_is_not_asked_of_an_upload(self, state: Path) -> None:
-        from noust.web.api.apps import _is_local_source
+        from noust.web.api.local_source import is_local_source
 
         tree = upload_tree("a" * 32)
         tree.mkdir(parents=True)
 
-        assert _is_local_source(f"upload:{'a' * 32}") is False
-        assert _is_local_source(str(tree)) is False
+        assert is_local_source(f"upload:{'a' * 32}") is False
+        assert is_local_source(str(tree)) is False
         # A directory that only looks like one, and any other, still is the operator's.
         other = paths.uploads_dir() / "somewhere"
         other.mkdir()
-        assert _is_local_source(str(other)) is True
-        assert _is_local_source(str(paths.uploads_dir() / ("a" * 32) / "..")) is True
+        assert is_local_source(str(other)) is True
+        assert is_local_source(str(paths.uploads_dir() / ("a" * 32) / "..")) is True
 
 
 @pytest.fixture

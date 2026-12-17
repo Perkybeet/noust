@@ -18,13 +18,15 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from noust.core.accounts.approvals import HOST_ACCESS_RULE
 from noust.core.store import DeploymentTrigger
 from noust.deployers import compose_adopt
 from noust.deployers.compose_adopt import AdoptionRefusedError
+from noust.web.api.approvals import ensure_second_person
 from noust.web.api.deps import (
     CodedText,
     ErrorResponse,
@@ -148,7 +150,9 @@ class AdoptResponse(BaseModel):
     response_model=AdoptResponse,
     responses={409: {"model": ErrorResponse, "description": "Starting it would recreate"}},
 )
-def adopt_app(body: AdoptRequest, session: Annotated[dict, Depends(require_elevated)]) -> Any:
+def adopt_app(
+    body: AdoptRequest, request: Request, session: Annotated[dict, Depends(require_elevated)]
+) -> Any:
     """
     Adopt a Docker Compose stack that already runs, or preview the adoption.
 
@@ -159,6 +163,7 @@ def adopt_app(body: AdoptRequest, session: Annotated[dict, Depends(require_eleva
 
     Args:
         body: The stack.
+        request: The incoming request, for a second person's approval of what it accepts.
         session: The authenticated, elevated session.
 
     Returns:
@@ -178,6 +183,8 @@ def adopt_app(body: AdoptRequest, session: Annotated[dict, Depends(require_eleva
             "Adopting a stack that runs with what gives this server to a container is root-equivalent",
             "Ask an administrator of the server.",
         )
+    if body.accept_host_access and not body.preview:
+        ensure_second_person(request, session, HOST_ACCESS_RULE)
     try:
         plan = compose_adopt.plan_adoption(
             body.domain,
