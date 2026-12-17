@@ -67,9 +67,16 @@ def hand_over_tree(
 
     # Directories need the execute bit and the built assets must stay readable
     # by the web server, whatever umask the fetch and the build left behind.
+    #
+    # As the account that has just been made the owner, never as root: its processes
+    # can be writing in the tree (``shared/`` is in use while a release is built), and
+    # chmod works by name, so a file swapped for a link under it would have its target's
+    # mode changed. The account can only open up what is its own, and so can a Noust that
+    # is not root (a central in a container), which has no other account to run it as.
     result = runner.run(
         ["chmod", "-R", "u+rwX,g+rX,o+rX", str(app_path)],
         timeout=_PERMISSIONS_TIMEOUT,
+        user=user if os.geteuid() == 0 else None,
     )
     if not result.success:
         logger.warning(
