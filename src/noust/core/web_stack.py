@@ -120,7 +120,7 @@ REQUIREMENTS: tuple[WebRequirement, ...] = (
         "cryptography",
         "python3-cryptography",
         (3, 4),
-        "cryptography>=3.4,<51",
+        "cryptography>=3.4,<52",
         required=False,
     ),
 )
