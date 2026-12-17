@@ -468,7 +468,6 @@ def test_a_redirect_to_a_private_host_is_refused(resolve) -> None:
 
 def test_fetch_identifies_itself_as_noust(resolve, monkeypatch: pytest.MonkeyPatch) -> None:
     """The User-Agent must name Noust, not the pre-rename project."""
-    import urllib.request
 
     resolve({"pkg.example.com": "93.184.216.34"})
     # The suite stubs fetch for every test (conftest); this one is about it.
@@ -483,7 +482,7 @@ def test_fetch_identifies_itself_as_noust(resolve, monkeypatch: pytest.MonkeyPat
             captured["headers"] = dict(request.header_items())
             raise StopOpen
 
-    monkeypatch.setattr(urllib.request, "build_opener", lambda *a, **k: FakeOpener())
+    monkeypatch.setattr("noust.core.outbound.judged_opener", lambda *a: FakeOpener())
 
     with pytest.raises(StopOpen):
         package_index.fetch("https://pkg.example.com/index")
@@ -597,8 +596,6 @@ def test_a_slash_in_a_name_stays_inside_its_one_segment(monkeypatch: pytest.Monk
 def test_fetch_waits_the_time_it_is_given_and_three_seconds_otherwise(
     resolve, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import urllib.request
-
     resolve({"pkg.example.com": "93.184.216.34"})
     monkeypatch.setattr(package_index, "fetch", REAL_FETCH)
     waited: list[float | None] = []
@@ -611,7 +608,7 @@ def test_fetch_waits_the_time_it_is_given_and_three_seconds_otherwise(
             waited.append(timeout)
             raise Done
 
-    monkeypatch.setattr(urllib.request, "build_opener", lambda *a, **k: FakeOpener())
+    monkeypatch.setattr("noust.core.outbound.judged_opener", lambda *a: FakeOpener())
 
     for kwargs in ({}, {"timeout": 20}):
         with pytest.raises(Done):

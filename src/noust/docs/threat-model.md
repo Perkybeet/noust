@@ -286,8 +286,11 @@ that hold it to what it does.
   `169.254.169.254`), the unspecified address (`0.0.0.0/8`, `::`) and their IPv6 equivalents.
   An IPv6 address that carries an IPv4 one - IPv4-mapped (`::ffff:0:0/96`), NAT64
   (`64:ff9b::/96`), 6to4 (`2002::/16`) - is judged by the IPv4 address inside it, so
-  `::ffff:127.0.0.1` is loopback like `127.0.0.1`. Every redirect hop is checked again, so a
-  public name that redirects or rebinds to a private address is still refused. Names you
+  `::ffff:127.0.0.1` is loopback like `127.0.0.1`. Every redirect hop is checked again, and the
+  connection goes to the addresses that were checked (the name is not resolved a second time to
+  connect), so a public name that redirects or rebinds to a private address is refused. On a server
+  that goes out through an HTTP proxy, the proxy resolves and connects: what it lets through is
+  its own configuration. Names you
   trust can be exempted with `notifications.allow_private_hosts`. Only `http` and `https` are
   accepted, and the "test" button never echoes the remote response back.
 - **Backup destinations and source archives use the same guard** (`noust.core.outbound`, one
@@ -300,10 +303,12 @@ that hold it to what it does.
   is every scheduled backup, refuses only what can never be a destination (the cloud metadata
   service, `0.0.0.0/8`, `::`, link-local), so a destination made before 4.0 on your LAN keeps
   working until you test it. A source archive URL is judged the same way before the download and
-  on every redirect hop. Names that do not resolve yet are accepted when configured and judged
-  again when used. The guard compares the address a name resolves to when it asks; rclone and the
-  download resolve again themselves, which is why the narrow look at every use exists and why this
-  is a second line behind the permission to configure backups (`admin`), not a replacement for it.
+  on every redirect hop, and the download connects to the addresses that were judged; so do the
+  reads of a package index and of a domain registry. Names that do not resolve yet are accepted when
+  configured and judged again when used. For a backup destination the guard compares the address a
+  name resolves to when it asks and rclone resolves it again itself, which is why the narrow look at
+  every use exists and why this is a second line behind the permission to configure backups
+  (`admin`), not a replacement for it.
 - **The stored SMTP password stays with its server.** The console never receives it, so a
   write that does not name it keeps it: a blank password on `PUT /api/config/smtp`, `***`
   echoed back to `PUT /api/config`, a `PATCH /api/config` of another key. That holds only

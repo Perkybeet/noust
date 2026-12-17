@@ -124,6 +124,10 @@ CLIENTS: dict[str, tuple[str, str]] = {
         "notification channels: webhooks, Slack, Discord, ntfy, Telegram, Pushover, Gotify",
     ),
     "core/notifier_requests.py": (OPERATOR, "the same channels' request builder"),
+    "core/outbound.py": (
+        OPERATOR,
+        "the opener the notifier, the source archives, the package index and the registries share",
+    ),
     "core/package_index.py": (
         RELEASE,
         "the newest version, from GitHub, PyPI and the package repository this installation upgrades from",
@@ -197,6 +201,10 @@ CONNECTORS: dict[str, tuple[str, str]] = {
     "core/net.py": (
         OWN,
         "a UDP connect, which sends nothing: it asks the kernel which address it would use",
+    ),
+    "core/outbound.py": (
+        OPERATOR,
+        "a host somebody typed, dialled at the addresses that were judged",
     ),
     "deployers/helpers/summary.py": (
         OWN,
@@ -394,7 +402,7 @@ def test_the_only_unasked_request_is_the_update_check_and_names_no_installation(
             sent.append(dict(request.header_items()))
             return Opened()
 
-    monkeypatch.setattr(urllib.request, "build_opener", lambda *handlers: Opener())
+    monkeypatch.setattr("noust.core.outbound.judged_opener", lambda *a: Opener())
     package_index.fetch(package_index.GITHUB_LATEST, accept="application/vnd.github+json")
 
     # Nothing but the name of the check and what is asked for: no version, no host, no identifier.
@@ -436,7 +444,7 @@ def test_the_look_at_the_consoles_packages_names_only_public_packages_and_nothin
             asked.append(request.full_url)
             return Opened()
 
-    monkeypatch.setattr(urllib.request, "build_opener", lambda *handlers: Opener())
+    monkeypatch.setattr("noust.core.outbound.judged_opener", lambda *a: Opener())
     monkeypatch.setattr(package_index, "require_public_https", lambda url: None)
 
     for requirement in web_stack.REQUIREMENTS:

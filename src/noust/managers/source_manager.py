@@ -45,7 +45,6 @@ import os
 import pwd
 import re
 import shutil
-import ssl
 import stat
 import tarfile
 import tempfile
@@ -56,15 +55,7 @@ from pathlib import Path, PurePosixPath
 from typing import IO, TYPE_CHECKING, Any
 from urllib.error import URLError
 from urllib.parse import unquote, urlparse, urlsplit, urlunsplit
-from urllib.request import (
-    HTTPDefaultErrorHandler,
-    HTTPErrorProcessor,
-    HTTPHandler,
-    HTTPRedirectHandler,
-    HTTPSHandler,
-    OpenerDirector,
-    ProxyHandler,
-)
+from urllib.request import HTTPRedirectHandler, OpenerDirector
 
 from noust.core import legacy_names, outbound
 from noust.core.config import REDACTED
@@ -1169,14 +1160,49 @@ def _require_public_host(url: str) -> None:
     try:
         outbound.require_public_host(host, allowed=outbound.trusted_hosts(), unresolved_ok=True)
     except outbound.DestinationRefused as exc:
-        raise SourceError(
-            f"Refusing to download from {host!r}: {exc}",
-            details=(
-                "A source archive is fetched by this server as root, so it may not come from "
-                "this machine's own network unless you say so: "
-                f"noust config set security.allow_private_hosts {host} --list"
-            ),
-        ) from exc
+        raise _download_refused(host, exc) from exc
+
+
+def _download_refused(host: str, exc: outbound.DestinationRefused) -> SourceError:
+    """
+    Args:
+        host: The host of a download.
+        exc: Why it is refused.
+
+    Returns:
+        The error that says so and how to allow it.
+    """
+    return SourceError(
+        f"Refusing to download from {host!r}: {exc}",
+        details=(
+            "A source archive is fetched by this server as root, so it may not come from "
+            "this machine's own network unless you say so: "
+            f"noust config set security.allow_private_hosts {host} --list"
+        ),
+    )
+
+
+def _judged_download_host(host: str) -> tuple[str, ...]:
+    """
+    Resolve the host of a download and refuse one inside this machine's own networks.
+
+    Args:
+        host: The host.
+
+    Returns:
+        The addresses the connection goes to.
+
+    Raises:
+        SourceError: As :func:`_require_public_host`.
+        OSError: The name does not resolve, which a download reports as any
+            other failure to connect.
+    """
+    try:
+        return outbound.judged_addresses(host, allowed=outbound.trusted_hosts())
+    except outbound.DestinationRefused as exc:
+        if exc.reason != "internal":
+            raise OSError(str(exc)) from exc
+        raise _download_refused(host, exc) from exc
 
 
 class _SafeRedirectHandler(HTTPRedirectHandler):
@@ -1246,20 +1272,14 @@ def _build_opener() -> OpenerDirector:
     """
     Build a URL opener that can only speak http and https.
 
-    The default opener knows about ``file://`` and ``ftp://``; this one is
-    assembled by hand so those handlers are simply not present.
+    The default opener knows about ``file://`` and ``ftp://``; this one does not,
+    and it connects to the addresses the host was judged by
+    (:func:`noust.core.outbound.judged_opener`).
 
     Returns:
         The configured opener.
     """
-    opener = OpenerDirector()
-    opener.add_handler(ProxyHandler())
-    opener.add_handler(HTTPHandler())
-    opener.add_handler(HTTPSHandler(context=ssl.create_default_context()))
-    opener.add_handler(_SafeRedirectHandler())
-    opener.add_handler(HTTPErrorProcessor())
-    opener.add_handler(HTTPDefaultErrorHandler())
-    return opener
+    return outbound.judged_opener(_judged_download_host, _SafeRedirectHandler())
 
 
 def _open_url(url: str, timeout: int = DOWNLOAD_TIMEOUT) -> IO[bytes]:
