@@ -438,6 +438,8 @@ export const SERVER_TEXT = {
   "backups.failed_check_nothing_restored": { text: ["destination", "file_name"], hint: ["detail"], commands: [] },
   "backups.failed_check_sent": { text: ["destination", "file_name"], hint: ["value"], commands: [] },
   "backups.key_too_long_name": { text: ["engine"], hint: ["max_folder_name"], commands: [] },
+  "backups.mysql_dump_unread": { text: ["name"], hint: [], commands: [] },
+  "backups.mysql_quotes_split": { text: ["line"], hint: [], commands: [] },
   "backups.policy_keeps_nothing_server": { text: [], hint: [], commands: [] },
   "backups.redis_policy_already_covers": { text: [], hint: [], commands: [] },
   "backups.redis_restore_new_database": { text: [], hint: [], commands: [] },

@@ -79,7 +79,11 @@ noust db restore shop /srv/dumps/shop.sql.gz -e postgresql --as-superuser    # a
   `public` for the load when it lacks them, and they are taken back.
 - **MySQL, MariaDB and MongoDB are loaded as the administrative account.** Their dumps are checked for
   the statements that leave the database (`USE`, `CREATE DATABASE`) but run with that account's rights;
-  `--as-superuser` is refused for them. Import only dumps you trust into those engines.
+  `--as-superuser` is refused for them. Import only dumps you trust into those engines. A MySQL dump,
+  a copy Noust took included, is refused before anything is dropped where the `mysql` client and the
+  server would cut it into different statements: an object created under `sql_mode` `ANSI_QUOTES` with a
+  quoted name that ends in a backslash, after which the client would send the rest of the object as
+  statements of their own. MariaDB's client cuts a dump the way its server does.
 
 ### Every database of a server, and its accounts
 

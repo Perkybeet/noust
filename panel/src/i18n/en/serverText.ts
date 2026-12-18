@@ -5359,6 +5359,14 @@ export const serverText = {
       text: "The key {engine} is too long to be the name of a folder on a destination",
       hint: "A folder's name is at most {max_folder_name} characters; rename the Compose project or the container.",
     },
+    mysql_dump_unread: {
+      text: "Could not read {name} to check it before loading",
+      hint: "Check that the file is whole and readable; what the system said is below.",
+    },
+    mysql_quotes_split: {
+      text: "The dump was not restored: at line {line} the mysql client and the server would cut it into different statements",
+      hint: "An object in it was created under sql_mode ANSI_QUOTES with a quoted name that ends in a backslash, and the client would send what follows that name as statements of their own, run by the account that loads the dump. Rename the object or recreate it without ANSI_QUOTES, then take the dump again.",
+    },
     policy_keeps_nothing_server: {
       text: "A policy that keeps nothing on this server needs a destination",
       hint: "Name at least one destination to send the dumps to (--to NAME), or keep the dumps here.",

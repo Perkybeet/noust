@@ -5348,6 +5348,14 @@ export const serverText: Catalog<typeof en> = {
       text: "La clave {engine} es demasiado larga para ser el nombre de una carpeta en un destino",
       hint: "El nombre de una carpeta tiene como máximo {max_folder_name} caracteres; cambia el nombre del proyecto de Compose o del contenedor.",
     },
+    mysql_dump_unread: {
+      text: "No se ha podido leer {name} para comprobarlo antes de cargarlo",
+      hint: "Comprueba que el fichero está entero y se puede leer; debajo va lo que ha dicho el sistema.",
+    },
+    mysql_quotes_split: {
+      text: "No se ha restaurado el volcado: en la línea {line} el cliente mysql y el servidor lo partirían en sentencias distintas",
+      hint: "Un objeto del volcado se creó con el sql_mode ANSI_QUOTES y un nombre entre comillas que acaba en una barra invertida, y el cliente mandaría lo que sigue a ese nombre como sentencias aparte, que ejecutaría la cuenta que carga el volcado. Cambia el nombre del objeto o vuelve a crearlo sin ANSI_QUOTES, y haz otro volcado.",
+    },
     policy_keeps_nothing_server: {
       text: "Una política que no conserva nada en este servidor necesita un destino",
       hint: "Indica al menos un destino al que enviar los volcados (--to NOMBRE), o conserva los volcados aquí.",
