@@ -25,8 +25,10 @@
   
       # Document root. On releases this goes through the ``current`` link;
       # PHP is handed $realpath_root below, so a switch of ``current`` reaches
-      # the next request without nginx being reloaded.
+      # the next request without nginx being reloaded. A link under it is followed only to what
+      # the link's owner owns: another application's files are not served through one.
       root /var/www/apps/example-com/current;
+      disable_symlinks if_not_owner from=$document_root;
       index index.php index.html;
   
       # Uploads (WordPress media, CMS attachments) are held in PHP too.
@@ -208,8 +210,10 @@
   
       # Document root. On releases this goes through the ``current`` link;
       # PHP is handed $realpath_root below, so a switch of ``current`` reaches
-      # the next request without nginx being reloaded.
+      # the next request without nginx being reloaded. A link under it is followed only to what
+      # the link's owner owns: another application's files are not served through one.
       root /var/www/apps/example-com/current;
+      disable_symlinks if_not_owner from=$document_root;
       index index.php index.html;
   
       # Uploads (WordPress media, CMS attachments) are held in PHP too.

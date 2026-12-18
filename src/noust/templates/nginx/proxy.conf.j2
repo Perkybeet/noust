@@ -110,6 +110,7 @@ server {
     # {{ route.path }}: files in {{ route.static }}
     location {{ route.path }} {
         alias {{ route.static }};
+        disable_symlinks if_not_owner from=$document_root;
 {% if route.cache %}
         expires {{ route.cache }};
 {% endif %}

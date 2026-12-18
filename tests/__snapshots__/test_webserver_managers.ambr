@@ -446,7 +446,10 @@
   
       # Directory options
       <Directory /var/www/apps/example.com/current/dist>
-          Options -Indexes +FollowSymLinks
+          # A link is followed only when it and what it points to have one owner: the
+          # application's account writes this tree, and another application's files are not
+          # served through a link it makes.
+          Options -Indexes +SymLinksIfOwnerMatch
           AllowOverride All
           Require all granted
   
@@ -508,7 +511,10 @@
   
       # Directory options
       <Directory /var/www/apps/example.com/dist>
-          Options -Indexes +FollowSymLinks
+          # A link is followed only when it and what it points to have one owner: the
+          # application's account writes this tree, and another application's files are not
+          # served through a link it makes.
+          Options -Indexes +SymLinksIfOwnerMatch
           AllowOverride All
           Require all granted
   
@@ -1186,8 +1192,11 @@
       ssl_session_timeout 1d;
       ssl_session_cache shared:SSL:50m;
   
-      # Document root
+      # Document root. A link under it is followed only to what the link's owner owns: the
+      # application's account writes this tree, and a link there to another application's files
+      # (or to the system's) must not serve them.
       root /var/www/apps/example.com/current/dist;
+      disable_symlinks if_not_owner from=$document_root;
       index index.html index.htm;
   
       # Logging
@@ -1258,8 +1267,11 @@
       }
   
   
-      # Document root
+      # Document root. A link under it is followed only to what the link's owner owns: the
+      # application's account writes this tree, and a link there to another application's files
+      # (or to the system's) must not serve them.
       root /var/www/apps/example.com/dist;
+      disable_symlinks if_not_owner from=$document_root;
       index index.html index.htm;
   
       # Logging
