@@ -353,7 +353,9 @@ and returned before.
 
 The database server, not Noust, enforces what a SQL statement may do: on PostgreSQL, MySQL and
 MariaDB the console's read mode runs as an account that can only `SELECT`, in a read-only
-transaction, and a keyword list is not asked to do that job. MongoDB and Redis have no read-only
+transaction that is rolled back, and a keyword list is not asked to do that job. On MySQL and MariaDB
+the statement reaches the server as one prepared statement, never as text the `mysql` client could
+split into several with `DELIMITER`. MongoDB and Redis have no read-only
 mode, so every statement there is a write that needs `databases.write` and sudo mode.
 
 <!-- generated:input-classes -->

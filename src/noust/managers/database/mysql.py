@@ -27,6 +27,7 @@ import tempfile
 import time
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -41,7 +42,7 @@ from noust.core.exceptions import (
 )
 from noust.core.runner import CommandResult
 from noust.core.server_text import say
-from noust.managers.database import flavours
+from noust.managers.database import flavours, read_transaction
 from noust.managers.database.base import (
     APT_ENV,
     DEFAULT_STRUCTURED_ROW_CAP,
@@ -1481,16 +1482,15 @@ class MySQLManager(BaseDatabaseManager):
 
         limit = self.statement_timeout_sql(timeout_s)
         if read_only:
-            # The terminator sits on its own line: a statement ending in a
-            # "-- comment" would otherwise swallow it and merge with COMMIT.
-            sql = f"{limit}START TRANSACTION READ ONLY;\n{statement}\n;\nCOMMIT;\n"
+            sql = read_transaction.my_statement(statement, limit=limit)
             with self._read_only_credentials(database) as (credentials, env):
-                return self._exec(
+                result = self._exec(
                     [*self._client_argv(credentials, database, headers=headers), "--binary-mode"],
                     input=sql,
                     env=env,
                     timeout=query_deadline(timeout_s),
                 )
+            return replace(result, stderr=read_transaction.my_echo(result.stderr, statement))
         with self._credentials() as credentials:
             return self._exec(
                 [*self._client_argv(credentials, database, headers=headers), "--binary-mode"],
@@ -1621,7 +1621,7 @@ class MySQLManager(BaseDatabaseManager):
         """
         limit = self.statement_timeout_sql(timeout_s)
         if read_only and database:
-            script = f"{limit}START TRANSACTION READ ONLY;\n{sql.rstrip()}\n;\nCOMMIT;\n"
+            script = read_transaction.my_frame(sql, limit=limit)
             cached = _provisioned.get(f"{self.ENGINE_NAME}/{database}")
             fresh = (
                 (cached[0], cached[1])
@@ -1701,9 +1701,8 @@ class MySQLManager(BaseDatabaseManager):
                     timeout=query_deadline(timeout_s),
                 )
         else:
-            script = (
-                f"{limit}START TRANSACTION READ ONLY;\nEXPLAIN FORMAT=JSON {checked}\n;\nCOMMIT;\n"
-            )
+            explained = f"EXPLAIN FORMAT=JSON {checked}"
+            script = read_transaction.my_statement(explained, limit=limit)
             with self._read_only_credentials(database) as (credentials, env):
                 result = self._exec(
                     [*self._client_argv(credentials, database), "--raw", "--binary-mode"],
@@ -1711,6 +1710,7 @@ class MySQLManager(BaseDatabaseManager):
                     env=env,
                     timeout=query_deadline(timeout_s),
                 )
+            result = replace(result, stderr=read_transaction.my_echo(result.stderr, explained))
         if not result.success:
             raise DatabaseQueryError(
                 "EXPLAIN failed", details=(result.stderr or result.stdout).strip()

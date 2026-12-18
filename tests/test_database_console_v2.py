@@ -139,7 +139,7 @@ def test_read_mode_still_takes_one_statement(console: QueryConsole, sql_runner: 
 def test_mysql_bounds_the_statement_in_the_session(sql_runner: SqlRunner) -> None:
     sql_runner.only_knows("mysql")
     sql_runner.answer("SCHEMA_NAME", "shop\n")
-    sql_runner.answer("SELECT a", "a\tb\nNULL\t\n")
+    sql_runner.answer(b"SELECT a".hex(), "a\tb\nNULL\t\n")
     manager = MySQLManager()
     manager.config = StubConfig()
 
@@ -148,9 +148,9 @@ def test_mysql_bounds_the_statement_in_the_session(sql_runner: SqlRunner) -> Non
     )
 
     assert result.rows == [[None, ""]]
-    script = sql_runner.sent("SELECT a, b FROM t")[-1]
+    script = sql_runner.sent(b"SELECT a, b FROM t".hex())[-1]
     assert script.startswith(
-        "SET SESSION max_execution_time = 30000;\nSTART TRANSACTION READ ONLY;"
+        "SET SESSION max_execution_time = 30000;\nSET SESSION TRANSACTION READ ONLY;\n"
     )
 
 

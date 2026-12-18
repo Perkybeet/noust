@@ -393,7 +393,7 @@ def test_mysql_reads_as_its_read_only_account_with_raw_output(sql_runner: SqlRun
     assert any(arg.startswith("--user=noust_ro_shop") for arg in call)
     script = sql_runner.sent("'relation', TABLE_SCHEMA")[-1]
     assert script.startswith(
-        "SET SESSION max_execution_time = 30000;\nSTART TRANSACTION READ ONLY;\n"
+        "SET SESSION max_execution_time = 30000;\nSET SESSION TRANSACTION READ ONLY;\n"
     )
 
 

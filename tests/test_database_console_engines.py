@@ -231,7 +231,7 @@ def test_mysql_stops_a_typed_explain_analyze_in_a_read_only_transaction(
     sql_runner.only_knows("mysql")
     sql_runner.answer("SCHEMA_NAME", "shop\n")
     sql_runner.answer(
-        "EXPLAIN ANALYZE DELETE",
+        b"EXPLAIN ANALYZE DELETE".hex(),
         stderr="ERROR 1792 (25006): Cannot execute statement in a READ ONLY transaction.\n",
         exit_code=1,
     )
@@ -243,6 +243,6 @@ def test_mysql_stops_a_typed_explain_analyze_in_a_read_only_transaction(
             "mysql", "shop", "EXPLAIN ANALYZE DELETE FROM t"
         )
 
-    script = sql_runner.sent("EXPLAIN ANALYZE DELETE FROM t")[-1]
+    script = sql_runner.sent(b"EXPLAIN ANALYZE DELETE FROM t".hex())[-1]
     assert "START TRANSACTION READ ONLY" in script
     assert "READ ONLY transaction" in (caught.value.details or "")

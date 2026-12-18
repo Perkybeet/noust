@@ -1366,8 +1366,8 @@ class TestReadOnlyEnforcement:
         mysql.execute_query(database="app", query="SELECT 1", read_only=True)
 
         sent = runner.inputs[-1]
-        assert sent.startswith("START TRANSACTION READ ONLY;")
-        assert sent.rstrip().endswith("COMMIT;")
+        assert sent.startswith("SET SESSION TRANSACTION READ ONLY;\nSTART TRANSACTION READ ONLY;")
+        assert sent.rstrip().endswith("ROLLBACK;")
 
 
 class TestStructuredQuery:
