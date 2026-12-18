@@ -448,7 +448,7 @@ def commit_environment(
     wanted = {
         name: mark
         for name, mark in {
-            **secret_marks_for(environment.expressions),
+            **secret_marks_for(environment.expressions, resolver_for(app)),
             **app.env_secret_marks,
         }.items()
         if name in environment.values

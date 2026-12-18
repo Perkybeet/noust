@@ -355,25 +355,27 @@ def refresh_plan(previous: AppEnvironment, *, resolver: Resolver) -> Environment
     )
 
 
-def secret_marks_for(expressions_by_name: Mapping[str, str]) -> dict[str, bool]:
+def secret_marks_for(expressions_by_name: Mapping[str, str], resolver: Resolver) -> dict[str, bool]:
     """
-    Name the variables made of a secret manager's value: they are secrets.
+    Name the variables made of a secret: they are secrets.
 
-    Whatever the name or the value look like, a value that was fetched from a
-    secret manager is shown masked and scrubbed from logs. The operator's own
-    mark, if there is one, still wins.
+    Whatever the name or the value look like, a value made from a secret is
+    shown masked and scrubbed from logs. A secret is one a secret manager gave
+    (``{{secret:...}}``) or a shared variable that is one (by its mark, or by
+    its name and value when it has none) - which the resolver decides, the same
+    authority a deploy and the console's masking read, so a neutral name
+    holding a shared secret is not returned in clear. The operator's own mark,
+    if there is one, still wins.
 
     Args:
         expressions_by_name: Variable name to the text its value is made from.
+        resolver: The application's resolver, which says whether an expression
+            is made of a secret without fetching anything.
 
     Returns:
-        ``{name: True}`` for each one with a ``{{secret:...}}`` in it.
+        ``{name: True}`` for each one whose value is made of a secret.
     """
-    return {
-        name: True
-        for name, text in expressions_by_name.items()
-        if any(ref.kind == expressions.SECRET for ref in expressions.find_references(text))
-    }
+    return {name: True for name, text in expressions_by_name.items() if resolver.holds_secret(text)}
 
 
 def record_given(
@@ -409,7 +411,7 @@ def record_given(
             name, kind, expression, values.get(name) if kind == BUILD else None
         )
     store.set_app_variables(app.id, [row for name, row in rows.items() if name in values])
-    marks = secret_marks_for(expressions)
+    marks = secret_marks_for(expressions, resolver_for(app))
     if marks:
         from noust.core.store import get_store
 
