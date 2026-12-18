@@ -608,9 +608,10 @@ These are the limits, stated before you find them.
   kernel, the network and the machine, and a team is a boundary of permissions, not of execution. A
   Compose stack is kept to its own files by the compose check, but its processes are the
   containers' and run as the users their images say.
-- **The absence of published advisories is not evidence of safety.** Noust has none; the products it
-  is compared with have many because many people look at them. Until independent people have
-  looked at Noust, "fewer advisories" would be a statement about attention, not about security.
+- **A short list of published advisories is not evidence of safety.** Noust publishes its advisories
+  on GitHub (the first, for 4.3.0, is GHSA-2h26-pjpg-8vgj); the products it is compared with have
+  many because many people look at them. Until independent people have looked at Noust, "fewer
+  advisories" would be a statement about attention, not about security.
 - **Whole classes are removed by construction; the product is not immune.** Shell injection, a route
   without a permission and an unscoped query are made hard to write and caught by tests. A logic flaw in
   an authorization rule, in a validator or in a program Noust calls is still possible.

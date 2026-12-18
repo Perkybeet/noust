@@ -120,10 +120,10 @@ class TestPromisesMadeInProse:
         assert "requires root" in page
         assert "not a multi-tenant isolation boundary" in page
 
-    def test_the_absence_of_advisories_is_not_offered_as_evidence_of_safety(
+    def test_a_short_list_of_advisories_is_not_offered_as_evidence_of_safety(
         self, page: str
     ) -> None:
-        assert "absence of published advisories is not evidence of safety" in page
+        assert "short list of published advisories is not evidence of safety" in page
 
     def test_it_says_no_independent_review_has_been_done(self, page: str) -> None:
         assert "No external penetration test has been done" in page
