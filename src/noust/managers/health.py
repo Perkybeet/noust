@@ -112,6 +112,9 @@ class HealthReport:
             None when there is none.
         env_copies: The applications' files a unit loads whose copy cannot be made (that unit
             does not start); None when there is none.
+        site_links: The sites of applications that follow any link in the files they serve
+            (Noust's until ``noust setup units`` writes them again, and the operator's); None
+            when there is none.
         names: What still has a name from before 4.0 and waits for the operator: a token a
             script still signs in with, a repository's overrides file, a site that names an
             upstream. Warnings only, each with what to change.
@@ -142,6 +145,7 @@ class HealthReport:
     unit_commands: HealthCheck | None = None
     root_tasks: HealthCheck | None = None
     env_copies: HealthCheck | None = None
+    site_links: HealthCheck | None = None
     recipes: HealthCheck | None = None
     names: HealthCheck | None = None
     descriptors: HealthCheck | None = None
@@ -168,6 +172,7 @@ class HealthReport:
                 self.unit_commands,
                 self.root_tasks,
                 self.env_copies,
+                self.site_links,
                 self.names,
                 self.console_packages,
                 self.updates,
@@ -883,6 +888,42 @@ def _check_env_copies(warnings: list[str]) -> HealthCheck | None:
     )
 
 
+def _check_site_links(warnings: list[str]) -> HealthCheck | None:
+    """
+    Name the sites that serve an application's files and follow any link there.
+
+    Args:
+        warnings: Warning list to append one sentence per site to.
+
+    Returns:
+        The check, or None when every site of an application checks the owner of its links.
+    """
+    from noust.managers.served_links import unbound_sites
+
+    try:
+        noust, operator = unbound_sites()
+    except (NoustError, OSError, sqlite3.Error) as exc:
+        return HealthCheck("Links in sites", f"Could not check: {exc}", "warning")
+    if not noust and not operator:
+        return None
+    warnings.extend(
+        f"The site of {domain} follows any link in the files it serves, so a link the application "
+        "makes can serve another application's files: run noust setup units"
+        for domain in noust
+    )
+    warnings.extend(
+        f"The site of {domain} is yours and follows any link in the files it serves: add "
+        "'disable_symlinks if_not_owner from=<the application's directory>;' beside its root "
+        "(nginx), or 'Options +SymLinksIfOwnerMatch' in a <Directory> of that directory (Apache)"
+        for domain in operator
+    )
+    return HealthCheck(
+        "Links in sites",
+        f"{len(noust) + len(operator)} site(s) follow any link in an application's files",
+        "warning",
+    )
+
+
 def _check_names(warnings: list[str]) -> HealthCheck | None:
     """
     Name what only the operator can finish of the renaming of 4.0.
@@ -1142,6 +1183,7 @@ def collect_health_report(
     unit_commands = _check_unit_commands(warnings)
     root_tasks = _check_root_tasks(warnings)
     env_copies = _check_env_copies(warnings)
+    site_links = _check_site_links(warnings)
     names = _check_names(warnings)
     console_packages = _check_console_packages(warnings)
     updates = _check_updates()
@@ -1166,6 +1208,7 @@ def collect_health_report(
         unit_commands=unit_commands,
         root_tasks=root_tasks,
         env_copies=env_copies,
+        site_links=site_links,
         names=names,
         updates=updates,
         recipes=recipes,

@@ -1853,6 +1853,20 @@ def _run_units(logger: Logger, *, remove: bool = False) -> int:
         logger.info("Every unit of Noust's was already written this way.")
     for unit, source, reason in written.unreadable:
         logger.warning(f"{unit} will not start until {source} is put right: {reason}")
+    sites = written.sites
+    for domain in sites.sites:
+        if remove:
+            logger.success(f"site of {domain}: checks links from the directory it serves down")
+        else:
+            logger.success(f"site of {domain}: follows a link only to what the link's owner owns")
+    if sites.links:
+        logger.success(
+            f"{len(sites.links)} link(s) of Noust's given to the owner of what they lead into"
+        )
+    for server, said in sites.refused.items():
+        logger.warning(f"{server} refused the sites written again, so they were put back:\n{said}")
+    for domain, reason in sites.unreadable:
+        logger.warning(f"The site of {domain} was left as it is: {reason}")
     return 0
 
 
@@ -1860,7 +1874,8 @@ def _run_units(logger: Logger, *, remove: bool = False) -> int:
 @click.option(
     "--remove",
     is_flag=True,
-    help="Load each application's .env directly again (before going back to a version before 4.4).",
+    help="Load each application's .env directly again and check a site's links from the directory "
+    "it serves down (before going back to a version before 4.4).",
 )
 @global_flags
 @pass_context
@@ -1869,9 +1884,10 @@ def units_command(ctx: Context, remove: bool) -> None:
     Write again, without starting or stopping anything, what an earlier version left in its units.
 
     An application's .env is loaded through a copy made as the account that owns it, never read by
-    systemd as root, and a one-time task records how it ended from a unit of its own. The package
-    runs this on every upgrade and the console when it starts. Safe to repeat. Run it with --remove
-    before going back to a version earlier than 4.4.
+    systemd as root, and a one-time task records how it ended from a unit of its own. The sites
+    Noust wrote follow a link under an application's directory only to what the link's owner owns
+    (tested, then reloaded). The package runs this on every upgrade and the console when it starts.
+    Safe to repeat. Run it with --remove before going back to a version earlier than 4.4.
     """
     _exit(_run_units(ctx.logger, remove=remove))
 

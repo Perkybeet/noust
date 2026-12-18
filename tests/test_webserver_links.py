@@ -29,7 +29,7 @@ import pytest
 from noust.core.runner import FakeRunner
 from noust.managers.apache_manager import ApacheManager
 from noust.managers.nginx_manager import NginxManager
-from noust.managers.siteconf.links import bind_links, is_bound
+from noust.managers.siteconf.links import bind_links, is_bound, unbind_links
 from noust.managers.webserver import APACHE_BACKEND, NGINX_BACKEND, WebServerManager
 from tests.support.webserver_managers import FakeStore
 
@@ -248,3 +248,40 @@ def test_a_deployment_on_releases_checks_from_the_applications_directory(
         assert f"root {application}/current/" in text
     else:
         assert f"<Directory {application}>\n        Options +SymLinksIfOwnerMatch" in text
+
+
+@pytest.mark.parametrize(("server", "template"), SITES)
+def test_going_back_checks_from_the_served_directory_and_nothing_above_it(
+    managers: dict[str, WebServerManager], server: str, template: str
+) -> None:
+    """Before a version that makes ``current`` root's: the rule as 4.4 wrote it before this one."""
+    kind = "nginx" if server == "nginx" else "apache"
+    text = _render(managers[server], template)
+
+    back = unbind_links(text, kind, TREE)
+
+    assert back == _without_tree(text, server)
+    assert f"from={TREE}" not in back and f"<Directory {TREE}>" not in back
+    assert unbind_links(back, kind, TREE) == back
+    assert bind_links(back, kind, TREE) == text
+
+
+def _without_tree(text: str, server: str) -> str:
+    if server == "nginx":
+        return text.replace(f"from={TREE};", "from=$document_root;")
+    return re.sub(
+        rf"\n *<Directory {re.escape(TREE)}>\n *Options \+SymLinksIfOwnerMatch\n *</Directory>",
+        "",
+        text,
+    )
+
+
+def test_going_back_leaves_a_directory_that_says_more_than_the_rule() -> None:
+    text = (
+        "<VirtualHost *:80>\n    <Directory /srv/a>\n        Options +SymLinksIfOwnerMatch\n"
+        "        Require all granted\n    </Directory>\n"
+        "    <Directory /srv/a/current>\n        Options -Indexes +SymLinksIfOwnerMatch\n"
+        "    </Directory>\n</VirtualHost>\n"
+    )
+
+    assert unbind_links(text, "apache", "/srv/a") == text

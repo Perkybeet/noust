@@ -137,6 +137,88 @@ def is_bound(text: str, kind: Kind, app_tree: str) -> bool:
     return bind_links(text, kind, app_tree) == text
 
 
+def unbind_links(text: str, kind: Kind, app_tree: str) -> str:
+    """
+    Check links from the served directory down again, as a version before 4.4 can serve.
+
+    A version before 4.4 makes ``current`` and the links of a release root's: from the
+    application's directory they would be refused, and every site with them. nginx: a
+    ``disable_symlinks`` that names the tree names ``$document_root`` again. Apache: the
+    ``<Directory <tree>>`` :func:`bind_links` wrote goes, when it says nothing else. What is checked
+    below the served directory stays.
+
+    Args:
+        text: The site.
+        kind: Its dialect.
+        app_tree: The application's directory.
+
+    Returns:
+        The site without the rule above the served directory; the same text when it has none.
+
+    Raises:
+        ParseError: The site does not parse.
+    """
+    tree_path = usable_tree(app_tree)
+    if tree_path is None:
+        return text
+    tree = parse(text, kind)
+    if kind == "nginx":
+        _unbind_nginx(tree, tree_path)
+    else:
+        _unbind_apache(tree, tree_path)
+    return tree.render()
+
+
+def _unbind_nginx(container: Tree | Block, tree: str) -> None:
+    """
+    Make every ``disable_symlinks`` that checks from the tree check from the served directory.
+
+    Args:
+        container: The tree or a block of it.
+        tree: The application's directory.
+    """
+    for node in container.children:
+        if isinstance(node, Block) and node.raw_body is None:
+            _unbind_nginx(node, tree)
+        elif (
+            isinstance(node, Directive)
+            and node.name.value == _NGINX_RULE
+            and [arg.word.value for arg in node.args] == ["if_not_owner", f"from={tree}"]
+        ):
+            node.args[1].word = _word("from=$document_root")
+
+
+def _unbind_apache(container: Tree | Block, tree: str) -> None:
+    """
+    Take out the ``<Directory <tree>>`` that only says ``Options +SymLinksIfOwnerMatch``.
+
+    Args:
+        container: The tree or a block of it.
+        tree: The application's directory.
+    """
+    for node in list(container.children):
+        if not isinstance(node, Block):
+            continue
+        said = [
+            (child.name.value, [arg.word.value for arg in child.args])
+            for child in node.children
+            if isinstance(child, Directive)
+        ]
+        if (
+            _is_directory(node)
+            and node.args[0].word.value.rstrip("/") == tree
+            and len(node.children) == 1
+            and said == [("Options", ["+" + _APACHE_OPTION])]
+        ):
+            at = container.children.index(node)
+            if at + 1 < len(container.children):
+                # The next element takes the place, blank line included, that this one had.
+                container.children[at + 1].prefix = node.prefix
+            container.children.remove(node)
+        elif node.raw_body is None:
+            _unbind_apache(node, tree)
+
+
 def _bind_nginx(container: Tree | Block, tree: str) -> None:
     """
     Write ``disable_symlinks`` beside every root and alias in the tree, in place.
