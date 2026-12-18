@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 """
-Stopping an application's Compose stack, which reads nothing of its tree (:mod:`noust.core.docker.by_name`).
+Stopping an application's Compose stack, which reads nothing of its tree: from the model it started from,
+then by its project's name (:mod:`noust.core.docker.by_name`).
 
 What is left to decide is the name of the project, and that is not read from the tree either when anything
 else says it: the store records it for every stack that is under the gate, and the label of its containers
@@ -11,6 +12,7 @@ says it for one that is not yet.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from noust.core.docker import by_name, grants, names
@@ -56,7 +58,8 @@ def project_of(deployer: DockerComposeDeployer) -> str:
 
 def run(deployer: DockerComposeDeployer, *args: str, timeout: int = STOP_TIMEOUT) -> CommandResult:
     """
-    Stop a stack, or some services of it.
+    Stop a stack, or some services of it: from the model it started from when it has the copy to stop
+    from (:func:`compose_model.stop_argv`), and always by its project's name after that.
 
     Args:
         deployer: The deployer of the stack.
@@ -66,7 +69,17 @@ def run(deployer: DockerComposeDeployer, *args: str, timeout: int = STOP_TIMEOUT
     Returns:
         The outcome.
     """
-    return by_name.run(deployer.runner, project_of(deployer), *args, timeout=timeout)
+    project = project_of(deployer)
+    first = compose_model.stop_argv(deployer, project, *args)
+    if first is not None:
+        # The hooks the stack declares before a stop run from the model it started from. What that
+        # leaves, or a model that cannot do it, is stopped by the name, as a stack with no model is.
+        tried = deployer.runner.run(first, cwd=Path("/"), timeout=timeout)
+        if not tried.success:
+            deployer.logger.warning(
+                "Compose could not stop the stack from its model; stopping it by its project's name"
+            )
+    return by_name.run(deployer.runner, project, *args, timeout=timeout)
 
 
 def take_down(

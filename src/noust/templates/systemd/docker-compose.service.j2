@@ -37,7 +37,12 @@ Environment="COMPOSE_FILE={{ esc.env_value(compose_file) }}"
 ExecStartPre={{ esc.line(gate) }}
 {% endif %}
 ExecStart={{ up }} --remove-orphans
-{# Stopping reads no file of the tree, which a container of the stack can have written since it started. #}
+{# Stopping reads no file of the tree, which a container of the stack can have written since it started:
+    from the model the stack started from, when it has the copy to stop from (its failure ignored), and
+    then by the project's name, whatever that left. #}
+{% if stop_first %}
+ExecStop=-{{ esc.line(stop_first) }}
+{% endif %}
 {% if stop_command %}
 ExecStop={{ esc.line(stop_command) }}
 {% else %}

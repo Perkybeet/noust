@@ -157,6 +157,104 @@ class TestTheUnit:
             compose_model.unit_command(PROJECT, "up", "-d")
 
 
+class TestTheStop:
+    def test_the_unit_stops_from_the_model_and_then_by_the_name_whatever_that_left(self) -> None:
+        by_name = f"/usr/bin/env -u COMPOSE_FILE /usr/bin/docker compose -p {PROJECT} --env-file /dev/null down"
+        unit = _render(
+            compose_project=PROJECT,
+            gate=GATE,
+            stop_command=by_name,
+            **compose_model.unit_commands(PROJECT),
+        ).splitlines()
+
+        assert [line for line in unit if line.startswith("ExecStop=")] == [
+            f"ExecStop=-{compose_model.stop_unit_command(PROJECT)}",
+            f"ExecStop={by_name}",
+        ]
+        assert f"-f {compose_model.stop_path(PROJECT)} " in compose_model.stop_unit_command(PROJECT)
+
+    def test_a_model_without_a_provider_is_kept_as_the_copy_it_stops_from(
+        self, tmp_path: Path, store: NoustStore
+    ) -> None:
+        deployer = _deployer(tmp_path, store, _model("/srv/data"))
+
+        compose_model.write(deployer, _model("/srv/data"))
+
+        kept = compose_model.stop_path(PROJECT)
+        assert json.loads(kept.read_text()) == _model("/srv/data")
+        assert stat.S_IMODE(kept.stat().st_mode) == 0o600
+
+    def test_a_model_with_a_provider_stops_by_the_name_alone(
+        self, tmp_path: Path, store: NoustStore
+    ) -> None:
+        deployer = _deployer(tmp_path, store, _model("/srv/data"))
+        compose_model.write(deployer, _model("/srv/data"))
+        provided = _model("/srv/data")
+        # Compose runs it on down too, and a relative path finds it in the tree.
+        provided["services"]["db"] = {"provider": {"type": "./provider.sh"}}
+
+        compose_model.write(deployer, provided)
+
+        assert not compose_model.stop_path(PROJECT).exists()
+        assert compose_model.stop_argv(deployer, PROJECT, "down") is None
+        assert compose_model.model_path(PROJECT).exists()
+
+    def test_a_stack_is_stopped_from_its_model_first_and_by_its_name_after(
+        self, tmp_path: Path, store: NoustStore
+    ) -> None:
+        deployer = _deployer(tmp_path, store, _model("/srv/data"))
+        compose_model.write(deployer, _model("/srv/data"))
+
+        compose_stop.run(deployer, "stop", "web")
+
+        stops = [c for c in deployer.runner.calls if c[:2] == ("docker", "compose")]
+        assert stops[0][stops[0].index("-f") + 1] == str(compose_model.stop_path(PROJECT))
+        assert stops[0][-2:] == ("stop", "web")
+        assert stops[1] == (
+            "docker",
+            "compose",
+            "-p",
+            PROJECT,
+            "--env-file",
+            "/dev/null",
+            "stop",
+            "web",
+        )
+
+    def test_a_stop_from_the_model_that_fails_is_still_stopped_by_its_name(
+        self, tmp_path: Path, store: NoustStore
+    ) -> None:
+        deployer = _deployer(tmp_path, store, _model("/srv/data"))
+        compose_model.write(deployer, _model("/srv/data"))
+        deployer.runner.script(["docker", "compose", "-p", PROJECT, "-f"], exit_code=1, stderr="no")
+
+        result = compose_stop.run(deployer, "down")
+
+        assert result.success
+        assert deployer.runner.calls[-1][-3:] == ("--env-file", "/dev/null", "down")
+
+    def test_without_a_model_a_stack_is_stopped_by_its_name_alone(
+        self, tmp_path: Path, store: NoustStore
+    ) -> None:
+        deployer = _deployer(tmp_path, store, _model("/srv/data"))
+
+        compose_stop.run(deployer, "down")
+
+        assert [c for c in deployer.runner.calls if c[:2] == ("docker", "compose")] == [
+            ("docker", "compose", "-p", PROJECT, "--env-file", "/dev/null", "down")
+        ]
+
+    def test_a_refused_judgement_leaves_nothing_to_stop_from(
+        self, tmp_path: Path, store: NoustStore
+    ) -> None:
+        deployer = _deployer(tmp_path, store, _model("/srv/data"))
+        compose_model.write(deployer, _model("/srv/data"))
+
+        compose_model.forget(PROJECT)
+
+        assert not compose_model.stop_path(PROJECT).exists()
+
+
 class TestWhereTheModelIsKept:
     def test_outside_every_directory_that_is_copied_or_exported(self) -> None:
         # The module as a server loads it, not as this suite redirects it.
@@ -195,6 +293,7 @@ class TestWhereTheModelIsKept:
         compose_stop.take_down(deployer, "down", "--remove-orphans")
 
         assert not compose_model.model_path(PROJECT).exists()
+        assert not compose_model.stop_path(PROJECT).exists()
         assert not compose_model.env_path(PROJECT).exists()
 
 

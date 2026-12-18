@@ -529,7 +529,8 @@ class TestWhatTakingTheGateOutWillNotTouch:
         path = units / f"{OUTSIDE.replace('.', '-')}.service"
         path.write_text(path.read_text() + "ExecStartPre=/usr/bin/true\n# my own note\n")
         project = OUTSIDE.replace(".", "-")
-        # A Noust without the gate has nothing that writes the model: its start reads the files.
+        # A Noust without the gate has nothing that writes the model: its start reads the files, and it
+        # is stopped by its project's name alone.
         before_the_gate = {
             "ExecStart=": f"ExecStart=/usr/bin/docker compose -p {project} up -d --remove-orphans",
             "ExecReload=": (
@@ -546,7 +547,7 @@ class TestWhatTakingTheGateOutWillNotTouch:
                 line,
             )
             for line in path.read_text().split("\n")
-            if " app compose gate " not in line
+            if " app compose gate " not in line and not line.startswith("ExecStop=-")
         )
 
         compose_upgrade.remove_gates(store=store, runner=machine)

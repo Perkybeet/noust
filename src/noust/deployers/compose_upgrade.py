@@ -100,6 +100,16 @@ _MODEL_RELOAD = re.compile(
     r"ExecReload=/usr/bin/docker compose -p (?P<project>\S+) -f \S+ --project-directory \. "
     r"--env-file \S+ up -d --remove-orphans --build"
 )
+#: The stop from the model that comes before the stop by the project's name (:func:`compose_model.stop_unit_command`).
+_MODEL_STOP = re.compile(
+    r"ExecStop=-/usr/bin/docker compose -p (?P<project>\S+) -f \S+ --project-directory \. "
+    r"--env-file \S+ down"
+)
+#: The stop by the project's name (:func:`by_name.unit_line`).
+_BY_NAME_STOP = re.compile(
+    r"ExecStop=/usr/bin/env -u COMPOSE_FILE /usr/bin/docker compose -p (?P<project>\S+) "
+    r"--env-file /dev/null down"
+)
 #: A line of a unit that runs the gate, in either place and in either form: the command itself (what the
 #: first 4.3 builds wrote, which stops a start for ever once Noust is removed) or the line that only
 #: runs it where it exists (:func:`compose_privileges.unit_gate`).
@@ -405,7 +415,8 @@ def stopping_by_name(text: str) -> str:
 
 def starting_from_model(text: str) -> str:
     """
-    Write into the text of a stack's unit the start and the rebuild from the model the gate judged.
+    Write into the text of a stack's unit the start and the rebuild from the model the gate judged, and the
+    stop from it before the stop by the project's name.
 
     Only the lines the template wrote are touched, and only in a unit that has the gate, which is what
     writes the model they read.
@@ -423,23 +434,30 @@ def starting_from_model(text: str) -> str:
     if not any(_GATE_PRE.fullmatch(line) for line in lines):
         return text
 
-    def starting(line: str) -> str:
+    stops_from_model = any(_MODEL_STOP.fullmatch(line) for line in lines)
+
+    def starting(line: str) -> list[str]:
         start, reload = _START.fullmatch(line), _RELOAD.fullmatch(line)
+        stop = _BY_NAME_STOP.fullmatch(line)
         if start is not None and start.group("project"):
             up = compose_model.unit_command(start.group("project"), "up", "-d")
-            return f"ExecStart={up} --remove-orphans"
+            return [f"ExecStart={up} --remove-orphans"]
         if reload is not None and reload.group("project"):
             up = compose_model.unit_command(reload.group("project"), "up", "-d")
-            return f"ExecReload={up} --remove-orphans --build"
-        return line
+            return [f"ExecReload={up} --remove-orphans --build"]
+        if stop is not None and not stops_from_model:
+            first = compose_model.stop_unit_command(stop.group("project"))
+            return [f"ExecStop=-{first}", line]
+        return [line]
 
-    return "\n".join(starting(line) for line in lines)
+    return "\n".join(kept for line in lines for kept in starting(line))
 
 
 def _from_the_files(line: str) -> str | None:
     """
-    Say what a line of a stack's unit is without the gate: the gate's lines go, and a start or a rebuild
-    from the judged model reads the files again, as the template wrote it before the gate.
+    Say what a line of a stack's unit is without the gate: the gate's lines and the stop from the judged
+    model go, and a start or a rebuild from it reads the files again, as the template wrote it before the
+    gate.
 
     Args:
         line: One line of the unit, without its newline.
@@ -447,7 +465,7 @@ def _from_the_files(line: str) -> str | None:
     Returns:
         The line to keep, or None to delete it.
     """
-    if is_gate_line(line):
+    if is_gate_line(line) or _MODEL_STOP.fullmatch(line):
         return None
     start, reload = _MODEL_START.fullmatch(line), _MODEL_RELOAD.fullmatch(line)
     if start is not None:

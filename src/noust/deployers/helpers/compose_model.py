@@ -19,6 +19,12 @@ The model holds the stack's resolved variables, its secrets among them. It is wr
 application (:func:`forget`). It is never logged.
 
 A judgement that refuses leaves no model: the one of before is removed, and nothing starts from it.
+
+A stack is stopped from the same model, so the hooks it declares before a stop run, and then by the name
+of its project whatever that left (:mod:`noust.core.docker.by_name`). Only a model that runs nothing of
+the tree when it is taken down gets the copy it is stopped from (:func:`stop_path`): Compose runs a
+service's ``provider`` on ``down``, and a provider names a program that a relative path finds in the tree.
+Such a stack is stopped by its name alone.
 """
 
 from __future__ import annotations
@@ -55,6 +61,10 @@ __all__ = [
     "problem_of",
     "recreated_by_the_model",
     "recreations",
+    "stop_argv",
+    "stop_path",
+    "stop_unit_command",
+    "stops_without_the_tree",
     "unit_command",
     "unit_commands",
     "write",
@@ -63,6 +73,8 @@ __all__ = [
 MODEL_SUFFIX = ".json"
 ENV_SUFFIX = ".env"
 RECREATE_SUFFIX = ".recreate"
+#: The copy of the model a stack is stopped from.
+STOP_SUFFIX = ".stop.json"
 
 #: A Compose project's name, as Compose itself accepts it: the name of a file of the directory.
 _PROJECT = re.compile(r"[a-z0-9][a-z0-9_-]*")
@@ -99,6 +111,38 @@ def model_path(project: str) -> Path:
         ValueError: The name is not one Compose accepts.
     """
     return paths.compose_models_dir() / f"{_project(project)}{MODEL_SUFFIX}"
+
+
+def stop_path(project: str) -> Path:
+    """
+    Name the copy of the model a stack is stopped from, which only a stack it is safe for has.
+
+    Args:
+        project: The stack's Compose project.
+
+    Returns:
+        ``<models directory>/<project>.stop.json``.
+
+    Raises:
+        ValueError: The name is not one Compose accepts.
+    """
+    return paths.compose_models_dir() / f"{_project(project)}{STOP_SUFFIX}"
+
+
+def stops_without_the_tree(model: Mapping[str, Any]) -> bool:
+    """
+    Say whether taking a stack down from its model runs nothing of its tree.
+
+    Args:
+        model: The model, as judged.
+
+    Returns:
+        False when a service has a ``provider``, which Compose runs on ``down``.
+    """
+    services = model.get("services")
+    if not isinstance(services, Mapping):
+        return True
+    return not any(isinstance(data, Mapping) and "provider" in data for data in services.values())
 
 
 def env_path(project: str) -> Path:
@@ -218,7 +262,12 @@ def write(
     fs.make_dir(paths.compose_models_dir(), mode=0o700, parents=True)
     fs.chmod(paths.compose_models_dir(), 0o700)
     target = model_path(named)
-    fs.write_text(target, json.dumps(model, indent=1, sort_keys=True) + "\n", mode=0o600)
+    text = json.dumps(model, indent=1, sort_keys=True) + "\n"
+    fs.write_text(target, text, mode=0o600)
+    if stops_without_the_tree(model):
+        fs.write_text(stop_path(named), text, mode=0o600)
+    else:
+        fs.remove(stop_path(named), missing_ok=True)
     profiles = ",".join(active_profiles(deployer))
     fs.write_text(env_path(named), f"COMPOSE_PROFILES={profiles}\n", mode=0o600)
     # What is about to start is what the forecast announced.
@@ -290,7 +339,8 @@ def recreations() -> dict[str, list[str]]:
 
 def forget(project: str | None, *, fs: FileSystem | None = None) -> None:
     """
-    Remove a stack's model and its ``.env``: the application is gone, or its judgement refused.
+    Remove a stack's model, the copy it is stopped from and its ``.env``: the application is gone, or its
+    judgement refused (it is then stopped by its name alone).
 
     Args:
         project: The stack's Compose project; nothing is done for None.
@@ -300,6 +350,7 @@ def forget(project: str | None, *, fs: FileSystem | None = None) -> None:
         return
     fs = fs or get_fs()
     fs.remove(model_path(project), missing_ok=True)
+    fs.remove(stop_path(project), missing_ok=True)
     fs.remove(env_path(project), missing_ok=True)
     fs.remove(forecast_path(project), missing_ok=True)
 
@@ -470,14 +521,14 @@ def _unit_line(project: str, model: Path, *args: str) -> str:
 
 def unit_commands(project: str | None) -> dict[str, str]:
     """
-    Write what the unit of a stack with the gate starts it with, for its template.
+    Write what the unit of a stack with the gate starts it and stops it with, for its template.
 
     Args:
         project: The stack's Compose project; None for a stack without the gate, or without a project
             the store records, which starts from its files as it always did.
 
     Returns:
-        ``start_command`` for the template; nothing for None.
+        ``start_command`` and ``stop_first`` for the template; nothing for None.
 
     Raises:
         ValueError: The project or the directory of the models cannot be written into the line of a
@@ -485,7 +536,63 @@ def unit_commands(project: str | None) -> dict[str, str]:
     """
     if project is None:
         return {}
-    return {"start_command": unit_command(project, "up", "-d")}
+    return {
+        "start_command": unit_command(project, "up", "-d"),
+        "stop_first": stop_unit_command(project),
+    }
+
+
+def stop_unit_command(project: str) -> str:
+    """
+    Write the line of a stack's unit that takes it down from its model, before the stop by its name.
+
+    The unit runs it with its failure ignored: a stack with no copy to stop from (its model has a
+    provider, or its judgement refused) is stopped by its name alone, by the line after it.
+
+    Args:
+        project: The stack's Compose project.
+
+    Returns:
+        What follows ``ExecStop=-``.
+
+    Raises:
+        ValueError: The project or the directory of the models cannot be written into the line of a
+            unit.
+    """
+    return _unit_line(project, stop_path(project), "down")
+
+
+def stop_argv(deployer: DockerComposeDeployer, project: str, *args: str) -> list[str] | None:
+    """
+    Build the command that stops a stack from its model, when it has the copy to stop from.
+
+    Args:
+        deployer: The deployer of the stack.
+        project: The stack's Compose project.
+        *args: ``down`` or ``stop`` and its arguments.
+
+    Returns:
+        The argument vector; None for a stack that is stopped by its name alone.
+    """
+    try:
+        target = stop_path(project)
+    except ValueError:
+        return None
+    if not target.is_file():
+        return None
+    return [
+        "docker",
+        "compose",
+        "-p",
+        project,
+        "-f",
+        str(target),
+        "--project-directory",
+        str(deployer.app_path),
+        "--env-file",
+        str(env_path(project)),
+        *args,
+    ]
 
 
 def _hashes(output: str) -> dict[str, str]:

@@ -536,15 +536,15 @@ def gate_command(deployer: DockerComposeDeployer, project: str | None) -> str | 
 
 def unit_lines(deployer: DockerComposeDeployer, project: str | None) -> dict[str, Any]:
     """
-    Write what the template of a stack's unit is given for the gate and the start.
+    Write what the template of a stack's unit is given for the gate, the start and the stop.
 
     Args:
         deployer: The deployer of the stack.
         project: What the unit passes with ``-p``; None for a stack that leaves it to Compose.
 
     Returns:
-        ``gate`` (:func:`gate_command`) and, for a stack with the gate and a project, the start from the
-        model the gate writes (:func:`compose_model.unit_commands`).
+        ``gate`` (:func:`gate_command`) and, for a stack with the gate and a project, the start and the
+        stop from the model the gate writes (:func:`compose_model.unit_commands`).
 
     Raises:
         ValueError: As :func:`unit_gate` and :func:`compose_model.unit_command`.
