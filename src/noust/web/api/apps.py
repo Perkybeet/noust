@@ -1082,9 +1082,6 @@ def create_app(
             instance=body.database.instance,
         )
 
-    # A name is taken whoever owns it: a domain is one per server.
-    require_free_name(domain)
-
     # Where it will live, and whether the caller may manage applications there.
     target = resolve_target_for(
         request,
@@ -1094,6 +1091,9 @@ def create_app(
         environment=body.environment,
         permission=Permission.APPS_MANAGE,
     )
+    # A name is taken whoever owns it: a domain is one per server, and what hangs under another
+    # team's is that team's to give.
+    require_free_name(domain, target.team_id)
 
     if body.port is not None:
         port: int | None = PortClaims().validated(body.port)

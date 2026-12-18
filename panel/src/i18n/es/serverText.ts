@@ -2044,6 +2044,10 @@ export const serverText: Catalog<typeof en> = {
     app_exists: {
       text: "Ya hay una aplicación en {domain}",
     },
+    unavailable: {
+      text: "El nombre {name} no está disponible",
+      hint: "Elige un nombre que cuelgue de una de tus aplicaciones o que no tenga nadie. Quien administra este servidor puede dar cualquier nombre.",
+    },
     unit_reserved: {
       text: "El nombre {unit} no está libre para una aplicación",
       hint: "Es el de una unidad de Noust o del sistema, esté instalada aquí o no. Crea la aplicación con otro nombre.",

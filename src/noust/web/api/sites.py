@@ -40,6 +40,7 @@ from noust.core.server_text import say
 from noust.core.store import get_store
 from noust.core.teams import TeamStore, ownership_target, scoped_store
 from noust.managers.apache_manager import ApacheManager
+from noust.managers.app_names import require_name_for
 from noust.managers.nginx_manager import NginxManager
 from noust.managers.site_history import Drift
 from noust.managers.site_topology import TopologyProbe, default_probe, include_reader
@@ -938,6 +939,7 @@ def create_site(
 
     if manager.site_exists(domain):
         raise HTTPException(status_code=409, detail=f"Site already exists: {domain}")
+    require_name_for(domain, target.team_id, Permission.APPS_MANAGE)
     if data.template not in _TEMPLATES_WITHOUT_PORT:
         require_ports(session, [data.port])
 

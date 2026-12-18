@@ -102,6 +102,7 @@ from noust.core.exceptions import (
 from noust.core.exceptions import (
     PermissionError as NoustPermissionError,
 )
+from noust.core.permission_catalog import Permission
 from noust.core.sealing import SealError, SecretsLockedError, WrongPassphraseError
 from noust.core.server_text import say
 from noust.core.teams import (
@@ -111,6 +112,7 @@ from noust.core.teams import (
     TeamNotFoundError,
     scoped_store,
 )
+from noust.managers.app_names import require_name_for
 from noust.terminal.recording import RecordingNotFound
 from noust.terminal.sessions import TerminalDisabledError, TerminalGone, TerminalLimitError
 from noust.terminal.tickets import TicketRefused
@@ -1130,19 +1132,23 @@ def strict_domain(value: str) -> str:
     return normalised
 
 
-def require_free_name(domain: str) -> None:
+def require_free_name(domain: str, team_id: int | None) -> None:
     """
-    Refuse a domain that is an application's, or that would name one after a unit that is not its.
+    Refuse a domain that is an application's, another team's to give, or would name one after a unit that is not its.
 
     Args:
         domain: The domain of an application about to be created.
+        team_id: The team it is created in.
 
     Raises:
         HTTPException: 409 when an application answers on it, whoever owns it.
+        DomainConflictError: 409 ``names.unavailable`` when it is, or hangs under, a name of what
+            another team has, and the caller does not run the server.
         ValidationError: Its unit would be one of Noust's or of the system's.
     """
     if scoped_store().domain_is_taken(domain):
         raise refusal(409, say("names.app_exists", domain=domain))
+    require_name_for(domain, team_id, Permission.APPS_MANAGE)
     validate_new_app(domain)
 
 

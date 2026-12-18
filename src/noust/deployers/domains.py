@@ -78,6 +78,7 @@ from noust.core.store import App, DomainKind, DomainRecord, get_store
 from noust.deployers.helpers.site import ServesDomains, is_operator_site
 from noust.deployers.registry import get_deployer
 from noust.managers import trusted_proxies
+from noust.managers.app_names import require_name_for, team_of
 from noust.managers.dns.provider import is_public_address
 from noust.managers.dns.resolver import Transport
 from noust.managers.dns.resolver import resolve as dns_resolve
@@ -246,7 +247,8 @@ def add_domain(
     Raises:
         NoustError: When the application is unknown.
         DomainError: When the name is not a domain or ``kind`` is ``primary``.
-        DomainConflictError: When the name belongs to another application,
+        DomainConflictError: When the name is not available to the application's team (another
+            team's application has it or a name above it), when it belongs to another application,
             to this one in another role, has a site of its own, or another site
             answers on it and ``force`` is not set. Adding a name this
             application already has in the same role is not an error: the site
@@ -294,8 +296,10 @@ def _add_domain(
     log = logger or Logger(verbose=verbose)
     app = _application(app_domain)
     name = validate_server_name(domain)
-    deployer = _site_deployer(app, verbose=verbose)
     store = get_store()
+    # Before anything is recorded, served or published for it, the DNS record included.
+    require_name_for(name, team_of(app.domain, store), Permission.APPS_MANAGE, store=store)
+    deployer = _site_deployer(app, verbose=verbose)
     manager = deployer.webserver_manager()
 
     if not is_wildcard(name) and name != app.domain and manager.site_exists(name):

@@ -2055,6 +2055,10 @@ export const serverText = {
     app_exists: {
       text: "Application already exists: {domain}",
     },
+    unavailable: {
+      text: "{name} is not available",
+      hint: "Choose a name under one of your applications, or one nobody has. An administrator of this server can give any name.",
+    },
     unit_reserved: {
       text: "{unit} is not an application's name to take",
       hint: "A unit of that name is Noust's or the system's, installed here or not. Create the application under another name.",

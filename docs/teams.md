@@ -441,6 +441,7 @@ holds the permission in brackets names anything; a team's member names what its 
 | Asked for | A team's member may name |
 |---|---|
 | The account an application signs in to a database with (`secrets.reveal`) | One of its own, or one whose secrets it may read where it is used |
+| The name of a new application, a site or an alias (`apps.manage`) | One nobody has, or one under a name of its own team's. One that is, or hangs under, a name of another team's (or of something of no team) is answered `409` with `names.unavailable`, whose it is unsaid, before any record is made or published |
 | A DNS record (`server.manage`) | A name of the application or a free one under them, pointed at this server. A record that was already there is replaced by the server's administrator |
 | A certificate's names and webroot (`apps.manage`) | The names of the application or free ones under them, proven in Noust's own webroot |
 | The port of a site, of a prefix or of a name (`apps.manage`) | One that an application it manages answers on; for a name, the application's own |

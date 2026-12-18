@@ -14,7 +14,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from noust.core.config import SYSTEMD_DIR
+from noust.core.permission_catalog import Permission
 from noust.core.store import App, NoustStore, Service, Site
+from noust.core.teams import Scope, ScopedStore, TeamStore
+from noust.core.teams.ownership import bound_target
+from noust.managers.app_names import require_name_for
 from noust.validators.names import validate_new_app
 
 
@@ -112,10 +116,16 @@ class StoreRegistrar:
         Raises:
             ValidationError: A new application would take the name of a unit of Noust's or the
                 system's.
+            DomainConflictError: A new application's name is, or hangs under, a name another team
+                has, and whoever asked for it does not run the server.
         """
         existing = self.store.get_app(domain)
         if existing is None:
             validate_new_app(domain)
+            # Every way an application arrives ends here, a job asked by a person of a team included.
+            require_name_for(
+                domain, self._team_of_new_row(), Permission.APPS_MANAGE, store=self.store
+            )
         app = App(
             id=existing.id if existing else None,
             domain=domain,
@@ -161,6 +171,15 @@ class StoreRegistrar:
             self.store.set_app_health(created.domain, path=path, expect=expect, timeout=timeout)
             created.health_path, created.health_expect, created.health_timeout = initial_health
         return created
+
+    def _team_of_new_row(self) -> int | None:
+        """
+        Returns:
+            The team a row created now goes to: the one the job was queued for, else the default.
+        """
+        bound = bound_target()
+        project = bound[0] if bound else TeamStore(self.store).default_target().project_id
+        return ScopedStore(Scope.everything(), self.store).team_of_project(project)
 
     def register_site(
         self,

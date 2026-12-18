@@ -1198,6 +1198,7 @@ export const SERVER_TEXT = {
   "names.rule.dashes": { text: ["max"], hint: null, commands: [] },
   "names.rule.underscores": { text: ["max"], hint: null, commands: [] },
   "names.rule.words": { text: ["max"], hint: null, commands: [] },
+  "names.unavailable": { text: ["name"], hint: [], commands: [] },
   "names.unit_reserved": { text: ["unit"], hint: [], commands: [] },
   "networks.finding.default_bridge": { text: [], hint: null, commands: [] },
   "networks.finding.host": { text: [], hint: null, commands: [] },
