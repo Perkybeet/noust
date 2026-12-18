@@ -24,6 +24,7 @@ from noust.core.logger import Logger
 from noust.core.logsafe import open_log
 from noust.managers import console_service
 from noust.web.auth import SecurityConfig
+from tests.support.console_patch_support import patch_console
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -109,9 +110,7 @@ class TestTheBackgroundConsole:
         impostor(logs / "web.log", elsewhere)
         monkeypatch.setattr(paths, "LOG_DIR", logs)
         monkeypatch.setattr(os, "fork", lambda: pytest.fail("it started"))
-        monkeypatch.setattr(
-            console_service, "_issue_token", lambda config: pytest.fail("a token was issued")
-        )
+        patch_console(monkeypatch, "_issue_token", lambda config: pytest.fail("a token was issued"))
 
         code = console_service._start_daemon(
             SecurityConfig(host="127.0.0.1", port=8081), verbose=False

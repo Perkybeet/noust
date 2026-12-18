@@ -41,6 +41,7 @@ secret = hooks_tests.secret
 app = hooks_tests.app
 client = hooks_tests.client
 queued = hooks_tests.queued
+fresh_delivery_cache = hooks_tests.fresh_delivery_cache
 
 
 def sign(secret: str, body: bytes) -> str:
