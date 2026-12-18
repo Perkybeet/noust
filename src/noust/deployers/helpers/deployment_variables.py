@@ -24,10 +24,12 @@ Where each kind of variable goes for each type of application (and what is refus
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 
+from noust.core.command_environment import for_docker_as_root
 from noust.core.exceptions import NoustError
 from noust.core.fs import DryRunFileSystem, FileSystem
 from noust.core.logger import Logger
@@ -45,6 +47,8 @@ from noust.deployers.helpers.env_variables import (
     EnvironmentPlan,
     record_given,
 )
+
+_log = logging.getLogger(__name__)
 
 #: Failures while recording what the variables are made of: reported, never fatal. The ``.env``
 #: on disk is the truth; the row only lets the next deploy resolve a reference again.
@@ -73,9 +77,18 @@ class BuildEnvironment:
         Returns:
             The environment of a process that reads the ``.env`` itself (``docker compose``):
             what is added, and each hidden name set to empty, because a name that is merely
-            absent would be filled from the file.
+            absent would be filled from the file. ``docker compose`` runs as root, so a name
+            Docker reads for itself or one that changes what a program loads is not passed
+            (:func:`~noust.core.command_environment.for_docker_as_root`), and is said in the log.
         """
-        return {**self.extra, **dict.fromkeys(self.hidden, "")}
+        kept, left = for_docker_as_root({**self.extra, **dict.fromkeys(self.hidden, "")})
+        if left:
+            _log.warning(
+                "Not given to docker compose, which runs as root: %s. Docker reads them for "
+                "itself; give the build what it needs under another name.",
+                ", ".join(sorted(left)),
+            )
+        return kept
 
 
 #: What the build of an application nothing is known of yet is given: what it asked for, no more.

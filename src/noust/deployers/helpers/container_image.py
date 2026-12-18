@@ -41,6 +41,7 @@ from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 
+from noust.core.command_environment import for_docker_as_root
 from noust.core.container_store import (
     ContainerSettings,
     build_secret_name,
@@ -656,12 +657,19 @@ class ImageBuilder:
             ]
             for name, value in plain_values.items():
                 prepare += ["--env", f"{name}={value}"]
-            for name in secret_values:
+            # Railpack runs as root: what would choose what it loads or runs is not given to it,
+            # nor named to it. The build still gets every value, through the secrets below.
+            analysed_env, left = for_docker_as_root(secret_values)
+            for name in analysed_env:
                 prepare += ["--env", name]
+            if left:
+                self.logger.warning(
+                    f"Not given to railpack prepare, which runs as root: {', '.join(left)}"
+                )
             analysed = self.runner.stream(
                 prepare,
                 on_line=self.logger.output,
-                env=secret_values,
+                env=analysed_env,
                 timeout=PLAN_TIMEOUT,
                 secrets=list(secret_values.values()),
                 # It reads a repository nobody here wrote: not with Noust's own environment.

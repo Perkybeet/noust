@@ -93,7 +93,7 @@ from pathlib import Path
 from typing import IO, Any, Literal
 
 from noust.core import paths, rehearsal_scope
-from noust.core.command_environment import command_environment
+from noust.core.command_environment import command_environment, switched
 from noust.core.exceptions import ConfigError, NoustError
 from noust.core.fd_wait import wait_readable
 
@@ -2573,13 +2573,12 @@ class SubprocessRunner(CommandRunner):
             for logging and for the result.
         """
         args = _validate(argv)
-        redacted = _redact(args, secrets)
-        if user is not None:
-            prefix = runuser_prefix(user)
-            args = [*prefix, *args]
-            redacted = (*prefix, *redacted)
         base = clean_environment(os.environ) if clean_env else os.environ
         run_env = command_environment(argv, base, env)
+        if user is not None:
+            own = os.environ.get("PATH") or SANDBOX_PATH
+            args, run_env = switched(runuser_prefix(user), args, run_env, root_path=own)
+        redacted = _redact(args, secrets)
         if self._on_command is not None:
             self._on_command(redacted)
         return args, run_env, redacted
@@ -3328,13 +3327,13 @@ class SubprocessRunner(CommandRunner):
 
             cleanup = [remove_environment, forget_unit]
         else:
-            inner = _validate(argv)
-            args = inner if user is None else [*runuser_prefix(user), *inner]
+            args = _validate(argv)
+            run_env = {**clean_environment(os.environ, PTY_ENV_ALLOW), **(env or {})}
+            if user is not None:
+                own = os.environ.get("PATH") or SANDBOX_PATH
+                args, run_env = switched(runuser_prefix(user), args, run_env, root_path=own)
             redacted = _redact(args, secrets)
             _cancel_scope(redacted)
-            run_env = clean_environment(os.environ, PTY_ENV_ALLOW)
-            if env:
-                run_env.update(env)
             account = user
             if self._on_command is not None:
                 self._on_command(redacted)
@@ -4076,7 +4075,7 @@ class FakeRunner(CommandRunner):
         """
         args = _validate(argv)
         if user is not None:
-            args = [*runuser_prefix(user), *args]
+            args, _ = switched(runuser_prefix(user), args, env or {})
         recorded = tuple(args)
         inner = self._inner_argv
         # Like the real runner: a command of a cancelled operation never runs,
