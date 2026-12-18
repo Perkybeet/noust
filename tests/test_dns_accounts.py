@@ -15,13 +15,13 @@ from __future__ import annotations
 import io
 import json
 import stat
-import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from noust.core import rehearsal_egress
 from noust.core.certificate_store import CertificateSettings, CertificateStore
 from noust.core.dns_store import DnsStore
 from noust.core.exceptions import CertificateError, NoustError, ValidationError
@@ -474,5 +474,6 @@ def test_a_name_with_an_empty_label_is_never_sent() -> None:
 
 
 def test_stdlib_urllib_is_what_the_client_uses_by_default() -> None:
-    assert CloudflareClient(TOKEN)._rest._opener is urllib.request.urlopen
+    # urllib's own urlopen, behind the door every request of a rehearsal passes.
+    assert CloudflareClient(TOKEN)._rest._opener is rehearsal_egress.urlopen
     assert stat is not None and io is not None

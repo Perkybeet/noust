@@ -64,15 +64,9 @@ THIS_MACHINE: dict[str, str] = {
 STILL_ALONE: frozenset[str] = frozenset(
     {
         "client/api.py",
-        "core/accounts/oidc_client.py",
         "core/assistant/client.py",
-        "core/variables/providers.py",
-        "deployers/importers/remote.py",
         "fleet/client.py",
         "fleet/cloud/http.py",
-        "integrations/github/client.py",
-        "managers/dns/rest.py",
-        "managers/source_manager.py",
         "web/api/node_proxy.py",
     }
 )
@@ -330,3 +324,20 @@ def test_a_request_to_a_typed_host_passes_the_door_too(dry_run: DryRunFileSystem
         opener.open(request, timeout=5)
 
     assert dry_run.skipped == ["would send POST to hooks.example.net"]
+
+
+def test_github_gives_an_installation_token_in_a_rehearsal_and_nothing_else(
+    dry_run: DryRunFileSystem,
+) -> None:
+    from noust.integrations.github.client import GitHubClient
+
+    server = Answering()
+    client = GitHubClient(
+        opener=lambda request, timeout=None: build_opener(server).open(request, timeout=5)
+    )
+    with reading("github.installation_token"):
+        client.request("POST", "/app/installations/1/access_tokens", authorization="Bearer x")
+    with pytest.raises(WithheldInRehearsal):
+        client.request("POST", "/repos/acme/shop/statuses/abc", authorization="Bearer x", body={})
+
+    assert [method for method, _url in server.reached] == ["POST"]

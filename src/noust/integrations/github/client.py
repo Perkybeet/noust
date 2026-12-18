@@ -27,6 +27,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 
 from noust import __version__
+from noust.core import rehearsal_egress
 from noust.core.exceptions import IntegrationError
 from noust.core.github_host import api_url, configured_host, require_reachable
 from noust.core.outbound import UnsafePath, api_path, path_segment
@@ -162,7 +163,7 @@ class GitHubClient:
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
-        self._opener: Opener = opener or urllib.request.urlopen
+        self._opener: Opener = opener or rehearsal_egress.urlopen
 
     def request(
         self,

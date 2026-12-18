@@ -28,7 +28,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 
 from noust import __version__
-from noust.core import notifier
+from noust.core import notifier, rehearsal_egress
 from noust.core.exceptions import IntegrationError, ValidationError
 from noust.core.outbound import UnsafePath, api_path
 
@@ -132,7 +132,7 @@ class RemoteClient:
         self._hints = dict(hints or {})
         self.platform = platform
         self.timeout = timeout
-        self._opener: Opener = opener or urllib.request.build_opener(_NoRedirects).open
+        self._opener: Opener = opener or rehearsal_egress.build_opener(_NoRedirects).open
         self._guarded = opener is None
 
     def add_header(self, name: str, value: str) -> None:

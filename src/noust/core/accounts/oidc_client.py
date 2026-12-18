@@ -40,6 +40,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qsl, quote_plus, urlencode, urlsplit, urlunsplit
 
 from noust import __version__
+from noust.core import rehearsal_egress
 from noust.core.accounts.oidc_jose import (
     SUPPORTED_ALGORITHMS,
     JwtError,
@@ -95,7 +96,7 @@ class OidcHttp:
 
     def __init__(self, *, timeout: float = REQUEST_TIMEOUT, opener: Opener | None = None) -> None:
         self.timeout = timeout
-        self._opener: Opener = opener or urllib.request.build_opener(_NoRedirects).open
+        self._opener: Opener = opener or rehearsal_egress.build_opener(_NoRedirects).open
 
     def get_json(
         self, url: str, *, bearer: str | None = None, headers: Mapping[str, str] | None = None

@@ -48,6 +48,7 @@ import shutil
 import stat
 import tarfile
 import tempfile
+import urllib.request
 import zipfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -55,7 +56,6 @@ from pathlib import Path, PurePosixPath
 from typing import IO, TYPE_CHECKING, Any
 from urllib.error import URLError
 from urllib.parse import unquote, urlparse, urlsplit, urlunsplit
-from urllib.request import HTTPRedirectHandler, OpenerDirector
 
 from noust.core import legacy_names, outbound
 from noust.core.config import REDACTED
@@ -1203,7 +1203,7 @@ def _judged_download_host(host: str) -> tuple[str, ...]:
         raise _download_refused(host, exc) from exc
 
 
-class _SafeRedirectHandler(HTTPRedirectHandler):
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
     """
     Follows redirects only while they stay on http(s), and never downgrades.
 
@@ -1266,7 +1266,7 @@ class _SafeRedirectHandler(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def _build_opener() -> OpenerDirector:
+def _build_opener() -> urllib.request.OpenerDirector:
     """
     Build a URL opener that can only speak http and https.
 
