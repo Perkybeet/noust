@@ -1827,6 +1827,55 @@ def compose_gate_command(ctx: Context, only: str | None, remove: bool) -> None:
     _exit(_run_compose_gate(ctx.logger, only=only, remove=remove))
 
 
+def _run_units(logger: Logger, *, remove: bool = False) -> int:
+    """
+    Write again what an earlier version left in Noust's units, starting and stopping nothing.
+
+    Args:
+        logger: Where to report.
+        remove: Load every application's file directly again, before going back to a version
+            earlier than 4.4.
+
+    Returns:
+        0: what was written is said.
+    """
+    from noust.managers.unit_upgrade import bring_up_to_date
+
+    written = bring_up_to_date(remove=remove)
+    for name in written.settled:
+        logger.success(f"one-time task {name}: it records how it ended from a unit of its own")
+    for name in written.guarded:
+        how = "directly, as before 4.4" if remove else "through a copy read as its owner"
+        logger.success(f"{name}: loads the application's variables {how}")
+    if written.settled or written.guarded:
+        logger.info("Each unit uses what it was written with from its next start.")
+    else:
+        logger.info("Every unit of Noust's was already written this way.")
+    for unit, source, reason in written.unreadable:
+        logger.warning(f"{unit} will not start until {source} is put right: {reason}")
+    return 0
+
+
+@cli.command("units")
+@click.option(
+    "--remove",
+    is_flag=True,
+    help="Load each application's .env directly again (before going back to a version before 4.4).",
+)
+@global_flags
+@pass_context
+def units_command(ctx: Context, remove: bool) -> None:
+    """
+    Write again, without starting or stopping anything, what an earlier version left in its units.
+
+    An application's .env is loaded through a copy made as the account that owns it, never read by
+    systemd as root, and a one-time task records how it ended from a unit of its own. The package
+    runs this on every upgrade and the console when it starts. Safe to repeat. Run it with --remove
+    before going back to a version earlier than 4.4.
+    """
+    _exit(_run_units(ctx.logger, remove=remove))
+
+
 def _run_retire_links(logger: Logger, *, rehearsal: bool) -> int:
     """
     Retire the links the 3.x upgrade left under the product's old names.

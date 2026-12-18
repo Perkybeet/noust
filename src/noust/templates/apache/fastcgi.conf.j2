@@ -66,7 +66,10 @@ ServerSignature Off
 {% include "_log_format.j2" %}    CustomLog ${APACHE_LOG_DIR}/{{ domain }}.access.log noust_{{ domain }}
 
     <Directory {{ document_root }}>
-        Options -Indexes +FollowSymLinks
+        # A link is followed only when it and what it points to have one owner: the
+        # application's account writes this tree, and another application's files are not
+        # served through a link it makes.
+        Options -Indexes +SymLinksIfOwnerMatch
         # A .htaccess is never read, as nginx never read one: what a CMS keeps
         # there is the front controller's job below.
         AllowOverride None

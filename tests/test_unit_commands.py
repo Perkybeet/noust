@@ -195,8 +195,8 @@ def _render(template: str, command: str) -> str:
 
 #: ``Exec*=`` lines of the templates whose command is Noust's own, with a reason each.
 OWN_LINES = {
-    # As root whatever the task's account, and its failure ignored: a one-time task removes its units.
-    "cron-service.j2: ExecStopPost=-+{{ esc.path(noust) }} cron settle {{ esc.line(name) }}",
+    # Noust's own command, in a unit of its own that loads no variable: a one-time task ended.
+    "cron-settle-service.j2: ExecStart={{ esc.path(noust) }} cron settle %i",
     # compose_privileges.unit_gate, which writes /bin/sh itself (test below).
     "docker-compose.service.j2: ExecStartPre={{ esc.line(gate) }}",
     "docker-compose.service.j2: ExecReload={{ esc.line(gate) }}",
@@ -208,7 +208,7 @@ OWN_LINES = {
 
 #: Functions that write an ``Exec*=`` line as text, with what makes the command Noust's own or judged.
 WRITERS = {
-    "core/runner.py: sandbox_prefix",  # ExecStopPost=+touch, the marker of a build's result
+    "core/unit_env_guard.py: template_text",  # the system Python and paths.ENV_LOADER, nothing else
     "deployers/compose_upgrade.py: with_gate",  # compose_privileges.unit_gate
     "deployers/helpers/unit_launch.py: with_launch",  # unit_command
     "managers/self_update.py: _renewal_properties",  # console_packages.exec_line

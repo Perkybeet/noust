@@ -27,6 +27,7 @@ from noust.core.logger import Logger
 from noust.core.runner import FakeRunner
 from noust.core.secrets import SecretStore
 from noust.deployers.helpers.container_image import ImageBuilder
+from noust.deployers.helpers.deployment_variables import BuildEnvironment
 
 APP = "shop-example-com"
 RELEASE = "20261006-101500-ab12cd3"
@@ -569,6 +570,31 @@ class TestRailpack:
         assert runner.envs[prepare_index] == {"NPM_RC": SECRET_VALUE}
         # It reads a repository nobody here wrote, without Noust's environment.
         assert runner.clean_envs[prepare_index] is True
+
+    def test_railpack_which_runs_as_root_is_not_told_what_to_load(self, tree, secrets, tmp_path):
+        runner = self.railpack_runner()
+        variables = BuildEnvironment(
+            extra={"LD_PRELOAD": "/srv/x.so", "PATH": "/srv/bin", "NPM_TOKEN": "t"},
+            hidden=(),
+            secrets=("t",),
+        )
+
+        builder(runner, tree, secrets, tmp_path).build(
+            ContainerSettings(method="railpack"), TAG, variables=variables
+        )
+
+        prepare_index = next(
+            i for i, c in enumerate(runner.calls) if c[:2] == ("railpack", "prepare")
+        )
+        assert runner.envs[prepare_index] == {"NPM_TOKEN": "t"}
+        assert "LD_PRELOAD" not in runner.calls[prepare_index]
+        assert "PATH" not in runner.calls[prepare_index]
+        # The build still gets each one.
+        index = next(i for i, c in enumerate(runner.calls) if c[:2] == ("docker", "build"))
+        assert {
+            "id=LD_PRELOAD,env=NOUST_BUILD_SECRET_0",
+            "id=PATH,env=NOUST_BUILD_SECRET_1",
+        } <= set(runner.calls[index])
 
     def test_docker_is_given_every_value_under_a_name_the_build_cannot_choose(
         self, tree, secrets, tmp_path

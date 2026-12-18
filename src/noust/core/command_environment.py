@@ -98,6 +98,93 @@ STACK_ENV_ALLOW: tuple[str, ...] = (
     "BUILDKIT_*",
 )
 
+#: What changes the code a dynamically linked program runs before its ``main``: read by the loader
+#: and the C library, which ignore them only in a setuid program. A program Noust starts as root
+#: never gets them from somebody else, or a variable of an application runs code as root.
+LOADER_ENV: tuple[str, ...] = (
+    "LD_*",
+    "GCONV_PATH",
+    "GETCONF_DIR",
+    "GLIBC_TUNABLES",
+    "HOSTALIASES",
+    "LOCALDOMAIN",
+    "LOCPATH",
+    "MALLOC_*",
+    "NIS_PATH",
+    "NLSPATH",
+    "RESOLV_HOST_CONF",
+    "RES_OPTIONS",
+    "TMPDIR",
+    "TZDIR",
+)
+
+#: What of :data:`STACK_ENV_ALLOW` decides, for a ``docker`` run as root, which program it runs, which
+#: files it trusts or which engine it talks to: where its configuration is (and with it its plugins
+#: and credential helpers), the ``PATH`` it finds a helper on, the keys a helper reads, a certificate
+#: store. The rest of the list (proxies, ``COMPOSE_*``, ``BUILDKIT_*``, the platform, the language)
+#: changes how a build goes, not who runs what, and a build is still given it.
+ROOT_DOCKER_DENY: tuple[str, ...] = (
+    "PATH",
+    "HOME",
+    "XDG_*",
+    "GNUPGHOME",
+    "PASSWORD_STORE_DIR",
+    "DBUS_SESSION_BUS_ADDRESS",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "DOCKER_CONFIG",
+    "DOCKER_CONTEXT",
+    "DOCKER_HOST",
+    "DOCKER_CERT_PATH",
+    "DOCKER_TLS",
+    "DOCKER_TLS_VERIFY",
+    "DOCKER_CLI_*",
+    "BUILDX_CONFIG",
+    "BUILDX_BUILDER",
+)
+
+
+def matches(name: str, patterns: Sequence[str]) -> bool:
+    """
+    Tell whether a variable's name is one of a list.
+
+    Args:
+        name: The name.
+        patterns: Names, ``*`` globs allowed; case sensitive.
+
+    Returns:
+        True when one matches.
+    """
+    return any(fnmatch.fnmatchcase(name, pattern) for pattern in patterns)
+
+
+def for_docker_as_root(variables: Mapping[str, str]) -> tuple[dict[str, str], list[str]]:
+    """
+    Keep from an application's variables what a program run as root may be started with.
+
+    ``docker compose`` runs as root and is given the variables only an application's build gets,
+    to fill the file in; Railpack reads a repository as root with them. A name of
+    :data:`ROOT_DOCKER_DENY` would decide, from the application, which program Docker runs and
+    which engine it talks to, and one of :data:`LOADER_ENV` what a program loads: both are root's.
+    An empty value is kept whatever its name (it is how a name the build must not see is hidden
+    from Compose, which would fill it from the file) and does neither.
+
+    Args:
+        variables: The application's variables.
+
+    Returns:
+        What may go, and the names left out.
+    """
+    kept: dict[str, str] = {}
+    left: list[str] = []
+    for name, value in variables.items():
+        if value and matches(name, (*LOADER_ENV, *ROOT_DOCKER_DENY)):
+            left.append(name)
+        else:
+            kept[name] = value
+    return kept, left
+
+
 #: The options of ``docker`` itself that take a value, so what follows one is not the subcommand.
 _DOCKER_VALUE_OPTIONS = frozenset(
     {
@@ -149,7 +236,9 @@ def reads_a_file_of_a_stack(argv: Sequence[str]) -> bool:
 
 
 def command_environment(
-    argv: Sequence[str], base: Mapping[str, str], extra: Mapping[str, str] | None = None
+    argv: Sequence[str],
+    base: Mapping[str, str],
+    extra: Mapping[str, str] | None = None,
 ) -> dict[str, str]:
     """
     Compose the environment a command is started with.
@@ -166,10 +255,43 @@ def command_environment(
     composed = dict(base)
     if reads_a_file_of_a_stack(argv):
         composed = {
-            name: value
-            for name, value in composed.items()
-            if any(fnmatch.fnmatchcase(name, pattern) for pattern in STACK_ENV_ALLOW)
+            name: value for name, value in composed.items() if matches(name, STACK_ENV_ALLOW)
         }
     if extra:
         composed.update(extra)
     return composed
+
+
+def switched(
+    prefix: Sequence[str],
+    argv: Sequence[str],
+    environment: Mapping[str, str],
+    *,
+    root_path: str | None = None,
+) -> tuple[list[str], dict[str, str]]:
+    """
+    Run a command as another account without the switch reading what its environment says.
+
+    The program that switches (``runuser``) is root until it has: the loader reads what
+    :data:`LOADER_ENV` names before it does, and the program itself is found on the ``PATH`` it is
+    started with. Those are taken out and set again by ``env``, which runs as the account, so the
+    command gets its whole environment and root none of it.
+
+    Args:
+        prefix: What switches, the command following it (``runuser -u ACCOUNT --``).
+        argv: The command.
+        environment: Its environment.
+        root_path: The ``PATH`` the switch itself is found on (Noust's own); a different one in
+            ``environment`` is set again after the switch.
+
+    Returns:
+        The argv to start, and the environment to start it with.
+    """
+    moved = [k for k in environment if matches(k, LOADER_ENV)]
+    if "PATH" in environment and environment["PATH"] != root_path:
+        moved.append("PATH")
+    kept = {k: v for k, v in environment.items() if k not in moved}
+    if root_path is not None and "PATH" in moved:
+        kept["PATH"] = root_path
+    again = [f"{k}={environment[k]}" for k in moved]
+    return [*prefix, *(["env", *again] if again else []), *argv], kept

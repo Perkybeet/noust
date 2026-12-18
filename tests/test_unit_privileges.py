@@ -50,7 +50,6 @@ def test_a_command_that_leaves_the_account_aside_is_named(tmp_path: Path, line: 
         "ExecStart=/bin/echo one \\; +x",
         'ExecStart=/bin/echo one ";" +x',
         "ExecStart=@/usr/bin/node node server.js",
-        "ExecStopPost=-+/usr/bin/noust cron settle noust-cron-shop",
         "Environment=ExecStart=+/bin/sh",
     ],
 )
@@ -64,15 +63,11 @@ def test_a_unit_of_the_operators_is_not_judged(tmp_path: Path) -> None:
     assert root_commands(tmp_path) == []
 
 
-def test_the_note_of_a_cron_unit_is_the_one_the_template_writes() -> None:
-    template = (
-        Path(health.__file__).parents[1] / "templates" / "systemd" / "cron-service.j2"
-    ).read_text()
-    [line] = [text for text in template.splitlines() if text.startswith("ExecStopPost=")]
-    written = line.replace("{{ esc.path(noust) }}", "/usr/bin/noust").replace(
-        "{{ esc.line(name) }}", "noust-cron-x"
-    )
-    assert unit_privileges._OWN.fullmatch(written)
+def test_the_settle_line_of_a_one_time_task_of_before_is_named() -> None:
+    """It ran as root with the task's application's variables; noust setup units moves it."""
+    assert root_commands  # the reader below is the one health uses
+    line = "ExecStopPost=-+/usr/bin/noust cron settle noust-cron-shop"
+    assert unit_privileges._leaves_the_account(unit_privileges._programs(line.partition("=")[2])[0])
 
 
 def test_the_report_warns_and_says_what_to_do(

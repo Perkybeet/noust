@@ -94,6 +94,13 @@ case "$1" in
             noust setup compose-gate --reason "package upgrade" >/dev/null 2>&1 || true
         fi
 
+        # Lines an earlier version wrote into its units that systemd ran as root with an
+        # application's variables are written again (noust setup units); nothing is started
+        # or stopped. It must not fail the package.
+        if [ -d /run/systemd/system ]; then
+            noust setup units --reason "package upgrade" >/dev/null 2>&1 || true
+        fi
+
         # 'noust web enable' runs the console as a unit (noust-web.service).
         # prerm leaves it running across an upgrade,
         # so it is still serving the code this upgrade replaced: restart it

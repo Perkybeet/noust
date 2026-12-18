@@ -6,10 +6,10 @@ Tasks that run once and retire themselves: the moment, and what a run left (item
 
 A one-time task is a task like any other (:mod:`noust.managers.cron_manager` writes and drives its
 unit pair) whose timer names one date, with ``Persistent=true``, so a server that was off at that
-moment runs it when it comes back. Its service ends with ``ExecStopPost=-+... cron settle NAME``:
-systemd runs that as root once the command has ended, however it ended, and it records the result
-and the output where the units will no longer be (:mod:`noust.core.cron_once_history`) and removes
-the pair.
+moment runs it when it comes back. When its command has ended, however it ended, its service starts
+``noust-settle@NAME.service`` (``OnSuccess=`` and ``OnFailure=``), which runs ``cron settle NAME`` as
+root without anything of the application's environment; it records the result and the output where
+the units will no longer be (:mod:`noust.core.cron_once_history`) and removes the pair.
 
 This module holds what is not about systemd: the moment, in the server's zone and written to the
 second as a calendar expression; reading it back from the unit; whether a run came late; and how

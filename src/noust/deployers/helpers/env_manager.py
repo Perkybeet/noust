@@ -22,6 +22,7 @@ protected by the file mode.
 """
 
 import json
+import logging
 import os
 import re
 import secrets
@@ -31,6 +32,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
 
+from noust.core.env_reading import Refused, read_in_place
 from noust.core.exceptions import NoustError, SecurityError
 from noust.core.fs import SECRET_DIR_MODE, SECRET_MODE, FileSystem, get_fs
 from noust.core.logger import Logger
@@ -57,6 +59,8 @@ __all__ = [
     "is_secret_env_name",
     "redact_url_credentials",
 ]
+
+_log = logging.getLogger(__name__)
 
 
 #: The marker words of a Spanish ``.env.example`` (``genera-clave-hex-64-caracteres``,
@@ -1088,14 +1092,16 @@ class EnvManager:
             env_file: The file to read.
 
         Returns:
-            Variable name to value; empty when the file does not exist.
+            Variable name to value; empty when the file does not exist, or when it is not one its
+            account keeps for itself (a link to another application's ``.env``, or to a file of the
+            system's: :func:`noust.core.env_reading.read_in_place`).
         """
-        if not env_file.exists():
-            return {}
         try:
-            return self.parse_env_text(env_file.read_text(encoding="utf-8"))
-        except OSError:
+            data = read_in_place(env_file)
+        except (OSError, Refused) as exc:
+            _log.warning("%s is not read: %s", env_file, exc)
             return {}
+        return {} if data is None else self.parse_env_text(data.decode("utf-8"))
 
     @classmethod
     def parse_env_text(cls, content: str) -> dict[str, str]:
@@ -1204,11 +1210,12 @@ class EnvManager:
             Variable name to its comment (lines joined by a newline), only for the
             variables that have one; empty when the file does not exist.
         """
-        if not env_file.is_file() or env_file.is_symlink():
+        if env_file.is_symlink():
             return {}
         try:
-            text = env_file.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
+            data = read_in_place(env_file)
+            text = "" if data is None else data.decode("utf-8")
+        except (OSError, Refused, UnicodeDecodeError):
             return {}
         return {
             entry.name: entry.comment for entry in self.parse_env_entries(text) if entry.comment

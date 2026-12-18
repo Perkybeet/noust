@@ -131,6 +131,10 @@ BACKUP_DIR = _LAYOUT.backups if _LAYOUT else Path("/var/backups/noust")
 
 LOG_DIR = _LAYOUT.logs if _LAYOUT else Path("/var/log/noust")
 
+#: The copy of :mod:`noust.core.env_reading` the ``noust-env@`` units run with the system's
+#: Python: a unit starts whatever version of Noust is installed, or none.
+ENV_LOADER = STATE_DIR / "env-load"
+
 #: Per-application build caches (npm, pip, composer), owned by the account
 #: sandboxed builds run as; see noust.deployers.helpers.sandbox.
 BUILD_CACHE_DIR = Path("/var/cache/noust/build")
@@ -209,6 +213,8 @@ WEB_UNIT = f"{UNIT_PREFIX}web"
 MONITOR_UNIT = f"{UNIT_PREFIX}monitor"
 PREVIEWS_UNIT = f"{UNIT_PREFIX}previews"
 CRON_UNIT_PREFIX = f"{UNIT_PREFIX}cron-"
+#: The template unit that records how a one-time task ended (``<name>@<task>.service``).
+CRON_SETTLE_UNIT = f"{UNIT_PREFIX}settle"
 BACKUP_UNIT_PREFIX = f"{UNIT_PREFIX}backup-"
 #: The timer and service that update an application on a schedule (``noust deploy schedule``).
 UPDATE_UNIT_PREFIX = f"{UNIT_PREFIX}update-"

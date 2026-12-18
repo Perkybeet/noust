@@ -101,6 +101,7 @@ from noust.core.store import (
     runs_as_instances,
 )
 from noust.core.templates import text_environment
+from noust.core.unit_env_guard import guarded_for, unguard
 from noust.core.utils import domain_to_app_name
 from noust.managers import unit_check, unit_states
 from noust.managers.base_manager import BaseManager
@@ -1540,7 +1541,7 @@ class ServiceManager(BaseManager):
         if not self.inspect_unit(old, serving=False).managed:
             return None
         try:
-            old_text = old_path.read_text(encoding="utf-8")
+            old_text = unguard(old_path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError) as exc:
             self.logger.debug(f"Could not read {old_path}: {exc}")
             return None
@@ -2118,12 +2119,9 @@ class ServiceManager(BaseManager):
         """
         Write a unit file so that no reader ever sees a partial one.
 
-        This used to open its own ``mkstemp``, fsync it and ``os.replace`` it
-        into position. :meth:`~noust.core.fs.FileSystem.write_text` already does
-        exactly that - sibling temporary, fsync, atomic rename, mode applied at
-        creation - so the copy is gone: two implementations of an atomic write
-        means one of them eventually stops being atomic, and only one of them
-        can be turned off by ``--dry-run``.
+        :meth:`~noust.core.fs.FileSystem.write_text` is the one atomic write (sibling temporary,
+        fsync, rename, mode at creation), the one ``--dry-run`` turns off. An application's
+        ``.env`` is loaded through a copy made as its owner (:mod:`noust.core.unit_env_guard`).
 
         Args:
             path: Final unit file path.
@@ -2133,6 +2131,7 @@ class ServiceManager(BaseManager):
             ServiceError: When the file cannot be written or renamed.
         """
         try:
+            content = guarded_for(self.fs, self.SYSTEMD_DIR, content)
             self.fs.write_text(path, content, mode=UNIT_FILE_MODE)
         except OSError as exc:
             raise ServiceError(
@@ -2532,7 +2531,7 @@ class ServiceManager(BaseManager):
             "stop_policy": self._app_stop_policy(unit.removesuffix("@")),
         }
         path = self.SYSTEMD_DIR / f"{unit}.service"
-        previous = path.read_text() if path.is_file() and not path.is_symlink() else None
+        previous = unguard(path.read_text()) if path.is_file() and not path.is_symlink() else None
         self.install_unit(unit, "app@", context)
         return previous
 
@@ -2554,7 +2553,7 @@ class ServiceManager(BaseManager):
         if not path.is_file() or path.is_symlink():
             return None
         try:
-            text = path.read_text()
+            text = unguard(path.read_text())
         except OSError as exc:
             self.logger.debug(f"Could not read unit file {path}: {exc}")
             return None
@@ -2575,7 +2574,7 @@ class ServiceManager(BaseManager):
         if not path.is_file() or path.is_symlink():
             return None
         try:
-            text = path.read_text()
+            text = unguard(path.read_text())
         except OSError as exc:
             self.logger.debug(f"Could not read unit file {path}: {exc}")
             return None
@@ -2694,7 +2693,7 @@ class ServiceManager(BaseManager):
             )
 
         try:
-            previous = info.path.read_text()
+            previous = unguard(info.path.read_text())
         except OSError as exc:
             raise ServiceError(
                 f"Could not read the current unit file: {info.path}",
@@ -2728,7 +2727,7 @@ class ServiceManager(BaseManager):
         limits.validated()
         info = self._require_managed(name, operation="limit")
         try:
-            body = info.path.read_text()
+            body = unguard(info.path.read_text())
         except OSError as exc:
             raise ServiceError(
                 f"Could not read the current unit file: {info.path}", details=str(exc)
@@ -2757,7 +2756,7 @@ class ServiceManager(BaseManager):
         """
         info = self._require_managed(name, operation="change the account of")
         try:
-            body = info.path.read_text()
+            body = unguard(info.path.read_text())
         except OSError as exc:
             raise ServiceError(
                 f"Could not read the current unit file: {info.path}", details=str(exc)
@@ -2820,7 +2819,7 @@ class ServiceManager(BaseManager):
             validate_unit_value(directive, field="Tuning")
         info = self._require_managed(name, operation="tune")
         try:
-            body = info.path.read_text()
+            body = unguard(info.path.read_text())
         except OSError as exc:
             raise ServiceError(
                 f"Could not read the current unit file: {info.path}", details=str(exc)
@@ -2870,7 +2869,7 @@ class ServiceManager(BaseManager):
 
         info = self._require_managed(name, operation="set the stop policy of")
         try:
-            body = info.path.read_text()
+            body = unguard(info.path.read_text())
         except OSError as exc:
             raise ServiceError(
                 f"Could not read the current unit file: {info.path}", details=str(exc)
@@ -2904,7 +2903,7 @@ class ServiceManager(BaseManager):
             validate_unit_value(directive, field="Hardening")
         info = self._require_managed(name, operation="harden")
         try:
-            body = info.path.read_text()
+            body = unguard(info.path.read_text())
         except OSError as exc:
             raise ServiceError(
                 f"Could not read the current unit file: {info.path}", details=str(exc)
@@ -3317,7 +3316,7 @@ class ServiceManager(BaseManager):
             return None
 
         try:
-            return info.path.read_text()
+            return unguard(info.path.read_text())
         except OSError as exc:
             self.logger.debug(f"Could not read unit file {info.path}: {exc}")
             return None

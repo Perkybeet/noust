@@ -695,10 +695,10 @@ def outside_paths(
 
     named: list[tuple[str, str]] = []
     try:
-        text = env_file_for(app).read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        text = ""
-    for key, value in EnvManager.parse_env_text(text).items():
+        values = EnvManager(verbose=False).read_env_file(env_file_for(app))
+    except UnicodeDecodeError:
+        values = {}
+    for key, value in values.items():
         named += [(path, f".env ({key})") for path in _paths_in(value)]
     services = services or _service_manager()
     for unit in (*services.serving_units(app), Path(app.app_path).name):

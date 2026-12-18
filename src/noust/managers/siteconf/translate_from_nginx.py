@@ -289,6 +289,8 @@ class NginxReader:
                 self.findings.unsupported(name, child.line)
             elif name == "include":
                 self.findings.included(name, child.line, words[0] if words else "")
+            elif name == "disable_symlinks":
+                pass  # Apache is written with SymLinksIfOwnerMatch, whatever the site said
             elif name in _PROTECTIONS:
                 self.findings.protection(name, child.line)
             elif name in _TUNING:
@@ -514,6 +516,8 @@ class NginxReader:
                     self.findings.unsupported(name, child.line)
             elif name == "log_not_found":
                 self.findings.tuning(name, child.line)
+            elif name == "disable_symlinks":
+                pass  # as in a server block
             elif name in _PROTECTIONS:
                 self.findings.protection(name, child.line)
             elif name in _TUNING:

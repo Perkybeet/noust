@@ -98,7 +98,9 @@ def test_a_htaccess_is_never_read_and_nothing_is_listed(apache: ApacheManager) -
 
     assert "AllowOverride None" in text
     assert "AllowOverride All" not in text
-    assert "Options -Indexes +FollowSymLinks" in text
+    # A link is followed only when it and its target have one owner.
+    assert "Options -Indexes +SymLinksIfOwnerMatch" in text
+    assert "FollowSymLinks" not in text
 
 
 def test_the_upload_limit_is_in_bytes(apache: ApacheManager) -> None:

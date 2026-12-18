@@ -364,8 +364,14 @@ class TestFilesystemSeam:
     #: The seam itself, and the two places that legitimately write outside it:
     #: the runner streams a database dump straight to a file descriptor it
     #: opens with the right mode, which is the point of that method, and the
-    #: auth store writes its own state before the CLI context exists.
-    SEAM_FILES = {"src/noust/core/fs.py", "src/noust/core/runner.py"}
+    #: auth store writes its own state before the CLI context exists. The loader of an
+    #: application's environment file is run by systemd with the system's Python and the standard
+    #: library alone, and the runner makes a build's copies with it: it writes only under /run.
+    SEAM_FILES = {
+        "src/noust/core/fs.py",
+        "src/noust/core/runner.py",
+        "src/noust/core/env_reading.py",
+    }
 
     #: What is left of the migration, by file. This may only fall.
     DIRECT_MUTATIONS_ALLOWED = 32

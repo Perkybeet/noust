@@ -356,6 +356,13 @@ if [ -d /run/systemd/system ]; then
     /usr/bin/noust setup compose-gate --reason "package upgrade" >/dev/null 2>&1 || :
 fi
 
+# Lines an earlier version wrote into its units that systemd ran as root with an application's
+# variables are written again (noust setup units); nothing is started or stopped. It must not
+# fail the transaction.
+if [ -d /run/systemd/system ]; then
+    /usr/bin/noust setup units --reason "package upgrade" >/dev/null 2>&1 || :
+fi
+
 # 'noust web enable' runs the console as a unit, and %%preun leaves it running
 # across an upgrade, still serving the code the upgrade replaced. try-restart
 # only restarts a unit that is running: a console the operator stopped stays

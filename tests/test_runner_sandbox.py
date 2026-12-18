@@ -8,8 +8,8 @@ and its execution listeners.
 The sandbox's argv is asserted exactly with the fake runner, which records what
 the real one would execute. The real runner is exercised against a stand-in
 ``systemd-run`` that honours the same contract (environment file, ``$$``
-escaping, the result marker its ``ExecStopPost`` writes), because the real one
-needs systemd as PID 1 and root; tests/integration/run.py covers that.
+escaping, a failed unit that ``systemctl show`` still describes), because the
+real one needs systemd as PID 1 and root; tests/integration/run.py covers that.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ from noust.core.runner import (
     interpret_sandbox_result,
     is_read_only,
     matches_shape,
-    read_sandbox_marker,
+    read_sandbox_result,
     remove_execution_listener,
     sandbox_environment,
     sandbox_prefix,
@@ -249,12 +249,14 @@ class TestSandboxArgv:
             timeout=timeout,
         )
 
-    def test_runs_as_a_transient_unit_that_waits_pipes_and_collects(self) -> None:
+    def test_runs_as_a_transient_unit_that_waits_and_pipes(self) -> None:
         argv = self.argv()
 
         assert argv[0] == "systemd-run"
-        for flag in ("--wait", "--collect", "--quiet", "--pipe"):
+        for flag in ("--wait", "--quiet", "--pipe"):
             assert flag in argv
+        # A failed unit stays loaded, to be asked how it ended (read_sandbox_result).
+        assert "--collect" not in argv
         assert "--unit=noust-build-shop-example-com-0a1b2c3d" in argv
         assert argv[-1] == "--"
 
@@ -313,7 +315,7 @@ class TestSandboxArgv:
         argv = self.argv()
         props = properties(argv)
 
-        assert props[-2] == (
+        assert props[-1] == (
             "EnvironmentFile=/run/noust/sandbox/noust-build-shop-example-com-0a1b2c3d.env"
         )
         assert not any(arg in ("-E", "--setenv") or arg.startswith("--setenv") for arg in argv)
@@ -343,14 +345,19 @@ class TestSandboxArgv:
         with pytest.raises(ValueError, match="variable"):
             build_spec(unset_env=("NODE_ENV PATH",))
 
-    def test_the_result_marker_is_written_by_root_after_the_unit_stops(self) -> None:
-        stop_post = properties(self.argv())[-1]
+    def test_each_build_has_a_user_namespace_of_its_own(self) -> None:
+        """Two builds are both noust-build: without it, one reads the other's /proc/PID/environ."""
+        assert "PrivateUsers=yes" in properties(self.argv())
+        # A migration runs as the application, under its unit's own regime.
+        assert "PrivateUsers=yes" not in properties(self.argv(plain_spec(strict=False)))
 
-        assert stop_post.startswith("ExecStopPost=+/")
-        assert stop_post.endswith(
-            f"{paths.SANDBOX_RUNTIME_DIR}/noust-build-shop-example-com-0a1b2c3d.result"
-            ".${SERVICE_RESULT}.${EXIT_CODE}.${EXIT_STATUS}"
-        )
+    def test_nothing_in_the_unit_runs_as_root(self) -> None:
+        """A command of the unit is given the variables it loads, an application's among them."""
+        for spec in (build_spec(), build_spec(pty=True), plain_spec(strict=False)):
+            for prop in properties(self.argv(spec)):
+                name, _, value = prop.partition("=")
+                if name.startswith("Exec"):
+                    assert not value.lstrip("-@:").startswith(("+", "!", "|")), prop
 
     def test_the_compatibility_mode_uses_a_terminal(self) -> None:
         argv = self.argv(build_spec(pty=True))
@@ -597,13 +604,19 @@ class TestSandboxResult:
         assert result.stderr.startswith("Failed to start transient")
         assert "could not be started" in result.stderr
 
-    def test_the_marker_is_read_and_removed(self, tmp_path: Path) -> None:
-        (tmp_path / "noust-build-x-1.result.oom-kill.killed.KILL").touch()
-        (tmp_path / "noust-build-other-2.result.success.exited.0").touch()
+    @pytest.mark.allow_subprocess
+    def test_how_a_unit_ended_is_asked_of_systemd_which_then_forgets_it(
+        self, fake_systemd: Path
+    ) -> None:
+        (fake_systemd / "noust-build-x-1.result").write_text(
+            "LoadState=loaded\nResult=oom-kill\nExecMainCode=2\nExecMainStatus=9\n"
+        )
 
-        assert read_sandbox_marker("noust-build-x-1", tmp_path) == ("oom-kill", "killed", "KILL")
-        assert read_sandbox_marker("noust-build-x-1", tmp_path) is None
-        assert (tmp_path / "noust-build-other-2.result.success.exited.0").exists()
+        assert read_sandbox_result("noust-build-x-1") == ("oom-kill", "killed", "KILL")
+        assert (
+            "reset-failed noust-build-x-1.service" in (fake_systemd / "systemctl.log").read_text()
+        )
+        assert read_sandbox_result("noust-build-gone-2") is None
 
 
 # ---------------------------------------------------------------------------
@@ -818,7 +831,7 @@ class TestExecutionListeners:
 # ---------------------------------------------------------------------------
 
 FAKE_SYSTEMD_RUN = r'''#!{python}
-"""A stand-in for systemd-run --wait --pipe: runs the command, writes the marker."""
+"""A stand-in for systemd-run --wait --pipe: runs the command; a failed unit stays described."""
 import json, os, re, subprocess, sys, time
 from pathlib import Path
 
@@ -837,14 +850,13 @@ for prop in props:
         for match in re.finditer(r'^([A-Za-z_][A-Za-z0-9_]*)="((?:[^"\\]|\\.)*)"$', text, re.M):
             env[match.group(1)] = re.sub(r'\\(.)', r'\1', match.group(2))
         (state / f"{{unit}}.seen.json").write_text(json.dumps({{"env": env, "mode": mode, "path": str(path)}}))
-marker = next(p for p in props if p.startswith("ExecStopPost="))
-target = marker.split(" ", 1)[1]
 (state / f"{{unit}}.pid").write_text(str(os.getpid()))
 if env.get("FAKE_RESULT") == "oom-kill":
-    Path(target.replace("${{SERVICE_RESULT}}", "oom-kill").replace("${{EXIT_CODE}}", "killed").replace("${{EXIT_STATUS}}", "KILL")).touch()
+    (state / f"{{unit}}.result").write_text("LoadState=loaded\nResult=oom-kill\nExecMainCode=2\nExecMainStatus=9\n")
     sys.exit(1)
 code = subprocess.run(command, env=env).returncode
-Path(target.replace("${{SERVICE_RESULT}}", "success" if code == 0 else "exit-code").replace("${{EXIT_CODE}}", "exited").replace("${{EXIT_STATUS}}", str(code))).touch()
+if code:
+    (state / f"{{unit}}.result").write_text(f"LoadState=loaded\nResult=exit-code\nExecMainCode=1\nExecMainStatus={{code}}\n")
 sys.exit(code)
 '''
 
@@ -853,6 +865,9 @@ import sys
 from pathlib import Path
 with open("{state}/systemctl.log", "a") as log:
     log.write(" ".join(sys.argv[1:]) + "\n")
+if sys.argv[1:2] == ["show"]:
+    described = Path("{state}") / (sys.argv[2].removesuffix(".service") + ".result")
+    print(described.read_text() if described.exists() else "LoadState=not-found")
 """
 
 

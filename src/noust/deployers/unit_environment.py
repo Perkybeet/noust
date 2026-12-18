@@ -34,6 +34,7 @@ from pathlib import Path
 
 from noust.core.appdir.layout import app_root, env_file_for
 from noust.core.appdir.permissions import hand_over_file
+from noust.core.env_reading import read_in_place
 from noust.core.exceptions import DeploymentError, ValidationError
 from noust.core.fs import get_fs
 from noust.core.logger import Logger
@@ -386,7 +387,10 @@ def migrate(
 
     env_file = env_file_for(app)
     env = EnvManager()
-    previous_env = env_file.read_text(encoding="utf-8") if env_file.exists() else None
+    # What is put back if the unit cannot be written: what Noust reads of the file, never what a
+    # link there names (it would be written back as the application's own file).
+    before_env = read_in_place(env_file)
+    previous_env = before_env.decode("utf-8") if before_env is not None else None
     current = env.read_env_file(env_file)
     differing = [
         name for name, value in moving.items() if name in current and current[name] != value

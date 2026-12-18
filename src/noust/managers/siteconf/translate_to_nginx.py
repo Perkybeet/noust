@@ -61,6 +61,10 @@ _REWRITE_FLAGS = {301: "permanent", 302: "redirect"}
 
 CanonicalLog = Callable[[str], str | None]
 
+#: Every directory a site Noust writes serves follows a link only to what the link's owner owns, as
+#: its templates do (``tests/test_webserver_links.py``); Apache's side is ``SymLinksIfOwnerMatch``.
+_LINKS = "disable_symlinks if_not_owner from=$document_root;"
+
 
 class NginxWriter:
     """
@@ -144,7 +148,7 @@ class NginxWriter:
         body += self._tls(vhost)
         body += self._access(vhost)
         if vhost.root:
-            body.append(f"root {quote(vhost.root)};")
+            body += [f"root {quote(vhost.root)};", _LINKS]
         if vhost.index:
             body.append("index " + " ".join(vhost.index) + ";")
         if vhost.body_limit:
@@ -359,7 +363,7 @@ class NginxWriter:
         if route.kind == "acme":
             body = self._acme(route)
         elif route.kind == "alias":
-            body = [f"alias {quote(route.files or '')};", *self._cache(route)]
+            body = [f"alias {quote(route.files or '')};", _LINKS, *self._cache(route)]
         elif route.kind == "proxy":
             body = self._proxy(route)
         elif route.kind == "php":

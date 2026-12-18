@@ -51,7 +51,10 @@ ServerSignature Off
 
     # Directory options
     <Directory {{ static_dir | default(app_path) }}>
-        Options -Indexes +FollowSymLinks
+        # A link is followed only when it and what it points to have one owner: the
+        # application's account writes this tree, and another application's files are not
+        # served through a link it makes.
+        Options -Indexes +SymLinksIfOwnerMatch
         AllowOverride All
         Require all granted
 

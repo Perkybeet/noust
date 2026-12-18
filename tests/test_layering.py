@@ -136,7 +136,7 @@ MAX_MODULE_LINES = 3000
 OVERSIZE_MODULES = {
     "noust.cli.commands.db": 3246,
     "noust.core.config": 3732,
-    "noust.core.runner": 4425,
+    "noust.core.runner": 4422,
     "noust.core.store": 5893,
     "noust.deployers.docker_compose": 4282,
     "noust.deployers.lifecycle": 4841,
@@ -146,7 +146,7 @@ OVERSIZE_MODULES = {
     "noust.managers.database.service": 3833,
     "noust.managers.database.settings": 3394,
     "noust.managers.previews": 3282,
-    "noust.managers.service_manager": 3367,
+    "noust.managers.service_manager": 3366,
     "noust.managers.source_manager": 4267,
     "noust.managers.webserver": 3734,
     "noust.web.api.apps": 3293,

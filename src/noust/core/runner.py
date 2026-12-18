@@ -93,7 +93,8 @@ from pathlib import Path
 from typing import IO, Any, Literal
 
 from noust.core import paths, rehearsal_scope
-from noust.core.command_environment import command_environment
+from noust.core.command_environment import command_environment, switched
+from noust.core.env_reading import copies_for, forget
 from noust.core.exceptions import ConfigError, NoustError
 from noust.core.fd_wait import wait_readable
 
@@ -1599,10 +1600,10 @@ PTY_ENV: dict[str, str] = {"CI": "1", "NO_COLOR": "1", "TERM": "dumb"}
 #: error 97), and every Next.js build calls it.
 SANDBOX_ADDRESS_FAMILIES = "AF_UNIX AF_INET AF_INET6 AF_NETLINK"
 
-#: Level 1 of the build sandbox: each property was tested against a hostile
-#: postinstall and none broke an npm install (docs research 3.1,
-#: privilege-model.md 5.2). The minimum systemd is 249 (Ubuntu 22.04).
+#: Level 1 of the build sandbox, each tested against a hostile postinstall (privilege model 5.2);
+#: PrivateUsers keeps two builds, both noust-build, out of each other's /proc. systemd 249 and up.
 _STRICT_PROPERTIES: tuple[str, ...] = (
+    "PrivateUsers=yes",
     "PrivateDevices=yes",
     "ProtectSystem=strict",
     "ProtectKernelTunables=yes",
@@ -1958,16 +1959,6 @@ def _under(path: Path, parents: Iterable[Path]) -> bool:
     return any(path == parent or parent in path.parents for parent in parents)
 
 
-def _touch_program() -> str:
-    """
-    Return the absolute path of ``touch``, for the unit's result marker.
-
-    Returns:
-        Where ``touch`` is, ``/usr/bin/touch`` when it cannot be looked up.
-    """
-    return shutil.which("touch", path=SANDBOX_PATH) or "/usr/bin/touch"
-
-
 def sandbox_prefix(
     spec: SandboxSpec,
     *,
@@ -1985,12 +1976,11 @@ def sandbox_prefix(
     :func:`escape_systemd_argv`.
 
     ``--wait --pipe`` keep ``stream``'s semantics (output line by line, the
-    exit code propagated), ``--collect`` unloads the unit even when it failed,
-    and ``ExecStopPost=+touch`` leaves a marker named after systemd's own
-    ``$SERVICE_RESULT``: ``systemd-run`` exits 1 both for a deadline and for
-    the memory limit, and the marker is how the runner tells the operator
-    which one it was. ``+`` runs it as root outside the sandbox, into a
-    directory only root can write.
+    exit code propagated). ``systemd-run`` exits 1 both for a deadline and for
+    the memory limit, so a unit that failed is left loaded and asked how it
+    ended (:func:`read_sandbox_result`). Nothing in the unit runs as root: a
+    ``+`` command would be given the environment the unit loads, which is the
+    application's, and a ``LD_PRELOAD`` in it would run as root.
 
     Args:
         spec: The confinement.
@@ -2007,7 +1997,6 @@ def sandbox_prefix(
         f"--unit={unit}",
         f"--description=Noust sandbox for {spec.slug}",
         "--wait",
-        "--collect",
         "--quiet",
         "--pty" if spec.pty or spec.interactive else "--pipe",
     ]
@@ -2060,38 +2049,47 @@ def sandbox_prefix(
         properties.append(f"EnvironmentFile=-{_unit_path(env, 'an environment file')}")
     # Last, so what the runner composed wins over an application's .env.
     properties.append(f"EnvironmentFile={_unit_path(env_file, 'the environment file')}")
-    marker = _unit_path(sandbox_runtime_dir(), "the runtime directory") + f"/{unit}.result"
-    properties.append(
-        f"ExecStopPost=+{_touch_program()} "
-        f"{marker}.${{SERVICE_RESULT}}.${{EXIT_CODE}}.${{EXIT_STATUS}}"
-    )
     argv += [f"--property={prop}" for prop in properties]
     argv.append("--")
     return argv
 
 
-def read_sandbox_marker(unit: str, directory: Path | None = None) -> tuple[str, str, str] | None:
+def read_sandbox_result(unit: str) -> tuple[str, str, str] | None:
     """
-    Read, and remove, the result marker a sandboxed command's unit left.
+    Ask systemd how a sandboxed command's unit ended, and let it forget the unit.
+
+    A unit that ended well is unloaded by itself; one that failed stays until
+    ``reset-failed``, which this runs (and the sweep, for a process that died).
 
     Args:
-        unit: The unit's name.
-        directory: Where markers are; :func:`sandbox_runtime_dir` by default.
+        unit: The unit's name, without ``.service``.
 
     Returns:
-        ``(result, code, status)`` as systemd set ``$SERVICE_RESULT``,
-        ``$EXIT_CODE`` and ``$EXIT_STATUS``, or None when the unit never
-        stopped through its ``ExecStopPost`` (it never started).
+        ``(result, code, status)`` as systemd says them (``exit-code``,
+        ``exited``, ``3``; ``oom-kill``, ``killed``, ``KILL``), or None when
+        systemd no longer knows the unit.
     """
-    base = directory or sandbox_runtime_dir()
-    found = None
-    for marker in sorted(base.glob(f"{unit}.result.*")):
-        parts = marker.name[len(unit) + len(".result.") :].split(".")
-        if len(parts) == 3 and found is None:
-            found = (parts[0], parts[1], parts[2])
-        with contextlib.suppress(OSError):
-            marker.unlink()
-    return found
+
+    def ask(*argv: str) -> str:
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=SANDBOX_STOP_TIMEOUT)
+        return done.stdout
+
+    props = "-pLoadState,Result,ExecMainCode,ExecMainStatus"
+    try:
+        shown = ask("systemctl", "show", f"{unit}.service", props)
+        said = dict(line.partition("=")[::2] for line in shown.splitlines())
+        if said.get("LoadState") != "loaded":
+            return None
+        ask("systemctl", "reset-failed", f"{unit}.service")
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        _log.warning("Could not ask systemd how %s ended: %s", unit, exc)
+        return None
+    code = {"1": "exited", "2": "killed", "3": "dumped"}.get(said.get("ExecMainCode", ""), "")
+    status = said.get("ExecMainStatus", "")
+    if code in ("killed", "dumped") and status.isdigit():
+        with contextlib.suppress(ValueError):
+            status = signal.Signals(int(status)).name.removeprefix("SIG")
+    return said.get("Result", ""), code, status
 
 
 def interpret_sandbox_result(
@@ -2115,7 +2113,7 @@ def interpret_sandbox_result(
 
     Args:
         raw: The result of running ``systemd-run``.
-        marker: What :func:`read_sandbox_marker` found.
+        marker: What :func:`read_sandbox_result` found.
         spec: The spec it ran with, for the limits it names.
         argv: The command as the caller gave it, redacted.
         unit: The unit.
@@ -2524,7 +2522,7 @@ class _SandboxedCommand:
 
     Attributes:
         unit: The transient unit it will run in, without ``.service``.
-        runtime: The directory its environment file and result marker live in.
+        runtime: The directory its environment file lives in.
         env_file: Its environment file, which the caller removes when done.
         wrapped: The ``systemd-run`` argv that runs it.
         redacted: That argv with secrets hidden, for logs.
@@ -2575,13 +2573,12 @@ class SubprocessRunner(CommandRunner):
             for logging and for the result.
         """
         args = _validate(argv)
-        redacted = _redact(args, secrets)
-        if user is not None:
-            prefix = runuser_prefix(user)
-            args = [*prefix, *args]
-            redacted = (*prefix, *redacted)
         base = clean_environment(os.environ) if clean_env else os.environ
         run_env = command_environment(argv, base, env)
+        if user is not None:
+            own = os.environ.get("PATH") or SANDBOX_PATH
+            args, run_env = switched(runuser_prefix(user), args, run_env, root_path=own)
+        redacted = _redact(args, secrets)
         if self._on_command is not None:
             self._on_command(redacted)
         return args, run_env, redacted
@@ -2993,7 +2990,9 @@ class SubprocessRunner(CommandRunner):
             fd = os.open(env_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 handle.write(text)
+            spec = replace(spec, env_files=copies_for(spec.env_files, runtime, unit))
         except (OSError, ValueError) as exc:
+            forget(env_file)
             result = CommandResult(
                 argv=redacted_inner,
                 exit_code=EXIT_SANDBOX_FAILED,
@@ -3062,7 +3061,7 @@ class SubprocessRunner(CommandRunner):
         )
         if isinstance(prepared, CommandResult):
             return prepared
-        unit, runtime, env_file = prepared.unit, prepared.runtime, prepared.env_file
+        unit, env_file = prepared.unit, prepared.env_file
         wrapped, redacted, redacted_inner = (
             prepared.wrapped,
             prepared.redacted,
@@ -3102,16 +3101,14 @@ class SubprocessRunner(CommandRunner):
                 raw = replace(raw, stdout=raw.stdout.replace("\r\n", "\n"))
             result = interpret_sandbox_result(
                 raw,
-                read_sandbox_marker(unit, runtime),
+                read_sandbox_result(unit),
                 spec,
                 argv=redacted_inner,
                 unit=unit,
                 timeout=timeout,
             )
         finally:
-            with contextlib.suppress(OSError):
-                env_file.unlink()
-            read_sandbox_marker(unit, runtime)
+            forget(env_file)
         _notify_execution(redacted_inner, cwd=cwd, result=result, user=spec.user, sandbox_unit=unit)
         return result
 
@@ -3318,27 +3315,27 @@ class SubprocessRunner(CommandRunner):
             if env and "TERM" in env:
                 run_env["TERM"] = env["TERM"]
             account = sandbox.user
-            unit, runtime, env_file = prepared.unit, prepared.runtime, prepared.env_file
+            unit, env_file = prepared.unit, prepared.env_file
 
             def stop_unit() -> None:
                 self._stop_unit(unit)
 
             def remove_environment() -> None:
-                env_file.unlink(missing_ok=True)
+                forget(env_file)
 
-            def drop_marker() -> None:
-                # Reading the result marker is what removes it.
-                read_sandbox_marker(unit, runtime)
+            def forget_unit() -> None:
+                # Asking how it ended is what lets systemd unload it.
+                read_sandbox_result(unit)
 
-            cleanup = [remove_environment, drop_marker]
+            cleanup = [remove_environment, forget_unit]
         else:
-            inner = _validate(argv)
-            args = inner if user is None else [*runuser_prefix(user), *inner]
+            args = _validate(argv)
+            run_env = {**clean_environment(os.environ, PTY_ENV_ALLOW), **(env or {})}
+            if user is not None:
+                own = os.environ.get("PATH") or SANDBOX_PATH
+                args, run_env = switched(runuser_prefix(user), args, run_env, root_path=own)
             redacted = _redact(args, secrets)
             _cancel_scope(redacted)
-            run_env = clean_environment(os.environ, PTY_ENV_ALLOW)
-            if env:
-                run_env.update(env)
             account = user
             if self._on_command is not None:
                 self._on_command(redacted)
@@ -4080,7 +4077,7 @@ class FakeRunner(CommandRunner):
         """
         args = _validate(argv)
         if user is not None:
-            args = [*runuser_prefix(user), *args]
+            args, _ = switched(runuser_prefix(user), args, env or {})
         recorded = tuple(args)
         inner = self._inner_argv
         # Like the real runner: a command of a cancelled operation never runs,

@@ -5,9 +5,10 @@
 The units Noust wrote whose command tells systemd to run it as root.
 
 systemd reads ``+``, ``!`` and ``|`` in front of the program of an ``Exec*=`` line as an instruction
-to leave the unit's ``User=`` and sandbox aside. Noust writes no command with one
-(:func:`noust.validators.environment.unit_command`), so a unit of its own that has one was not
-written from a command this version accepts. It is named until it is written again or removed.
+to leave the unit's ``User=`` and sandbox aside, and such a command is also given every variable the
+unit loads. Noust writes no command with one (:func:`noust.validators.environment.unit_command`), so
+a unit of its own that has one was not written by this version. It is named until it is written
+again or removed; the line a one-time task ended with before 4.4 is moved by ``noust setup units``.
 """
 
 from __future__ import annotations
@@ -29,9 +30,6 @@ _WORD = re.compile(r"""(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\\.|[^\s"'\\])+"""
 #: The characters systemd takes off the front, and the ones that leave ``User=`` aside.
 _PREFIXES = re.compile(r"(?:[-@:+!|]|\\x2b|\\x21|\\x7c|\\053|\\041|\\174)+", re.IGNORECASE)
 _HARMLESS = frozenset("-@:")
-
-#: The one line Noust writes with it: the note a cron unit leaves when it ends, its own command.
-_OWN = re.compile(r"ExecStopPost=-\+/\S*/noust cron settle \S+")
 
 
 @dataclass(frozen=True)
@@ -72,7 +70,7 @@ def root_commands(directory: Path | None = None) -> list[RootCommand]:
         for raw in text.splitlines():
             line = raw.strip()
             match = _EXEC.fullmatch(line)
-            if match is None or _OWN.fullmatch(line):
+            if match is None:
                 continue
             if any(_leaves_the_account(program) for program in _programs(match.group(2))):
                 found.append(RootCommand(path.name, match.group(1), match.group(2)))

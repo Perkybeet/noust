@@ -49,6 +49,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import pwd
 import re
 import shlex
 import shutil
@@ -72,6 +73,7 @@ from noust.core.runner import CommandRunner, get_runner
 from noust.core.store import App, get_store
 from noust.core.templates import text_environment
 from noust.core.timeutil import utc_now_iso
+from noust.core.unit_env_guard import guarded_for, unguard
 from noust.core.utils import find_noust_executable
 from noust.deployers.helpers.app_run_environment import RunEnvironment, run_environment
 from noust.deployers.helpers.compose_exec import ComposeExec, compose_exec
@@ -104,7 +106,11 @@ _UNIT_MODE = 0o644
 
 #: Prefix of every unit this manager owns. The name after it is a validated
 #: identifier, so the pair can never collide with an application unit.
+
 UNIT_PREFIX = paths.CRON_UNIT_PREFIX
+
+#: The line a one-time task's unit ended with before 4.4, its own command as root.
+_OLD_SETTLE = re.compile(r"^ExecStopPost=-\+\S+ cron settle \S+\n", re.MULTILINE)
 
 #: The marker every generated unit carries, shared with the service manager's
 #: definition of "a unit Noust created". A job written by Noust carries the
@@ -604,7 +610,11 @@ class CronManager:
         # must be refused before anything is written. A command in a container
         # is the container's to find; one of an application on this server is
         # found among the application's own tools first, as it will run.
-        environment = self._run_environment(app_domain) if service is None and app_domain else None
+        environment = (
+            self._run_environment(app_domain)
+            if service is None and app_domain and _loads_app_variables(job.user, app_domain)
+            else None
+        )
         self.parse_command(
             job.command,
             resolve=service is None,
@@ -914,9 +924,11 @@ class CronManager:
             context = self._compose_context(job.app_domain or "", job.service)
             argv = [*context.prefix, *self.parse_command(job.command, resolve=False)]
             environment = context.environment
-        elif job.app_domain:
+        elif job.app_domain and _loads_app_variables(job.user, job.app_domain):
             # What the application's own unit gives its process, so a task of it runs with its
-            # .env and its virtual environment or pinned runtime (item 150).
+            # .env and its virtual environment or pinned runtime (item 150). Not a task run as
+            # root of an application that is not: whoever chose root for it did not give root to
+            # the application, which writes its .env and its tools itself.
             run = self._run_environment(job.app_domain)
             argv = self.parse_command(job.command, search_path=run.path)
             environment = run.variables
@@ -937,8 +949,84 @@ class CronManager:
             environment=environment,
             environment_files=[str(path) for path in environment_files],
             once=job.once_at or "",
-            noust=find_noust_executable() or "/usr/bin/noust",
+            settle_unit=paths.CRON_SETTLE_UNIT,
         )
+
+    def _write_settle_unit(self) -> None:
+        """
+        Write the unit that records how a one-time task ended, which every such task starts.
+
+        Raises:
+            ServiceError: The file is somebody else's, or cannot be written.
+        """
+        path = self._unit_path(f"{paths.CRON_SETTLE_UNIT}@.service")
+        self._refuse_foreign(path)
+        self._write_unit_file(
+            path,
+            self._render(
+                "cron-settle-service.j2", noust=find_noust_executable() or "/usr/bin/noust"
+            ),
+        )
+
+    def _write_unit_file(self, path: Path, content: str) -> None:
+        """
+        Write one unit file of a task.
+
+        Args:
+            path: The file, in the systemd directory.
+            content: What it holds.
+
+        Raises:
+            ServiceError: It cannot be written.
+        """
+        try:
+            # An application's .env is loaded through a copy root makes (core/unit_env_guard).
+            content = guarded_for(self.fs, self.SYSTEMD_DIR, content)
+            self.fs.write_text(path, content, mode=_UNIT_MODE)
+        except OSError as exc:
+            raise ServiceError(
+                f"Failed to write unit file: {path}",
+                details=f"{exc}. Noust must run as root to manage systemd units.",
+            ) from exc
+
+    def move_settle_hooks(self) -> list[str]:
+        """
+        Make the one-time tasks written before 4.4 record how they ended from a unit of their own.
+
+        Their unit ended with ``ExecStopPost=-+... cron settle NAME``, which runs as root with the
+        variables the unit loads, the application's among them. The line is replaced by the
+        ``OnSuccess=`` and ``OnFailure=`` a task is written with now; nothing is started or
+        stopped, and a task already running settles the old way when it ends.
+
+        Returns:
+            The tasks whose unit was written again.
+        """
+        moved: list[str] = []
+        for path in sorted(self.SYSTEMD_DIR.glob(f"{UNIT_PREFIX}*.service")):
+            try:
+                text = path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            name = path.name[len(UNIT_PREFIX) : -len(".service")]
+            if not paths.carries_unit_marker(text) or not _OLD_SETTLE.search(text):
+                continue
+            self._write_settle_unit()
+            hooks = (
+                f"OnSuccess={paths.CRON_SETTLE_UNIT}@{name}.service\n"
+                f"OnFailure={paths.CRON_SETTLE_UNIT}@{name}.service\n"
+            )
+            text = _OLD_SETTLE.sub("", text)
+            text = text.replace("[Unit]\n", "[Unit]\n" + hooks, 1)
+            try:
+                text = guarded_for(self.fs, self.SYSTEMD_DIR, text)
+                self.fs.write_text(path, text, mode=_UNIT_MODE)
+            except OSError as exc:
+                self.logger.warning(f"Could not write {path} again: {exc}")
+                continue
+            moved.append(name)
+        if moved:
+            self._systemctl("daemon-reload")
+        return moved
 
     # Operations -----------------------------------------------------------
 
@@ -968,17 +1056,13 @@ class CronManager:
         self._refuse_foreign(timer_path)
         self._refuse_foreign(service_path)
 
+        if checked.once_at:
+            self._write_settle_unit()
         for path, content in (
             (timer_path, self.render_timer(checked)),
             (service_path, self.render_service(checked)),
         ):
-            try:
-                self.fs.write_text(path, content, mode=_UNIT_MODE)
-            except OSError as exc:
-                raise ServiceError(
-                    f"Failed to write unit file: {path}",
-                    details=f"{exc}. Noust must run as root to manage systemd units.",
-                ) from exc
+            self._write_unit_file(path, content)
 
         self._systemctl("daemon-reload")
 
@@ -1495,6 +1579,37 @@ class CronManager:
             "",
         )
 
+    def root_tasks_loading_variables(self) -> list[str]:
+        """
+        Name the tasks that run as root and load their application's variables, as before 4.4.
+
+        Returns:
+            Their names; writing a task again (``noust cron create`` with the same name) gives it
+            none of them.
+        """
+        found: list[str] = []
+        for path in sorted(self.SYSTEMD_DIR.glob(f"{UNIT_PREFIX}*.service")):
+            try:
+                text = path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            lines = text.splitlines()
+            said = {
+                line.partition(":")[0]: line.partition(":")[2].strip()
+                for line in lines
+                if line.startswith(("# Application:", "# Service:"))
+            }
+            account = next((ln[len("User=") :] for ln in lines if ln.startswith("User=")), "")
+            if (
+                paths.carries_unit_marker(text)
+                and "# Application" in said
+                and "# Service" not in said
+                and not _loads_app_variables(account, said["# Application"])
+                and any(line.startswith(("EnvironmentFile=", "Environment=")) for line in lines)
+            ):
+                found.append(path.name[len(UNIT_PREFIX) : -len(".service")])
+        return found
+
     def _environment_files_of(self, name: str) -> list[str]:
         """
         Read the files a task's unit loads.
@@ -1507,7 +1622,7 @@ class CronManager:
             be read.
         """
         try:
-            content = (self.SYSTEMD_DIR / f"{UNIT_PREFIX}{name}.service").read_text()
+            content = unguard((self.SYSTEMD_DIR / f"{UNIT_PREFIX}{name}.service").read_text())
         except OSError:
             return []
         return [
@@ -2050,3 +2165,40 @@ class CronManager:
         date_part, time_part = match.groups()
         moment = dt.datetime.fromisoformat(f"{date_part}T{time_part}+00:00")
         return moment.isoformat()
+
+
+def _is_root(account: str) -> bool:
+    """
+    Tell whether an account is root, by its uid and not its name.
+
+    Args:
+        account: A name or a uid, as ``User=`` takes it.
+
+    Returns:
+        True for uid 0.
+    """
+    account = account.strip()
+    if account.isdigit():
+        return int(account) == 0
+    try:
+        return pwd.getpwnam(account).pw_uid == 0
+    except KeyError:
+        return account == "root"
+
+
+def _loads_app_variables(user: str | None, app_domain: str) -> bool:
+    """
+    Tell whether a task of an application is given the application's variables.
+
+    A task run as root of an application that does not run as root is not: whoever chose root for
+    it did not choose to give root to the application, which writes its ``.env`` itself.
+
+    Args:
+        user: The task's account; empty for the application's.
+        app_domain: The application.
+
+    Returns:
+        False for that task alone.
+    """
+    own = service_account_for(app_domain.strip(), Config())[0]
+    return not _is_root((user or "").strip() or own) or _is_root(own)

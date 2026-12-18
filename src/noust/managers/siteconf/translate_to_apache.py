@@ -307,7 +307,7 @@ class ApacheWriter:
         if vhost.root:
             lines += [
                 f"<Directory {quote(vhost.root)}>",
-                "    Options -Indexes +FollowSymLinks",
+                "    Options -Indexes +SymLinksIfOwnerMatch",
                 "    AllowOverride None",
                 "    Require all granted",
             ]
@@ -437,7 +437,7 @@ class ApacheWriter:
         return [
             f"Alias {quote(route.path)} {quote(files)}",
             f"<Directory {quote(files)}>",
-            "    Options " + ("None" if route.kind == "acme" else "-Indexes +FollowSymLinks"),
+            "    Options " + ("None" if route.kind == "acme" else "-Indexes +SymLinksIfOwnerMatch"),
             "    AllowOverride None",
             "    Require all granted",
             "</Directory>",

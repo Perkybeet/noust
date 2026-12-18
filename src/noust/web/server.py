@@ -1006,6 +1006,12 @@ async def lifespan(app: FastAPI):
     from noust.deployers.helpers.sandbox import sweep_at_start
 
     await asyncio.to_thread(sweep_at_start)
+    # What an earlier version left in the units (an application's .env read by systemd as root, a
+    # one-time task that settles as root): the packages write it again at the update, and this
+    # where nothing did (noust setup units). Nothing is restarted.
+    from noust.managers.unit_upgrade import at_console_start
+
+    await asyncio.to_thread(at_console_start)
     # The OpenAPI schema is not built here: it is a document of a thousand operations that stays
     # in memory once it exists, and what asks for it (the API reference, a central forwarding a
     # call, the MCP server) waits the seconds it takes the first time. A console nobody asks
