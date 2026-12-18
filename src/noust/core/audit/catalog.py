@@ -430,6 +430,7 @@ EVENTS: dict[str, EventSpec] = {
                 "A central said which copies of this server it holds, so they count as kept "
                 "elsewhere and this server's retention waits for the others."
             ),
+            "backup.collection.return": "A copy a central holds finished arriving back on a server.",
             "backup.uncollected_delete": (
                 "A retention deleted a copy that a central that follows this server had not "
                 "taken yet."
