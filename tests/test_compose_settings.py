@@ -30,6 +30,7 @@ from noust.deployers.docker_compose import (
     stack_deployer,
 )
 from noust.deployers.helpers.compose_settings import change_compose, describe_compose, reset_compose
+from tests.support.compose_model import ComposeThatResolves
 
 DOMAIN = "stack.example.com"
 COMPOSE = "services:\n  web:\n    image: nginx\n    ports: ['8080:80']\n  worker:\n    image: busybox\n    profiles: [jobs]\n"
@@ -271,7 +272,7 @@ class TestTheDeployer:
     def test_the_build_gets_its_arguments_and_services_after_the_profiles(
         self, tmp_path: Path
     ) -> None:
-        runner = FakeRunner()
+        runner = ComposeThatResolves()
         deployer = self.deployer(tmp_path, runner)
         deployer.compose_build_args = ("--pull", "--build-arg", "V=1")
         deployer.compose_services = ("web",)
@@ -290,7 +291,7 @@ class TestTheDeployer:
         assert build[build.index("--profile") + 1] == "jobs"
 
     def test_no_cache_is_not_given_twice(self, tmp_path: Path) -> None:
-        runner = FakeRunner()
+        runner = ComposeThatResolves()
         deployer = self.deployer(tmp_path, runner)
         deployer.compose_build_args = ("--no-cache", "--pull")
 
@@ -300,7 +301,7 @@ class TestTheDeployer:
         assert list(build[build.index("build") :]) == ["build", "--no-cache", "--pull"]
 
     def test_the_recreate_gets_its_arguments_and_services(self, tmp_path: Path) -> None:
-        runner = FakeRunner()
+        runner = ComposeThatResolves()
         deployer = self.deployer(tmp_path, runner)
         deployer.compose_up_args = ("--wait", "--wait-timeout", "90")
         deployer.compose_services = ("web", "worker")
@@ -320,7 +321,7 @@ class TestTheDeployer:
         ]
 
     def test_a_plain_stack_is_run_as_it_always_was(self, tmp_path: Path) -> None:
-        runner = FakeRunner()
+        runner = ComposeThatResolves()
         deployer = self.deployer(tmp_path, runner)
 
         deployer._build_images()

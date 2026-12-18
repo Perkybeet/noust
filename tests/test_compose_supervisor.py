@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from noust.core import app_compose_store, app_state
+from noust.core import app_compose_store, app_state, paths
 from noust.core.config import Config
 from noust.core.exceptions import ServiceError
 from noust.core.store import App, NoustStore
@@ -84,6 +84,11 @@ def stack(
 
 def supervise(docker: Docker) -> ComposeSupervisor:
     return ComposeSupervisor(runner=docker)
+
+
+def root_of_stack(stack: App) -> Path:
+    """The directory a stack's row records."""
+    return Path(stack.app_path or "")
 
 
 def compose(docker: Docker, verb: str) -> list[tuple[str, ...]]:
@@ -147,7 +152,9 @@ class TestKeepingAStackAlive:
 
         (call,) = compose(docker, "up")
         assert call[2] == "-p"
-        assert call[call.index("-f") + 1].endswith("compose.yaml")
+        # The file is the model the gate judged, kept outside the tree; the tree is the project's directory.
+        assert call[call.index("-f") + 1] == str(paths.compose_models_dir() / f"{call[3]}.json")
+        assert call[call.index("--project-directory") + 1] == str(root_of_stack(stack))
         assert call[-2:] == ("-d", "--remove-orphans")
         assert nothing_ran_through_systemd(docker)
 

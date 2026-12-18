@@ -63,6 +63,7 @@ from noust.core.logger import Logger
 from noust.core.store import DEFAULT_DRAIN_SECONDS, App, AppType, NoustStore
 from noust.core.utils import domain_to_app_name
 from noust.deployers.bluegreen import Listener, drain_of, listeners_on
+from noust.deployers.helpers import compose_model
 from noust.deployers.helpers.compose_ports import parse_ports, web_root_service
 from noust.deployers.helpers.health import wait_until_healthy
 from noust.deployers.helpers.health_gate import HealthCheck, HealthGate, Probe
@@ -1137,7 +1138,8 @@ class ComposeRelay:
         Raises:
             DockerError: Compose did not start it, with its own output.
         """
-        command = self.deployer._compose(
+        command = compose_model.argv(
+            self.deployer,
             "run",
             "-d",
             "--no-deps",
@@ -1165,7 +1167,9 @@ class ComposeRelay:
         Raises:
             DockerError: Compose failed, with its own output.
         """
-        command = self.deployer._compose("up", "-d", "--no-deps", "--force-recreate", service)
+        command = compose_model.argv(
+            self.deployer, "up", "-d", "--no-deps", "--force-recreate", service
+        )
         result = self.deployer._run(command, timeout=RELAY_COMMAND_TIMEOUT)
         if not result.success:
             raise DockerError(

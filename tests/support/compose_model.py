@@ -33,10 +33,12 @@ from noust.core.runner import CommandResult, FakeRunner
 from noust.deployers.helpers.env_manager import EnvManager
 
 __all__ = [
+    "ComposeThatResolves",
     "UnsupportedComposeFeature",
     "compose_resolving",
     "interpolate",
     "resolve_like_compose",
+    "resolving",
 ]
 
 #: A variable's name.
@@ -317,3 +319,50 @@ class _ResolvingRunner(FakeRunner):
         values.update(self._variables)
         model = resolve_like_compose(load_compose(text), self._directory, values)
         return replace(result, stdout=json.dumps(model))
+
+
+def resolving(result: CommandResult, model: Mapping[str, Any] | None = None) -> CommandResult:
+    """
+    Answer a ``docker compose config`` nothing else answered with a model, as a stack that resolves does.
+
+    A stack starts from the model its judgement keeps, and Compose prints one for every stack it can
+    run: a fake that prints nothing, or what a test scripted for every command of the stack, would be
+    a stack that cannot start. What a test scripted for ``config`` (a failure, a model of its own) is
+    left as it is.
+
+    Args:
+        result: What the fake answered.
+        model: The model to print; a stack with no services by default.
+
+    Returns:
+        The answer.
+    """
+    words = result.argv
+    if (
+        tuple(words[:2]) == ("docker", "compose")
+        and "config" in words
+        and result.exit_code == 0
+        and not _prints_a_model(result.stdout)
+    ):
+        return replace(result, stdout=json.dumps(dict(model or {"services": {}})))
+    return result
+
+
+def _prints_a_model(text: str) -> bool:
+    """Tell whether text is a JSON object, as ``config --format json`` prints."""
+    try:
+        return isinstance(json.loads(text), dict)
+    except ValueError:
+        return False
+
+
+class ComposeThatResolves(FakeRunner):
+    """A fake runner whose ``docker compose config`` prints a model unless a test scripted another answer."""
+
+    def _lookup(
+        self,
+        argv: Sequence[str],
+        user: str | None = None,
+        env: Mapping[str, str] | None = None,
+    ) -> CommandResult:
+        return resolving(super()._lookup(argv, user, env))

@@ -31,6 +31,7 @@ from click.testing import CliRunner
 
 from noust.core.exceptions import DeploymentError
 from noust.core.store import App, NoustStore
+from noust.deployers.helpers import compose_model
 from noust.deployers.helpers.target import claim_deploy_target
 from noust.managers.nginx_manager import NginxManager
 from tests.support.compose_adopt import (  # noqa: F401
@@ -718,7 +719,11 @@ def test_the_unit_is_created_with_the_project_and_enabled_but_not_started(
     adopt(root, web)
 
     unit = (units / f"{UNIT}.service").read_text()
-    assert "ExecStart=/usr/bin/docker compose -p proggest up -d --remove-orphans" in unit
+    # Its start reads the model the gate judges and writes, never the files of the tree.
+    up = compose_model.unit_command("proggest", "up", "-d")
+    assert "ExecStartPre=/bin/sh -c '[ ! -x " in unit
+    assert f"ExecStart={up} --remove-orphans" in unit
+    assert f"ExecReload={up} --remove-orphans --build" in unit
     assert (
         "ExecStop=/usr/bin/env -u COMPOSE_FILE /usr/bin/docker compose -p proggest --env-file /dev/null down"
         in unit

@@ -36,7 +36,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -50,7 +50,7 @@ from noust.core.docker.errors import DockerUnavailableError
 from noust.core.exceptions import DeploymentError, NoustError
 from noust.core.server_text import say
 from noust.core.teams.scope import Scope
-from noust.deployers.helpers import compose_running, compose_verdict, compose_writers
+from noust.deployers.helpers import compose_model, compose_running, compose_verdict, compose_writers
 from noust.deployers.helpers.compose_guard import (
     ComposeFindings,
     FindingKey,
@@ -343,12 +343,22 @@ def judge(
     context = guard_context(deployer)
     findings = inspect_compose(document, deployer.app_path, context=context)
     exception = build_sandbox.get_compose_exception(deployer.domain, store=deployer.store)
+    resolved: list[tuple[Mapping[str, Any] | None, str]] = []
+    if final:
+        # What a refused or interrupted judgement leaves is no model: never the one of before.
+        compose_model.clear(deployer)
     try:
         verdict = compose_verdict.decide(findings, already=heritage, exception=exception)
         # A file that is already refused is not read any further: resolving it is how an include that
         # leaves the application would be followed.
         if final or not verdict.stop:
-            findings = with_what_compose_resolves(deployer, document, findings, final=final)
+            findings = with_what_compose_resolves(
+                deployer,
+                document,
+                findings,
+                final=final,
+                keep=lambda model, problem: resolved.append((model, problem)),
+            )
             compose_writers.judge(findings, _writers_now(deployer, findings, heritage))
             verdict = compose_verdict.decide(findings, already=heritage, exception=exception)
     except DockerUnavailableError as exc:
@@ -359,6 +369,10 @@ def judge(
             unavailable=exc,
             undecided=tuple(heritage.undecided(findings)),
         )
+    if final and resolved:
+        model, problem = resolved[0]
+        # The stack starts from exactly what was judged, and only when the judgement lets it.
+        compose_model.keep(deployer, None if verdict.stop else model, problem)
     return Judgement(findings, verdict, exception)
 
 
@@ -520,6 +534,25 @@ def gate_command(deployer: DockerComposeDeployer, project: str | None) -> str | 
     return unit_gate(gate_executable(), deployer.domain, project)
 
 
+def unit_lines(deployer: DockerComposeDeployer, project: str | None) -> dict[str, Any]:
+    """
+    Write what the template of a stack's unit is given for the gate and the start.
+
+    Args:
+        deployer: The deployer of the stack.
+        project: What the unit passes with ``-p``; None for a stack that leaves it to Compose.
+
+    Returns:
+        ``gate`` (:func:`gate_command`) and, for a stack with the gate and a project, the start from the
+        model the gate writes (:func:`compose_model.unit_commands`).
+
+    Raises:
+        ValueError: As :func:`unit_gate` and :func:`compose_model.unit_command`.
+    """
+    gate = gate_command(deployer, project)
+    return {"gate": gate, **compose_model.unit_commands(project if gate else None)}
+
+
 def keys_of(findings: ComposeFindings) -> frozenset[FindingKey]:
     """
     Name what a stack was given of the server, as the guard names each finding.
@@ -643,6 +676,7 @@ def with_what_compose_resolves(
     findings: ComposeFindings,
     *,
     final: bool = False,
+    keep: Callable[[Mapping[str, Any] | None, str], None] | None = None,
 ) -> ComposeFindings:
     """
     Add to the findings of a file what only the model Compose resolves it to shows.
@@ -658,11 +692,12 @@ def with_what_compose_resolves(
         document: The parsed compose file.
         findings: What the file as written asks of the host.
         final: See :func:`check_host_privileges`.
+        keep: Told the model that was judged, or None and why there is none.
 
     Returns:
         The findings with what the model adds.
     """
-    merged, unresolved = resolve_findings(deployer, document, findings, final=final)
+    merged, unresolved = resolve_findings(deployer, document, findings, final=final, keep=keep)
     if unresolved:
         deployer.logger.info(f"Compose: {unresolved}")
     return merged
@@ -674,6 +709,7 @@ def resolve_findings(
     findings: ComposeFindings,
     *,
     final: bool = False,
+    keep: Callable[[Mapping[str, Any] | None, str], None] | None = None,
 ) -> tuple[ComposeFindings, str]:
     """
     Do what :func:`with_what_compose_resolves` does, and say whether Compose could not resolve it.
@@ -683,25 +719,46 @@ def resolve_findings(
         document: The parsed compose file.
         findings: What the file as written asks of the host.
         final: See :func:`check_host_privileges`.
+        keep: Told the model that was judged, or None and why there is none.
 
     Returns:
         The findings with what the model adds, and a sentence when Compose could not resolve the stack
         and what was judged is the file as written (empty when the model is what was judged).
     """
     if not deployer.compose_path:
+        if keep is not None:
+            keep(None, "there is no compose file to resolve")
         return findings, "there is no compose file to resolve"
     return with_resolved(
         findings,
         document,
         deployer.runner,
-        [
-            deployer._compose("config", "--format", "json", all_profiles=True),
-            deployer._compose("config", "--format", "json"),
-        ],
+        resolve_commands(deployer),
         deployer.app_path,
         context=guard_context(deployer),
         final=final,
+        keep=keep,
     )
+
+
+def resolve_commands(deployer: DockerComposeDeployer) -> list[list[str]]:
+    """
+    Write the commands that ask Compose for a stack's model, the one with every profile on first.
+
+    The model is judged with every profile, so that turning one on later starts nothing that was not
+    judged; the stack starts from it with its own profiles (:func:`compose_model.active_profiles`). A
+    Compose that does not know ``--profile "*"`` is asked with the stack's own.
+
+    Args:
+        deployer: The deployer of the stack.
+
+    Returns:
+        The argument vectors, in the order to try them.
+    """
+    return [
+        deployer._compose("config", "--format", "json", all_profiles=True),
+        deployer._compose("config", "--format", "json"),
+    ]
 
 
 @dataclass(frozen=True)

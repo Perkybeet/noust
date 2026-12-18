@@ -17,6 +17,7 @@ from noust.core.runner import CommandResult, FakeRunner, set_runner
 from noust.core.store import App, NoustStore
 from noust.deployers import docker_compose, lifecycle
 from noust.deployers.docker_compose import DockerComposeDeployer
+from tests.support.compose_model import resolving
 
 DOMAIN = "stack.example.com"
 
@@ -67,7 +68,7 @@ class Docker(FakeRunner):
         self.removed: list[str] = []
 
     def _lookup(self, argv: Any, user: str | None = None, env: Any = None) -> CommandResult:
-        result = super()._lookup(argv, user, env)
+        result = resolving(super()._lookup(argv, user, env))
         args = result.argv
 
         def answer(stdout: str = "", stderr: str = "", code: int = 0) -> CommandResult:

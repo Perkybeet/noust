@@ -461,6 +461,7 @@ export const SERVER_TEXT = {
   "compose_gate.refused": { text: ["domain"], hint: ["command", "lines", "update_command"], commands: ["command", "update_command"] },
   "compose_gate.start_replaced": { text: ["directives", "domain", "paths"], hint: ["command", "directives", "retry_command"], commands: ["command", "retry_command"] },
   "compose_gate.unverified": { text: ["domain", "reason"], hint: ["command", "retry_command"], commands: ["command", "retry_command"] },
+  "compose_gate.will_recreate": { text: ["domain", "services"], hint: ["command"], commands: ["command"] },
   "compose_guard.adopt_host_access": { text: ["domain"], hint: ["command", "domain", "lines"], commands: ["command"] },
   "compose_guard.adopted_host_access": { text: ["command", "count", "domain", "who"], hint: null, commands: ["command"] },
   "compose_guard.api_socket": { text: ["who"], hint: null, commands: [] },

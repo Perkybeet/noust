@@ -104,6 +104,9 @@ class Docker(FakeRunner):
             self.images.discard(args[3])
             return answer()
         if args[1] == "compose":
+            if "config" in args:
+                # The stack resolves; what the guard reads of a model is held by its own tests.
+                return answer(json.dumps({"services": {}}))
             if "ps" in args and "-q" in args:
                 return answer("c0ffee01c0ffee01\n" if self.serving else "")
             if "ps" in args:

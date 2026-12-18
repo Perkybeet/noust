@@ -43,6 +43,8 @@ STILL_ASK_DOCKER = {
     "deployers/compose_reclaim.py",
     "deployers/compose_relay.py",
     "deployers/docker_compose.py",
+    # argv: the deployer's door to a stack (what _compose was), now naming the model it starts from
+    "deployers/helpers/compose_model.py",
     "deployers/helpers/compose_retention.py",
     "deployers/helpers/container_image.py",
     "managers/database/base.py",

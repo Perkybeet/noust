@@ -158,6 +158,15 @@ PUSH_DIR = (DATA_DIR / "git") if DATA_DIR is not None else Path("/var/lib/noust-
 #: The unprivileged account the pushes log in as and the repositories belong to.
 PUSH_USER = "noust-git"
 
+#: The model of each Compose stack as it was judged (``<project>.json``), which its start reads instead
+#: of the files of its tree, and the profiles it starts with (``<project>.env``). Root's alone and
+#: outside the state directory on purpose: the model carries the stack's resolved variables, and
+#: nothing that copies or exports the state directory (Noust's own backups, ``noust store export``,
+#: an incident's snapshot) may take them along.
+COMPOSE_MODELS_DIR = (
+    (DATA_DIR / "compose-models") if DATA_DIR is not None else Path("/var/lib/noust-compose")
+)
+
 #: Where the runner keeps a sandboxed command's environment file and result
 #: while it runs: on tmpfs, root only.
 SANDBOX_RUNTIME_DIR = Path("/run/noust/sandbox")
@@ -341,6 +350,16 @@ def push_dir() -> Path:
         ``/var/lib/noust-git``, or ``<data directory>/git`` for a central in a container.
     """
     return PUSH_DIR
+
+
+def compose_models_dir() -> Path:
+    """
+    Return the directory holding the judged model of each Compose stack.
+
+    Returns:
+        ``/var/lib/noust-compose``, or ``<data directory>/compose-models`` for a central in a container.
+    """
+    return COMPOSE_MODELS_DIR
 
 
 def link_dir() -> Path:

@@ -16,12 +16,12 @@ from typing import TYPE_CHECKING
 from noust.core.docker import by_name, grants, names
 from noust.core.docker.errors import DockerUnavailableError
 from noust.core.runner import CommandResult
-from noust.deployers.helpers import compose_privileges
+from noust.deployers.helpers import compose_model, compose_privileges
 
 if TYPE_CHECKING:
     from noust.deployers.docker_compose import DockerComposeDeployer
 
-__all__ = ["project_of", "run"]
+__all__ = ["project_of", "run", "take_down"]
 
 #: What taking a stack down is given: every service waits its own grace period, one after another.
 STOP_TIMEOUT = 300
@@ -67,3 +67,25 @@ def run(deployer: DockerComposeDeployer, *args: str, timeout: int = STOP_TIMEOUT
         The outcome.
     """
     return by_name.run(deployer.runner, project_of(deployer), *args, timeout=timeout)
+
+
+def take_down(
+    deployer: DockerComposeDeployer, *args: str, timeout: int = STOP_TIMEOUT
+) -> CommandResult:
+    """
+    Take a stack down for good: the application is being deleted.
+
+    The model it started from goes with it (:func:`compose_model.forget`): it holds the stack's resolved
+    variables, and nothing may outlive the application.
+
+    Args:
+        deployer: The deployer of the stack.
+        *args: ``down`` and its arguments.
+        timeout: Deadline in seconds.
+
+    Returns:
+        The outcome of the stop.
+    """
+    result = run(deployer, *args, timeout=timeout)
+    compose_model.forget(project_of(deployer), fs=deployer.fs)
+    return result

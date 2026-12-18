@@ -44,7 +44,7 @@ from noust.core.runner import CommandResult, CommandRunner, get_runner
 from noust.core.store import App, AppType, get_store
 from noust.core.utils import domain_to_app_name
 from noust.deployers.docker_compose import container_problem, parse_compose_ps, parse_services
-from noust.deployers.helpers import compose_stop
+from noust.deployers.helpers import compose_model, compose_stop
 from noust.deployers.helpers import edge as edges
 from noust.deployers.helpers.compose_ports import web_root_service
 
@@ -183,19 +183,22 @@ class ComposeSupervisor:
             )
         return found
 
-    def _gate(self, name: str) -> None:
+    def _gate(self, stack: DockerComposeDeployer) -> None:
         """
         Hold a start to what was judged, as a unit's ``ExecStartPre`` does where there is a unit.
 
+        The judgement is made on the very deployer that starts the stack, so that the model it keeps is
+        the one Compose is then given (:mod:`noust.deployers.helpers.compose_model`).
+
         Args:
-            name: The application's name.
+            stack: The deployer of the stack.
 
         Raises:
             StartHeldBackError: The stack would not pass the gate (:mod:`noust.deployers.compose_gate`).
         """
         from noust.deployers import compose_gate
 
-        compose_gate.check_before(name, runner=self.runner)
+        compose_gate.require(stack)
 
     # -- What a unit's manager does for a stack -------------------------------
 
@@ -210,14 +213,17 @@ class ComposeSupervisor:
             ServiceError: There is no such application, or Compose refused, with its own words.
         """
         stack, _port = self._require(name, "start")
-        self._gate(name)
-        result = self._compose(
-            stack,
-            "up",
-            "-d",
-            "--remove-orphans",
-            *stack.compose_up_args,
-            *stack.compose_services,
+        stack._locate_compose_file()
+        self._gate(stack)
+        result = stack._run(
+            compose_model.argv(
+                stack,
+                "up",
+                "-d",
+                "--remove-orphans",
+                *stack.compose_up_args,
+                *stack.compose_services,
+            ),
             timeout=stack.build_timeout(),
         )
         if not result.success:
@@ -279,15 +285,18 @@ class ComposeSupervisor:
             ServiceError: There is no such application, or Compose refused, with its own words.
         """
         stack, _port = self._require(name, "restart")
-        self._gate(name)
-        result = self._compose(
-            stack,
-            "up",
-            "-d",
-            "--force-recreate",
-            "--remove-orphans",
-            *stack.compose_up_args,
-            *stack.compose_services,
+        stack._locate_compose_file()
+        self._gate(stack)
+        result = stack._run(
+            compose_model.argv(
+                stack,
+                "up",
+                "-d",
+                "--force-recreate",
+                "--remove-orphans",
+                *stack.compose_up_args,
+                *stack.compose_services,
+            ),
             timeout=stack.build_timeout(),
         )
         if not result.success:

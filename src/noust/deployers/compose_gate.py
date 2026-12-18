@@ -58,7 +58,8 @@ from noust.deployers.docker_compose import (
     compose_file_option,
     stack_deployer,
 )
-from noust.deployers.helpers import compose_privileges, compose_writers
+from noust.deployers.helpers import compose_model, compose_privileges, compose_writers
+from noust.deployers.helpers.compose_guard import resolve_model
 from noust.deployers.helpers.compose_verdict import Heritage
 
 if TYPE_CHECKING:
@@ -73,6 +74,7 @@ __all__ = [
     "judge_app",
     "judge_from_unit",
     "require",
+    "resolve_unjudged",
 ]
 
 #: What the unit runs, after ``noust``, before ``docker compose up``.
@@ -250,7 +252,40 @@ def judge_from_unit(
     deployer.compose_profiles = [name for name in profiles if name]
     # What the unit passes with -p is the project, whatever the store says or lacks.
     deployer._stored_project = project or ""
-    return judge(deployer, note=True)
+    outcome = judge(deployer, note=True)
+    if not outcome.allowed:
+        # The unit's start reads the model: one that was refused leaves none to start from.
+        compose_model.forget(project)
+        return outcome
+    if project is None:
+        return outcome
+    if outcome.unrecorded:
+        resolve_unjudged(deployer)
+    try:
+        compose_model.prepare(deployer, project=project)
+    except StartHeldBackError:
+        compose_model.forget(project)
+        return _held(deployer, compose_model.problem_of(deployer))
+    return outcome
+
+
+def resolve_unjudged(deployer: DockerComposeDeployer) -> None:
+    """
+    Keep on a deployer the model of a stack that nothing ever judged, which starts as it always did.
+
+    Args:
+        deployer: The deployer of the stack. The model it keeps is None when Compose resolves none: what
+            would start the stack then fails with Compose's own words, as its start always did.
+    """
+    try:
+        deployer._discover_compose_file()
+    except DeploymentError as exc:
+        compose_model.keep(deployer, None, exc.message)
+        return
+    model, problem = resolve_model(
+        deployer.runner, compose_privileges.resolve_commands(deployer), deployer.app_path
+    )
+    compose_model.keep(deployer, model, problem)
 
 
 def stack_named(unit: str, *, store: NoustStore | None = None) -> App | None:

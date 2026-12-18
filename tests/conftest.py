@@ -653,6 +653,26 @@ def isolated_metrics_store(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(module, "_store", None)
 
 
+@pytest.fixture(autouse=True)
+def isolated_compose_models(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    """
+    Keep the judged models of Compose stacks in a directory of the test's own.
+
+    Args:
+        tmp_path_factory: Session temporary directory factory.
+
+    Yields:
+        The directory.
+    """
+    from noust.core import paths
+
+    directory = tmp_path_factory.mktemp("compose-models")
+    # A patcher of its own: a test that undoes its monkeypatch midway still keeps this one.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(paths, "COMPOSE_MODELS_DIR", directory)
+        yield directory
+
+
 @pytest.fixture(autouse=True, scope="module")
 def store_per_module() -> Iterator[None]:
     """
@@ -889,7 +909,10 @@ def runner() -> FakeRunner:
     Returns:
         The fake runner, for scripting responses and asserting on calls.
     """
-    fake = FakeRunner()
+    from tests.support.compose_model import ComposeThatResolves
+
+    # A Compose stack starts from the model Compose resolves it to: the fake prints one for it.
+    fake = ComposeThatResolves()
     set_runner(fake)
     try:
         yield fake

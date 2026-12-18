@@ -449,10 +449,10 @@ class TestTheSupervisorOfAMachineWithNoSystemd:
         runner = Compose(str(app / "data"))
         set_runner(runner)
 
-        def check(unit: str, **_: Any) -> None:
+        def check(stack: Any, **_: Any) -> None:
             raise ServiceError("stack.example.com was not started")
 
-        monkeypatch.setattr(compose_gate, "check_before", check)
+        monkeypatch.setattr(compose_gate, "require", check)
 
         with pytest.raises(ServiceError, match="was not started"):
             getattr(ComposeSupervisor(runner=runner), action)(UNIT)

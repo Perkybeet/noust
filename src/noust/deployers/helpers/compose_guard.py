@@ -74,7 +74,7 @@ from __future__ import annotations
 
 import json
 import posixpath
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -1460,6 +1460,7 @@ def with_resolved(
     *,
     context: GuardContext | None = None,
     final: bool = False,
+    keep: Callable[[Mapping[str, Any] | None, str], None] | None = None,
 ) -> tuple[ComposeFindings, str]:
     """
     Add to the findings of a file what only the model Compose resolves it to shows.
@@ -1473,6 +1474,8 @@ def with_resolved(
         context: What the guard knows of the application, for judging the model as the file.
         final: The ``.env`` the stack runs with is written: a path made of variables that Compose
             still cannot resolve is then refused rather than guessed.
+        keep: Told the model that was judged (the one the stack is to start from), or None and why
+            Compose resolved none.
 
     Returns:
         The findings, and a sentence for the log when Compose could not resolve a stack that
@@ -1480,6 +1483,8 @@ def with_resolved(
         and cannot be resolved is refused: what it brings in is what cannot be judged.
     """
     model, problem = resolve_model(runner, commands, app_path)
+    if keep is not None:
+        keep(model, problem)
     if model is not None:
         # The model's own keys are Compose's: a key of it is a key of a file that was judged as written.
         printed = (

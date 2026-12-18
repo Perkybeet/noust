@@ -17,6 +17,7 @@ address a person is given, and that a port the NAS already uses is said, with an
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -223,6 +224,16 @@ class TestWhatARecipeTellsAfterItDeploys:
         assert plan.env_vars["PAPERLESS_URL"] == "https://paperless.example.com"
 
 
+class _ComposeThatResolves(FakeRunner):
+    """A Compose that resolves every stack and answers the rest as scripted."""
+
+    def _lookup(self, argv, user=None, env=None):  # type: ignore[no-untyped-def]
+        result = super()._lookup(argv, user, env)
+        if "config" in result.argv:
+            return replace(result, stdout='{"services": {}}', stderr="", exit_code=0)
+        return result
+
+
 class TestAPortTheMachineUses:
     @pytest.mark.parametrize(
         ("said", "port"),
@@ -271,7 +282,7 @@ class TestAPortTheMachineUses:
         store.create_app(
             App(domain=DOMAIN, app_type="docker-compose", app_path=str(root), port=8081)
         )
-        runner = FakeRunner()
+        runner = _ComposeThatResolves()
         runner.script(
             ["docker", "compose"],
             stderr="Bind for 0.0.0.0:8081 failed: port is already allocated",
@@ -296,7 +307,7 @@ class TestAPortTheMachineUses:
         )
         monkeypatch.setattr(compose_supervisor, "get_store", lambda: store)
         store.create_app(App(domain=DOMAIN, app_type="docker-compose", app_path=str(root)))
-        runner = FakeRunner()
+        runner = _ComposeThatResolves()
         runner.script(["docker", "compose"], stderr="pull access denied for nginx", exit_code=1)
 
         with pytest.raises(ServiceError) as caught:

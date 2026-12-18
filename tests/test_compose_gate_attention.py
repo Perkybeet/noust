@@ -520,7 +520,7 @@ class TestWhatTakingTheGateOutWillNotTouch:
 
         assert real.read_text() == before
 
-    def test_only_the_lines_of_the_gate_go(
+    def test_only_the_lines_of_the_gate_go_and_the_start_reads_the_files_again(
         self, tmp_path: Path, store: NoustStore, units: Path, machine: Machine
     ) -> None:
         make_stack(tmp_path, store, units, machine, OUTSIDE)
@@ -528,8 +528,25 @@ class TestWhatTakingTheGateOutWillNotTouch:
         made_theirs(units, OUTSIDE)
         path = units / f"{OUTSIDE.replace('.', '-')}.service"
         path.write_text(path.read_text() + "ExecStartPre=/usr/bin/true\n# my own note\n")
+        project = OUTSIDE.replace(".", "-")
+        # A Noust without the gate has nothing that writes the model: its start reads the files.
+        before_the_gate = {
+            "ExecStart=": f"ExecStart=/usr/bin/docker compose -p {project} up -d --remove-orphans",
+            "ExecReload=": (
+                f"ExecReload=/usr/bin/docker compose -p {project} up -d --remove-orphans --build"
+            ),
+        }
         expected = "\n".join(
-            line for line in path.read_text().split("\n") if " app compose gate " not in line
+            next(
+                (
+                    written
+                    for directive, written in before_the_gate.items()
+                    if line.startswith(directive) and " -f " in line
+                ),
+                line,
+            )
+            for line in path.read_text().split("\n")
+            if " app compose gate " not in line
         )
 
         compose_upgrade.remove_gates(store=store, runner=machine)

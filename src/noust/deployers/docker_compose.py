@@ -49,6 +49,7 @@ from noust.core.exceptions import (
     NoustError,
     PortConflictError,
     SecurityError,
+    StartHeldBackError,
     ValidationError,
 )
 from noust.core.fs import DryRunFileSystem, FileSystem
@@ -67,6 +68,7 @@ from noust.core.utils import domain_to_app_name
 from noust.core.variables.model import BUILD
 from noust.core.variables.predefined import RESERVED, Deployment
 from noust.deployers.helpers import (
+    compose_model,
     compose_preview,
     compose_privileges,
     compose_retention,
@@ -1297,7 +1299,6 @@ class DockerComposeDeployer(AppDeployer):
             self.logger.step(9, total_steps, "Starting and verifying")
             self._start_and_verify()
 
-            # Register in store
             self._register_app()
             self._retain_release()
             self._run_post_deploy()
@@ -1743,7 +1744,6 @@ class DockerComposeDeployer(AppDeployer):
 
         values: dict[str, str] | None = None
         if variables:
-            # Get existing values
             existing = manager.get_current_values(self.app_path)
             existing.update(given)
 
@@ -2316,7 +2316,6 @@ class DockerComposeDeployer(AppDeployer):
                 takes the one the store pins (an adopted stack's); with
                 neither, the unit leaves Compose to derive it, as 1.x did.
         """
-        # Build environment dict for the service
         service_env = {}
         if self.compose_profiles:
             service_env["COMPOSE_PROFILES"] = ",".join(self.compose_profiles)
@@ -2335,7 +2334,7 @@ class DockerComposeDeployer(AppDeployer):
             compose_file=compose_file_rel,
             compose_project=named,
             stop_command=by_name.unit_line(named) if named else None,
-            gate=compose_privileges.gate_command(self, named),
+            **compose_privileges.unit_lines(self, named),
         )
         said = "Docker keeps it running (restart policy)" if keeps_alive_with_docker() else None
         self.logger.substep(said or f"Created systemd service: {self.app_name}")
@@ -2496,7 +2495,6 @@ class DockerComposeDeployer(AppDeployer):
             except OSError as e:
                 self.logger.warning(f"File cleanup failed: {e}")
 
-        # Clean store
         try:
             compose_privileges.forget_rolled_back(self)
         except (NoustError, sqlite3.Error) as e:
@@ -3324,9 +3322,9 @@ class DockerComposeDeployer(AppDeployer):
         # Services that name an image instead of building one pull it here,
         # which is a download, not a local recreate.
         flags = ["--no-build", "--remove-orphans"] if self._reuse_images else ["--remove-orphans"]
+        flags += [*self.compose_up_args, *self.compose_services]
         result = self._run(
-            self._compose("up", "-d", *flags, *self.compose_up_args, *self.compose_services),
-            timeout=self.build_timeout(),
+            compose_model.argv(self, "up", "-d", *flags), timeout=self.build_timeout()
         )
         if not result.success:
             raise DockerError("Failed to update containers", result.stderr)
@@ -3345,8 +3343,10 @@ class DockerComposeDeployer(AppDeployer):
         Raises:
             DockerError: Compose failed, with its own output.
         """
-        command = self._compose(
-            "up", "-d", "--no-build", "--remove-orphans", project=serving.project
+        # The files of before are back: judged again, never the update's model.
+        compose_model.clear(self)
+        command = compose_model.argv(
+            self, "up", "-d", "--no-build", "--remove-orphans", project=serving.project
         )
         result = self._run(command, timeout=self.build_timeout())
         if not result.success:
@@ -3545,7 +3545,7 @@ class DockerComposeDeployer(AppDeployer):
             )
         try:
             self._recreate_previous(serving)
-        except DockerError as exc:
+        except (DockerError, StartHeldBackError) as exc:
             problems.append(str(exc))
 
         if problems:
@@ -3572,7 +3572,7 @@ class DockerComposeDeployer(AppDeployer):
         Stop and remove the stack's containers, by its project and with no file of its tree.
 
         What :func:`noust.deployers.lifecycle.delete_app` takes a stack down with, whatever state
-        its directory is in (:mod:`noust.core.docker.by_name`).
+        its directory is in (:mod:`noust.core.docker.by_name`); the model it started from goes too.
 
         Args:
             remove_volumes: Also remove the named volumes. They hold the
@@ -3582,7 +3582,7 @@ class DockerComposeDeployer(AppDeployer):
             Whether docker reported success.
         """
         volumes = ["--volumes"] if remove_volumes else []
-        result = compose_stop.run(self, "down", *volumes, "--remove-orphans")
+        result = compose_stop.take_down(self, "down", *volumes, "--remove-orphans")
         if not result.success:
             self.logger.warning(f"docker compose down failed: {result.stderr.strip()}")
         return result.success
@@ -3723,7 +3723,6 @@ class DockerComposeDeployer(AppDeployer):
         except (NoustError, OSError) as e:
             self.logger.warning(f"Site cleanup failed: {e}")
 
-        # Clean store
         try:
             self.store.delete_site(self.domain)
             self.store.delete_service(self.app_name)

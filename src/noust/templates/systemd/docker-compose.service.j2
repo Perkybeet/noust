@@ -30,10 +30,13 @@ Environment="COMPOSE_FILE={{ esc.env_value(compose_file) }}"
 {# What starts the stack is what was judged: before Compose reads the .env and the files
     that are there now, Noust resolves them as the deployment was and compares (an unrecorded
     stack passes). A start it holds back never reaches `up`, and a reload never reaches --build. #}
+{# With the gate, the stack starts from the model the gate judged and wrote, never from the files of its
+    tree, which a container of the stack can write between the judgement and the start. #}
+{% set up = esc.line(start_command) if start_command else compose ~ " up -d" %}
 {% if gate %}
 ExecStartPre={{ esc.line(gate) }}
 {% endif %}
-ExecStart={{ compose }} up -d --remove-orphans
+ExecStart={{ up }} --remove-orphans
 {# Stopping reads no file of the tree, which a container of the stack can have written since it started. #}
 {% if stop_command %}
 ExecStop={{ esc.line(stop_command) }}
@@ -43,7 +46,7 @@ ExecStop={{ compose }} down
 {% if gate %}
 ExecReload={{ esc.line(gate) }}
 {% endif %}
-ExecReload={{ compose }} up -d --remove-orphans --build
+ExecReload={{ up }} --remove-orphans --build
 
 # Timeouts
 TimeoutStartSec=300
