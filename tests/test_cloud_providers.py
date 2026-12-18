@@ -11,6 +11,8 @@ from typing import Any
 import pytest
 
 from noust.core.exceptions import CloudProviderError, ValidationError
+from noust.core.fs import DryRunFileSystem, set_fs
+from noust.core.rehearsal_egress import WithheldInRehearsal
 from noust.core.runner import DryRunRunner, FakeRunner, set_runner
 from noust.fleet.cloud.http import CloudHttp
 from noust.fleet.cloud.models import CreateSpec
@@ -388,16 +390,22 @@ class TestHetzner:
 
     def test_a_dry_run_sends_nothing_that_changes_anything(self, hetzner):
         provider, api = hetzner
+        rehearsal = DryRunFileSystem()
         set_runner(DryRunRunner(FakeRunner()))
+        set_fs(rehearsal)
         try:
-            with pytest.raises(CloudProviderError) as caught:
+            with pytest.raises(WithheldInRehearsal) as caught:
                 provider.create_server(spec())
             api.on("GET", "/locations", (200, {"locations": []}))
             provider.verify()
         finally:
             set_runner(None)
+            set_fs(None)
 
-        assert "dry run" in caught.value.message.lower()
+        assert caught.value.coded is not None and caught.value.coded.code == "rehearsal.withheld"
+        assert rehearsal.skipped == [
+            "would create the server web-2 at Hetzner Cloud (POST to api.hetzner.cloud)"
+        ]
         assert [c.method for c in api.calls] == ["GET"]
 
     def test_a_request_that_asks_for_no_address_at_all_is_refused_before_it_is_sent(self, hetzner):

@@ -2336,6 +2336,12 @@ export const serverText: Catalog<typeof en> = {
       notify: {
         text: "Enviaría un aviso por el canal {channel} ({kind})",
       },
+      cloud_create: {
+        text: "Crearía el servidor {name} en {provider}",
+      },
+      cloud_delete: {
+        text: "Borraría el servidor {server} de {provider}",
+      },
     },
     migrate: {
       app: {

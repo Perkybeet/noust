@@ -211,7 +211,7 @@ UNTRANSLATED: dict[str, int] = {
     "fleet/builders.py": 1,
     "fleet/client.py": 12,
     "fleet/cloud/accounts.py": 6,
-    "fleet/cloud/http.py": 6,
+    "fleet/cloud/http.py": 5,
     "fleet/cloud/init.py": 17,
     "fleet/cloud/models.py": 2,
     "fleet/cloud/providers/__init__.py": 1,

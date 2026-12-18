@@ -12,10 +12,14 @@ nothing else: choosing, waiting, enrolling and cleaning up are the provisioner's
 
 from __future__ import annotations
 
+import functools
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from typing import Any, ClassVar
 
+from noust.core import rehearsal_egress
 from noust.core.exceptions import CloudProviderError, ValidationError
+from noust.core.server_text import say
 from noust.fleet.cloud.http import CloudHttp, MessageReader, Opener, generic_message
 from noust.fleet.cloud.models import (
     Capabilities,
@@ -104,6 +108,35 @@ def size_detail(vcpus: float | None, memory: str, disk: float | None) -> str:
     return ", ".join(parts)
 
 
+def _said(name: str, method: Callable[..., Any]) -> Callable[..., Any]:
+    """
+    Wrap a provider's create or delete so a rehearsal that keeps its request back says what it was.
+
+    Args:
+        name: ``create_server`` or ``delete_server``.
+        method: The provider's implementation.
+
+    Returns:
+        The same method, inside :func:`~noust.core.rehearsal_egress.saying`.
+    """
+
+    @functools.wraps(method)
+    def create(self: CloudProvider, spec: CreateSpec) -> Any:
+        said = say("plans.outside.cloud_create", name=spec.name, provider=self.display_name)
+        with rehearsal_egress.saying(said):
+            return method(self, spec)
+
+    @functools.wraps(method)
+    def delete(self: CloudProvider, server_id: str) -> Any:
+        said = say("plans.outside.cloud_delete", server=server_id, provider=self.display_name)
+        with rehearsal_egress.saying(said):
+            return method(self, server_id)
+
+    wrapped: Callable[..., Any] = create if name == "create_server" else delete
+    setattr(wrapped, "said_in_rehearsal", True)  # noqa: B010  (a mark mypy cannot see on a wrapper)
+    return wrapped
+
+
 class CloudProvider(ABC):
     """
     One provider's API, behind one account's token.
@@ -127,6 +160,15 @@ class CloudProvider(ABC):
     credentials_help: ClassVar[str]
     capabilities: ClassVar[Capabilities]
     user_data_limit: ClassVar[int] = 32 * 1024
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        for name in ("create_server", "delete_server"):
+            method = cls.__dict__.get(name)
+            if method is None or getattr(method, "__isabstractmethod__", False):
+                continue
+            if not getattr(method, "said_in_rehearsal", False):
+                setattr(cls, name, _said(name, method))
 
     def __init__(
         self,

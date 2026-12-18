@@ -116,19 +116,24 @@ def saying(said: ServerText) -> Iterator[None]:
         _said.reset(token)
 
 
-def admit(method: str, url: str) -> None:
+def admit(method: str, url: str, *, reads: str | None = None) -> None:
     """
     Let a request go, or keep it from leaving a rehearsal.
 
     Args:
         method: The request's HTTP method.
         url: Where it goes.
+        reads: The key of :data:`READS_BY_POST` that says this request reads, for a client that
+            declares it at the request rather than around it (:func:`reading`).
 
     Raises:
         WithheldInRehearsal: This is a rehearsal and the request would change something there.
+        ValueError: ``reads`` is not one of :data:`READS_BY_POST`.
     """
+    if reads is not None and reads not in READS_BY_POST:
+        raise ValueError(f"{reads!r} is not a request declared to read")
     verb = method.upper()
-    if verb in READ_METHODS or _reading.get() is not None or not is_rehearsal():
+    if verb in READ_METHODS or reads or _reading.get() is not None or not is_rehearsal():
         return
     # The host only: a path or a query may carry a credential (a bot's token, a webhook's secret).
     host = urlsplit(url).hostname or "?"

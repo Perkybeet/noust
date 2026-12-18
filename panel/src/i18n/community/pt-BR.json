@@ -20762,6 +20762,8 @@
   "serverText.plans.outside.dns_delete.text": "Apagaria o registro {type} {name} da zona {zone} do seu provedor de DNS",
   "serverText.plans.outside.request.text": "Enviaria uma requisição {method} para {host}",
   "serverText.plans.outside.notify.text": "Enviaria um aviso pelo canal {kind} {channel}",
+  "serverText.plans.outside.cloud_create.text": "Criaria o servidor {name} em {provider}",
+  "serverText.plans.outside.cloud_delete.text": "Apagaria o servidor {server} em {provider}",
   "serverText.rehearsal.withheld.text": "Um ensaio não envia nenhuma mudança para fora deste servidor: a requisição {method} para {host} não foi enviada",
   "serverText.rehearsal.withheld.hint": "Execute sem --dry-run, ou aplique a operação em vez do plano, para enviá-la.",
   "serverText.docker.grants_unreadable.text": "O Docker não disse o que foi dado aos contêineres da stack",

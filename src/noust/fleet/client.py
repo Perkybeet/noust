@@ -28,7 +28,7 @@ from collections.abc import Iterable, Mapping
 from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
-from noust.core import descriptors
+from noust.core import descriptors, rehearsal_egress
 from noust.core.exceptions import (
     FleetUnavailableError,
     NodeError,
@@ -444,6 +444,7 @@ class NodeClient:
         )
         headers.update({name: (approval or {})[name] for name in APPROVAL_HEADERS if approval})
         url = self.base_url() + path
+        rehearsal_egress.admit(method, url)
         http = load_httpx()
         try:
             # trust_env=False: an HTTP(S)_PROXY in the central's environment

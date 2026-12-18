@@ -32,6 +32,7 @@ from noust.core.plans import engine
 from noust.core.rehearsal_egress import (
     READS_BY_POST,
     WithheldInRehearsal,
+    admit,
     build_opener,
     reading,
 )
@@ -44,7 +45,10 @@ DOOR = "core/rehearsal_egress.py"
 
 #: Modules that open a request without urllib and ask the door themselves, with why.
 ADMITS_ITSELF: dict[str, str] = {
+    "core/assistant/client.py": "streams a language model's answer over http.client, a read by POST",
     "deployers/helpers/served_probe.py": "asks nginx on loopback over TLS it wraps itself",
+    "fleet/client.py": "calls a node's API over its tunnel with httpx",
+    "web/api/node_proxy.py": "forwards a call to a node over its tunnel with httpx",
 }
 
 #: Modules whose connections are only ever made by an opener that has the door in front, with why.
@@ -64,10 +68,6 @@ THIS_MACHINE: dict[str, str] = {
 STILL_ALONE: frozenset[str] = frozenset(
     {
         "client/api.py",
-        "core/assistant/client.py",
-        "fleet/client.py",
-        "fleet/cloud/http.py",
-        "web/api/node_proxy.py",
     }
 )
 
@@ -187,14 +187,17 @@ def test_the_requests_declared_to_read_are_listed_with_a_reason_and_used() -> No
     used: set[str] = set()
     for name, tree in _modules():
         for node in ast.walk(tree):
-            if (
-                isinstance(node, ast.Call)
-                and ast.unparse(node.func).split(".")[-1] == "reading"
-                and node.args
-                and isinstance(node.args[0], ast.Constant)
-                and name != DOOR
-            ):
+            if not isinstance(node, ast.Call) or name == DOOR:
+                continue
+            called = ast.unparse(node.func).split(".")[-1]
+            if called == "reading" and node.args and isinstance(node.args[0], ast.Constant):
                 used.add(node.args[0].value)
+            if called == "admit":
+                used.update(
+                    keyword.value.value
+                    for keyword in node.keywords
+                    if keyword.arg == "reads" and isinstance(keyword.value, ast.Constant)
+                )
     assert used <= set(READS_BY_POST)
     assert all(len(reason) > 40 for reason in READS_BY_POST.values())
 
@@ -341,3 +344,55 @@ def test_github_gives_an_installation_token_in_a_rehearsal_and_nothing_else(
         client.request("POST", "/repos/acme/shop/statuses/abc", authorization="Bearer x", body={})
 
     assert [method for method, _url in server.reached] == ["POST"]
+
+
+def test_a_cloud_server_is_not_created_by_a_rehearsal_and_the_plan_says_which(
+    dry_run: DryRunFileSystem,
+) -> None:
+    from noust.fleet.cloud.models import CreateSpec
+    from noust.fleet.cloud.providers.hetzner import HetznerCloud
+
+    server = Answering()
+    provider = HetznerCloud(
+        "token", opener=lambda request, timeout=None: build_opener(server).open(request, timeout=5)
+    )
+    spec = CreateSpec(name="web-1", location="fsn1", plan="cx22", image="debian-12")
+
+    with pytest.raises(WithheldInRehearsal):
+        provider.create_server(spec)
+
+    assert server.reached == []
+    assert dry_run.skipped == [
+        f"would create the server web-1 at {HetznerCloud.display_name} (POST to api.hetzner.cloud)"
+    ]
+
+
+def test_a_node_is_sent_no_change_by_a_rehearsal(
+    dry_run: DryRunFileSystem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import httpx
+
+    from noust.fleet.client import NodeClient
+
+    reached: list[str] = []
+
+    def node(request: httpx.Request) -> httpx.Response:
+        reached.append(f"{request.method} {request.url.path}")
+        return httpx.Response(200, json={})
+
+    client = NodeClient("web-2", transport=httpx.MockTransport(node))
+    monkeypatch.setattr(client, "auth_headers", lambda *args, **kwargs: {})
+    monkeypatch.setattr(client, "base_url", lambda: "http://127.0.0.1:41001")
+
+    client.request("GET", "/api/apps")
+    with pytest.raises(WithheldInRehearsal):
+        client.request("POST", "/api/apps/shop.example.com/restart")
+
+    assert reached == ["GET /api/apps"]
+    assert dry_run.skipped == ["would send POST to 127.0.0.1"]
+
+
+def test_a_language_model_is_asked_in_a_rehearsal(dry_run: DryRunFileSystem) -> None:
+    admit("POST", "https://api.example.net/v1/messages", reads="assistant.model")
+    with pytest.raises(ValueError, match="not a request declared"):
+        admit("POST", "https://api.example.net/v1/messages", reads="anything.else")

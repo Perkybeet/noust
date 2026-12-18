@@ -2347,6 +2347,12 @@ export const serverText = {
       notify: {
         text: "Would send a notice through the {kind} channel {channel}",
       },
+      cloud_create: {
+        text: "Would create the server {name} at {provider}",
+      },
+      cloud_delete: {
+        text: "Would delete the server {server} at {provider}",
+      },
     },
     migrate: {
       app: {

@@ -2631,6 +2631,8 @@ CATALOG: dict[str, str] = {
     "plans.outside.dns_delete": "Would delete the {type} record {name} in the zone {zone} at its DNS provider",
     "plans.outside.request": "Would send a {method} request to {host}",
     "plans.outside.notify": "Would send a notice through the {kind} channel {channel}",
+    "plans.outside.cloud_create": "Would create the server {name} at {provider}",
+    "plans.outside.cloud_delete": "Would delete the server {server} at {provider}",
     "rehearsal.withheld": "A rehearsal sends no change outside this server: the {method} request to {host} was not sent",
     "rehearsal.withheld.hint": "Run it without --dry-run, or apply the operation instead of its plan, to send it.",
     "plans.migrate.app": (

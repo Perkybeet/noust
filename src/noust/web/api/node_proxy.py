@@ -52,6 +52,7 @@ from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 from starlette.websockets import WebSocketDisconnect
 
+from noust.core import rehearsal_egress
 from noust.core.exceptions import NodeError, NodeRefusedError
 from noust.core.sealing import SealError
 from noust.core.store import NodeRecord
@@ -915,6 +916,7 @@ async def proxy_api(
             headers=_forwarded_headers(request, upstream),
             content=None if method in SAFE_METHODS else request.stream(),
         )
+        rehearsal_egress.admit(method, str(outgoing.url))
         response = await client.send(outgoing, stream=True)
         sent = True
     except httpx.TransportError as exc:

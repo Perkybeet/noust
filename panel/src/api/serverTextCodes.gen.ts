@@ -1271,6 +1271,8 @@ export const SERVER_TEXT = {
   "plans.limits.no_restart": { text: ["cpu", "domain", "memory", "tasks"], hint: null, commands: [] },
   "plans.limits.restart": { text: ["cpu", "domain", "memory", "tasks"], hint: null, commands: [] },
   "plans.migrate.app": { text: ["domain", "release"], hint: null, commands: [] },
+  "plans.outside.cloud_create": { text: ["name", "provider"], hint: null, commands: [] },
+  "plans.outside.cloud_delete": { text: ["provider", "server"], hint: null, commands: [] },
   "plans.outside.dns_create": { text: ["content", "name", "type", "zone"], hint: null, commands: [] },
   "plans.outside.dns_delete": { text: ["name", "type", "zone"], hint: null, commands: [] },
   "plans.outside.dns_update": { text: ["content", "name", "type", "zone"], hint: null, commands: [] },
