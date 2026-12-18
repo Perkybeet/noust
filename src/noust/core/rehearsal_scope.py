@@ -145,3 +145,29 @@ def scoped(
         _on_check.reset(tokens[2])
         _fs.reset(tokens[1])
         _runner.reset(tokens[0])
+
+
+@contextmanager
+def stepped_out(*, runner: CommandRunner | None, fs: FileSystem | None) -> Iterator[None]:
+    """
+    Run the block with these seams instead of the rehearsal's, in this context only.
+
+    Only :func:`noust.core.beyond_rehearsal.kept` steps out, for the few steps a rehearsal must do
+    for real; ``None`` for both is the process-wide seams, which is how it finds them.
+
+    Args:
+        runner: The runner ``get_runner()`` answers with inside the block, or None for the
+            process-wide one.
+        fs: The filesystem ``get_fs()`` answers with inside the block, or None for the
+            process-wide one.
+
+    Yields:
+        Nothing; the rehearsal is put back however the block ends.
+    """
+    tokens = (_runner.set(runner), _fs.set(fs), _on_check.set(None))
+    try:
+        yield
+    finally:
+        _on_check.reset(tokens[2])
+        _fs.reset(tokens[1])
+        _runner.reset(tokens[0])
