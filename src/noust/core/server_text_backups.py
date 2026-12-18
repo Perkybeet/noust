@@ -10,6 +10,8 @@ apart so the catalog does not grow past the size a module may have."""
 from __future__ import annotations
 
 SENTENCES: dict[str, str] = {
+    "archive_room.does_not_fit": "The archive does not fit: at {name} it needs more than the {room} bytes its destination has free",
+    "archive_room.does_not_fit.hint": "Noust keeps part of that filesystem free and stops before it fills. Nothing more is written; free some space there and try again.",
     "backup.hold_readable_archive": "{name} does not hold a readable archive: {message}",
     "backup.hold_readable_archive.hint": "{details}",
     "backup.readable_manifest": "{name} has no readable manifest: {exc}",

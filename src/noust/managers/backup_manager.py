@@ -44,8 +44,8 @@ it (see :meth:`BackupManager.create`).
 **Size limits.** The whole application tree, every dump and every volume go into
 one archive, so a backup is as large as the data it protects. Extraction is
 bounded by :data:`MAX_BACKUP_ENTRIES` and :data:`MAX_BACKUP_BYTES` (overridable
-through ``backup.max_entries`` and ``backup.max_bytes``); an archive past those
-limits is refused rather than allowed to fill the disk during a restore.
+through ``backup.max_entries`` and ``backup.max_bytes``), and by the free space of
+the filesystem it unpacks on, less a margin (:mod:`noust.managers.archive_room`).
 
 Noust requires root, so file operations happen in process and external commands
 (docker, chown, the hooks) go through the :class:`~noust.core.runner.CommandRunner`
