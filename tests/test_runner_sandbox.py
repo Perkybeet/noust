@@ -345,6 +345,12 @@ class TestSandboxArgv:
         with pytest.raises(ValueError, match="variable"):
             build_spec(unset_env=("NODE_ENV PATH",))
 
+    def test_each_build_has_a_user_namespace_of_its_own(self) -> None:
+        """Two builds are both noust-build: without it, one reads the other's /proc/PID/environ."""
+        assert "PrivateUsers=yes" in properties(self.argv())
+        # A migration runs as the application, under its unit's own regime.
+        assert "PrivateUsers=yes" not in properties(self.argv(plain_spec(strict=False)))
+
     def test_nothing_in_the_unit_runs_as_root(self) -> None:
         """A command of the unit is given the variables it loads, an application's among them."""
         for spec in (build_spec(), build_spec(pty=True), plain_spec(strict=False)):

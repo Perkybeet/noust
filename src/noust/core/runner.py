@@ -1600,10 +1600,10 @@ PTY_ENV: dict[str, str] = {"CI": "1", "NO_COLOR": "1", "TERM": "dumb"}
 #: error 97), and every Next.js build calls it.
 SANDBOX_ADDRESS_FAMILIES = "AF_UNIX AF_INET AF_INET6 AF_NETLINK"
 
-#: Level 1 of the build sandbox: each property was tested against a hostile
-#: postinstall and none broke an npm install (docs research 3.1,
-#: privilege-model.md 5.2). The minimum systemd is 249 (Ubuntu 22.04).
+#: Level 1 of the build sandbox, each tested against a hostile postinstall (privilege model 5.2);
+#: PrivateUsers keeps two builds, both noust-build, out of each other's /proc. systemd 249 and up.
 _STRICT_PROPERTIES: tuple[str, ...] = (
+    "PrivateUsers=yes",
     "PrivateDevices=yes",
     "ProtectSystem=strict",
     "ProtectKernelTunables=yes",
