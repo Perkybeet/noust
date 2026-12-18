@@ -200,16 +200,27 @@ OWN_LINES = {
     # compose_privileges.unit_gate, which writes /bin/sh itself (test below).
     "docker-compose.service.j2: ExecStartPre={{ esc.line(gate) }}",
     "docker-compose.service.j2: ExecReload={{ esc.line(gate) }}",
-    # The template's own /usr/bin/docker compose.
-    "docker-compose.service.j2: ExecStart={{ compose }} up -d --remove-orphans",
+    # The template's own /usr/bin/docker compose, or compose_model.unit_command: the same program given the
+    # model Noust wrote, under a path compose_model._UNIT_SAFE judges, the project's name with it.
+    "docker-compose.service.j2: ExecStart={{ up }} --remove-orphans",
+    "docker-compose.service.j2: ExecReload={{ up }} --remove-orphans --build",
+    # compose_model.stop_unit_command, the same line with the copy of the model to stop from.
+    "docker-compose.service.j2: ExecStop=-{{ esc.line(stop_first) }}",
+    # by_name.unit_line: /usr/bin/env and /usr/bin/docker compose, by the project's name.
+    "docker-compose.service.j2: ExecStop={{ esc.line(stop_command) }}",
     "docker-compose.service.j2: ExecStop={{ compose }} down",
-    "docker-compose.service.j2: ExecReload={{ compose }} up -d --remove-orphans --build",
 }
 
 #: Functions that write an ``Exec*=`` line as text, with what makes the command Noust's own or judged.
 WRITERS = {
     "core/unit_env_guard.py: template_text",  # the system Python and paths.ENV_LOADER, nothing else
     "deployers/compose_upgrade.py: with_gate",  # compose_privileges.unit_gate
+    # compose_model.unit_command and stop_unit_command, for the project of a line the template wrote
+    "deployers/compose_upgrade.py: starting_from_model",
+    "deployers/compose_upgrade.py: starting",
+    # by_name.unit_line, for the project of a line the template wrote
+    "deployers/compose_upgrade.py: stopping_by_name",
+    "deployers/compose_upgrade.py: stopping",
     "deployers/helpers/unit_launch.py: with_launch",  # unit_command
     "managers/self_update.py: _renewal_properties",  # console_packages.exec_line
     "monitor/process_monitor.py: _unit_content",  # unit_command
