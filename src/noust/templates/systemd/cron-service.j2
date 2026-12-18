@@ -17,6 +17,13 @@
 
 [Unit]
 Description=Noust cron job {{ esc.line(name) }}
+{% if once | default("") %}
+{# A one-time task records how it ended and removes its own units, from a unit of its own
+   (cron-settle-service.j2) that runs as root and loads nothing of the application: a "+" command
+   here would be given the variables this unit loads, and one of them can make it load a library. #}
+OnSuccess={{ esc.line(settle_unit) }}@{{ esc.line(name) }}.service
+OnFailure={{ esc.line(settle_unit) }}@{{ esc.line(name) }}.service
+{% endif %}
 
 [Service]
 Type=oneshot
@@ -41,13 +48,6 @@ ExecStart={{ esc.exec(exec_start) }}
 {# A oneshot unit is "activating" while its command runs, which is the state
    TimeoutStartSec bounds; RuntimeMaxSec does not apply to this type. #}
 TimeoutStartSec={{ esc.line(timeout) }}
-{% endif %}
-{% if once | default("") %}
-{# A one-time task records how it ended and removes its own units. "+" runs it as root, since
-   the task itself runs as its application's account; "-" keeps a hook that failed from failing
-   the task, whose result is what matters. systemd gives it SERVICE_RESULT, EXIT_CODE and
-   EXIT_STATUS. #}
-ExecStopPost=-+{{ esc.path(noust) }} cron settle {{ esc.line(name) }}
 {% endif %}
 
 StandardOutput=journal

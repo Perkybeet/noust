@@ -813,7 +813,8 @@ def _check_unit_commands(warnings: list[str]) -> HealthCheck | None:
         "leaves the unit's account and sandbox aside. If nobody here asked for it, look at who wrote "
         "the Procfile or the noust.yaml of the application. A process is stopped at once with "
         "noust app process remove DOMAIN NAME, whoever declared it; noust update DOMAIN writes the "
-        "application's units again, but not while its file is refused"
+        "application's units again, but not while its file is refused. The line of a one-time task "
+        "(cron settle) is moved by noust setup units"
         for item in found
     )
     return HealthCheck(

@@ -1827,6 +1827,40 @@ def compose_gate_command(ctx: Context, only: str | None, remove: bool) -> None:
     _exit(_run_compose_gate(ctx.logger, only=only, remove=remove))
 
 
+def _run_units(logger: Logger) -> int:
+    """
+    Write again the lines of Noust's units that would run as root with an application's variables.
+
+    Args:
+        logger: Where to report.
+
+    Returns:
+        0: what was written is said, and a unit that could not be is a warning.
+    """
+    from noust.managers.cron_manager import CronManager
+
+    moved = CronManager(verbose=logger.verbose).move_settle_hooks()
+    for name in moved:
+        logger.success(f"one-time task {name}: it records how it ended from a unit of its own")
+    if not moved:
+        logger.info("No unit of Noust's runs a command as root beside an application's variables.")
+    return 0
+
+
+@cli.command("units")
+@global_flags
+@pass_context
+def units_command(ctx: Context) -> None:
+    """
+    Write again, without starting or stopping anything, what an earlier version left in its units.
+
+    A one-time task written before 4.4 records how it ended with a line its own unit runs as root,
+    and that line is given the variables of the task's application. It is moved to a unit of its
+    own. The package runs this on every upgrade; run it by hand after a pip install. Safe to repeat.
+    """
+    _exit(_run_units(ctx.logger))
+
+
 def _run_retire_links(logger: Logger, *, rehearsal: bool) -> int:
     """
     Retire the links the 3.x upgrade left under the product's old names.

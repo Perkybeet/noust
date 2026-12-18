@@ -141,7 +141,13 @@ class TestWhatIsWritten:
         # Off at that moment: it runs when the server comes back, and the record says it was late.
         assert "Persistent=true" in timer_text
         assert f"# Once: {calendar}\n" in service_text
-        assert "ExecStopPost=-+/usr/bin/noust cron settle reindex\n" in service_text
+        # Settled by a unit of its own, which loads nothing of the application's.
+        assert "ExecStopPost" not in service_text
+        assert "OnSuccess=noust-settle@reindex.service\n" in service_text
+        assert "OnFailure=noust-settle@reindex.service\n" in service_text
+        settle = (systemd_dir / "noust-settle@.service").read_text()
+        assert "ExecStart=/usr/bin/noust cron settle %i\n" in settle
+        assert "Environment" not in settle
         assert created.once_at == calendar and created.on_calendar == calendar
         assert ("systemctl", "enable", "--now", "noust-cron-reindex.timer") in runner.calls
 

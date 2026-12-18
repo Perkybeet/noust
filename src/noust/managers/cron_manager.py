@@ -49,6 +49,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import logging
 import re
 import shlex
 import shutil
@@ -104,7 +105,12 @@ _UNIT_MODE = 0o644
 
 #: Prefix of every unit this manager owns. The name after it is a validated
 #: identifier, so the pair can never collide with an application unit.
+_log = logging.getLogger(__name__)
+
 UNIT_PREFIX = paths.CRON_UNIT_PREFIX
+
+#: The line a one-time task's unit ended with before 4.4, its own command as root.
+_OLD_SETTLE = re.compile(r"^ExecStopPost=-\+\S+ cron settle \S+\n", re.MULTILINE)
 
 #: The marker every generated unit carries, shared with the service manager's
 #: definition of "a unit Noust created". A job written by Noust carries the
@@ -937,8 +943,81 @@ class CronManager:
             environment=environment,
             environment_files=[str(path) for path in environment_files],
             once=job.once_at or "",
-            noust=find_noust_executable() or "/usr/bin/noust",
+            settle_unit=paths.CRON_SETTLE_UNIT,
         )
+
+    def _write_settle_unit(self) -> None:
+        """
+        Write the unit that records how a one-time task ended, which every such task starts.
+
+        Raises:
+            ServiceError: The file is somebody else's, or cannot be written.
+        """
+        path = self._unit_path(f"{paths.CRON_SETTLE_UNIT}@.service")
+        self._refuse_foreign(path)
+        self._write_unit_file(
+            path,
+            self._render(
+                "cron-settle-service.j2", noust=find_noust_executable() or "/usr/bin/noust"
+            ),
+        )
+
+    def _write_unit_file(self, path: Path, content: str) -> None:
+        """
+        Write one unit file of a task.
+
+        Args:
+            path: The file, in the systemd directory.
+            content: What it holds.
+
+        Raises:
+            ServiceError: It cannot be written.
+        """
+        try:
+            self.fs.write_text(path, content, mode=_UNIT_MODE)
+        except OSError as exc:
+            raise ServiceError(
+                f"Failed to write unit file: {path}",
+                details=f"{exc}. Noust must run as root to manage systemd units.",
+            ) from exc
+
+    def move_settle_hooks(self) -> list[str]:
+        """
+        Make the one-time tasks written before 4.4 record how they ended from a unit of their own.
+
+        Their unit ended with ``ExecStopPost=-+... cron settle NAME``, which runs as root with the
+        variables the unit loads, the application's among them. The line is replaced by the
+        ``OnSuccess=`` and ``OnFailure=`` a task is written with now; nothing is started or
+        stopped, and a task already running settles the old way when it ends.
+
+        Returns:
+            The tasks whose unit was written again.
+        """
+        moved: list[str] = []
+        for path in sorted(self.SYSTEMD_DIR.glob(f"{UNIT_PREFIX}*.service")):
+            try:
+                text = path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            name = path.name[len(UNIT_PREFIX) : -len(".service")]
+            if not paths.carries_unit_marker(text) or not _OLD_SETTLE.search(text):
+                continue
+            self._write_settle_unit()
+            hooks = (
+                f"OnSuccess={paths.CRON_SETTLE_UNIT}@{name}.service\n"
+                f"OnFailure={paths.CRON_SETTLE_UNIT}@{name}.service\n"
+            )
+            text = _OLD_SETTLE.sub("", text)
+            text = text.replace("[Unit]\n", "[Unit]\n" + hooks, 1)
+            try:
+                self.fs.write_text(path, text, mode=_UNIT_MODE)
+            except OSError as exc:
+                self.logger.warning(f"Could not write {path} again: {exc}")
+                continue
+            moved.append(name)
+        if moved:
+            self._systemctl("daemon-reload")
+        return moved
 
     # Operations -----------------------------------------------------------
 
@@ -968,17 +1047,13 @@ class CronManager:
         self._refuse_foreign(timer_path)
         self._refuse_foreign(service_path)
 
+        if checked.once_at:
+            self._write_settle_unit()
         for path, content in (
             (timer_path, self.render_timer(checked)),
             (service_path, self.render_service(checked)),
         ):
-            try:
-                self.fs.write_text(path, content, mode=_UNIT_MODE)
-            except OSError as exc:
-                raise ServiceError(
-                    f"Failed to write unit file: {path}",
-                    details=f"{exc}. Noust must run as root to manage systemd units.",
-                ) from exc
+            self._write_unit_file(path, content)
 
         self._systemctl("daemon-reload")
 
@@ -2050,3 +2125,19 @@ class CronManager:
         date_part, time_part = match.groups()
         moment = dt.datetime.fromisoformat(f"{date_part}T{time_part}+00:00")
         return moment.isoformat()
+
+
+def move_settle_hooks_at_start() -> None:
+    """
+    Move the one-time tasks of before 4.4 when the console starts.
+
+    The packages run ``noust setup units`` at the update; an installation from pip has nobody to
+    run it. A failure is a line of the log, never a console that does not start.
+    """
+    try:
+        moved = CronManager().move_settle_hooks()
+    except (NoustError, OSError) as exc:
+        _log.warning("The one-time tasks were not moved to their own settle unit: %s", exc)
+        return
+    if moved:
+        _log.info("One-time tasks now settled from a unit of their own: %s", ", ".join(moved))

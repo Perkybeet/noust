@@ -983,6 +983,11 @@ async def lifespan(app: FastAPI):
     from noust.deployers.helpers.sandbox import sweep_at_start
 
     await asyncio.to_thread(sweep_at_start)
+    # A one-time task written before 4.4 settles as root with its application's variables; the
+    # packages move it at the update, and this moves it where nothing did (noust setup units).
+    from noust.managers.cron_manager import move_settle_hooks_at_start
+
+    await asyncio.to_thread(move_settle_hooks_at_start)
     # The OpenAPI schema is not built here: it is a document of a thousand operations that stays
     # in memory once it exists, and what asks for it (the API reference, a central forwarding a
     # call, the MCP server) waits the seconds it takes the first time. A console nobody asks

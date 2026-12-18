@@ -163,7 +163,7 @@ SYSTEM_ENTRY_POINTS: frozenset[str] = DAEMON_COMMANDS | frozenset(
         # Timers and oneshot units. 'db backup-run' is not here: 3.1 wrote
         # its timers with --reason in the line, and by hand it needs one.
         "backup run-schedule",
-        # The stop hook of a one-time task: it records how the task ended and removes its units.
+        # The unit a one-time task starts when it ends: it records how and removes its units.
         "cron settle",
         "db pitr run",
         "deploy schedule run",
@@ -177,6 +177,9 @@ SYSTEM_ENTRY_POINTS: frozenset[str] = DAEMON_COMMANDS | frozenset(
         # takes the check out of their units when it is removed.
         "setup compose-gate",
         "setup retire-links",
+        # The package writes again the lines of earlier units that ran as root with an
+        # application's variables (setup units).
+        "setup units",
         "web refresh-unit",
         "web stop",
     }

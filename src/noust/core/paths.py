@@ -209,6 +209,8 @@ WEB_UNIT = f"{UNIT_PREFIX}web"
 MONITOR_UNIT = f"{UNIT_PREFIX}monitor"
 PREVIEWS_UNIT = f"{UNIT_PREFIX}previews"
 CRON_UNIT_PREFIX = f"{UNIT_PREFIX}cron-"
+#: The template unit that records how a one-time task ended (``<name>@<task>.service``).
+CRON_SETTLE_UNIT = f"{UNIT_PREFIX}settle"
 BACKUP_UNIT_PREFIX = f"{UNIT_PREFIX}backup-"
 #: The timer and service that update an application on a schedule (``noust deploy schedule``).
 UPDATE_UNIT_PREFIX = f"{UNIT_PREFIX}update-"
