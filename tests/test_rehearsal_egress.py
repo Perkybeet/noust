@@ -36,7 +36,11 @@ from noust.core.rehearsal_egress import (
     build_opener,
     reading,
 )
-from tests.support.notifier import config, public_dns  # noqa: F401  (fixtures, found by name)
+from tests.support.notifier import (  # noqa: F401  (fixtures, found by name)
+    config,
+    make_event,
+    public_dns,
+)
 
 SOURCE = Path(__file__).resolve().parents[1] / "src" / "noust"
 
@@ -396,3 +400,64 @@ def test_a_language_model_is_asked_in_a_rehearsal(dry_run: DryRunFileSystem) -> 
     admit("POST", "https://api.example.net/v1/messages", reads="assistant.model")
     with pytest.raises(ValueError, match="not a request declared"):
         admit("POST", "https://api.example.net/v1/messages", reads="anything.else")
+
+
+def test_a_task_a_plan_queues_runs_in_the_plan_and_sends_nothing() -> None:
+    from noust.core.background import BackgroundQueue
+    from noust.core.fs import is_rehearsal
+
+    queue = BackgroundQueue("noust-test-rehearsal")
+    seen: list[bool] = []
+    server = Answering()
+
+    def notice() -> None:
+        seen.append(is_rehearsal())
+        request = urllib.request.Request("https://hooks.example.net/x", data=b"{}", method="POST")
+        try:
+            build_opener(server).open(request, timeout=5)
+        except WithheldInRehearsal:
+            pass
+
+    engine.rehearse(lambda: queue.submit(notice), scrub=lambda text: text)
+    assert queue.drain(timeout=10)
+    queue.submit(lambda: seen.append(is_rehearsal()))
+    assert queue.drain(timeout=10)
+
+    assert seen == [True, False]
+    assert server.reached == []
+
+
+def test_a_notice_a_plan_hands_to_the_notification_worker_is_not_sent_and_leaves_no_record(
+    config: Any, public_dns: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from noust.core import notifier as notifier_module
+    from noust.core.notifier import NOTIFICATION_QUEUE, notify_in_background
+    from noust.core.store import get_store
+
+    config.set("notifications.enabled", True)
+    config.set("notifications.channels.webhook.webhook_url", "https://hooks.example.net/x")
+    server = Answering()
+    monkeypatch.setattr(notifier_module, "fresh_config", lambda: config)
+    monkeypatch.setattr(
+        notifier_module,
+        "guarded_opener",
+        lambda _config: lambda request, timeout=None: build_opener(server).open(request, timeout=5),
+    )
+
+    def deliveries() -> int:
+        with get_store()._transaction() as cursor:
+            return int(cursor.execute("SELECT COUNT(*) FROM notification_deliveries").fetchone()[0])
+
+    before = deliveries()
+    engine.rehearse(
+        lambda: notify_in_background(make_event(kind="deploy_failed")),
+        scrub=lambda text: text,
+    )
+    assert NOTIFICATION_QUEUE.drain(timeout=10)
+
+    assert server.reached == []
+    assert deliveries() == before
+
+    notify_in_background(make_event(kind="deploy_failed"))
+    assert NOTIFICATION_QUEUE.drain(timeout=10)
+    assert [method for method, _url in server.reached] == ["POST"]

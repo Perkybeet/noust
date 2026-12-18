@@ -21,12 +21,16 @@ has already told the operator what happened.
 from __future__ import annotations
 
 import atexit
+import contextvars
+import functools
 import logging
 import threading
 import time
 from collections import deque
 from collections.abc import Callable
 from typing import Final
+
+from noust.core.fs import is_rehearsal
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +70,10 @@ class BackgroundQueue:
         Args:
             task: What to run; its return value is ignored.
         """
+        if is_rehearsal():
+            # The worker does not run in the context of whoever submits, and a rehearsal lives in
+            # that context: a task queued by a plan runs in the plan, where nothing leaves.
+            task = functools.partial(contextvars.copy_context().run, task)
         with self._condition:
             self._tasks.append(task)
             self._unfinished += 1
