@@ -270,6 +270,27 @@ def resend_timer_not_installed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("noust.managers.backup_sending.install_resend_timer", lambda: None)
 
 
+@pytest.fixture(scope="session")
+def _env_loader_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return tmp_path_factory.mktemp("env-loader")
+
+
+@pytest.fixture(autouse=True)
+def env_loader_outside_the_machine(monkeypatch: pytest.MonkeyPatch, _env_loader_dir: Path) -> None:
+    """
+    Keep a unit written with an application's .env from writing its loader into the machine.
+
+    A unit that loads an application's file is written with ``noust-env@``, whose loader is a copy
+    of ``noust.core.env_reading`` under the state directory (``noust.core.unit_env_guard``); the
+    template goes beside the unit, in the test's own systemd directory.
+
+    Args:
+        monkeypatch: Patching helper, scoped to the test.
+        _env_loader_dir: A directory of the suite's own.
+    """
+    monkeypatch.setattr("noust.core.paths.ENV_LOADER", _env_loader_dir / "env-load")
+
+
 @pytest.fixture(autouse=True)
 def recipe_requirements_unchecked(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch

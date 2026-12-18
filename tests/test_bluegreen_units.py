@@ -36,6 +36,7 @@ from fastapi.testclient import TestClient
 
 from noust.core.runner import FakeRunner, set_runner
 from noust.core.store import NoustStore
+from noust.core.unit_env_guard import unguard
 from noust.managers.nginx_manager import NginxManager
 from noust.managers.service_manager import UNIT_MARKER, ResourceLimits, ServiceManager
 from tests.support.bluegreen_units import (  # noqa: F401
@@ -67,7 +68,7 @@ def test_the_template_runs_each_instance_from_its_own_link_and_port(
     root = tmp_path / "apps" / BASE
     install_template(root)
 
-    body = (unit_dir / f"{BASE}@.service").read_text()
+    body = unguard((unit_dir / f"{BASE}@.service").read_text())
     assert UNIT_MARKER in body
     assert f"WorkingDirectory={root}/colors/%i\n" in body
     shared = body.index(f"EnvironmentFile=-{root}/shared/.env")
@@ -211,7 +212,7 @@ def test_limits_on_an_instance_land_in_the_template_for_both(
 
     previous = manager.set_resource_limits(f"{BASE}@blue", ResourceLimits(cpu_quota_percent=50))
 
-    body = (unit_dir / f"{BASE}@.service").read_text()
+    body = unguard((unit_dir / f"{BASE}@.service").read_text())
     assert "CPUQuota=50%" in body and "MemoryMax" not in body
     assert "MemoryMax=512M" in previous
 

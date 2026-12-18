@@ -37,6 +37,7 @@ from noust.core.exceptions import SecurityError, ServiceError, ValidationError
 from noust.core.fs import DryRunFileSystem, set_fs
 from noust.core.runner import FakeRunner
 from noust.core.store import Service
+from noust.core.unit_env_guard import unguard
 from noust.managers.service_manager import UNIT_MARKER, ServiceManager
 from tests.support.service_manager import (  # noqa: F401
     FakeStore,
@@ -392,7 +393,10 @@ def test_create_references_the_environment_file_and_keeps_secrets_out(
     )
 
     content = (unit_dirs["managed"] / "example.service").read_text()
-    assert "EnvironmentFile=-/var/www/apps/example/.env" in content
+    # systemd loads a copy made as the file's owner, never the application's file as root.
+    assert "EnvironmentFile=-/run/noust-env/var/www/apps/example/.env" in content
+    assert "Requires=noust-env@var-www-apps-example-.env.service" in content
+    assert "EnvironmentFile=-/var/www/apps/example/.env" in unguard(content)
 
 
 @pytest.mark.parametrize(

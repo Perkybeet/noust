@@ -1,0 +1,327 @@
+# Copyright (c) 2024-2026 Yago López Prado
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+"""
+How a unit Noust writes loads an application's environment file: through a copy root made.
+
+:mod:`noust.core.env_reading` says why. Here is what a unit file says for it. A line
+``EnvironmentFile=-/var/www/apps/shop/shared/.env`` is written as
+``EnvironmentFile=-/run/noust-env/var/www/apps/shop/shared/.env``, and the unit requires and starts
+after ``noust-env@var-www-apps-shop-shared-.env.service``, which makes that copy each time the unit
+starts. :func:`guard` writes that and :func:`unguard` reads it back, so the rest of Noust edits the
+unit as it always did: every writer of a unit guards what it writes and every reader unguards what
+it reads (``tests/test_unit_env_guard.py`` holds them to it). Both are idempotent, and nothing is
+started or stopped by either: a unit written again loads the copy from its next start.
+
+A file under a directory only Noust writes (its configuration, ``/run``) is loaded as it is.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import sys
+from pathlib import Path
+
+from noust.core import paths
+from noust.core.env_reading import COPIES, Refused, read_as_owner
+from noust.core.fs import FileSystem
+
+#: The template unit that makes a copy; its instance is the file's path, escaped as systemd does.
+TEMPLATE = "noust-env@.service"
+LOADER_UNIT = "noust-env"
+
+_LINE = re.compile(r"^EnvironmentFile=(-?)(.*)$")
+_OURS = re.compile(rf"^(Requires|After)={LOADER_UNIT}@\S+\.service$")
+_ALLOWED = re.compile(r"[A-Za-z0-9:_.]")
+
+
+def escape_path(path: str) -> str:
+    """
+    Escape a path into a unit's instance name, as ``systemd-escape --path`` does.
+
+    A ``%i`` in it is kept as the specifier: the instance of a template unit, which systemd puts
+    there already escaped.
+
+    Args:
+        path: An absolute path.
+
+    Returns:
+        The instance name.
+    """
+    trimmed = path.strip("/")
+    out = []
+    index = 0
+    while index < len(trimmed):
+        if trimmed.startswith("%i", index):
+            out.append("%i")
+            index += 2
+            continue
+        char = trimmed[index]
+        if char == "/":
+            out.append("-")
+        elif _ALLOWED.fullmatch(char) and not (index == 0 and char == "."):
+            out.append(char)
+        else:
+            out.extend(f"\\x{byte:02x}" for byte in char.encode())
+        index += 1
+    return "".join(out) or "-"
+
+
+def _guarded(source: str) -> bool:
+    """
+    Tell whether a file a unit loads is loaded through a copy.
+
+    Args:
+        source: The path after ``EnvironmentFile=`` and its ``-``.
+
+    Returns:
+        False for a path that is not absolute, one with a specifier other than ``%i``, a copy, and
+        a file under a directory only Noust writes.
+    """
+    if not source.startswith("/") or "%" in source.replace("%i", ""):
+        return False
+    owned = (str(COPIES), "/run/", f"{paths.CONFIG_DIR}/")
+    return not source.startswith(owned)
+
+
+def guard(text: str) -> str:
+    """
+    Make a unit load each application's environment file through its copy.
+
+    Args:
+        text: The unit as Noust renders it (or as it was guarded already).
+
+    Returns:
+        The unit as it is written; the same text when it loads no such file or has no ``[Unit]``.
+    """
+    lines = text.split("\n")
+    if "[Unit]" not in lines:
+        return text
+    needed: list[str] = []
+    out = []
+    for line in lines:
+        found = _LINE.fullmatch(line)
+        if found and _guarded(found.group(2)):
+            source = found.group(2)
+            needed.append(f"{LOADER_UNIT}@{escape_path(source)}.service")
+            line = f"EnvironmentFile={found.group(1)}{COPIES}{source}"
+        out.append(line)
+    if not needed:
+        return text
+    head = out.index("[Unit]") + 1
+    for unit in dict.fromkeys(needed):
+        for directive in ("Requires", "After"):
+            if f"{directive}={unit}" not in out:
+                out.insert(head, f"{directive}={unit}")
+                head += 1
+    return "\n".join(out)
+
+
+def unguard(text: str) -> str:
+    """
+    Read a unit as Noust rendered it, before :func:`guard`.
+
+    Args:
+        text: The unit as it is on disk.
+
+    Returns:
+        The unit loading each file directly; the same text when it was not guarded.
+    """
+    out = []
+    for line in text.split("\n"):
+        if _OURS.fullmatch(line):
+            continue
+        found = _LINE.fullmatch(line)
+        if found and found.group(2).startswith(f"{COPIES}/"):
+            line = f"EnvironmentFile={found.group(1)}{found.group(2)[len(str(COPIES)) :]}"
+        out.append(line)
+    return "\n".join(out)
+
+
+def template_text(python: str, loader: Path) -> str:
+    """
+    Render the template unit that makes a copy.
+
+    Args:
+        python: The interpreter it runs the loader with.
+        loader: The copy of :mod:`noust.core.env_reading` it runs.
+
+    Returns:
+        The unit file.
+    """
+    return (
+        "# Generated by Noust\n"
+        "# Copies an application's environment file, read as the account that owns it, for the\n"
+        "# units that load it: systemd would read the file itself as root.\n"
+        "[Unit]\n"
+        "Description=Noust: the variables of /%I, read as their owner\n"
+        "RequiresMountsFor=/%I\n"
+        "StartLimitIntervalSec=0\n"
+        "\n"
+        "[Service]\n"
+        "Type=oneshot\n"
+        # %I is the path without its first slash: systemd unescapes the instance, not as a path.
+        f"ExecStart={python} -I {loader} /%I\n"
+        "TimeoutStartSec=60\n"
+        "StandardOutput=journal\n"
+        "StandardError=journal\n"
+    )
+
+
+#: The oldest Python the loader runs on: Noust's own.
+_OLDEST = 10
+
+
+def loader_python(system: Path = Path("/usr/bin/python3")) -> str:
+    """
+    Choose the interpreter the loader runs with.
+
+    The system's ``python3`` survives an upgrade of the distribution that replaces the Python Noust
+    runs on, so it is the one when it is new enough; where it is older (openSUSE Leap 15.6 ships
+    3.6, and Noust runs on 3.11 beside it), the interpreter Noust runs on, by its real path, which
+    a virtual environment's removal leaves in place.
+
+    Args:
+        system: The system's ``python3``.
+
+    Returns:
+        An absolute path.
+    """
+    named = re.fullmatch(r"python3\.(\d+)", Path(os.path.realpath(system)).name)
+    if named and int(named.group(1)) >= _OLDEST:
+        return str(system)
+    return os.path.realpath(sys.executable)
+
+
+def loader_files(systemd_dir: Path) -> dict[Path, tuple[str, int]]:
+    """
+    Say the files a guarded unit needs: the loader and the template.
+
+    Args:
+        systemd_dir: Where units are written.
+
+    Returns:
+        Each path with its text and its mode.
+    """
+    from noust.core import env_reading
+
+    return {
+        paths.ENV_LOADER: (Path(env_reading.__file__).read_text(encoding="utf-8"), 0o755),
+        systemd_dir / TEMPLATE: (template_text(loader_python(), paths.ENV_LOADER), 0o644),
+    }
+
+
+def install(fs: FileSystem, systemd_dir: Path) -> bool:
+    """
+    Write the loader and the template a guarded unit needs, when they are not as they should be.
+
+    Args:
+        fs: What writes files (a dry run writes nothing).
+        systemd_dir: Where units are written.
+
+    Returns:
+        True when one was written, so systemd must be told (``daemon-reload``).
+    """
+    written = False
+    for path, (text, mode) in loader_files(systemd_dir).items():
+        try:
+            same = path.read_text(encoding="utf-8") == text
+        except OSError:
+            same = False
+        if not same:
+            fs.make_dir(path.parent, mode=0o755, parents=True)
+            fs.write_text(path, text, mode=mode)
+            written = True
+    return written
+
+
+def guarded_for(fs: FileSystem, systemd_dir: Path, text: str) -> str:
+    """
+    Guard a unit about to be written, writing what it then needs first.
+
+    Args:
+        fs: What writes files.
+        systemd_dir: Where units are written.
+        text: The unit.
+
+    Returns:
+        What to write.
+    """
+    guarded = guard(text)
+    if guarded != text:
+        install(fs, systemd_dir)
+    return guarded
+
+
+def guard_units(fs: FileSystem, systemd_dir: Path, *, remove: bool = False) -> list[str]:
+    """
+    Write again every unit Noust wrote so it loads its files through copies, or directly again.
+
+    Nothing is started or stopped: a unit loads what it is written with from its next start.
+
+    Args:
+        fs: What writes files.
+        systemd_dir: Where units are written.
+        remove: Load each file directly again, as before 4.4 (before going back to an earlier
+            version, which has no ``noust-env@`` units' loader of its own).
+
+    Returns:
+        The units written again; systemd must be told (``daemon-reload``).
+    """
+    changed = []
+    for path, text in _noust_units(systemd_dir):
+        after = unguard(text) if remove else guarded_for(fs, systemd_dir, unguard(text))
+        if after != text:
+            fs.write_text(path, after, mode=0o644)
+            changed.append(path.name)
+    return changed
+
+
+def _noust_units(systemd_dir: Path) -> list[tuple[Path, str]]:
+    """
+    Read the unit files Noust wrote, the loader's template aside.
+
+    Args:
+        systemd_dir: Where units are written.
+
+    Returns:
+        Each file and its text.
+    """
+    found = []
+    for path in sorted(systemd_dir.glob("*.service")):
+        if path.is_symlink() or not path.is_file() or path.name == TEMPLATE:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if paths.carries_unit_marker(text):
+            found.append((path, text))
+    return found
+
+
+def unreadable(systemd_dir: Path) -> list[tuple[str, str, str]]:
+    """
+    Name each application file a unit loads that its copy would not be made of.
+
+    Such a unit does not start until the file is put right: the file is a link to what its owner
+    cannot read, a pipe, or larger than a megabyte.
+
+    Args:
+        systemd_dir: Where units are written.
+
+    Returns:
+        The unit, the file and why, for each.
+    """
+    found = []
+    for path, text in _noust_units(systemd_dir):
+        for line in unguard(text).split("\n"):
+            match = _LINE.fullmatch(line)
+            if not match or not _guarded(match.group(2)) or "%" in match.group(2):
+                continue
+            try:
+                read_as_owner(match.group(2))
+            except Refused as exc:
+                found.append((path.name, match.group(2), str(exc)))
+    return found

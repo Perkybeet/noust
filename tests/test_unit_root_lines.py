@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from noust.core.runner import SandboxSpec, sandbox_prefix
+from noust.core.unit_env_guard import unguard
 from noust.managers.cron_manager import CronManager
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "noust"
@@ -112,7 +113,7 @@ def test_a_one_time_task_of_before_settles_from_a_unit_of_its_own(
 
     assert manager.move_settle_hooks() == ["reindex"]
 
-    text = (tmp_path / "noust-cron-reindex.service").read_text()
+    text = unguard((tmp_path / "noust-cron-reindex.service").read_text())
     assert "ExecStopPost" not in text
     assert (
         "[Unit]\nOnSuccess=noust-settle@reindex.service\nOnFailure=noust-settle@reindex.service\n"
@@ -128,16 +129,16 @@ def test_a_one_time_task_of_before_settles_from_a_unit_of_its_own(
     assert not [call for call in runner.calls if call[1:2] in (("start",), ("restart",), ("stop",))]
 
 
-def test_the_console_moves_them_where_no_package_did_and_never_fails_to_start(
+def test_the_console_writes_them_where_no_package_did_and_never_fails_to_start(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    from noust.managers import cron_manager
+    from noust.managers import unit_upgrade
 
-    def refuse(_self: CronManager) -> list[str]:
+    def refuse(**_kw: object) -> None:
         raise PermissionError("read-only file system")
 
-    monkeypatch.setattr(CronManager, "move_settle_hooks", refuse)
+    monkeypatch.setattr(unit_upgrade, "bring_up_to_date", refuse)
 
-    cron_manager.move_settle_hooks_at_start()
+    unit_upgrade.at_console_start()
 
-    assert "not moved to their own settle unit" in caplog.text
+    assert "were not written again" in caplog.text

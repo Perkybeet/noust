@@ -94,6 +94,7 @@ from typing import IO, Any, Literal
 
 from noust.core import paths, rehearsal_scope
 from noust.core.command_environment import command_environment, switched
+from noust.core.env_reading import copies_for, forget
 from noust.core.exceptions import ConfigError, NoustError
 from noust.core.fd_wait import wait_readable
 
@@ -2068,21 +2069,18 @@ def read_sandbox_result(unit: str) -> tuple[str, str, str] | None:
         ``exited``, ``3``; ``oom-kill``, ``killed``, ``KILL``), or None when
         systemd no longer knows the unit.
     """
-    asked = ["systemctl", "show", f"{unit}.service", "--property=LoadState,Result"]
-    asked.append("--property=ExecMainCode,ExecMainStatus")
+
+    def ask(*argv: str) -> str:
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=SANDBOX_STOP_TIMEOUT)
+        return done.stdout
+
+    props = "-pLoadState,Result,ExecMainCode,ExecMainStatus"
     try:
-        shown = subprocess.run(
-            asked, capture_output=True, text=True, timeout=SANDBOX_STOP_TIMEOUT, check=False
-        ).stdout
+        shown = ask("systemctl", "show", f"{unit}.service", props)
         said = dict(line.partition("=")[::2] for line in shown.splitlines())
         if said.get("LoadState") != "loaded":
             return None
-        subprocess.run(
-            ["systemctl", "reset-failed", f"{unit}.service"],
-            capture_output=True,
-            timeout=SANDBOX_STOP_TIMEOUT,
-            check=False,
-        )
+        ask("systemctl", "reset-failed", f"{unit}.service")
     except (subprocess.TimeoutExpired, OSError) as exc:
         _log.warning("Could not ask systemd how %s ended: %s", unit, exc)
         return None
@@ -2990,7 +2988,9 @@ class SubprocessRunner(CommandRunner):
             fd = os.open(env_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 handle.write(text)
+            spec = replace(spec, env_files=copies_for(spec.env_files, runtime, unit))
         except (OSError, ValueError) as exc:
+            forget(env_file)
             result = CommandResult(
                 argv=redacted_inner,
                 exit_code=EXIT_SANDBOX_FAILED,
@@ -3106,8 +3106,7 @@ class SubprocessRunner(CommandRunner):
                 timeout=timeout,
             )
         finally:
-            with contextlib.suppress(OSError):
-                env_file.unlink()
+            forget(env_file)
         _notify_execution(redacted_inner, cwd=cwd, result=result, user=spec.user, sandbox_unit=unit)
         return result
 
@@ -3319,7 +3318,7 @@ class SubprocessRunner(CommandRunner):
                 self._stop_unit(unit)
 
             def remove_environment() -> None:
-                env_file.unlink(missing_ok=True)
+                forget(env_file)
 
             def forget_unit() -> None:
                 # Asking how it ended is what lets systemd unload it.

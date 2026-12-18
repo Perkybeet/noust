@@ -110,6 +110,8 @@ class HealthReport:
             they name; None when there is none.
         root_tasks: The scheduled tasks run as root that load their application's variables;
             None when there is none.
+        env_copies: The applications' files a unit loads whose copy cannot be made (that unit
+            does not start); None when there is none.
         names: What still has a name from before 4.0 and waits for the operator: a token a
             script still signs in with, a repository's overrides file, a site that names an
             upstream. Warnings only, each with what to change.
@@ -139,6 +141,7 @@ class HealthReport:
     accounts: HealthCheck | None = None
     unit_commands: HealthCheck | None = None
     root_tasks: HealthCheck | None = None
+    env_copies: HealthCheck | None = None
     recipes: HealthCheck | None = None
     names: HealthCheck | None = None
     descriptors: HealthCheck | None = None
@@ -164,6 +167,7 @@ class HealthReport:
                 self.accounts,
                 self.unit_commands,
                 self.root_tasks,
+                self.env_copies,
                 self.names,
                 self.console_packages,
                 self.updates,
@@ -852,6 +856,33 @@ def _check_root_tasks(warnings: list[str]) -> HealthCheck | None:
     )
 
 
+def _check_env_copies(warnings: list[str]) -> HealthCheck | None:
+    """
+    Name the applications' files a unit loads through a copy that cannot be made.
+
+    Args:
+        warnings: Warning list to append one sentence per file to.
+
+    Returns:
+        The check, or None when every copy can be made.
+    """
+    from noust.core.config import SYSTEMD_DIR
+    from noust.core.unit_env_guard import unreadable
+
+    found = unreadable(SYSTEMD_DIR)
+    if not found:
+        return None
+    warnings.extend(
+        f"{unit} does not start while {source} is what it is ({reason}): systemd no longer reads "
+        "it as root, but as the account that owns the application's directory. Make it a file "
+        "that account can read, or remove it"
+        for unit, source, reason in found
+    )
+    return HealthCheck(
+        "Application variables", f"{len(found)} file(s) a unit cannot load", "warning"
+    )
+
+
 def _check_names(warnings: list[str]) -> HealthCheck | None:
     """
     Name what only the operator can finish of the renaming of 4.0.
@@ -1110,6 +1141,7 @@ def collect_health_report(
     accounts = _check_accounts(warnings)
     unit_commands = _check_unit_commands(warnings)
     root_tasks = _check_root_tasks(warnings)
+    env_copies = _check_env_copies(warnings)
     names = _check_names(warnings)
     console_packages = _check_console_packages(warnings)
     updates = _check_updates()
@@ -1133,6 +1165,7 @@ def collect_health_report(
         accounts=accounts,
         unit_commands=unit_commands,
         root_tasks=root_tasks,
+        env_copies=env_copies,
         names=names,
         updates=updates,
         recipes=recipes,

@@ -49,7 +49,6 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-import logging
 import pwd
 import re
 import shlex
@@ -74,6 +73,7 @@ from noust.core.runner import CommandRunner, get_runner
 from noust.core.store import App, get_store
 from noust.core.templates import text_environment
 from noust.core.timeutil import utc_now_iso
+from noust.core.unit_env_guard import guarded_for, unguard
 from noust.core.utils import find_noust_executable
 from noust.deployers.helpers.app_run_environment import RunEnvironment, run_environment
 from noust.deployers.helpers.compose_exec import ComposeExec, compose_exec
@@ -106,7 +106,6 @@ _UNIT_MODE = 0o644
 
 #: Prefix of every unit this manager owns. The name after it is a validated
 #: identifier, so the pair can never collide with an application unit.
-_log = logging.getLogger(__name__)
 
 UNIT_PREFIX = paths.CRON_UNIT_PREFIX
 
@@ -981,6 +980,8 @@ class CronManager:
             ServiceError: It cannot be written.
         """
         try:
+            # An application's .env is loaded through a copy root makes (core/unit_env_guard).
+            content = guarded_for(self.fs, self.SYSTEMD_DIR, content)
             self.fs.write_text(path, content, mode=_UNIT_MODE)
         except OSError as exc:
             raise ServiceError(
@@ -1017,6 +1018,7 @@ class CronManager:
             text = _OLD_SETTLE.sub("", text)
             text = text.replace("[Unit]\n", "[Unit]\n" + hooks, 1)
             try:
+                text = guarded_for(self.fs, self.SYSTEMD_DIR, text)
                 self.fs.write_text(path, text, mode=_UNIT_MODE)
             except OSError as exc:
                 self.logger.warning(f"Could not write {path} again: {exc}")
@@ -1620,7 +1622,7 @@ class CronManager:
             be read.
         """
         try:
-            content = (self.SYSTEMD_DIR / f"{UNIT_PREFIX}{name}.service").read_text()
+            content = unguard((self.SYSTEMD_DIR / f"{UNIT_PREFIX}{name}.service").read_text())
         except OSError:
             return []
         return [
@@ -2163,22 +2165,6 @@ class CronManager:
         date_part, time_part = match.groups()
         moment = dt.datetime.fromisoformat(f"{date_part}T{time_part}+00:00")
         return moment.isoformat()
-
-
-def move_settle_hooks_at_start() -> None:
-    """
-    Move the one-time tasks of before 4.4 when the console starts.
-
-    The packages run ``noust setup units`` at the update; an installation from pip has nobody to
-    run it. A failure is a line of the log, never a console that does not start.
-    """
-    try:
-        moved = CronManager().move_settle_hooks()
-    except (NoustError, OSError) as exc:
-        _log.warning("The one-time tasks were not moved to their own settle unit: %s", exc)
-        return
-    if moved:
-        _log.info("One-time tasks now settled from a unit of their own: %s", ", ".join(moved))
 
 
 def _is_root(account: str) -> bool:

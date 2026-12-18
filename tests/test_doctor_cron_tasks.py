@@ -22,6 +22,7 @@ from click.testing import CliRunner
 from noust.cli.app import cli as root_cli
 from noust.core.runner import FakeRunner
 from noust.core.store import App, NoustStore
+from noust.core.unit_env_guard import unguard
 from noust.managers import setup_doctor
 from noust.managers.cron_manager import CronJob, CronManager
 from tests.support.doctor_machine import store_in_its_place
@@ -185,7 +186,7 @@ class TestWhatTheDoctorSays:
 
         assert result.exit_code == 0, result.output
         root = tmp_path / "apps" / "shop-example-com"
-        assert f"EnvironmentFile=-{root}/shared/.env" in old_task.read_text()
+        assert f"EnvironmentFile=-{root}/shared/.env" in unguard(old_task.read_text())
         # And what the operator had set is what the command wrote again.
         text = old_task.read_text()
         assert "User=noust-app-shop" in text and "TimeoutStartSec=600" in text

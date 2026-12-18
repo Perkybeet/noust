@@ -208,6 +208,7 @@ OWN_LINES = {
 
 #: Functions that write an ``Exec*=`` line as text, with what makes the command Noust's own or judged.
 WRITERS = {
+    "core/unit_env_guard.py: template_text",  # the system Python and paths.ENV_LOADER, nothing else
     "deployers/compose_upgrade.py: with_gate",  # compose_privileges.unit_gate
     "deployers/helpers/unit_launch.py: with_launch",  # unit_command
     "managers/self_update.py: _renewal_properties",  # console_packages.exec_line

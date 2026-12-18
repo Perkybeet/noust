@@ -19,6 +19,7 @@ import pytest
 
 from noust.core.runner import FakeRunner
 from noust.core.store import App, NoustStore
+from noust.core.unit_env_guard import unguard
 from noust.deployers.helpers import app_run_environment
 from noust.managers.cron_manager import CronJob, CronManager
 
@@ -105,7 +106,8 @@ def job(**overrides: object) -> CronJob:
 
 
 def service_text(systemd_dir: Path) -> str:
-    return (systemd_dir / "noust-cron-cleanup.service").read_text()
+    """The unit as Noust renders it: on disk, each application's file is loaded through a copy."""
+    return unguard((systemd_dir / "noust-cron-cleanup.service").read_text())
 
 
 class TestTheTaskLoadsWhatTheApplicationLoads:
