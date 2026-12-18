@@ -786,7 +786,9 @@ another above it. Earlier releases are in their changelogs (`docs/CHANGELOG-<ver
 
 The tag is signed with the maintainer's SSH key (`git config gpg.format ssh`, and the same public
 key registered on GitHub as a signing key, so the tag shows as verified): `SECURITY.md` promises it
-from 4.0.0 on.
+from 4.0.0 on. The first job of `release.yml` and of `obs.yml` (`scripts/verify_release_tag.py`)
+refuses a tag that is not `vX.Y.Z`, not signed by a key of `.github/release-signers` (read from
+`main`) or not on a commit of `main`; a new signing key goes into that file on `main` first.
 
 A release that fixes a vulnerability is released with a changelog bullet that starts `SECURITY:`
 (`-m "SECURITY: what it fixes (GHSA-xxxx-xxxx-xxxx)"`). `release.yml` then titles the GitHub release

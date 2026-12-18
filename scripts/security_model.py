@@ -470,7 +470,10 @@ GUARANTEES: tuple[Guarantee, ...] = (
         f"[Dokploy]({DOKPLOY_ADVISORIES}) 60 (34 critical), counted from the published "
         "advisories of each repository.",
         "Every release is built by GitHub Actions from its tag, signed from 4.0.0 on with the "
-        "maintainer's SSH key. Its files have a signed "
+        "maintainer's SSH key; the first job of the release and of the OBS upload refuses a tag "
+        "that is not `vX.Y.Z`, not signed by the key in `.github/release-signers` (read from "
+        "`main`) or not on `main`, every action is pinned by commit, and the OBS password is "
+        "only in a job that runs nothing of the release. Its files have a signed "
         "checksum file and a build-provenance attestation; the wheel has its SBOM attested; "
         "the container image is signed and attested by digest, and a fixable critical "
         "vulnerability in it stops the release; PyPI publishes with attestations; the "
@@ -499,7 +502,11 @@ GUARANTEES: tuple[Guarantee, ...] = (
             "tests/test_security_release.py::TestTheUpdateCheckAsksOnlyWhenThereIsSomethingNewer",
             "tests/test_self_update.py::TestStart::test_each_method_has_its_one_command",
             "tests/test_web_stack_lock.py",
+            "tests/test_release_tag_check.py",
         ),
+        "The tag check is part of the workflow, which whoever can push a tag can rewrite: what "
+        "holds then are the repository's settings (who may create a `v*` tag, which tags the "
+        "`pypi` environment admits). "
         "The pip and pipx update path of Noust itself (and the installer's `--method pip`, the "
         "RHEL family's) trusts TLS and PyPI (and the attestations PyPI shows) without pinning "
         "hashes; the OBS repositories are signed by their own key. The lists of the console's "

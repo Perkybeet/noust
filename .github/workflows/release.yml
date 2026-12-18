@@ -28,6 +28,32 @@ permissions:
   contents: read
 
 jobs:
+  # Nothing is built before this says the tag is one a release is published from: named vX.Y.Z,
+  # annotated, signed with SSH by a key of .github/release-signers, and on a commit main contains
+  # (and, for a push, the commit this run was started for). The checker and the signers are read
+  # from main, never from the tree of the tag being judged. Whoever can rewrite this workflow can
+  # remove this job, so it is not the only guard: the repository's rule for v* tags and the pypi
+  # environment's list of allowed tags are (docs/SECURITY-MODEL.md).
+  tag:
+    name: The tag is signed and on main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+          # A push names its commit; a manual run is judged by the tag alone.
+          EXPECTED: ${{ github.event_name == 'push' && github.sha || '' }}
+        run: |
+          python3 scripts/verify_release_tag.py "${TAG}" \
+            --signers .github/release-signers --fetch origin --main origin/main \
+            --expect-commit "${EXPECTED}"
+
   # Nothing is published until this passes.
   #
   # This job exists because it did not. Release triggers on the tag and every
@@ -37,6 +63,7 @@ jobs:
   # evidence that publishing is safe.
   verify:
     name: Verify before publishing (${{ matrix.python-version }}, ${{ matrix.shard }}/6)
+    needs: tag
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
@@ -90,6 +117,7 @@ jobs:
 
   quality:
     name: Lint and types before publishing
+    needs: tag
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -120,6 +148,7 @@ jobs:
   # installed and says nothing.
   clean-install:
     name: Install as a user would
+    needs: tag
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -180,6 +209,7 @@ jobs:
   # target, on every architecture, with ModuleNotFoundError.
   deb-in-a-clean-container:
     name: Build the .debs as OBS would
+    needs: tag
     runs-on: ubuntu-latest
     container: ${{ matrix.image }}
     strategy:
@@ -295,6 +325,7 @@ jobs:
   # openSUSE target at once.
   rpm-in-a-clean-container:
     name: Build the RPMs as OBS would
+    needs: tag
     runs-on: ubuntu-latest
     container: ${{ matrix.image }}
     strategy:
@@ -445,6 +476,7 @@ jobs:
   # unprivileged user, from the wheel of this tag.
   container-image:
     name: Build and start the container image
+    needs: tag
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -574,11 +606,13 @@ jobs:
 
       - name: Write the SBOM
         id: sbom
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
         run: |
           python -m pip install --upgrade pip build
           python -m build --wheel
           python -m pip install "$(ls dist/*.whl)[web]"
-          SBOM="noust-${{ steps.get_version.outputs.version }}.cdx.json"
+          SBOM="noust-${VERSION}.cdx.json"
           python scripts/sbom.py dist/*.whl --extras web -o "$SBOM"
           echo "file=${SBOM}" >> "$GITHUB_OUTPUT"
 
@@ -928,7 +962,9 @@ jobs:
         run: pip install -e .
 
       - name: Wait until every required repository serves the version
-        run: python scripts/obs_published.py "${{ needs.release.outputs.tag }}" --wait 160 --interval 120
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+        run: python scripts/obs_published.py "${TAG}" --wait 160 --interval 120
 
   # Nothing is announced before this: the release becomes the latest (what servers' update
   # checks, `releases/latest/download/install.sh` and the fleet's target version read) only

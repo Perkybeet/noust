@@ -1,6 +1,11 @@
 # Upload a release to OBS: home:Perkybeet/noust. Called by release.yml once the release is verified, and
 # runnable by hand for a tag that is already published elsewhere, when only
 # this upload failed (Actions > Publish to OBS > Run workflow, tag vX.Y.Z).
+#
+# Three jobs, so that the password of OBS is never in a job that runs anything of the release: the tag
+# is checked (signed, vX.Y.Z, on main), the package is staged from the tag's tree in a job that holds
+# no secret, at the commit the check verified, and the job that holds the password only downloads what
+# was staged and uploads it with the publishing scripts of main.
 name: Publish to OBS
 
 on:
@@ -21,23 +26,73 @@ permissions:
   contents: read
 
 jobs:
-  publish-obs:
-    name: Publish to OBS
+  # The same check as release.yml's first job: a manual run of this workflow publishes too.
+  tag:
+    name: The tag is signed and on main
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.check.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag
+        id: check
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 scripts/verify_release_tag.py "${TAG}" \
+            --signers .github/release-signers --fetch origin --main origin/main
+
+  stage:
+    name: Stage the package
+    needs: tag
     runs-on: ubuntu-latest
     steps:
-      # The publishing scripts from the commit this workflow runs at, and the
-      # release's own tree from its tag: re-running the upload of a published
-      # tag after a fix to the scripts must not need a new version.
-      - name: Checkout the publishing scripts
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: tools
-
+      # The release's own tree, at the commit the check verified (never the tag's name again, which
+      # can be moved): its staging script runs here, where there is no secret to read.
       - name: Checkout the release
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ needs.tag.outputs.commit }}
           path: release
+          persist-credentials: false
+
+      - name: Stage the package
+        working-directory: release
+        run: packaging/obs/stage.sh noust "${RUNNER_TEMP}/obs/noust"
+
+      - name: Keep what was staged for the upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: obs-noust
+          path: ${{ runner.temp }}/obs/noust
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish to OBS
+    needs: stage
+    runs-on: ubuntu-latest
+    steps:
+      # The publishing scripts from main, never the release's tree (a push of a tag runs this at
+      # the tag): nothing the tag carries runs where the password is, and re-running the upload of
+      # a published tag after a fix to the scripts needs no new version.
+      - name: Checkout the publishing scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: tools
+          persist-credentials: false
+
+      - name: Take what was staged
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: obs-noust
+          path: ${{ runner.temp }}/obs/noust
 
       - name: Install osc
         run: |
@@ -83,10 +138,7 @@ jobs:
           fi
           echo "OBS connection verified successfully."
 
-      - name: Stage the package
-        working-directory: release
-        run: packaging/obs/stage.sh noust /tmp/obs/noust
-
       - name: Upload home:Perkybeet/noust
-        run: tools/packaging/obs/publish.sh home:Perkybeet noust /tmp/obs/noust "Release ${{ inputs.tag }} from GitHub Actions"
-
+        env:
+          TAG: ${{ inputs.tag }}
+        run: tools/packaging/obs/publish.sh home:Perkybeet noust "${RUNNER_TEMP}/obs/noust" "Release ${TAG} from GitHub Actions"
