@@ -28,6 +28,10 @@ rules below hold for every caller:
   resolves at every instant of an activation.
 - Every link is relative, so the whole application directory can be moved or
   restored from a backup somewhere else and still work.
+- Every link belongs to the account that owns what it leads into: ``current``, ``workers``
+  and the colors to the release's, a link into ``shared/`` to the account ``shared/`` is
+  handed to. The web server follows a link under an application's directory only to what
+  the link's owner owns.
 - Nothing is written through a symlink found inside a release or under
   ``shared/``: a repository is untrusted input, and a tracked link to ``/etc``
   must not become a place Noust writes to as root.
@@ -312,6 +316,30 @@ def first_obstacle(root: Path, relative: PurePosixPath) -> Path | None:
     return None
 
 
+def _owner_of(directory: Path) -> tuple[int, int] | None:
+    """
+    Read who owns a release, or ``shared/``, for a link that leads into it.
+
+    nginx's ``disable_symlinks if_not_owner`` and Apache's ``SymLinksIfOwnerMatch`` follow a
+    link only to what the link's owner owns, from the application's directory down. A link
+    Noust makes takes the owner of the directory it leads into, which sits in the application's
+    directory where the application cannot replace it; never the owner of the entry it names: a
+    path under ``shared/`` is the application's to replace, and taking that one's owner would
+    vouch for whatever the application put there.
+
+    Args:
+        directory: A release, or ``shared/``; itself never a link.
+
+    Returns:
+        Its uid and gid; None when it cannot be read, which leaves the link this process's.
+    """
+    try:
+        status = os.lstat(directory)
+    except OSError:
+        return None
+    return status.st_uid, status.st_gid
+
+
 class ReleaseManager:
     """Creates, activates, rolls back and prunes the releases of one application."""
 
@@ -541,7 +569,7 @@ class ReleaseManager:
                 self.fs.make_dir(shared)
             if link.parent != root and not link.parent.is_dir():
                 self.fs.make_dir(link.parent)
-            self.fs.symlink(target, link)
+            self.fs.symlink(target, link, owner=_owner_of(self.shared_dir))
             linked.append(str(path))
 
         return SharedLinks(linked=tuple(linked), conflicts=tuple(conflicts))
@@ -585,7 +613,11 @@ class ReleaseManager:
             return previous
 
         try:
-            self.fs.symlink(Path(RELEASES_DIR) / release_id, self.current_link)
+            self.fs.symlink(
+                Path(RELEASES_DIR) / release_id,
+                self.current_link,
+                owner=_owner_of(self.releases_dir / release_id),
+            )
         except OSError as error:
             raise DeploymentError.from_text(
                 say(
@@ -655,7 +687,11 @@ class ReleaseManager:
             )
         previous = self.workers_release()
         try:
-            self.fs.symlink(Path(RELEASES_DIR) / release_id, self.workers_link)
+            self.fs.symlink(
+                Path(RELEASES_DIR) / release_id,
+                self.workers_link,
+                owner=_owner_of(self.releases_dir / release_id),
+            )
         except OSError as error:
             raise DeploymentError.from_text(
                 say(
@@ -759,7 +795,11 @@ class ReleaseManager:
         previous = self.color_release(color)
         try:
             self.fs.make_dir(self.colors_dir)
-            self.fs.symlink(Path("..") / RELEASES_DIR / release_id, self.color_link(color))
+            self.fs.symlink(
+                Path("..") / RELEASES_DIR / release_id,
+                self.color_link(color),
+                owner=_owner_of(self.releases_dir / release_id),
+            )
             env_file = self.color_env_file(color)
             if env_file.is_symlink():
                 raise DeploymentError.from_text(
@@ -791,6 +831,69 @@ class ReleaseManager:
             return
         self._require_colors_dir()
         self.fs.remove_tree(self.colors_dir)
+
+    def own_links(self, persistent: Sequence[str] = ()) -> builtins.list[Path]:
+        """
+        Give each link Noust made here the owner of what it leads into, pointing where it pointed.
+
+        For an application deployed before links took that owner: ``current``,
+        ``workers`` and the colors were root's, and so were the links into ``shared/`` made
+        after a release was handed over (a file mount, a ``.env`` created later). Each is made
+        again, atomically, with the same target. A link that is not Noust's, or that a
+        directory of the release leads to through another link, is left alone.
+
+        Args:
+            persistent: The paths each release links into ``shared/`` (``.env`` is always
+                looked at).
+
+        Returns:
+            The links whose owner changed; empty when this process is not root.
+        """
+        if os.geteuid() != 0:
+            return []
+        changed: builtins.list[Path] = []
+
+        def settle(link: Path, leads_into: Path) -> None:
+            owner = _owner_of(leads_into)
+            if owner is None or not link.is_symlink():
+                return
+            status = os.lstat(link)
+            if (status.st_uid, status.st_gid) == owner:
+                return
+            self.fs.symlink(Path(os.readlink(link)), link, owner=owner)
+            changed.append(link)
+
+        active = self.current()
+        if active is not None:
+            settle(self.current_link, active.path)
+        workers = self.workers_release()
+        if workers is not None:
+            settle(self.workers_link, workers.path)
+        if self.colors_dir.is_dir() and not self.colors_dir.is_symlink():
+            for color in ("blue", "green"):
+                running = self.color_release(color)
+                if running is not None:
+                    settle(self.color_link(color), running.path)
+        paths = [PurePosixPath(ENV_FILE)]
+        for raw in persistent:
+            try:
+                path = persistent_path(raw)
+            except DeploymentError:
+                continue
+            if path not in paths:
+                paths.append(path)
+        for release_id in self._ids_on_disk():
+            root = self.releases_dir / release_id
+            for path in paths:
+                link = root / path
+                target = Path(*[".."] * (len(path.parts) + 1), SHARED_DIR, path)
+                if (
+                    first_obstacle(root, path) is None
+                    and link.is_symlink()
+                    and Path(os.readlink(link)) == target
+                ):
+                    settle(link, self.shared_dir)
+        return changed
 
     def _require_colors_dir(self) -> None:
         """

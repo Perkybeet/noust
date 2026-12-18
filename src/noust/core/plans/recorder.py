@@ -455,7 +455,7 @@ class PlanFileSystem(DryRunFileSystem):
             if str(path) not in self._drafts:
                 self._drafts[str(path)] = _Draft(str(path), "meta", mode=mode)
 
-    def symlink(self, target: Path, link: Path) -> None:
+    def symlink(self, target: Path, link: Path, *, owner: tuple[int, int] | None = None) -> None:
         self._put(link, _Draft(str(link), "link", destination=str(target)))
 
     def files(self) -> tuple[tuple[PlanFile, ...], int]:

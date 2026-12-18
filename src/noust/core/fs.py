@@ -258,7 +258,7 @@ class FileSystem(ABC):
         """
 
     @abstractmethod
-    def symlink(self, target: Path, link: Path) -> None:
+    def symlink(self, target: Path, link: Path, *, owner: tuple[int, int] | None = None) -> None:
         """
         Create a symbolic link, atomically replacing one that is already there.
 
@@ -272,6 +272,10 @@ class FileSystem(ABC):
             target: What the link points at, stored verbatim: a relative target
                 stays relative, so the tree it lives in can be moved.
             link: The link to create.
+            owner: The uid and gid the link itself belongs to, set before it takes its
+                place (a web server that follows a link only to what the link's owner owns
+                never sees it with another). None leaves it this process's; a process that
+                is not root cannot give it away and leaves it too.
         """
 
 
@@ -642,7 +646,7 @@ class RealFileSystem(FileSystem):
         _set_owner_entry(path, pwd.getpwnam(user).pw_uid, grp.getgrnam(group).gr_gid, mode)
         _changed("chown", path)
 
-    def symlink(self, target: Path, link: Path) -> None:
+    def symlink(self, target: Path, link: Path, *, owner: tuple[int, int] | None = None) -> None:
         # rename(2) replaces the destination in one step, so the new link is
         # built beside the old one and renamed over it. The random suffix is
         # not for uniqueness alone: symlink(2) never follows or reuses an
@@ -651,6 +655,9 @@ class RealFileSystem(FileSystem):
         temporary = link.with_name(f"{link.name}.tmp-{os.urandom(6).hex()}")
         os.symlink(target, temporary)
         try:
+            if owner is not None and os.geteuid() == 0:
+                # lchown: the link's own owner, never what it names.
+                os.chown(temporary, owner[0], owner[1], follow_symlinks=False)
             # os.replace, not shutil.move: when the destination is a link to a
             # directory, move() puts the new link *inside* that directory.
             os.replace(temporary, link)
@@ -737,7 +744,7 @@ class DryRunFileSystem(FileSystem):
     def set_owner(self, path: Path, *, user: str, group: str, mode: int) -> None:
         self._skip(f"would give {path} to {user}:{group} (mode {mode:o})")
 
-    def symlink(self, target: Path, link: Path) -> None:
+    def symlink(self, target: Path, link: Path, *, owner: tuple[int, int] | None = None) -> None:
         self._skip(f"would link {link} to {target}")
 
 
@@ -801,9 +808,9 @@ class RecordingFileSystem(RealFileSystem):
         self.changes.append(("chown", path))
         super().set_owner(path, user=user, group=group, mode=mode)
 
-    def symlink(self, target: Path, link: Path) -> None:
+    def symlink(self, target: Path, link: Path, *, owner: tuple[int, int] | None = None) -> None:
         self.changes.append(("symlink", link))
-        super().symlink(target, link)
+        super().symlink(target, link, owner=owner)
 
 
 _default_fs: FileSystem | None = None

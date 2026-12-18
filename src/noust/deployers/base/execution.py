@@ -216,6 +216,7 @@ class ExecutionMixin(ProjectMixin):
             yield
             return
         target = Path(os.readlink(link))
+        status = os.lstat(link)
         content = ""
         if not sandboxed:
             try:
@@ -229,7 +230,7 @@ class ExecutionMixin(ProjectMixin):
         finally:
             self._require_own_directory()
             self.fs.remove(link)
-            self.fs.symlink(target, link)
+            self.fs.symlink(target, link, owner=(status.st_uid, status.st_gid))
 
     @contextlib.contextmanager
     def _in_phase(self, phase: BuildPhase) -> Iterator[None]:
