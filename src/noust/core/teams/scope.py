@@ -29,6 +29,12 @@ everything, and what it may do to the machine is still only what its role on the
 ``sees_all`` or ``restricted``; code that decides about the server itself (a package, a port of
 somebody else's, every application's deploys) asks :meth:`Scope.holds_on_server`.
 
+**What belongs to no team is the server's.** A database nobody recorded, a job that names no application,
+a site of no project: a principal that sees every team sees them only when it holds a role on the
+server (``server_rows``). A person of a team speaking through a central is the case: the central sees
+every application of the server, the person does not see the server's own rows. ``restricted`` says
+that something is hidden, a team or those rows.
+
 The ambient scope (:func:`bind`, :func:`current_scope`) is how code that has no
 request in hand - a helper two calls below a route - still asks with the
 principal's scope. Outside a request (the CLI as root, a job, the monitor) it
@@ -74,6 +80,9 @@ class Scope:
             role on the server and never by one it has in a team. Nothing unless it is said:
             a scope built without it filters data as it should and changes nothing of the
             machine. Ask it through :meth:`holds_on_server`.
+        server_rows: Whether what belongs to no team is shown to a principal that sees every team: the
+            server's own jobs, a database nobody recorded, a site Noust never wrote. Only a principal
+            that sees every team is told them, and only while this holds.
     """
 
     team_roles: Mapping[int, str] = field(default_factory=dict)
@@ -83,6 +92,7 @@ class Scope:
     environment_roles: Mapping[int, str] = field(default_factory=dict)
     parent_projects: frozenset[int] = frozenset()
     instance_permissions: frozenset[str] = frozenset()
+    server_rows: bool = True
 
     @classmethod
     def everything(cls) -> Scope:
@@ -103,8 +113,8 @@ class Scope:
 
     @property
     def restricted(self) -> bool:
-        """Whether some team's resources are hidden from this principal."""
-        return not self.sees_all
+        """Whether something is hidden from this principal: a team's resources, or the server's own."""
+        return not (self.sees_all and self.server_rows)
 
     def holds_on_server(self, permission: str) -> bool:
         """
@@ -261,12 +271,14 @@ def visible_clause(scope: Scope, column: str = "project_id") -> tuple[str, list[
 
     Returns:
         ``(condition, parameters)``, to be joined with ``AND``. ``1 = 1`` when
-        nothing is filtered out, and ``0 = 1`` for a principal that reaches
-        nothing (and so a row with no project is never visible to it).
+        nothing is filtered out, the rows of some project when only the server's
+        own are, and ``0 = 1`` for a principal that reaches nothing (and so a row
+        with no project is never visible to it).
     """
     ids = scope.team_ids
     if ids is None:
-        return "1 = 1", []
+        # A row of no project is no team's: the server's.
+        return ("1 = 1", []) if scope.server_rows else (f"{column} IS NOT NULL", [])
     parts: list[str] = []
     params: list[int] = []
     # The column is code and the marks are question marks: nothing typed is spliced in.

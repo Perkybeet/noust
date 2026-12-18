@@ -387,6 +387,12 @@ What a member does on a team's server is held twice, by the central, before the 
   the server answers a team's member as it would answer one of its own teams'. A server before 4.4 does
   not read it: a call that needs it is answered `403` with `"error": "node_too_old"` and the version to
   update that server to. An administrator of the central is not affected.
+- **What belongs to no team there is not a team's.** A database nobody recorded, a job that names no
+  application (an update of the server) and a site Noust did not write are answered as the server's own console answers a member of one of its teams: lists leave them out
+  and a call that names one gets the `404` of one that does not exist, unless the member's role on the
+  central holds the call's permission. A server before 4.4 cannot tell them apart, so the lists that may
+  show them, the SQL console and the routes addressed to a job, a deployment, a site or a database that
+  is not under an application answer `403` with `node_too_old` until it is updated.
 - **What is followed live** is held to the same: a member follows the journals and the jobs of the
   applications of its team's server and hears of them in its event stream, and what is the server's (the
   log of a container, the journal of a unit by its name, the machine's figures) is for who reads the server.

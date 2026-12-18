@@ -392,7 +392,7 @@ class ScopedStore:
             engine holds that the store never recorded has no owner, and is
             visible only to a principal that sees everything.
         """
-        if self.scope.sees_all:
+        if not self.scope.restricted:
             return None
         return {(record.name, record.engine) for record in self.list_databases()}
 
@@ -405,7 +405,7 @@ class ScopedStore:
         Returns:
             Whether the principal may see it.
         """
-        return self.scope.sees_all or self.get_database(name, engine) is not None
+        return not self.scope.restricted or self.get_database(name, engine) is not None
 
     def require_database(self, name: str, engine: str) -> Database | None:
         """
@@ -422,7 +422,7 @@ class ScopedStore:
         Raises:
             ResourceNotFoundError: When it is not visible.
         """
-        if self.scope.sees_all:
+        if not self.scope.restricted:
             return self.store.get_database(name, engine)
         record = self.get_database(name, engine)
         if record is None:
@@ -543,9 +543,13 @@ class ScopedStore:
         """
         from noust.core.store import JobRecord
 
-        if self.scope.sees_all:
+        if not self.scope.restricted:
             return self.store.list_jobs(limit=limit, status=status, domain=domain)
-        where, params = self._domains_clause()
+        where, params = (
+            ("domain IS NOT NULL AND domain != ''", [])
+            if self.scope.sees_all
+            else self._domains_clause()
+        )
         if status:
             where += " AND status = ?"
             params = [*params, status]
@@ -569,7 +573,7 @@ class ScopedStore:
         record = self.store.get_job(job_id)
         if record is None:
             return None
-        return record if self.scope.sees_all or self.sees_domain(record.domain) else None
+        return record if not self.scope.restricted or self.sees_domain(record.domain) else None
 
     def get_deployment(self, deployment_id: int) -> DeploymentRecord | None:
         """
@@ -804,13 +808,17 @@ class ScopedStore:
             domain: A domain, or None for something that names none.
 
         Returns:
-            True when nothing is filtered out; otherwise whether a visible
-            application, one of its aliases or a visible site has the domain.
+            True when nothing is filtered out; for a principal of every team, whether it names one;
+            otherwise whether a visible application, one of its aliases or a visible site has the
+            domain.
         """
-        if self.scope.sees_all:
+        if not self.scope.restricted:
             return True
         if not domain:
             return False
+        if self.scope.sees_all:
+            # Every team's: what names a domain is some application's, recorded yet or not.
+            return True
         clause, params = self._clause()
         sql = (
             f"SELECT 1 FROM apps WHERE domain = ? AND {clause} "  # noqa: S608 - fixed text
@@ -829,7 +837,7 @@ class ScopedStore:
             Every domain of the visible applications, their aliases and their
             sites, or None when nothing is filtered out.
         """
-        if self.scope.sees_all:
+        if not self.scope.restricted:
             return None
         clause, params = self._clause()
         sql = (
@@ -857,8 +865,10 @@ class ScopedStore:
             that names no domain (a job that updates the server) is kept only
             for a principal that sees everything.
         """
-        if self.scope.sees_all:
+        if not self.scope.restricted:
             return list(items)
+        if self.scope.sees_all:
+            return [item for item in items if domain_of(item)]
         visible = self.visible_domains() or set()
         return [item for item in items if (domain_of(item) or "") in visible]
 

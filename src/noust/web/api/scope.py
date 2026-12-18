@@ -90,6 +90,7 @@ from noust.web.permissions.scopes import (
     TEAM,
     Ref,
     Rule,
+    reaches_rows_of_no_team,
     rule_for,
 )
 from noust.web.permissions.team_roles import (
@@ -387,6 +388,8 @@ async def enforce_scope(request: Request, session: dict[str, Any] = Depends(requ
         # this server, which is what a route of the server's is about.
         if rule is not None and rule.scoping == INSTANCE:
             settle_at(session, scope.instance_permissions)
+        elif rule is not None and rule.scoping == RESOURCE and scope.restricted:
+            await _hold_rows_of_no_team(request, scope, rule)
         return
     by_role = scope.sees_all and await _held_by_server_role(request, session)
     if rule is None:
@@ -401,6 +404,53 @@ async def enforce_scope(request: Request, session: dict[str, Any] = Depends(requ
             "noust.web.permissions.scopes. Report it; the route is refused until then.",
         )
     await _hold(request, session, scope, rule, permission, by_role=by_role)
+
+
+async def _hold_rows_of_no_team(request: Request, scope: Scope, rule: Rule) -> None:
+    """
+    Answer a person behind a central what this server answers them on its own console.
+
+    The central sees every application of this server; the person behind it may be a team's, who holds
+    nothing on the server itself (:func:`~noust.web.permissions.principal.scope_of` leaves the server's
+    own rows out of their scope, which every list reads through). A database nobody recorded, a job
+    that names no application, a site Noust never wrote are the server's: a route addressed to one is
+    answered as for one that does not exist.
+
+    Args:
+        request: The request.
+        scope: The central's scope here, which sees every team and not what is of none.
+        rule: The route's rule, addressed to a resource.
+
+    Raises:
+        HTTPException: 404 for a resource of no team, with the body of one that does not exist.
+    """
+    body = await _json_object(request) if any(ref.where == BODY for ref in rule.refs) else None
+    scoped = ScopedStore(scope)
+    for ref in rule.refs:
+        try:
+            values = _values(ref, request, body)
+        except ValidationError:
+            continue  # the handler refuses a call that does not name what it is about
+        if not _is_some_team_s(ref, values, scoped):
+            raise not_found(ref.kind, "/".join(values))
+
+
+def _is_some_team_s(ref: Ref, values: list[str], scoped: ScopedStore) -> bool:
+    """
+    Args:
+        ref: What kind of resource.
+        values: Its name, from :func:`_values`.
+        scoped: A store that sees every team and not what is of none.
+
+    Returns:
+        Whether the resource is some team's. A job or a deployment that names an application is, before
+        the application is recorded (its first deployment) and after it is gone.
+    """
+    if ref.kind == JOB:
+        return scoped.get_job(values[0]) is not None
+    if ref.kind == DEPLOYMENT:
+        return not values[0].isdigit() or scoped.get_deployment(int(values[0])) is not None
+    return _resolve(ref, values, scoped) is not None
 
 
 async def _hold(
@@ -569,7 +619,11 @@ def hold_to_node_version(
     the caller may do to the server (:func:`require_instance_scope`), which this central says in a
     header. A server from before :data:`INSTANCE_PERMISSIONS_SINCE` does not read it and would
     take everybody for an administrator of its own, so the whole route waits until it is updated:
-    the body is the server's to judge, and this central does not read it twice.
+    the body is the server's to judge, and this central does not read it twice. The same holds for
+    what such a server holds of no team (a database nobody recorded, a job of no application), which
+    it shows the central as it shows the instance: a list that may show it, and a route addressed to
+    something that may be of no team (:func:`~noust.web.permissions.scopes.reaches_rows_of_no_team`),
+    wait for its update when the caller does not hold the route's permission on this central's server.
 
     Args:
         session: The authenticated payload.
@@ -584,11 +638,20 @@ def hold_to_node_version(
             and the caller does not hold the permission by its role on this central.
     """
     matched = match_path(method, inner)
-    needed = SERVER_PARTS.get((method.upper(), matched[0])) if matched is not None else None
-    if needed is None or forwarded is None or scope_of(session).holds_on_server(needed):
+    if matched is None or forwarded is None:
         return
-    if needed not in frozenset(forwarded):
+    template, permission = matched
+    needed = SERVER_PARTS.get((method.upper(), template))
+    if needed is not None and scope_of(session).holds_on_server(needed):
+        needed = None
+    if needed is not None and needed not in frozenset(forwarded):
         # The server is told the caller does not hold it, and refuses it in any release.
+        needed = None
+    if needed is None and reaches_rows_of_no_team(method, template):
+        # What is no team's there is answered to the central as to the instance.
+        if not scope_of(session).holds_on_server(permission):
+            needed = permission
+    if needed is None:
         return
     running = parse_version(node.version) if node.version else None
     since = parse_version(INSTANCE_PERMISSIONS_SINCE)
