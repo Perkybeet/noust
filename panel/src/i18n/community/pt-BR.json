@@ -21065,6 +21065,8 @@
   "serverText.source.host_is_this_machine.hint": "Se o servidor de código roda mesmo neste servidor, informe isso antes: noust config set security.allow_private_hosts {host} --list",
   "serverText.source.host_not_for_team.text": "{host} fica dentro da rede deste servidor, e o código que uma equipe escolhe não pode vir de lá",
   "serverText.source.host_not_for_team.hint": "Peça a um administrador deste servidor uma destas coisas: criar o aplicativo na sua equipe, salvar de novo a origem dele se ele já existe, ou liberar esse endereço para todos (noust config set security.allow_private_hosts {host} --list).",
+  "serverText.source.repository_not_given.text": "{repository} não existe ou não deixa este servidor entrar em nome da sua equipe",
+  "serverText.source.repository_not_given.hint": "Confira o endereço primeiro. Se o repositório é privado, peça a um administrador deste servidor para criar o aplicativo na sua equipe ou salvar de novo a origem dele se ele já existe: assim o servidor usa o próprio acesso ao serviço de código. Ou dê a um aplicativo que já existe a própria chave de deploy ou o próprio token de acesso.",
   "serverText.source.server_key_refused.text": "{repository} não deixa este servidor entrar com a chave SSH dele",
   "serverText.source.server_key_refused.hint": "Dê ao aplicativo a própria chave de deploy, ou peça a um administrador deste servidor para adicionar a chave do servidor ao repositório.",
   "serverText.names.app_exists.text": "Já existe um aplicativo em {domain}",

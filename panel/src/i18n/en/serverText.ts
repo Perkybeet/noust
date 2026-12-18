@@ -6193,6 +6193,10 @@ export const serverText = {
       text: "{host} is inside this server's own network, and a source that a team chooses cannot come from there",
       hint: "Ask an administrator of this server for one of these: to create the application in your team, to save its source again if it exists already, or to allow the host for everybody (noust config set security.allow_private_hosts {host} --list).",
     },
+    repository_not_given: {
+      text: "{repository} does not exist or does not let this server in as your team",
+      hint: "Check the address first. If the repository is private, ask an administrator of this server to create the application in your team, or to save its source again if it exists already: the server then uses its own access to the code host. Or give an application that exists a deploy key or an access token of its own.",
+    },
     server_key_refused: {
       text: "{repository} does not let this server in with its SSH key",
       hint: "Give the application a deploy key of its own, or ask an administrator of this server to add the server's key to the repository.",

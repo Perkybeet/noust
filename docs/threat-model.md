@@ -325,6 +325,14 @@ that hold it to what it does.
   proxy connects, and a team's source does not follow redirects. Git LFS may skip a proxy for a
   loopback address, so a large file of a team's repository can still be asked of this machine,
   without the answer coming back.
+- **What the server signs in with is for the sources its administrator chose.** Its GitHub App, the
+  token a central leased to it and its GitLab connection sign a clone, a commit status or a comment
+  for a repository of an application whoever asks can see and the administrator chose, and for
+  anything when who asks administers the server. An installation somebody names in a request is not
+  used unless they administer the server. A deploy key or a credential an application was given is
+  the repository's, as `docs/teams.md` says. An installation token reaches every repository of its
+  installation: a repository the administrator gave a team can name another one of the same
+  installation as a submodule.
 - **The stored SMTP password stays with its server.** The console never receives it, so a
   write that does not name it keeps it: a blank password on `PUT /api/config/smtp`, `***`
   echoed back to `PUT /api/config`, a `PATCH /api/config` of another key. That holds only

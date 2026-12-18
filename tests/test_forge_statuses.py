@@ -37,7 +37,7 @@ class FakeCredentials(GitCredentialManager):
         self.found = found
         self.asked: list[str] = []
 
-    def credential_for(self, url: str) -> tuple[str, str] | None:
+    def credential_for(self, url: str, *, connection: bool = True) -> tuple[str, str] | None:
         self.asked.append(url)
         return self.found
 

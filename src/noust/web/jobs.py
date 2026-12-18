@@ -37,7 +37,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, TextIO
 
-from noust.core import cancellation, delivery, delivery_queue
+from noust.core import app_source_reach, cancellation, delivery, delivery_queue
 from noust.core.applock import AppBusyError, app_lock
 from noust.core.audit import Actor
 from noust.core.audit import bind as bind_audit_context
@@ -2300,7 +2300,7 @@ def deploy_app_job(
         if databases is not None and new_database is not None
         else None
     )
-    if github_installation_id is not None:
+    if github_installation_id is not None and app_source_reach.holds_server():
         get_store().set_github_installation(domain, github_installation_id)
 
     result: dict[str, Any] = {

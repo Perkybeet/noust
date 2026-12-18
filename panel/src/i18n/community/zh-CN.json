@@ -20629,6 +20629,8 @@
   "serverText.source.host_is_this_machine.hint": "如果代码托管确实运行在本服务器上，请先声明：noust config set security.allow_private_hosts {host} --list",
   "serverText.source.host_not_for_team.text": "{host} 位于本服务器自己的网络内，团队选择的代码来源不能来自那里",
   "serverText.source.host_not_for_team.hint": "请服务器管理员执行以下操作之一：在您的团队中创建该应用；如果应用已存在，重新保存它的来源；或为所有人允许该地址（noust config set security.allow_private_hosts {host} --list）。",
+  "serverText.source.repository_not_given.text": "{repository} 不存在，或不允许本服务器以您团队的身份访问",
+  "serverText.source.repository_not_given.hint": "请先检查地址。如果仓库是私有的，请服务器管理员在您的团队中创建该应用，或在应用已存在时重新保存它的来源：这样服务器会使用自己对代码托管的访问权限。也可以为已有的应用提供它自己的部署密钥或访问令牌。",
   "serverText.source.server_key_refused.text": "{repository} 不允许本服务器使用其 SSH 密钥访问",
   "serverText.source.server_key_refused.hint": "为应用提供它自己的部署密钥，或请服务器管理员将服务器的密钥添加到仓库。",
   "serverText.names.app_exists.text": "{domain} 上已有应用",

@@ -21065,6 +21065,8 @@
   "serverText.source.host_is_this_machine.hint": "Si l'hébergeur de code tourne vraiment sur ce serveur, indiquez-le d'abord : noust config set security.allow_private_hosts {host} --list",
   "serverText.source.host_not_for_team.text": "{host} se trouve dans le réseau de ce serveur, et le code choisi par une équipe ne peut pas venir de là",
   "serverText.source.host_not_for_team.hint": "Demandez à un administrateur de ce serveur l'une de ces choses : créer l'application dans votre équipe, enregistrer à nouveau sa source si elle existe déjà, ou autoriser cette adresse pour tous (noust config set security.allow_private_hosts {host} --list).",
+  "serverText.source.repository_not_given.text": "{repository} n'existe pas ou ne laisse pas entrer ce serveur au nom de votre équipe",
+  "serverText.source.repository_not_given.hint": "Vérifiez d'abord l'adresse. Si le dépôt est privé, demandez à un administrateur de ce serveur de créer l'application dans votre équipe ou d'enregistrer à nouveau sa source si elle existe déjà : le serveur utilise alors son propre accès à l'hébergeur. Vous pouvez aussi donner à une application existante sa propre clé de déploiement ou son propre jeton d'accès.",
   "serverText.source.server_key_refused.text": "{repository} ne laisse pas entrer ce serveur avec sa clé SSH",
   "serverText.source.server_key_refused.hint": "Donnez à l'application sa propre clé de déploiement, ou demandez à un administrateur de ce serveur d'ajouter la clé du serveur au dépôt.",
   "serverText.names.app_exists.text": "Une application existe déjà sur {domain}",

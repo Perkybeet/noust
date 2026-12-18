@@ -6182,6 +6182,10 @@ export const serverText: Catalog<typeof en> = {
       text: "{host} está dentro de la red de este servidor, y el código que elige un equipo no puede venir de ahí",
       hint: "Pide a un administrador de este servidor una de estas cosas: que cree la aplicación en tu equipo, que vuelva a guardar su origen si ya existe o que permita esa dirección para todos (noust config set security.allow_private_hosts {host} --list).",
     },
+    repository_not_given: {
+      text: "{repository} no existe o no deja entrar a este servidor en nombre de tu equipo",
+      hint: "Comprueba primero la dirección. Si el repositorio es privado, pide a un administrador de este servidor que cree la aplicación en tu equipo o que vuelva a guardar su origen si ya existe: así el servidor usa su propio acceso a la forja. También puedes darle a una aplicación que ya exista su propia clave de despliegue o su propio token de acceso.",
+    },
     server_key_refused: {
       text: "{repository} no deja entrar a este servidor con su clave SSH",
       hint: "Dale a la aplicación su propia clave de despliegue, o pide a un administrador de este servidor que añada la clave del servidor al repositorio.",

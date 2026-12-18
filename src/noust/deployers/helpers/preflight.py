@@ -101,6 +101,10 @@ def repository_unreachable(
     if probe.success:
         return []
 
+    if is_git_auth_failure(probe.stderr or ""):
+        refused = source_reach.refused(bare, domain, probe)
+        if refused is not None:
+            raise refused
     # git's own first line says what went wrong. Repeating it beats replacing
     # it with a summary that is true of half a dozen different causes.
     detail = next(iter((probe.stderr or "").strip().splitlines()), "")

@@ -1500,6 +1500,7 @@ export const SERVER_TEXT = {
   "source.host_is_this_machine": { text: ["host"], hint: ["host"], commands: [] },
   "source.host_not_for_team": { text: ["host"], hint: ["host"], commands: [] },
   "source.host_unresolved": { text: ["host"], hint: [], commands: [] },
+  "source.repository_not_given": { text: ["repository"], hint: [], commands: [] },
   "source.server_key_refused": { text: ["repository"], hint: [], commands: [] },
   "sources.central_only": { text: [], hint: [], commands: [] },
   "sources.delivery_not_retryable": { text: ["state"], hint: [], commands: [] },

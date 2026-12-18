@@ -27,6 +27,7 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+from noust.core.app_source_reach import chosen_by_team
 from noust.core.background import BackgroundQueue
 from noust.core.config import Config
 from noust.core.deploy_events import DeployEvent, DeployEventKind
@@ -61,6 +62,8 @@ class Target:
         environment_url: Where the application answers on this machine
             (:func:`noust.deployers.helpers.edge.answers_at`).
         console_url: The page of the application in the console, when it has a public address.
+        connection: Whether this server's connection to the host may sign in, when the repository
+            has no credential of its own: not for a source that somebody of a team chose.
     """
 
     repo: api.ForgeRepo
@@ -68,6 +71,7 @@ class Target:
     context: str
     environment_url: str
     console_url: str | None
+    connection: bool = True
 
 
 def repo_of(source: str | None) -> api.ForgeRepo | None:
@@ -129,6 +133,7 @@ def target_for(domain: str) -> Target | None:
         environment_url=answers_at(app.domain, ssl=bool(app.ssl_enabled), port=app.port)
         or f"https://{app.domain}",
         console_url=f"{base}/apps/{app.domain}" if base else None,
+        connection=not chosen_by_team(get_store(), app),
     )
 
 
@@ -272,7 +277,7 @@ class StatusReporter:
             logger.debug("No commit for %s; no status", event.domain)
             return
         manager = self._credentials or GitCredentialManager()
-        credential = manager.credential_for(target.url)
+        credential = manager.credential_for(target.url, connection=target.connection)
         if credential is None:
             logger.debug("No credential for %s; no status", target.repo.repository)
             return
@@ -352,12 +357,15 @@ def upsert_pr_comment(
     Raises:
         IntegrationError: The host refused or could not be reached.
     """
-    app = get_store().get_app(parent_domain)
+    store = get_store()
+    app = store.get_app(parent_domain)
     repo = repo_of(app.source) if app is not None else None
     if app is None or repo is None or not app.source:
         return None
     manager = credentials or GitCredentialManager()
-    credential = manager.credential_for(app.source.split("#", 1)[0])
+    credential = manager.credential_for(
+        app.source.split("#", 1)[0], connection=not chosen_by_team(store, app)
+    )
     if credential is None:
         return None
     # The request lives in the repository the webhook named: the application's own host,

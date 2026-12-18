@@ -2482,7 +2482,7 @@ class SourceManager(BaseManager):
         if url is None and repository is not None:
             origin = self._git(["remote", "get-url", "origin"], cwd=repository)
             url = origin.stdout.strip() if origin.success else None
-        return git_auth_error(url, result)
+        return source_reach.refused(url, self.domain, result) or git_auth_error(url, result)
 
     def is_installed(self) -> bool:
         """Check if Git is installed."""

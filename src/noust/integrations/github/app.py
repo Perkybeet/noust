@@ -37,6 +37,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from noust.core import app_source_reach
 from noust.core.exceptions import IntegrationError, NoustError
 from noust.core.github_host import configured_host, integration_repository
 from noust.core.runner import CommandRunner, get_runner
@@ -552,6 +553,11 @@ def installation_for(repository: str, installation_id: int | None = None) -> int
     owner's account, which is what lets the console inspect a repository
     before any application exists.
 
+    What this server signs is for who administers it, and for the repositories of the
+    applications whoever asks can see and the administrator chose
+    (:mod:`noust.core.app_source_reach`), through the installation those are linked to: the
+    one somebody else names is not used.
+
     Args:
         repository: ``owner/repo``.
         installation_id: The installation the caller already knows, such
@@ -559,10 +565,13 @@ def installation_for(repository: str, installation_id: int | None = None) -> int
 
     Returns:
         The installation id, or None when no stored installation covers the
-        repository's owner.
+        repository's owner, or it is not for whoever asks.
     """
-    if installation_id is not None:
-        return int(installation_id)
+    if app_source_reach.holds_server():
+        if installation_id is not None:
+            return int(installation_id)
+    elif not app_source_reach.given(get_store(), f"https://{configured_host()}/{repository}"):
+        return None
     try:
         store = get_store()
         wanted = repository.lower()
@@ -709,12 +718,14 @@ def leased_environment(url: str, *, config_index: int = 0) -> dict[str, str]:
 
     Returns:
         The variables to add to git's environment; empty when no lease was ever held that covers
-        the repository.
+        the repository, or it is not for whoever asks (as :func:`installation_for`).
 
     Raises:
         IntegrationError: A lease covered it and has ended, or its token cannot be opened. The
             words are the sentence that says whose it was and that the central went quiet.
     """
+    if not app_source_reach.holds_server() and not app_source_reach.given(get_store(), url):
+        return {}
     try:
         leases = SourceLeases()
         target = target_of(url, leases.hosts())

@@ -65,6 +65,7 @@ __all__ = [
     "level_of",
     "no_server_key",
     "open_way",
+    "refused",
     "sees_server_key",
     "sign_in",
 ]
@@ -330,7 +331,7 @@ def sign_in(
     Build the credential of an https remote, when there is one for it.
 
     The credential kept for the repository, then this server's connection to its host, then a token of
-    its GitHub App or of the one its central leased.
+    its GitHub App or of the one its central leased. The last three are not for a source of a team.
     The one place any of them reaches git, so the clone, the fetches, ``ls-remote`` and the blobless
     checkout of an inspection all get it, in git's environment and never in an argument.
 
@@ -357,7 +358,7 @@ def sign_in(
     from noust.managers.source_credentials import GitCredentialManager
 
     credentials = GitCredentialManager()
-    stored, tokens = credentials.any_stored(), token_access_configured()
+    stored, tokens = credentials.any_stored(), not way.of_team and token_access_configured()
     if not stored and not tokens:
         return {}
     url = way.url
@@ -366,7 +367,7 @@ def sign_in(
         url = origin.stdout.strip() if origin.success else None
     if not url or not url.lower().startswith(("https://", "http://")):
         return {}
-    kept = credentials.auth_for(url) if stored else {}
+    kept = credentials.auth_for(url, connection=not way.of_team) if stored else {}
     if kept or not tokens or not has_token_access(url):
         return kept
     try:
@@ -397,3 +398,26 @@ def no_server_key(url: str) -> SourceError:
     """
     name = repository_identity(url) or url
     return SourceError.from_text(say("source.server_key_refused", repository=name), field="source")
+
+
+def refused(url: str | None, domain: str | None, result: CommandResult) -> SourceError | None:
+    """
+    Explain a repository that did not answer without a credential, for a source of a team.
+
+    Args:
+        url: The repository's address, without credentials.
+        domain: The application it is for, when it is known.
+        result: What git answered.
+
+    Returns:
+        The error, with whom to ask and what they have to do; None for a source of who administers
+        the server, whose answer says how to give it access.
+    """
+    if level_of(url, domain) is not Level.TEAM:
+        return None
+    # Imported here: the source manager imports this module.
+    from noust.managers.source_manager import redact_git_text
+
+    name = repository_identity(url) or url or "the repository"
+    said = redact_git_text(result.stderr or result.stdout)
+    return SourceError.from_text(say("source.repository_not_given", repository=name), output=said)
