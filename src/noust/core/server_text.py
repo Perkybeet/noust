@@ -2630,6 +2630,7 @@ CATALOG: dict[str, str] = {
     "plans.outside.dns_update": "Would point the {type} record {name} at {content} in the zone {zone} at its DNS provider",
     "plans.outside.dns_delete": "Would delete the {type} record {name} in the zone {zone} at its DNS provider",
     "plans.outside.request": "Would send a {method} request to {host}",
+    "plans.outside.notify": "Would send a notice through the {kind} channel {channel}",
     "rehearsal.withheld": "A rehearsal sends no change outside this server: the {method} request to {host} was not sent",
     "rehearsal.withheld.hint": "Run it without --dry-run, or apply the operation instead of its plan, to send it.",
     "plans.migrate.app": (

@@ -47,7 +47,7 @@ from pathlib import Path
 from typing import Any, Literal
 from urllib.error import HTTPError, URLError
 
-from noust.core import cert_life, cgroup_events, descriptors, journalctl
+from noust.core import cert_life, cgroup_events, descriptors, journalctl, rehearsal_egress
 from noust.core.appdir.layout import app_root
 from noust.core.appdir.releases import Release, ReleaseManager
 from noust.core.config import Config
@@ -249,7 +249,7 @@ def _default_http_get(url: str, headers: Mapping[str, str]) -> tuple[int | None,
         The status code and None, or None and the error, depending on whether
         the request reached a server at all.
     """
-    opener = urllib.request.build_opener(_NoRedirect())
+    opener = rehearsal_egress.build_opener(_NoRedirect())
     request = urllib.request.Request(url, headers=dict(headers))
     try:
         with opener.open(request, timeout=_HTTP_PROBE_TIMEOUT) as response:

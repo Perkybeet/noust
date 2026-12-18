@@ -35,6 +35,7 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlsplit
 
+from noust.core import rehearsal_egress
 from noust.core.audit.settings import SyslogDestination
 from noust.core.audit.sinks import MAX_UDP_BYTES, SyslogSink, octet_counted
 from noust.core.exceptions import NoustError
@@ -207,7 +208,7 @@ class HttpTransport(Transport):
             "User-Agent": "noust-logship",
             **headers,
         }
-        self._open = opener or urllib.request.urlopen
+        self._open = opener or rehearsal_egress.urlopen
 
     def body(self, events: Sequence[LogEvent]) -> Any:
         """

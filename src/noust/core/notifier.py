@@ -119,7 +119,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request
 
-from noust.core import audit, outbound, telegram_bot
+from noust.core import audit, outbound, rehearsal_egress, telegram_bot
 from noust.core.background import BackgroundQueue
 from noust.core.config import Config
 from noust.core.exceptions import EmailRefused, NoustError
@@ -172,6 +172,7 @@ from noust.core.notifier_requests import (
     require_http_url,
     teams_request,
 )
+from noust.core.server_text import say
 from noust.validators.discord import validate_discord_id
 from noust.validators.telegram import validate_telegram_chat_id
 
@@ -1710,22 +1711,25 @@ class Notifier:
                 destination resolves inside a forbidden network.
             NoustError: When the email transport reports a problem.
         """
-        if instance.type == "email":
-            return self._send_email(notification, instance)
-        if instance.type == "telegram":
-            return self._send_telegram(instance, notification)
+        with rehearsal_egress.saying(
+            say("plans.outside.notify", kind=instance.type, channel=instance.name)
+        ):
+            if instance.type == "email":
+                return self._send_email(notification, instance)
+            if instance.type == "telegram":
+                return self._send_telegram(instance, notification)
 
-        request = self._request_for(instance, notification)
-        if request is None:
-            return False
-        try:
-            self._send(request)
-        except HTTPError as exc:
-            retry = self._plain_retry(instance, exc, notification)
-            if retry is None:
-                raise
-            self._send(retry)
-        return True
+            request = self._request_for(instance, notification)
+            if request is None:
+                return False
+            try:
+                self._send(request)
+            except HTTPError as exc:
+                retry = self._plain_retry(instance, exc, notification)
+                if retry is None:
+                    raise
+                self._send(retry)
+            return True
 
     def _send(self, request: Request) -> bytes:
         """
@@ -2218,6 +2222,8 @@ def send_guarded(request: Request, config: Config, opener: Opener | None = None)
             or the answer of a request that judges its answer is a refusal.
     """
     _require_public_destination(request.full_url, config)
+    # Asked here as well as by the default opener: the opener can be replaced.
+    rehearsal_egress.admit(request.get_method(), request.full_url)
     send = opener or guarded_opener(config)
     # urlopen raises HTTPError for any non-2xx answer, so reaching the answer
     # means the endpoint accepted the message. The start of the body is read for what a delivery

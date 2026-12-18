@@ -2344,6 +2344,9 @@ export const serverText = {
       request: {
         text: "Would send a {method} request to {host}",
       },
+      notify: {
+        text: "Would send a notice through the {kind} channel {channel}",
+      },
     },
     migrate: {
       app: {

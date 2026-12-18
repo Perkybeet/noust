@@ -35,7 +35,7 @@ from urllib.parse import urlsplit
 
 from noust.core.exceptions import NoustError
 from noust.core.fs import is_rehearsal, withhold_outside
-from noust.core.server_text import say
+from noust.core.server_text import ServerText, say
 
 #: The methods that read.
 READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -62,6 +62,9 @@ READS_BY_POST: dict[str, str] = {
 
 _reading: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "noust_rehearsal_reading", default=None
+)
+_said: contextvars.ContextVar[ServerText | None] = contextvars.ContextVar(
+    "noust_rehearsal_said", default=None
 )
 
 
@@ -92,6 +95,27 @@ def reading(key: str) -> Iterator[None]:
         _reading.reset(token)
 
 
+@contextmanager
+def saying(said: ServerText) -> Iterator[None]:
+    """
+    Say what the requests of the block do, for a rehearsal that keeps one of them back.
+
+    A client that knows what its request means ("Would send a notice through telegram") says it
+    here; without it a rehearsal says the method and the host.
+
+    Args:
+        said: What a change sent in the block would do.
+
+    Yields:
+        Nothing.
+    """
+    token = _said.set(said)
+    try:
+        yield
+    finally:
+        _said.reset(token)
+
+
 def admit(method: str, url: str) -> None:
     """
     Let a request go, or keep it from leaving a rehearsal.
@@ -108,9 +132,13 @@ def admit(method: str, url: str) -> None:
         return
     # The host only: a path or a query may carry a credential (a bot's token, a webhook's secret).
     host = urlsplit(url).hostname or "?"
-    withhold_outside(
-        say("plans.outside.request", method=verb, host=host), f"would send {verb} to {host}"
-    )
+    said = _said.get()
+    if said is None:
+        withhold_outside(
+            say("plans.outside.request", method=verb, host=host), f"would send {verb} to {host}"
+        )
+    else:
+        withhold_outside(said, f"{said.text[:1].lower()}{said.text[1:]} ({verb} to {host})")
     raise WithheldInRehearsal.from_text(say("rehearsal.withheld", method=verb, host=host))
 
 

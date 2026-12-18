@@ -20761,6 +20761,7 @@
   "serverText.plans.outside.dns_update.text": "Ferait pointer l'enregistrement {type} {name} vers {content} dans la zone {zone} chez son fournisseur DNS",
   "serverText.plans.outside.dns_delete.text": "Supprimerait l'enregistrement {type} {name} de la zone {zone} chez son fournisseur DNS",
   "serverText.plans.outside.request.text": "Enverrait une requête {method} à {host}",
+  "serverText.plans.outside.notify.text": "Enverrait une notification par le canal {kind} {channel}",
   "serverText.rehearsal.withheld.text": "Une répétition n'envoie aucun changement hors de ce serveur : la requête {method} vers {host} n'a pas été envoyée",
   "serverText.rehearsal.withheld.hint": "Lancez-la sans --dry-run, ou appliquez l'opération plutôt que son plan, pour l'envoyer.",
   "serverText.docker.grants_unreadable.text": "Docker n'a pas dit ce qui a été donné aux conteneurs de la pile",

@@ -2333,6 +2333,9 @@ export const serverText: Catalog<typeof en> = {
       request: {
         text: "Enviaría una petición {method} a {host}",
       },
+      notify: {
+        text: "Enviaría un aviso por el canal {channel} ({kind})",
+      },
     },
     migrate: {
       app: {

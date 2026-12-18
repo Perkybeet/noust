@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import IO
 
 from noust import __version__
-from noust.core import paths
+from noust.core import paths, rehearsal_egress
 from noust.core.exceptions import IntegrationError
 from noust.core.fs import FileSystem, get_fs
 
@@ -229,7 +229,7 @@ def refresh(*, opener: Opener | None = None, fs: FileSystem | None = None) -> Ra
         IntegrationError: A list could not be read or is not sound; the previous
             list stays.
     """
-    use = opener or urllib.request.urlopen
+    use = opener or rehearsal_egress.urlopen
     networks = validated_networks(_read(CLOUDFLARE_IPS_V4, use) + _read(CLOUDFLARE_IPS_V6, use))
     if len(networks) < _MIN_RANGES:
         raise IntegrationError(

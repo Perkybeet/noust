@@ -20333,6 +20333,7 @@
   "serverText.plans.outside.dns_update.text": "将把其 DNS 服务商的区域 {zone} 中的 {type} 记录 {name} 指向 {content}",
   "serverText.plans.outside.dns_delete.text": "将删除其 DNS 服务商的区域 {zone} 中的 {type} 记录 {name}",
   "serverText.plans.outside.request.text": "将向 {host} 发送 {method} 请求",
+  "serverText.plans.outside.notify.text": "将通过 {kind} 渠道 {channel} 发送通知",
   "serverText.rehearsal.withheld.text": "演练不会向此服务器之外发送任何更改：发往 {host} 的 {method} 请求未发送",
   "serverText.rehearsal.withheld.hint": "去掉 --dry-run 运行，或应用该操作而不是其计划，即可发送。",
   "serverText.docker.grants_unreadable.text": "Docker 没有说明赋予了该堆栈容器哪些内容",

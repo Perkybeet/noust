@@ -1274,6 +1274,7 @@ export const SERVER_TEXT = {
   "plans.outside.dns_create": { text: ["content", "name", "type", "zone"], hint: null, commands: [] },
   "plans.outside.dns_delete": { text: ["name", "type", "zone"], hint: null, commands: [] },
   "plans.outside.dns_update": { text: ["content", "name", "type", "zone"], hint: null, commands: [] },
+  "plans.outside.notify": { text: ["channel", "kind"], hint: null, commands: [] },
   "plans.outside.request": { text: ["host", "method"], hint: null, commands: [] },
   "plans.rollback.instant": { text: ["domain", "previous", "release"], hint: null, commands: [] },
   "plans.rollback.rebuild": { text: ["commit", "domain"], hint: null, commands: [] },

@@ -10,6 +10,9 @@ reads goes, one declared to read by POST goes, and any other is not sent, said, 
 opens a request another way.
 """
 
+# The fixtures are imported rather than replicated, so there stays one definition of them.
+# ruff: noqa: F811
+
 from __future__ import annotations
 
 import ast
@@ -32,6 +35,7 @@ from noust.core.rehearsal_egress import (
     build_opener,
     reading,
 )
+from tests.support.notifier import config, public_dns  # noqa: F401  (fixtures, found by name)
 
 SOURCE = Path(__file__).resolve().parents[1] / "src" / "noust"
 
@@ -39,10 +43,14 @@ SOURCE = Path(__file__).resolve().parents[1] / "src" / "noust"
 DOOR = "core/rehearsal_egress.py"
 
 #: Modules that open a request without urllib and ask the door themselves, with why.
-ADMITS_ITSELF: dict[str, str] = {}
+ADMITS_ITSELF: dict[str, str] = {
+    "deployers/helpers/served_probe.py": "asks nginx on loopback over TLS it wraps itself",
+}
 
 #: Modules whose connections are only ever made by an opener that has the door in front, with why.
-BEHIND_THE_DOOR: dict[str, str] = {}
+BEHIND_THE_DOOR: dict[str, str] = {
+    "core/outbound.py": "its connections are made by the handlers of judged_opener, built on the door",
+}
 
 #: Modules that open a connection to this console in the process, or to a port of this machine, with
 #: a method that reads, and send nothing outside it.
@@ -58,19 +66,13 @@ STILL_ALONE: frozenset[str] = frozenset(
         "client/api.py",
         "core/accounts/oidc_client.py",
         "core/assistant/client.py",
-        "core/outbound.py",
         "core/variables/providers.py",
-        "deployers/helpers/health.py",
-        "deployers/helpers/served_probe.py",
         "deployers/importers/remote.py",
         "fleet/client.py",
         "fleet/cloud/http.py",
         "integrations/github/client.py",
-        "managers/diagnose.py",
         "managers/dns/rest.py",
-        "managers/log_transports.py",
         "managers/source_manager.py",
-        "managers/trusted_proxies.py",
         "web/api/node_proxy.py",
     }
 )
@@ -294,3 +296,37 @@ def test_urlopen_goes_through_the_door(
         rehearsal_egress.urlopen(urllib.request.Request("https://h.example.net", method="DELETE"))
 
     assert len(sent) == 1
+
+
+def test_a_notice_is_not_sent_by_a_rehearsal_and_the_plan_says_through_which_channel(
+    config: Any, public_dns: Any
+) -> None:
+    from noust.core.notifier import Notifier
+
+    config.set("notifications.channels.webhook.webhook_url", "https://hooks.example.net/x")
+    server = Answering()
+    notifier = Notifier(
+        config, opener=lambda request, timeout=None: build_opener(server).open(request, timeout=5)
+    )
+    answers: list[str | None] = []
+
+    attempt = engine.rehearse(
+        lambda: answers.append(notifier.test_channel("webhook")), scrub=lambda text: text
+    )
+
+    assert server.reached == []
+    assert answers and answers[0] is not None and "was not sent" in answers[0]
+    assert [said.code for said in attempt.outside] == ["plans.outside.notify"]
+    assert attempt.outside[0].params == {"kind": "webhook", "channel": "webhook"}
+
+
+def test_a_request_to_a_typed_host_passes_the_door_too(dry_run: DryRunFileSystem) -> None:
+    from noust.core.outbound import judged_opener
+
+    opener = judged_opener(lambda host: ("203.0.113.7",), urllib.request.HTTPRedirectHandler())
+    request = urllib.request.Request("https://hooks.example.net/x", data=b"{}", method="POST")
+
+    with pytest.raises(WithheldInRehearsal):
+        opener.open(request, timeout=5)
+
+    assert dry_run.skipped == ["would send POST to hooks.example.net"]
