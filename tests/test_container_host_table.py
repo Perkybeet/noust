@@ -283,7 +283,7 @@ def test_a_container_application_is_deployed_updated_gone_back_stopped_started_a
         "RollbackManager",
         lambda verbose=False: SimpleNamespace(create_pre_deploy_backup=lambda **kw: None),
     )
-    monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False: SimpleNamespace())
+    monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False, **_: SimpleNamespace())
     monkeypatch.setattr(lifecycle, "ServiceManager", FakeServices)
     docker = app_world
     settings = ContainerSettings(method="image", image="ghcr.io/owner/app:1.4", container_port=8080)
@@ -355,7 +355,7 @@ def test_a_variable_is_set_and_the_application_restarted_with_it(
     from tests.support.container_support import DOMAIN, FakeServices, root_of
 
     monkeypatch.setattr(lifecycle, "ServiceManager", FakeServices)
-    monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False: SimpleNamespace())
+    monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False, **_: SimpleNamespace())
     settings = ContainerSettings(method="image", image="ghcr.io/owner/app:1.4", container_port=8080)
     deployer = ContainerDeployer(runner=app_world)
     deployer.configure(
@@ -444,7 +444,7 @@ def test_an_application_is_backed_up_and_put_back_with_docker_stopping_and_start
     from tests.support.container_support import DOMAIN, FakeServices, root_of
 
     monkeypatch.setattr(lifecycle, "ServiceManager", FakeServices)
-    monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False: SimpleNamespace())
+    monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False, **_: SimpleNamespace())
     settings = ContainerSettings(method="image", image="ghcr.io/owner/app:1.4", container_port=8080)
     deployer = ContainerDeployer(runner=app_world)
     deployer.configure(

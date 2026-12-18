@@ -375,7 +375,7 @@ def inplace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, inplace_store: Nous
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(
+        lambda verbose=False, **_: SimpleNamespace(
             pull=lambda path, branch=None: rec.calls.append(("pull", path, branch)),
             checkout_commit=checkout_commit,
             resolve_tag=resolve_tag,

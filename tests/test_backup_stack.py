@@ -631,7 +631,9 @@ class TestAnUpdateDoesNotGoOnWithoutItsCopy:
         def go_past(*args: Any, **kwargs: Any) -> None:
             raise Reached
 
-        monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False: SimpleNamespace())
+        monkeypatch.setattr(
+            lifecycle, "SourceManager", lambda verbose=False, **_: SimpleNamespace()
+        )
         monkeypatch.setattr(lifecycle, "_serving_commit", go_past)
 
         def run(backup_error: Exception | None) -> None:
@@ -695,7 +697,9 @@ class TestARollbackIsNotBlockedByTheStacksDatabases:
         (app_path / ".git").mkdir()
         runner.broken["pg_dump"] = 'service "postgres" is restarting'
         monkeypatch.setattr(lifecycle, "RollbackManager", lambda verbose=False: rollbacks)
-        monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False: SimpleNamespace())
+        monkeypatch.setattr(
+            lifecycle, "SourceManager", lambda verbose=False, **_: SimpleNamespace()
+        )
 
         def go_past(*args: Any, **kwargs: Any) -> None:
             raise Reached
@@ -721,7 +725,9 @@ class TestARollbackIsNotBlockedByTheStacksDatabases:
         (app_path / ".git").mkdir()
         runner.broken["pg_dump"] = 'service "postgres" is restarting'
         monkeypatch.setattr(lifecycle, "RollbackManager", lambda verbose=False: rollbacks)
-        monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False: SimpleNamespace())
+        monkeypatch.setattr(
+            lifecycle, "SourceManager", lambda verbose=False, **_: SimpleNamespace()
+        )
 
         with pytest.raises(StackBackupError):
             lifecycle.update_app(DOMAIN, commit="1a2b3c4", schema_changed_ok=True)
@@ -948,7 +954,7 @@ class TestTheWholeUpdateStopsBeforeTouchingAnything:
         monkeypatch.setattr(
             lifecycle,
             "SourceManager",
-            lambda verbose=False: SimpleNamespace(
+            lambda verbose=False, **_: SimpleNamespace(
                 pull=lambda *a, **k: touched.append("pull"),
                 fetch=lambda *a, **k: touched.append("fetch"),
             ),
@@ -983,7 +989,9 @@ class TestTheWholeUpdateStopsBeforeTouchingAnything:
         runner.broken["pg_dump"] = "pg_dump: error: password authentication failed"
         store.set_app_backup_before_update(DOMAIN, False)
         monkeypatch.setattr(lifecycle, "RollbackManager", lambda verbose=False: rollbacks)
-        monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False: SimpleNamespace())
+        monkeypatch.setattr(
+            lifecycle, "SourceManager", lambda verbose=False, **_: SimpleNamespace()
+        )
 
         def go_past(*args: Any, **kwargs: Any) -> None:
             raise Reached

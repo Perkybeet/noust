@@ -93,7 +93,7 @@ def machine(docker: Docker, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         "RollbackManager",
         lambda verbose=False: SimpleNamespace(create_pre_deploy_backup=lambda **kw: None),
     )
-    monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False: SimpleNamespace())
+    monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False, **_: SimpleNamespace())
     monkeypatch.setattr(lifecycle, "ServiceManager", FakeServices)
     return SimpleNamespace(docker=docker)
 

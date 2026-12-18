@@ -482,7 +482,7 @@ class TestADeploymentWithHooks:
         monkeypatch.setattr(
             lifecycle,
             "SourceManager",
-            lambda verbose=False: SimpleNamespace(
+            lambda verbose=False, **_: SimpleNamespace(
                 pull=lambda path, branch=None: None,
                 get_repo_info=lambda path: {"branch": "main", "detached": False, "commit": None},
             ),

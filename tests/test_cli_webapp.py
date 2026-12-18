@@ -899,7 +899,7 @@ def test_update_delegates_the_rebuild_to_the_deployer(
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(
+        lambda verbose=False, **_: SimpleNamespace(
             pull=lambda path, branch=None: pulls.append((path, branch)),
             fetch=lambda *a, **kw: None,
             # No commit to compare: the nothing-new check stays out of the way.
@@ -945,7 +945,7 @@ def test_an_update_of_a_program_that_is_not_node_names_no_package_manager(
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(
+        lambda verbose=False, **_: SimpleNamespace(
             pull=lambda path, branch=None: None,
             fetch=lambda *a, **kw: None,
             get_repo_info=lambda path: {"commit": None},
@@ -980,7 +980,7 @@ def test_update_accepts_yarn(
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(
+        lambda verbose=False, **_: SimpleNamespace(
             pull=lambda path, branch=None: None,
             fetch=lambda *a, **kw: None,
             get_repo_info=lambda path: {"commit": None},
@@ -1030,7 +1030,7 @@ def test_update_rebuilds_a_monorepo_through_its_deployer(
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(
+        lambda verbose=False, **_: SimpleNamespace(
             pull=lambda path, branch=None: None, get_repo_info=lambda path: {"commit": None}
         ),
     )

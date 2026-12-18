@@ -499,7 +499,7 @@ def inplace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, inplace_store: Nous
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(
+        lambda verbose=False, **_: SimpleNamespace(
             pull=lambda path, branch=None: rec.calls.append(("pull", path, branch)),
             checkout_commit=checkout_commit,
             get_repo_info=lambda path: {"commit": None, "branch": None},
@@ -727,7 +727,7 @@ def inplace_git(
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(
+        lambda verbose=False, **_: SimpleNamespace(
             get_repo_info=lambda path: {"commit": commit, "branch": "main", "remote": GIT_URL},
             remote_head=remote_head,
         ),
@@ -842,7 +842,7 @@ def test_one_question_per_application_at_a_time(
         return answer(source, branch, timeout=timeout)
 
     fake.remote_head = slow
-    monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False: fake)
+    monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False, **_: fake)
     results: list[Any] = []
     threads = [
         threading.Thread(target=lambda: results.append(lifecycle.check_upstream(INPLACE_DOMAIN)))

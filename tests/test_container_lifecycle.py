@@ -84,7 +84,7 @@ def machine(docker: Docker, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
             create_pre_deploy_backup=lambda **kw: calls.append(("backup", kw.get("domain")))
         ),
     )
-    monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False: SimpleNamespace())
+    monkeypatch.setattr(lifecycle, "SourceManager", lambda verbose=False, **_: SimpleNamespace())
     monkeypatch.setattr(lifecycle, "ServiceManager", FakeServices)
     sites: list[str] = []
 

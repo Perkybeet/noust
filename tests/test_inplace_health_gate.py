@@ -551,7 +551,7 @@ def test_rebuild_compose_passes_the_commit_that_served(
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(
+        lambda verbose=False, **_: SimpleNamespace(
             get_repo_info=repo_info, pull=lambda path, branch=None: calls.append("pull")
         ),
     )
@@ -600,7 +600,7 @@ def test_an_adopted_stack_is_updated_with_the_compose_file_and_project_it_runs(
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(
+        lambda verbose=False, **_: SimpleNamespace(
             get_repo_info=lambda path: {"commit": "abc1234"},
             pull=lambda path, branch=None: None,
         ),
@@ -837,7 +837,7 @@ def test_update_app_does_not_restart_what_the_monorepo_already_gated(
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(
+        lambda verbose=False, **_: SimpleNamespace(
             get_repo_info=lambda path: {"commit": "abc1234"}, pull=lambda path, branch=None: True
         ),
     )
@@ -869,7 +869,7 @@ def test_other_types_do_not_pay_for_reading_the_commit(
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(
+        lambda verbose=False, **_: SimpleNamespace(
             get_repo_info=refuse, pull=lambda path, branch=None: True
         ),
     )

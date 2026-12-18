@@ -132,7 +132,7 @@ def test_update_app_passes_its_trigger_to_a_monorepo(
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: type("S", (), {"pull": lambda *a, **k: True})(),
+        lambda verbose=False, **_: type("S", (), {"pull": lambda *a, **k: True})(),
     )
 
     lifecycle.update_app(DOMAIN, trigger="panel")

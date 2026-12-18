@@ -62,7 +62,7 @@ def recorder(monkeypatch: pytest.MonkeyPatch) -> Recorder:
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(
+        lambda verbose=False, **_: SimpleNamespace(
             get_repo_info=lambda path: {"commit": "abc1234", "branch": rec.checkout_branch},
             pull=lambda path, branch=None: rec.calls.append(("pull", path, branch)),
             fetch=lambda source, path, branch=None, force=False, clean=True: rec.calls.append(
@@ -161,7 +161,7 @@ def test_a_new_source_keeps_the_env_file_private(
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(fetch=wiping_fetch, pull=None),
+        lambda verbose=False, **_: SimpleNamespace(fetch=wiping_fetch, pull=None),
     )
 
     lifecycle.update_app(DOMAIN, source="https://github.com/example/other.git")
