@@ -44,6 +44,7 @@ export const approvals: Catalog<typeof en> = {
     teamMember: "Añadir una cuenta a un equipo, o dar a un miembro un rol más alto",
     accessRoleWiden: "Dar más permisos a un rol, a todas las cuentas que lo tienen",
     authSourceRoles: "Cambiar los roles que da un proveedor de inicio de sesión único",
+    authSourceTrust: "Cambiar quién responde por las personas de un proveedor de inicio de sesión",
     roleChange: "Un cambio en quién puede hacer qué",
     infrastructure: "Un cambio en el servidor",
   },

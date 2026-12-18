@@ -1190,6 +1190,187 @@ class TestWhatASourceHandsOutWaitsForASecondPerson:
         assert stored_source(protocol) is None
 
 
+def _another_certificate() -> str:
+    from tests.support.saml_support import make_identity
+
+    return make_identity("rsa", "another.example.com")[1]
+
+
+#: For each kind of source, a change of what it is believed about a person, and a change of nothing
+#: of that.
+BELIEVED: dict[str, tuple[Any, dict[str, Any]]] = {
+    "oidc": (lambda: {"groups_claim": "nickname"}, {"scopes": "openid email"}),
+    "saml": (
+        lambda: {"certificates": [_another_certificate()]},
+        {"sso_url": "https://sso.example.com/in"},
+    ),
+    "ldap": (lambda: {"port": 10389}, {"timeout_seconds": 9}),
+    "scim": (lambda: {"rotate_token": True}, {"label": "Corporate"}),
+}
+
+
+def link_somebody(protocol: str) -> None:
+    """Link an account with no second factor of its own to a person of the source ``corp``."""
+    from noust.core.accounts.oidc_store import OidcStore
+
+    accounts = get_token_manager().accounts
+    ana = accounts.create("ana", "admin", password=PASSWORD)
+    issuer = {
+        "oidc": "https://idp.example.com",
+        "saml": "https://idp.example.com",
+        "ldap": "ldap:corp",
+        "scim": "scim:corp",
+    }[protocol]
+    OidcStore(accounts.store).link_identity(
+        ana.id, provider="corp", issuer=issuer, subject="uuid-ana", email=None, created_by=None
+    )
+
+
+@pytest.mark.parametrize("protocol", ["oidc", "saml", "ldap", "scim"])
+class TestWhatASourceIsBelievedWaitsForASecondPerson:
+    """
+    The certificate of a provider, the address of a directory, where a person's groups and address are
+    read and a SCIM source's token say who answers for the people of a source: whoever changes them
+    signs in as each of them, or speaks for them. Where the server asks for a second person, that waits
+    for one as linking an account by hand does.
+    """
+
+    def test_it_waits_when_the_source_answers_for_somebody_here(
+        self, app: Any, policy: dict[str, Any], protocol: str
+    ) -> None:
+        seed_source(protocol)
+        link_somebody(protocol)
+        sam = Person(app, "sam", "security")
+        tess = Person(app, "tess", "security")
+        sam.elevate()
+        path = SOURCE_PATHS[protocol]
+        before = stored_source(protocol)
+        body = BELIEVED[protocol][0]()
+
+        asked = sam.put(path, body)
+
+        assert asked.status_code == 202, asked.text
+        assert stored_source(protocol) == before
+        request = sam.client.get(f"/api/approvals/{asked.headers['X-Noust-Approval-Request']}")
+        assert request.json()["action"] == "auth.source_trust"
+        assert request.json()["kind"] == "role_change"
+        done = approve_and_resend(sam, tess, sam.put, asked, path, body)
+        assert done.status_code == 200, done.text
+        assert stored_source(protocol) != before
+
+    def test_it_waits_when_the_source_lets_people_in(
+        self, app: Any, policy: dict[str, Any], protocol: str
+    ) -> None:
+        seed_source(protocol, **({} if protocol == "scim" else {"provisioning": "invite"}))
+        sam = Person(app, "sam", "security")
+        sam.elevate()
+        asked = sam.put(SOURCE_PATHS[protocol], BELIEVED[protocol][0]())
+        assert asked.status_code == 202, asked.text
+
+    def test_the_rest_of_the_source_asks_nobody(
+        self, app: Any, policy: dict[str, Any], protocol: str
+    ) -> None:
+        seed_source(protocol)
+        link_somebody(protocol)
+        sam = Person(app, "sam", "security")
+        sam.elevate()
+        sent = sam.put(SOURCE_PATHS[protocol], BELIEVED[protocol][1])
+        assert sent.status_code == 200, sent.text
+        assert sam.client.get("/api/approvals").json()["approvals"] == []
+
+    def test_a_source_that_answers_for_nobody_asks_nobody(
+        self, app: Any, policy: dict[str, Any], protocol: str
+    ) -> None:
+        if protocol == "scim":
+            pytest.skip("a SCIM source makes every account it is told about")
+        seed_source(protocol)
+        sam = Person(app, "sam", "security")
+        sam.elevate()
+        sent = sam.put(SOURCE_PATHS[protocol], BELIEVED[protocol][0]())
+        assert sent.status_code == 200, sent.text
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        # The metadata of another provider brings its certificate and its entity id.
+        {"idp_metadata": "METADATA"},
+        {"groups_attribute": "description"},
+        {"email_attribute": "displayName"},
+        {"require_amr": []},
+        {"label": "Corp", "subject_attribute": "uid"},
+    ],
+)
+def test_every_way_of_saying_who_a_provider_believes_waits(
+    app: Any, policy: dict[str, Any], body: dict[str, Any]
+) -> None:
+    from tests.support.saml import metadata_xml
+
+    seed_source("saml", require_amr=("mfa",))
+    link_somebody("saml")
+    sam = Person(app, "sam", "security")
+    sam.elevate()
+    sent = {k: metadata_xml() if v == "METADATA" else v for k, v in body.items()}
+    asked = sam.put(SOURCE_PATHS["saml"], sent)
+    assert asked.status_code == 202, (body, asked.text)
+
+
+#: The settings of each kind of source that say nothing of who a person is, and why.
+NOT_BELIEVED: dict[str, dict[str, str]] = {
+    "oidc": {
+        "kind": "chosen when the provider is made, never changed",
+        "client_id": "another client of the same issuer is answered for the same people by its keys",
+        "scopes": "what is asked of the issuer, which still signs every claim",
+        "clock_skew_seconds": "a bounded tolerance on the times of a signed token",
+        "redirect_uri": "where the provider sends the browser back; the code is still the issuer's",
+    },
+    "saml": {
+        "sso_url": "where the browser is sent; the answer is taken only signed by the certificates",
+        "sp_entity_id": "the audience this server expects, which only narrows what is taken",
+        "name_attribute": "the name a person is shown by",
+        "username_attribute": "a hint for the name of an account it makes",
+        "clock_skew_seconds": "a bounded tolerance on the times of a signed answer",
+    },
+    "ldap": {
+        "bind_dn": "the account that searches; a person still proves their password to the directory",
+        "name_attribute": "the name a person is shown by",
+        "username_attribute": "a hint for the name of an account it makes",
+        "timeout_seconds": "how long a sign-in may take",
+    },
+    "scim": {},
+}
+
+#: What every kind of source says of itself that is no person's.
+NOT_BELIEVED_ANYWHERE = {"label": "what it is called", "enabled": "whether it is offered at all"}
+
+
+@pytest.mark.parametrize("protocol", ["oidc", "saml", "ldap", "scim"])
+def test_every_setting_of_a_source_is_judged(protocol: str) -> None:
+    import importlib
+
+    from noust.core.accounts.approval_roles import _HANDED_OUT
+
+    module = importlib.import_module(
+        {
+            "oidc": "noust.core.accounts.oidc",
+            "saml": "noust.core.accounts.saml",
+            "ldap": "noust.core.accounts.directory",
+            "scim": "noust.core.accounts.scim",
+        }[protocol]
+    )
+    settings = set(module.SETTINGS) - {"idp_metadata"}  # read into the certificates and entity id
+    believed = set(module.BELIEVED_SETTINGS)
+    other = set(NOT_BELIEVED[protocol]) | set(NOT_BELIEVED_ANYWHERE)
+    judged = believed | set(_HANDED_OUT) | other
+    assert not (believed & other) and not (believed & set(_HANDED_OUT))
+    missing = settings - judged
+    assert not missing, (
+        f"Say whether these settings of a {protocol} source change who answers for its people: "
+        f"{sorted(missing)}. One that does goes in BELIEVED_SETTINGS of its module and waits for a "
+        "second person where the server asks for one; the rest go in NOT_BELIEVED with the reason."
+    )
+
+
 class TestTheAnswerSaysWhichControlAsks:
     """
     The owner, holding every permission, was asked for an approval and for a reason and read it as a

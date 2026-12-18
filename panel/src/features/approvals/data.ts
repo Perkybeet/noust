@@ -28,6 +28,7 @@ const ACTIONS: Readonly<Record<string, PlainKey>> = {
   "team.member": "approvals.actions.teamMember",
   "access.role_widen": "approvals.actions.accessRoleWiden",
   "auth.source_roles": "approvals.actions.authSourceRoles",
+  "auth.source_trust": "approvals.actions.authSourceTrust",
 };
 
 /**

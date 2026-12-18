@@ -55,8 +55,10 @@ from typing import TYPE_CHECKING, Any
 
 from noust.core.accounts.federation import (
     ADMISSION_SETTINGS,
+    BELIEVED_ADMISSION_SETTINGS,
     Admission,
     apply_admission_setting,
+    changes_who_is_believed,
     check_references,
     name_in_use,
     settle,
@@ -136,6 +138,12 @@ SETTINGS: tuple[str, ...] = (
     "group_mappings",
     "redirect_uri",
 )
+
+#: Everything it is believed about a person (:func:`~noust.core.accounts.federation.changes_who_is_believed`):
+#: the issuer, whose keys sign and under which its people are filed, the claim their groups are read
+#: from, and what it must prove. Another client of the same issuer is not: it is answered for the same
+#: people by the same keys.
+BELIEVED_SETTINGS: tuple[str, ...] = ("issuer", "groups_claim", *BELIEVED_ADMISSION_SETTINGS)
 
 #: Where a person goes after signing in unless they were on their way elsewhere.
 HOME = "/"
@@ -355,6 +363,55 @@ class OidcManager:
             ValidationError: When a setting is refused, or a team it names does
                 not exist; nothing is written then.
         """
+        existing, provider = self._proposal(name, changes, actor)
+        key = provider.name
+        check_references(provider, self.accounts)
+        if existing is not None and existing.enabled and not provider.enabled:
+            refuse_to_lose_a_way_in(
+                self.accounts.store,
+                without_provider=existing.name,
+                action=say("local_login.nobody_disabling_provider", name=repr(existing.name)),
+            )
+        self.data.save_provider(provider)
+        if client_secret:
+            self.data.write_secret(key, client_secret)
+        elif clear_secret:
+            self.data.delete_secret(key)
+        return provider
+
+    def changes_who_is_believed(self, name: str, changes: Mapping[str, Any]) -> bool:
+        """
+        Say whether a change is one a second person decides where the server asks for one.
+
+        Args:
+            name: The provider's name.
+            changes: What :meth:`configure` would be given.
+
+        Returns:
+            Whether saving it changes who answers for the people the provider answers for here
+            (:func:`~noust.core.accounts.federation.changes_who_is_believed`).
+
+        Raises:
+            ValidationError: When :meth:`configure` would refuse it.
+        """
+        existing, provider = self._proposal(name, changes, None)
+        return changes_who_is_believed(self.accounts, provider, existing, trusted=BELIEVED_SETTINGS)
+
+    def _proposal(
+        self, name: str, changes: Mapping[str, Any], actor: str | None
+    ) -> tuple[OidcProvider | None, OidcProvider]:
+        """
+        Args:
+            name: The provider's name.
+            changes: Setting to value, as :meth:`configure` takes them.
+            actor: Who is making the change, for the record.
+
+        Returns:
+            The provider as it is (None for a new one) and as it would be saved.
+
+        Raises:
+            ValidationError: When a setting is refused.
+        """
         key = validate_name(name)
         unknown = sorted(set(changes) - set(SETTINGS))
         if unknown:
@@ -409,20 +466,7 @@ class OidcManager:
         provider = self._apply(
             base, {name: value for name, value in changes.items() if name != "kind"}
         )
-        provider = replace(provider, updated_at=now, updated_by=actor)
-        check_references(provider, self.accounts)
-        if existing is not None and existing.enabled and not provider.enabled:
-            refuse_to_lose_a_way_in(
-                self.accounts.store,
-                without_provider=existing.name,
-                action=say("local_login.nobody_disabling_provider", name=repr(existing.name)),
-            )
-        self.data.save_provider(provider)
-        if client_secret:
-            self.data.write_secret(key, client_secret)
-        elif clear_secret:
-            self.data.delete_secret(key)
-        return provider
+        return existing, replace(provider, updated_at=now, updated_by=actor)
 
     def _apply(self, provider: OidcProvider, changes: Mapping[str, Any]) -> OidcProvider:
         """

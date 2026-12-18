@@ -4369,7 +4369,7 @@
         "type": "object"
       },
       "ApprovalInfo": {
-        "description": "One request for a second person's approval.\n\nAttributes:\n    id: Its id; the value of ``X-Noust-Approval``.\n    action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,\n        ``db.query.write``, ``db.query.analyze``, ``db.rows.write``, ``db.restore``,\n        ``db.restore.superuser``,\n        ``apps.local_source``, ``apps.host_access``, ``user.role_change``,\n        ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,\n        ``access.role_widen`` or ``auth.source_roles``.\n    kind: ``infrastructure`` or ``role_change``.\n    description: What the action is, in one sentence.\n    method: The call's method.\n    path: The call's path.\n    parameters: What the call carries, secrets redacted: ``method``,\n        ``path``, ``query`` and ``body``.\n    fingerprint: SHA-256 of the exact call the approval allows.\n    reason: Why the requester asked.\n    state: ``requested``, ``approved``, ``rejected``, ``expired`` or\n        ``executed``.\n    requester: Who asked.\n    created_at: When, UNIX seconds.\n    expires_at: When it expires undecided.\n    decided_at: When it was decided.\n    decider: Who decided.\n    decision_comment: What they said.\n    execute_by: Until when an approval allows the call.\n    executed_at: When the call ran.\n    mine: Whether the caller asked for it.\n    can_decide: Whether the caller may approve or reject it now.\n    origin: What made it wait: ``rule`` (the second-person rule), ``policy`` (the approval policy for\n        a token or the built-in assistant) or ``both``. A request of the policy can be decided by\n        a person who holds what the call needs, the token's owner included; one the rule holds\n        asks for another person.\n    caller: The class of caller that made the call: ``token`` or ``assistant``; None when a\n        person asked.\n    environment: ``production`` or ``other``: where the resource the call names lives, read by the\n        server and never from what the caller sent; None when a person asked.\n    domain: The application the call names, when it names one.\n    needs: The permissions the call needs, which a person holds to decide a request of the policy.\n    client: What the token's client said of itself, labelled as what it said; None when nobody was\n        seen.\n    credential: The token that made the call, when a token did.\n    owned: Whether the caller is the account the token acts for.",
+        "description": "One request for a second person's approval.\n\nAttributes:\n    id: Its id; the value of ``X-Noust-Approval``.\n    action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,\n        ``db.query.write``, ``db.query.analyze``, ``db.rows.write``, ``db.restore``,\n        ``db.restore.superuser``,\n        ``apps.local_source``, ``apps.host_access``, ``user.role_change``,\n        ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,\n        ``access.role_widen``, ``auth.source_roles`` or ``auth.source_trust``.\n    kind: ``infrastructure`` or ``role_change``.\n    description: What the action is, in one sentence.\n    method: The call's method.\n    path: The call's path.\n    parameters: What the call carries, secrets redacted: ``method``,\n        ``path``, ``query`` and ``body``.\n    fingerprint: SHA-256 of the exact call the approval allows.\n    reason: Why the requester asked.\n    state: ``requested``, ``approved``, ``rejected``, ``expired`` or\n        ``executed``.\n    requester: Who asked.\n    created_at: When, UNIX seconds.\n    expires_at: When it expires undecided.\n    decided_at: When it was decided.\n    decider: Who decided.\n    decision_comment: What they said.\n    execute_by: Until when an approval allows the call.\n    executed_at: When the call ran.\n    mine: Whether the caller asked for it.\n    can_decide: Whether the caller may approve or reject it now.\n    origin: What made it wait: ``rule`` (the second-person rule), ``policy`` (the approval policy for\n        a token or the built-in assistant) or ``both``. A request of the policy can be decided by\n        a person who holds what the call needs, the token's owner included; one the rule holds\n        asks for another person.\n    caller: The class of caller that made the call: ``token`` or ``assistant``; None when a\n        person asked.\n    environment: ``production`` or ``other``: where the resource the call names lives, read by the\n        server and never from what the caller sent; None when a person asked.\n    domain: The application the call names, when it names one.\n    needs: The permissions the call needs, which a person holds to decide a request of the policy.\n    client: What the token's client said of itself, labelled as what it said; None when nobody was\n        seen.\n    credential: The token that made the call, when a token did.\n    owned: Whether the caller is the account the token acts for.",
         "properties": {
           "action": {
             "title": "Action",
@@ -96760,7 +96760,7 @@
         "x-noust-requires-approval": {
           "action": "auth.source_roles",
           "kind": "role_change",
-          "when": "the source is new, or would hand out different roles than it does"
+          "when": "the source is new, or would hand out different roles than it does, or the source answers for somebody here, and who answers for them would change"
         },
         "x-noust-requires-elevation": true
       }
@@ -97247,7 +97247,7 @@
         "x-noust-requires-approval": {
           "action": "auth.source_roles",
           "kind": "role_change",
-          "when": "the source is new, or would hand out different roles than it does"
+          "when": "the source is new, or would hand out different roles than it does, or the source answers for somebody here, and who answers for them would change"
         },
         "x-noust-requires-elevation": true
       }
@@ -98260,7 +98260,7 @@
         "x-noust-requires-approval": {
           "action": "auth.source_roles",
           "kind": "role_change",
-          "when": "the source is new, or would hand out different roles than it does"
+          "when": "the source is new, or would hand out different roles than it does, or the source answers for somebody here, and who answers for them would change"
         },
         "x-noust-requires-elevation": true
       }
@@ -98530,7 +98530,7 @@
         "x-noust-requires-approval": {
           "action": "auth.source_roles",
           "kind": "role_change",
-          "when": "the source is new, or would hand out different roles than it does"
+          "when": "the source is new, or would hand out different roles than it does, or the source answers for somebody here, and who answers for them would change"
         },
         "x-noust-requires-elevation": true
       }

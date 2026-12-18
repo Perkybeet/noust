@@ -38,8 +38,10 @@ from typing import TYPE_CHECKING, Any
 from noust.core.accounts.directory_store import DirectoryStore, LdapDirectory
 from noust.core.accounts.federation import (
     ADMISSION_SETTINGS,
+    BELIEVED_ADMISSION_SETTINGS,
     Admission,
     apply_admission_setting,
+    changes_who_is_believed,
     check_references,
     name_in_use,
     refuse_to_answer_for_an_owner,
@@ -107,6 +109,19 @@ TRUSTED_SETTINGS: tuple[str, ...] = (
     "user_base",
     "user_filter",
     "subject_attribute",
+)
+
+#: Everything it is believed about a person: who they are, their address and their groups, and what it
+#: must prove (:func:`~noust.core.accounts.federation.changes_who_is_believed`). The service account
+#: that searches is not: what it finds is still the directory's, and a person still proves their own
+#: password to it.
+BELIEVED_SETTINGS: tuple[str, ...] = (
+    *TRUSTED_SETTINGS,
+    "email_attribute",
+    "groups_attribute",
+    "group_base",
+    "group_filter",
+    *BELIEVED_ADMISSION_SETTINGS,
 )
 
 #: What a sign-in against a directory proves, the way an authentication method is named (RFC 8176).
@@ -473,6 +488,71 @@ class DirectoryManager:
             ValidationError: When a setting is refused, or a team or role it names does not
                 exist; nothing is written then.
         """
+        existing, directory = self._proposal(name, changes, actor)
+        key = directory.name
+        if directory.bind_dn and not (
+            bind_password or (self.data.has_secret(key) and not clear_bind_password)
+        ):
+            raise ValidationError(
+                "A service account needs its password",
+                details="Pass --prompt-password or --password-stdin, or leave --bind-dn out to "
+                "search anonymously.",
+                field="bind_dn",
+            )
+        check_references(directory, self.accounts)
+        refuse_to_answer_for_an_owner(
+            self.accounts, directory, existing, by=by, trusted=TRUSTED_SETTINGS
+        )
+        if existing is not None and existing.enabled and not directory.enabled:
+            from noust.core.accounts.local_login import refuse_to_lose_a_way_in
+
+            refuse_to_lose_a_way_in(
+                self.accounts.store,
+                without_provider=existing.name,
+                action=say("local_login.nobody_disabling_directory", name=repr(existing.name)),
+            )
+        self.data.save_directory(directory)
+        if bind_password:
+            self.data.write_secret(key, bind_password)
+        elif clear_bind_password or not directory.bind_dn:
+            self.data.delete_secret(key)
+        return directory
+
+    def changes_who_is_believed(self, name: str, changes: Mapping[str, Any]) -> bool:
+        """
+        Say whether a change is one a second person decides where the server asks for one.
+
+        Args:
+            name: The directory's name.
+            changes: What :meth:`configure` would be given.
+
+        Returns:
+            Whether saving it changes who answers for the people the directory answers for here
+            (:func:`~noust.core.accounts.federation.changes_who_is_believed`).
+
+        Raises:
+            ValidationError: When :meth:`configure` would refuse it.
+        """
+        existing, directory = self._proposal(name, changes, None)
+        return changes_who_is_believed(
+            self.accounts, directory, existing, trusted=BELIEVED_SETTINGS
+        )
+
+    def _proposal(
+        self, name: str, changes: Mapping[str, Any], actor: str | None
+    ) -> tuple[LdapDirectory | None, LdapDirectory]:
+        """
+        Args:
+            name: The directory's name.
+            changes: Setting to value, as :meth:`configure` takes them.
+            actor: Who is making the change, for the record.
+
+        Returns:
+            The directory as it is (None for a new one) and as it would be saved.
+
+        Raises:
+            ValidationError: When a setting, or a combination of them, is refused.
+        """
         key = validate_name(name)
         unknown = sorted(set(changes) - set(SETTINGS))
         if unknown:
@@ -504,7 +584,6 @@ class DirectoryManager:
             created_by=actor,
         )
         directory = self._apply(base, changes)
-        directory = replace(directory, updated_at=now, updated_by=actor)
         if directory.group_filter and not directory.group_base:
             raise ValidationError(
                 "A group filter needs a group base",
@@ -517,33 +596,7 @@ class DirectoryManager:
                 details="Such as (&(objectClass=groupOfNames)(member={dn})).",
                 field="group_filter",
             )
-        if directory.bind_dn and not (
-            bind_password or (self.data.has_secret(key) and not clear_bind_password)
-        ):
-            raise ValidationError(
-                "A service account needs its password",
-                details="Pass --prompt-password or --password-stdin, or leave --bind-dn out to "
-                "search anonymously.",
-                field="bind_dn",
-            )
-        check_references(directory, self.accounts)
-        refuse_to_answer_for_an_owner(
-            self.accounts, directory, existing, by=by, trusted=TRUSTED_SETTINGS
-        )
-        if existing is not None and existing.enabled and not directory.enabled:
-            from noust.core.accounts.local_login import refuse_to_lose_a_way_in
-
-            refuse_to_lose_a_way_in(
-                self.accounts.store,
-                without_provider=existing.name,
-                action=say("local_login.nobody_disabling_directory", name=repr(existing.name)),
-            )
-        self.data.save_directory(directory)
-        if bind_password:
-            self.data.write_secret(key, bind_password)
-        elif clear_bind_password or not directory.bind_dn:
-            self.data.delete_secret(key)
-        return directory
+        return existing, replace(directory, updated_at=now, updated_by=actor)
 
     def _apply(self, directory: LdapDirectory, changes: Mapping[str, Any]) -> LdapDirectory:
         """

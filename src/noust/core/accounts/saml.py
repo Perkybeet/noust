@@ -45,8 +45,10 @@ from xml.sax.saxutils import escape, quoteattr
 from noust.core.accounts import saml_xml as sx
 from noust.core.accounts.federation import (
     ADMISSION_SETTINGS,
+    BELIEVED_ADMISSION_SETTINGS,
     Admission,
     apply_admission_setting,
+    changes_who_is_believed,
     check_references,
     name_in_use,
     refuse_to_answer_for_an_owner,
@@ -108,6 +110,16 @@ SETTINGS: tuple[str, ...] = (
 
 #: The settings that say who answers for its people (:func:`refuse_to_answer_for_an_owner`).
 TRUSTED_SETTINGS: tuple[str, ...] = ("idp_entity_id", "certificates", "subject_attribute")
+
+#: Everything it is believed about a person: who they are, their address and their groups, and what it
+#: must prove (:func:`~noust.core.accounts.federation.changes_who_is_believed`). The sign-in address
+#: and this server's own entity id are not: an answer is only taken signed by the certificates.
+BELIEVED_SETTINGS: tuple[str, ...] = (
+    *TRUSTED_SETTINGS,
+    "email_attribute",
+    "groups_attribute",
+    *BELIEVED_ADMISSION_SETTINGS,
+)
 
 MAX_ATTRIBUTE_VALUES = 2000
 MAX_CERTIFICATES = 6
@@ -813,6 +825,56 @@ class SamlManager:
             ValidationError: When a setting is refused or names something that does not exist;
                 nothing is written then.
         """
+        existing, provider = self._proposal(name, changes, actor)
+        check_references(provider, self.accounts)
+        refuse_to_answer_for_an_owner(
+            self.accounts, provider, existing, by=by, trusted=TRUSTED_SETTINGS
+        )
+        if existing is not None and existing.enabled and not provider.enabled:
+            from noust.core.accounts.local_login import refuse_to_lose_a_way_in
+
+            refuse_to_lose_a_way_in(
+                self.accounts.store,
+                without_provider=existing.name,
+                action=say("local_login.nobody_disabling_provider", name=repr(existing.name)),
+            )
+        self.data.save_provider(provider)
+        return provider
+
+    def changes_who_is_believed(self, name: str, changes: Mapping[str, object]) -> bool:
+        """
+        Say whether a change is one a second person decides where the server asks for one.
+
+        Args:
+            name: The provider's name.
+            changes: What :meth:`configure` would be given.
+
+        Returns:
+            Whether saving it changes who answers for the people the provider answers for here
+            (:func:`~noust.core.accounts.federation.changes_who_is_believed`), the metadata read the
+            way :meth:`configure` reads it.
+
+        Raises:
+            ValidationError: When :meth:`configure` would refuse it.
+        """
+        existing, provider = self._proposal(name, changes, None)
+        return changes_who_is_believed(self.accounts, provider, existing, trusted=BELIEVED_SETTINGS)
+
+    def _proposal(
+        self, name: str, changes: Mapping[str, object], actor: str | None
+    ) -> tuple[SamlProvider | None, SamlProvider]:
+        """
+        Args:
+            name: The provider's name.
+            changes: Setting to value, as :meth:`configure` takes them.
+            actor: Who is making the change, for the record.
+
+        Returns:
+            The provider as it is (None for a new one) and as it would be saved.
+
+        Raises:
+            ValidationError: When a setting is refused.
+        """
         key = validate_name(name)
         unknown = sorted(set(changes) - set(SETTINGS))
         if unknown:
@@ -851,21 +913,7 @@ class SamlManager:
             raise ValidationError(
                 "A SAML provider needs at least one signing certificate", field="certificates"
             )
-        provider = replace(provider, updated_at=now, updated_by=actor)
-        check_references(provider, self.accounts)
-        refuse_to_answer_for_an_owner(
-            self.accounts, provider, existing, by=by, trusted=TRUSTED_SETTINGS
-        )
-        if existing is not None and existing.enabled and not provider.enabled:
-            from noust.core.accounts.local_login import refuse_to_lose_a_way_in
-
-            refuse_to_lose_a_way_in(
-                self.accounts.store,
-                without_provider=existing.name,
-                action=say("local_login.nobody_disabling_provider", name=repr(existing.name)),
-            )
-        self.data.save_provider(provider)
-        return provider
+        return existing, replace(provider, updated_at=now, updated_by=actor)
 
     def _apply(self, provider: SamlProvider, changes: Mapping[str, object]) -> SamlProvider:
         """

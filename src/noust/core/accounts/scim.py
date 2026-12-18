@@ -95,6 +95,9 @@ SETTINGS: tuple[str, ...] = (
     "group_mappings",
 )
 
+#: What it is believed about a person, besides its token: the addresses it may make accounts for.
+BELIEVED_SETTINGS: tuple[str, ...] = ("allowed_domains",)
+
 MAX_PAGE = 200
 MAX_MEMBERS = 5000
 MAX_NAME = 256
@@ -1275,6 +1278,37 @@ class ScimManager:
                 field="name",
             )
         return found
+
+    def changes_who_is_believed(
+        self, name: str, changes: Mapping[str, Any], *, rotate_token: bool = False
+    ) -> bool:
+        """
+        Say whether a change is one a second person decides where the server asks for one.
+
+        Whoever holds a source's token speaks for it: it makes accounts, changes their addresses and
+        gives the roles its groups mean. A new token is a new speaker for every account it made.
+
+        Args:
+            name: The source's name.
+            changes: What :meth:`configure` would be given.
+            rotate_token: Whether a new token would be issued.
+
+        Returns:
+            True for a new token of a source that exists, or a change of what it is believed
+            (:data:`BELIEVED_SETTINGS`); True for a source that does not exist yet, which makes
+            accounts for whoever it is told.
+
+        Raises:
+            ValidationError: When :meth:`configure` would refuse it.
+        """
+        existing = self.data.get_source(validate_name(name))
+        if existing is None or rotate_token:
+            return True
+        updated = existing
+        for setting, value in changes.items():
+            if setting in BELIEVED_SETTINGS:
+                updated = apply_admission_setting(updated, setting, value)
+        return any(getattr(updated, s) != getattr(existing, s) for s in BELIEVED_SETTINGS)
 
     def configure(
         self,

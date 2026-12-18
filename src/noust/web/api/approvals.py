@@ -171,7 +171,7 @@ class ApprovalInfo(BaseModel):
             ``db.restore.superuser``,
             ``apps.local_source``, ``apps.host_access``, ``user.role_change``,
             ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,
-            ``access.role_widen`` or ``auth.source_roles``.
+            ``access.role_widen``, ``auth.source_roles`` or ``auth.source_trust``.
         kind: ``infrastructure`` or ``role_change``.
         description: What the action is, in one sentence.
         method: The call's method.

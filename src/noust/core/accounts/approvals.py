@@ -63,6 +63,7 @@ from noust.core.accounts.approval_roles import (
     raises_member,
     restores_permissions,
     source_changes_roles,
+    source_changes_who_is_believed,
     widens_role,
 )
 from noust.core.accounts.model import ROLE_ADMIN, ROLE_SECURITY
@@ -666,6 +667,15 @@ _SOURCE_ROLES = ApprovalRule(
     "default role and team, what its groups mean, provisioning and linking by e-mail address.",
 )
 
+#: The certificate, the address, the token of a source: whoever changes them answers for its people.
+_SOURCE_TRUST = ApprovalRule(
+    "auth.source_trust",
+    KIND_ROLE_CHANGE,
+    "Changing who answers for the people of a sign-in source: its certificate, issuer or address, "
+    "where it reads who a person is, their address and their groups, what it must prove, or the "
+    "token of a SCIM source.",
+)
+
 #: Giving a token or the built-in assistant more freedom than the policy gives it now: only that waits for
 #: a person, because a change that takes freedom away can only make a server safer.
 _POLICY_CHANGE = ApprovalRule(
@@ -742,6 +752,22 @@ BODY_RULES: dict[tuple[str, str], tuple[ApprovalRule, BodyCheck]] = {
 SECOND_BODY_RULES: dict[tuple[str, str], tuple[ApprovalRule, BodyCheck]] = {
     ("POST", "/api/apps"): (HOST_ACCESS_RULE, _accepts_root_recipe),
     ("POST", "/api/apps/import"): (HOST_ACCESS_RULE, _imports_host_access),
+    ("PUT", "/api/auth/oidc/config/{provider}"): (
+        _SOURCE_TRUST,
+        source_changes_who_is_believed("oidc", "provider"),
+    ),
+    ("PUT", "/api/auth/saml/config/{provider}"): (
+        _SOURCE_TRUST,
+        source_changes_who_is_believed("saml", "provider"),
+    ),
+    ("PUT", "/api/auth/ldap/directories/{name}"): (
+        _SOURCE_TRUST,
+        source_changes_who_is_believed("ldap", "name"),
+    ),
+    ("PUT", "/api/auth/scim/sources/{name}"): (
+        _SOURCE_TRUST,
+        source_changes_who_is_believed("scim", "name"),
+    ),
 }
 
 
@@ -821,6 +847,7 @@ _CONDITIONS: dict[str, str] = {
     "team.member": "the account is not a member yet, or the role is above the one it has",
     "access.role_widen": "the role would hold a permission it does not hold now",
     "auth.source_roles": "the source is new, or would hand out different roles than it does",
+    "auth.source_trust": "the source answers for somebody here, and who answers for them would change",
     "approvals.policy": "a cell gives a token or the assistant more freedom than it has now",
 }
 

@@ -42,6 +42,7 @@ export const approvals = {
     teamMember: "Add an account to a team, or give a member a higher role",
     accessRoleWiden: "Give a role more permissions, for everyone who holds it",
     authSourceRoles: "Change the roles a single sign-on provider gives",
+    authSourceTrust: "Change who answers for the people of a sign-in provider",
     roleChange: "A change to who may do what",
     infrastructure: "A change to the server",
   },
