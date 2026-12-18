@@ -309,6 +309,22 @@ that hold it to what it does.
   name resolves to when it asks and rclone resolves it again itself, which is why the narrow look at
   every use exists and why this is a second line behind the permission to configure backups
   (`admin`), not a replacement for it.
+- **A git source goes where who chose it may send the server.** Every git command that talks to a
+  remote is judged in one place (`noust.managers.source_reach`) by who chose the source: who
+  administers the server (`apps.manage` on the server) deploys from a code host in its own network,
+  but not from this machine or the metadata service; somebody whose role is only in a team deploys
+  from public addresses only. A host named in `security.allow_private_hosts` is for everybody. What
+  a team chose is recorded with the application (`app_team_sources`) and stays so for the updates a
+  push, a schedule or an administrator start; an application deployed before is the administrator's,
+  and so is the repository of one a team was given. The address git is given is judged before git
+  starts, and what git reaches by itself (a redirect, a submodule, the files of Git LFS) goes through
+  a proxy on loopback that lives as long as the command and connects each request to the addresses
+  it judged (`noust.core.egress`); over ssh a team's source is pinned to the addresses its host was
+  judged by, and `git://` is not used for it. What a host inside the network answers in its own words
+  (the `remote:` lines) is left out of the error. On a server that goes out through an HTTP proxy the
+  proxy connects, and a team's source does not follow redirects. Git LFS may skip a proxy for a
+  loopback address, so a large file of a team's repository can still be asked of this machine,
+  without the answer coming back.
 - **The stored SMTP password stays with its server.** The console never receives it, so a
   write that does not name it keeps it: a blank password on `PUT /api/config/smtp`, `***`
   echoed back to `PUT /api/config`, a `PATCH /api/config` of another key. That holds only

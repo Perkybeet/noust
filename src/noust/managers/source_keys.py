@@ -1153,7 +1153,7 @@ class DeployKeyManager:
         repository = self._repository(app)
         key = self.keystore.for_repository(repository)
         waiting = key.pending is not None if key else False
-        reader = source or SourceManager(runner=self._runner)
+        reader = source or SourceManager(runner=self._runner, domain=app.domain)
         head = reader.remote_head(app.source or "", app.branch or None)
         after = self.keystore.get(key.name) if key else None
         if waiting and after is not None and after.pending is None:

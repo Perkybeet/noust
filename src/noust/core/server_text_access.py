@@ -167,4 +167,12 @@ SENTENCES: dict[str, str] = {
     "scope.port_not_here.hint": "A site is pointed at a port an application of yours answers on: start it first, or publish the port in its Compose file. An administrator of this server can use any other.",
     "scope.health_port_not_here": "Port {port} is not one that {domain} answers on",
     "scope.health_port_not_here.hint": "The startup check asks the application itself: start it first, or publish the port in its Compose file. An administrator of this server can use any other.",
+    "source.host_is_this_machine": "{host} is this machine or an address no source comes from",
+    "source.host_is_this_machine.hint": "If the code host does run on this server, say so first: noust config set security.allow_private_hosts {host} --list",
+    "source.host_not_for_team": "{host} is inside this server's own network, and a source that a team chooses cannot come from there",
+    "source.host_not_for_team.hint": "Ask an administrator of this server for one of these: to create the application in your team, to save its source again if it exists already, or to allow the host for everybody (noust config set security.allow_private_hosts {host} --list).",
+    "source.server_key_refused": "{repository} does not let this server in with its SSH key",
+    "source.server_key_refused.hint": "Give the application a deploy key of its own, or ask an administrator of this server to add the server's key to the repository.",
+    "source.host_unresolved": "The name {host} did not resolve to any address",
+    "source.host_unresolved.hint": "Check the address of the repository.",
 }

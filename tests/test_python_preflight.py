@@ -129,7 +129,7 @@ class TestTheEnvironmentItMakes:
 
     @staticmethod
     def nothing_else_wrong(monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(preflight, "repository_unreachable", lambda runner, source: [])
+        monkeypatch.setattr(preflight, "repository_unreachable", lambda *_: [])
         monkeypatch.setattr(preflight, "insufficient_disk_space", lambda directory: [])
         monkeypatch.setattr(preflight, "over_disk_limit", lambda app, runner: [])
         monkeypatch.setattr(preflight, "port_taken", lambda *a, **k: [])

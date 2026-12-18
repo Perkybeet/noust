@@ -265,7 +265,8 @@ def _something_new(domain: str) -> tuple[bool, str]:
             return True, "it follows tags but is not deployed from git"
         try:
             newest = newest_tag(
-                SourceManager(verbose=False).remote_tags(app.source), app.follow_tags
+                SourceManager(verbose=False, domain=domain).remote_tags(app.source),
+                app.follow_tags,
             )
         except NoustError as exc:
             return True, f"the remote could not be asked ({exc.message})"

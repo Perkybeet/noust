@@ -631,9 +631,8 @@ def _update_app(
             )
         )
 
-    source_manager = SourceManager(verbose=verbose)
     # Its fetches follow this application's source options.
-    source_manager.domain = domain
+    source_manager = SourceManager(verbose=verbose, domain=domain)
     tag_commit: str | None = None
     if tag is not None:
         # Judged before the backup too: an update that is about to be refused
@@ -1065,7 +1064,7 @@ def branch_to_build(app: App, *, source_manager: SourceManager | None = None) ->
     if app.layout != RELEASES:
         root = app_root(app)
         if (root / ".git").exists():
-            info = (source_manager or SourceManager()).get_repo_info(root)
+            info = (source_manager or SourceManager(domain=app.domain)).get_repo_info(root)
             if not info.get("detached") and info.get("branch"):
                 return str(info["branch"])
     return app.branch
@@ -1361,7 +1360,8 @@ def _tag_to_deploy(
         return tag
     if not app.source or validate_source(app.source)[0] != "git":
         raise SourceError.from_text(say("lifecycle.follows_tags_deployed_git", domain=domain))
-    newest = newest_tag(SourceManager(verbose=verbose).remote_tags(app.source), pattern)
+    tags = SourceManager(verbose=verbose, domain=domain).remote_tags(app.source)
+    newest = newest_tag(tags, pattern)
     if newest is None:
         raise SourceError.from_text(
             say("lifecycle.remote_tag_matching", domain=domain, pattern=str(pattern))
@@ -1385,7 +1385,7 @@ def deployed_tag(app: App, *, source_manager: SourceManager | None = None) -> st
         follows one) among those the live commit contains; None when nothing
         is known to be deployed.
     """
-    manager = source_manager or SourceManager()
+    manager = source_manager or SourceManager(domain=app.domain)
     root = app_root(app)
     if app.layout == RELEASES:
         repository = root / REPO_CACHE_DIR
@@ -2541,7 +2541,7 @@ def _ask_upstream(domain: str, branch: str | None, log: Logger) -> UpstreamState
         else:
             if not (root / ".git").exists():
                 return None
-            info = SourceManager().get_repo_info(root)
+            info = SourceManager(domain=domain).get_repo_info(root)
             # Not the checkout's HEAD: after an update whose build failed the
             # checkout is on the new commit while the old build serves, and
             # the new commit is exactly what is still to be deployed.
@@ -2551,7 +2551,7 @@ def _ask_upstream(domain: str, branch: str | None, log: Logger) -> UpstreamState
             follow = branch or store.get_branch_pin(domain) or info.get("branch") or app.branch
         if not source or not live or validate_source(source)[0] != "git":
             return None
-        head = SourceManager().remote_head(source, follow, timeout=UPSTREAM_TIMEOUT)
+        head = SourceManager(domain=domain).remote_head(source, follow, timeout=UPSTREAM_TIMEOUT)
     except SourceError as exc:
         log.warning(f"Could not tell whether there is anything new to deploy: {exc.message}")
         return None
@@ -3913,8 +3913,8 @@ def set_branch(
     commit: str | None = None
     wanted = validate_git_ref(branch) if branch is not None else None
     if wanted is not None:
-        head = (source_manager or SourceManager()).remote_head(app.source or "", wanted)
-        commit = head.commit
+        reader = source_manager or SourceManager(domain=app.domain)
+        commit = reader.remote_head(app.source or "", wanted).commit
     previous = app.branch
     # Refused while an update runs: it read the branch it builds already.
     with app_lock(app.domain, "branch change"):

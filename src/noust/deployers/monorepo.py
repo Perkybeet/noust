@@ -1185,7 +1185,7 @@ class MonorepoDeployer(AppDeployer):
             if not self.runner.exists("git"):
                 issues.append("git is not installed")
             else:
-                issues.extend(repository_unreachable(self.runner, self.source))
+                issues.extend(repository_unreachable(self.runner, self.source, self.domain or None))
 
         # Check disk space
         apps_dir = self.config.apps_directory

@@ -385,7 +385,7 @@ UNTRANSLATED: dict[str, int] = {
     "managers/siteconf/edit.py": 1,
     "managers/source_credentials.py": 5,
     "managers/source_keys.py": 31,
-    "managers/source_manager.py": 121,
+    "managers/source_manager.py": 120,
     "managers/source_uploads.py": 9,
     "managers/sqlite_files.py": 9,
     "managers/stack_databases.py": 21,

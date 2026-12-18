@@ -549,6 +549,21 @@ CREATE TABLE IF NOT EXISTS compose_gate_state (
 COMPOSE_COLUMNS: list[Column] = []
 
 
+# Which applications deploy from a source that somebody of a team chose, without a say over the
+# server (``noust.core.app_source_reach``, the only reader and writer). Fetching one of these goes
+# only where a team may (no host inside the server's network) and without what the server signs in
+# with for itself (its GitHub App, a central's lease, its GitLab connection). An application with no
+# row was deployed, or its source fixed, by who administers the server.
+SOURCE_REACH_SQL = """
+CREATE TABLE IF NOT EXISTS app_team_sources (
+    app_id INTEGER PRIMARY KEY REFERENCES apps(id) ON DELETE CASCADE,
+    chosen_by INTEGER,
+    chosen_at TEXT NOT NULL
+);
+"""
+SOURCE_REACH_COLUMNS: list[Column] = []
+
+
 def _fragments() -> list[str]:
     return [
         DEPLOYS_SQL,
@@ -566,6 +581,7 @@ def _fragments() -> list[str]:
         DOCKER_SQL,
         LANGUAGE_SQL,
         COMPOSE_SQL,
+        SOURCE_REACH_SQL,
     ]
 
 
@@ -586,6 +602,7 @@ def _columns() -> list[Column]:
         *DOCKER_COLUMNS,
         *LANGUAGE_COLUMNS,
         *COMPOSE_COLUMNS,
+        *SOURCE_REACH_COLUMNS,
     ]
 
 

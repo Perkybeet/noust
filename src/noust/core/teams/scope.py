@@ -33,14 +33,20 @@ The ambient scope (:func:`bind`, :func:`current_scope`) is how code that has no
 request in hand - a helper two calls below a route - still asks with the
 principal's scope. Outside a request (the CLI as root, a job, the monitor) it
 is the instance's, which is the point: those are instance-level by definition.
+
+A job works as the instance for somebody. What depends on who wanted it, such as where the source of
+a new application may be fetched from, asks :func:`asked_by`: the scope of the request that queued
+the job (:func:`as_asked` carries it), or the ambient one.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+import functools
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from typing import Any
 
 from noust.core.permission_catalog import ALL_PERMISSIONS
 
@@ -325,3 +331,41 @@ def bind_for_request(scope: Scope) -> None:
         scope: The scope of whoever is being served.
     """
     _current.set(scope)
+
+
+_asker: ContextVar[Scope | None] = ContextVar("noust_asker", default=None)
+
+
+def asked_by() -> Scope:
+    """
+    Returns:
+        The scope of whoever wanted what is being done: in a job, that of the request that queued
+        it; anywhere else, the ambient one. Never what filters data: :func:`current_scope` is.
+    """
+    return _asker.get() or current_scope()
+
+
+def as_asked(function: Callable[..., Any]) -> Callable[..., Any]:
+    """
+    Make a function that will run later remember who wanted it.
+
+    Args:
+        function: What a job will run, on a thread with no request.
+
+    Returns:
+        The function, with :func:`asked_by` answering the scope of now while it runs; the same
+        function when nobody but the instance is asking.
+    """
+    scope = asked_by()
+    if scope == Scope.everything():
+        return function
+
+    @functools.wraps(function)
+    def asked(*args: Any, **kwargs: Any) -> Any:
+        token = _asker.set(scope)
+        try:
+            return function(*args, **kwargs)
+        finally:
+            _asker.reset(token)
+
+    return asked

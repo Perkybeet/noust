@@ -6184,6 +6184,24 @@ export const serverText = {
       hint: "Something else may be listening there, or the console stopped just now. The journal says which: journalctl -u {unit} -n 100. Then run 'noust web enable' again.",
     },
   },
+  source: {
+    host_is_this_machine: {
+      text: "{host} is this machine or an address no source comes from",
+      hint: "If the code host does run on this server, say so first: noust config set security.allow_private_hosts {host} --list",
+    },
+    host_not_for_team: {
+      text: "{host} is inside this server's own network, and a source that a team chooses cannot come from there",
+      hint: "Ask an administrator of this server for one of these: to create the application in your team, to save its source again if it exists already, or to allow the host for everybody (noust config set security.allow_private_hosts {host} --list).",
+    },
+    server_key_refused: {
+      text: "{repository} does not let this server in with its SSH key",
+      hint: "Give the application a deploy key of its own, or ask an administrator of this server to add the server's key to the repository.",
+    },
+    host_unresolved: {
+      text: "The name {host} did not resolve to any address",
+      hint: "Check the address of the repository.",
+    },
+  },
   scope: {
     upload_not_here: {
       text: "There is no uploaded certificate called {name} that your applications can use",

@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from noust.core import audit, push_store, webhook_deliveries
+from noust.core import app_source_reach, audit, push_store, webhook_deliveries
 from noust.core.appdir.layout import RELEASES
 from noust.core.applock import app_lock
 from noust.core.exceptions import (
@@ -573,10 +573,13 @@ class PushRepos:
         with app_lock(domain, "push disable"):
             app = self.store.get_app(domain)
             if app is not None:
+                of_team = app_source_reach.chosen_by_team(self.store, app)
                 if record.previous_source:
                     app.source = record.previous_source
                 app.branch = record.previous_branch
                 self.store.update_app(app)
+                # The repository it had comes back as it was, whoever turns this off.
+                app_source_reach.restore(self.store, app, of_team=of_team)
                 self.store.set_branch_pin(domain, record.previous_branch, by=self.actor)
             removed = self.keys.remove_all(domain)
             push_store.remove(domain, store=self.store)

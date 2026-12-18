@@ -499,7 +499,7 @@ def test_the_deploy_preflight_refuses_a_port_another_application_owns(
     deployer: Any = get_deployer("nodejs")
     deployer.configure("new.example.com", "/srv/src", port=3001, webserver="nginx")
     monkeypatch.setattr(preflight, "missing_programs", lambda runner, programs: [])
-    monkeypatch.setattr(preflight, "repository_unreachable", lambda runner, source: [])
+    monkeypatch.setattr(preflight, "repository_unreachable", lambda *_: [])
     monkeypatch.setattr(preflight, "insufficient_disk_space", lambda directory: [])
     monkeypatch.setattr(preflight, "webserver_down", lambda manager, name: [])
 

@@ -482,7 +482,9 @@ class CommandsMixin(ExecutionMixin):
             issues += self._toolchain_issues()
 
         if self.source:
-            issues += preflight.repository_unreachable(self.runner, self.source)
+            issues += preflight.repository_unreachable(
+                self.runner, self.source, self.domain or None
+            )
 
         issues += preflight.insufficient_disk_space(self.config.apps_directory)
         issues += preflight.over_disk_limit(existing_app, self.runner)

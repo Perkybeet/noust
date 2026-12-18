@@ -6173,6 +6173,24 @@ export const serverText: Catalog<typeof en> = {
       hint: "Puede que escuche otra cosa ahí, o que la consola se haya parado ahora mismo. El diario lo dice: journalctl -u {unit} -n 100. Después ejecuta 'noust web enable' otra vez.",
     },
   },
+  source: {
+    host_is_this_machine: {
+      text: "{host} es esta misma máquina o una dirección de la que no puede venir ningún código",
+      hint: "Si la forja está de verdad en este servidor, indícalo antes: noust config set security.allow_private_hosts {host} --list",
+    },
+    host_not_for_team: {
+      text: "{host} está dentro de la red de este servidor, y el código que elige un equipo no puede venir de ahí",
+      hint: "Pide a un administrador de este servidor una de estas cosas: que cree la aplicación en tu equipo, que vuelva a guardar su origen si ya existe o que permita esa dirección para todos (noust config set security.allow_private_hosts {host} --list).",
+    },
+    server_key_refused: {
+      text: "{repository} no deja entrar a este servidor con su clave SSH",
+      hint: "Dale a la aplicación su propia clave de despliegue, o pide a un administrador de este servidor que añada la clave del servidor al repositorio.",
+    },
+    host_unresolved: {
+      text: "El nombre {host} no se resuelve a ninguna dirección",
+      hint: "Comprueba la dirección del repositorio.",
+    },
+  },
   scope: {
     upload_not_here: {
       text: "No hay ningún certificado subido con el nombre {name} que puedan usar tus aplicaciones",

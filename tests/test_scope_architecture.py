@@ -644,6 +644,12 @@ OWNED_TABLES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("POST", "/api/approvals/{approval_id}/approve", OPEN),
         ("POST", "/api/approvals/{approval_id}/reject", OPEN),
     ),
+    # Who chose an application's source: written when the source is set, through the application,
+    # and read by the code that fetches it, never shown by a route of its own.
+    "app_team_sources": (
+        ("PUT", "/api/apps/{domain}/source", RESOURCE),
+        ("POST", "/api/apps/{domain}/source/plan", RESOURCE),
+    ),
     # The record of deliveries names every team's applications and keeps what was sent about
     # them: the server's, like the channels it went through.
     "notification_deliveries": (
