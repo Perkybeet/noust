@@ -182,7 +182,7 @@ used, with their default in the code, so a file that lacks them behaves as docum
 | `audit.checkpoint_minutes` | `5` | How often the chain writes a signed checkpoint. |
 | `audit.sink_lag_minutes` | `15` | How far a destination may fall behind before it is reported. |
 | `retention.jobs_days` | `90` | Days finished background jobs and their logs are kept. |
-| `retention.deployments_days` | `365` | Days deployment records are kept. |
+| `retention.deployments_days` | `365` | Days deployment records are kept; one that changed the database schema is kept past them. |
 | `retention.sessions_days` | `30` | Days ended sessions are kept. |
 | `retention.terminal_days` | `90` | Days the recordings of console terminals are kept. Where a framework has the audit trail kept for longer (the control `audit_retention_days`), at least `audit.retention_days`: a recording is evidence. |
 | `retention.assistant_days` | `30` | Days what people said to the built-in assistant is kept, by the last time the conversation was used (see [assistant.md](assistant.md)). Their author can delete it sooner. |

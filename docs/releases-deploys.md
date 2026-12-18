@@ -197,7 +197,8 @@ failure in full). A push webhook never checks: the push is itself the news.
 Every deploy, update, activation and migration writes a row to the deployment history with
 its build log, whatever the layout, monorepo and Docker Compose included. See it with the
 console's Deployments tab or `GET /api/deployments?domain=<domain>`; the last 20 per
-application are kept.
+application are kept, and so is every one that changed the database schema (`schema_changed`),
+whatever its age, because going back past it asks first.
 
 Since 3.2 a row also says what the deploy hooks did: `hooks` (each hook, and Prisma's automatic
 migration, with its command, exit code, duration and the end of its output), `schema_changed`

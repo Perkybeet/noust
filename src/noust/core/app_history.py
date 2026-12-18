@@ -29,6 +29,8 @@ import sqlite3
 from collections.abc import Callable
 from datetime import datetime
 
+from noust.core.timeutil import moment
+
 __all__ = ["EARLIER", "TABLE", "TABLES", "moment", "retire", "settle", "unmarked", "with_marks"]
 
 #: The table of marks.
@@ -119,23 +121,6 @@ def retire(cursor: sqlite3.Cursor, domain: str) -> None:
             f"(SELECT CAST(id AS TEXT) FROM {table})",
             (table,),
         )
-
-
-def moment(text: object) -> datetime | None:
-    """
-    Args:
-        text: A time as a row keeps it: ISO 8601, with an offset or in the server's local time.
-
-    Returns:
-        The moment, comparable with any other; None when there is none or it cannot be read.
-    """
-    if not isinstance(text, str) or not text:
-        return None
-    try:
-        read = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return read.astimezone()
 
 
 def _holders(cursor: sqlite3.Cursor) -> dict[str, datetime | None]:

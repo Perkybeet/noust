@@ -4367,7 +4367,7 @@ class NoustStore:
 
     def prune_deployments(self, domain: str, keep: int = 20) -> int:
         """
-        Delete a domain's oldest deployment rows beyond ``keep``.
+        Delete a domain's oldest deployment rows beyond ``keep``, never one that changed the schema.
 
         Args:
             domain: Domain whose history is rotated.
@@ -4379,7 +4379,7 @@ class NoustStore:
         with self._transaction() as cursor:
             cursor.execute(
                 """DELETE FROM deployments
-                   WHERE domain = ? AND id NOT IN (
+                   WHERE domain = ? AND NOT schema_changed AND id NOT IN (
                        SELECT id FROM deployments WHERE domain = ?
                        ORDER BY started_at DESC, id DESC LIMIT ?
                    )""",
@@ -4391,7 +4391,7 @@ class NoustStore:
         self, started_before: str, keep: Iterable[int] = ()
     ) -> tuple[int, list[str]]:
         """
-        Delete finished deployment rows that started before a cutoff (ENS G19).
+        Delete finished rows that started before a cutoff (ENS G19), but one that changed the schema.
 
         Args:
             started_before: ``started_at`` cutoff, in the format rows use
@@ -4404,7 +4404,7 @@ class NoustStore:
             caller to delete.
         """
         kept = sorted({int(identifier) for identifier in keep})
-        clause = "status != 'running' AND started_at < ?"
+        clause = "status != 'running' AND NOT schema_changed AND started_at < ?"
         if kept:
             clause += f" AND id NOT IN ({', '.join('?' * len(kept))})"
         params: tuple[Any, ...] = (started_before, *kept)

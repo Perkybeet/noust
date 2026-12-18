@@ -2963,10 +2963,8 @@ def require_schema_change_confirmed(
         domain: The application.
         target: What is being gone back to, in words.
         schema_changed_ok: The operator confirmed.
-        after_id: Only deployments after this one count; every one in the
-            history when None and ``since`` is None too.
-        since: Only deployments started after this ISO time count (a
-            backup's creation, which no deployment id marks).
+        after_id: Only deployments after this one count; all of them when it and ``since`` are None.
+        since: Only deployments started after this moment count, as moments (a backup's creation).
 
     Returns:
         The deployments gone back past that changed the schema.
@@ -2974,13 +2972,15 @@ def require_schema_change_confirmed(
     Raises:
         SchemaChangedError: There are some, and it was not confirmed.
     """
+    from noust.core.timeutil import started_after
+
     changed = sorted(
         row.id
         for row in get_store().list_deployments(domain, limit=_SCHEMA_HISTORY)
         if row.schema_changed
         and row.id is not None
         and (after_id is None or row.id > after_id)
-        and (since is None or (row.started_at or "") > since)
+        and (since is None or started_after(row.started_at, since))
     )
     if changed and not schema_changed_ok:
         raise schema_changed_error(domain, changed, target=target)

@@ -576,3 +576,86 @@ def test_the_restore_route_is_409_until_confirmed(
     accepted = client.post("/api/backups/shop-before/restore", json={"schema_changed_ok": True})
     assert accepted.status_code == 202, accepted.text
     assert queued[-1]["kwargs"]["schema_changed_ok"] is True
+
+
+class TestTheMarkOutlivesTheHistory:
+    """The mark is asked of the deployments, so no rotation of them may take it away."""
+
+    def test_twenty_more_deployments_leave_the_change_asked_about(
+        self, history: SimpleNamespace, store: NoustStore
+    ) -> None:
+        from noust.deployers.recorder import DEFAULT_KEEP
+
+        first, second, _ = history.rows
+        for number in range(DEFAULT_KEEP + 5):
+            later = store.record_deployment_start(DOMAIN, "webhook", git_commit=f"c{number:06d}")
+            store.finish_deployment(later, "success")
+            store.prune_deployments(DOMAIN, keep=DEFAULT_KEEP)
+
+        assert store.get_deployment(first.id) is None
+        with pytest.raises(SchemaChangedError) as refusal:
+            require_schema_change_confirmed(
+                DOMAIN, target="backup x", schema_changed_ok=False, since=first.started_at
+            )
+        assert refusal.value.deployments == [second.id]
+
+    def test_the_retention_period_leaves_it_too(
+        self, history: SimpleNamespace, store: NoustStore
+    ) -> None:
+        first, second, third = history.rows
+
+        deleted, _ = store.prune_deployments_before("9999-01-01T00:00:00")
+
+        assert deleted == 2
+        assert [row.id for row in store.list_deployments(DOMAIN)] == [second.id]
+        with pytest.raises(SchemaChangedError):
+            require_schema_change_confirmed(
+                DOMAIN, target="backup x", schema_changed_ok=False, since=first.started_at
+            )
+
+    def test_a_moment_written_with_its_offset_is_compared_as_a_moment(
+        self, history: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import time
+        from datetime import datetime, timedelta, timezone
+
+        monkeypatch.setenv("TZ", "America/New_York")
+        time.tzset()
+        try:
+            second = history.rows[1]
+            started = datetime.fromisoformat(str(second.started_at)).astimezone()
+            # A minute before the change, written in UTC: as text it sorts after the local time.
+            since = (started - timedelta(minutes=1)).astimezone(timezone.utc)
+
+            with pytest.raises(SchemaChangedError):
+                require_schema_change_confirmed(
+                    DOMAIN, target="backup x", schema_changed_ok=False, since=since.isoformat()
+                )
+        finally:
+            monkeypatch.delenv("TZ")
+            time.tzset()
+
+
+def test_the_history_is_rotated_only_where_the_mark_is_spared() -> None:
+    """Every deletion of deployment rows is one of the two the tests above hold to the mark."""
+    import ast
+
+    source = Path(__file__).resolve().parent.parent / "src" / "noust"
+    deleting = set()
+    for path in sorted(source.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for function in ast.walk(tree):
+            if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            texts = " ".join(
+                " ".join(node.value.split())
+                for node in ast.walk(function)
+                if isinstance(node, ast.Constant) and isinstance(node.value, str)
+            )
+            if "DELETE FROM deployments" in texts:
+                deleting.add(f"{path.relative_to(source)}:{function.name}")
+
+    assert deleting == {
+        "core/store.py:prune_deployments",
+        "core/store.py:prune_deployments_before",
+    }, "a new deletion of deployment rows must spare the ones marked schema_changed, and be tested"
