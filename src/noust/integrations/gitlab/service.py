@@ -43,6 +43,7 @@ from urllib.parse import urlencode, urlsplit
 
 from noust.core import audit
 from noust.core.audit.actor import cli_actor
+from noust.core.beyond_rehearsal import kept
 from noust.core.config import Config
 from noust.core.exceptions import ConfigError, IntegrationError, ValidationError
 from noust.core.github_host import validate_host
@@ -330,17 +331,19 @@ class GitLabService:
                     f"The OAuth application of {connection.host} has no secret",
                     details=f"Register it again: noust gitlab oauth-app set --host {connection.host}.",
                 )
-            answer = self._form_client(connection.host).post_form(
-                "/oauth/token",
-                {
-                    "client_id": application.client_id,
-                    "client_secret": client_secret,
-                    "refresh_token": refresh,
-                    "grant_type": "refresh_token",
-                    "redirect_uri": self.redirect_uri(),
-                },
-            )
-            return self._keep_tokens(connection.secret_name, answer)
+            # GitLab spends the refresh token: in a rehearsal too, the new pair is kept.
+            with kept("gitlab.oauth_renewal"):
+                answer = self._form_client(connection.host).post_form(
+                    "/oauth/token",
+                    {
+                        "client_id": application.client_id,
+                        "client_secret": client_secret,
+                        "refresh_token": refresh,
+                        "grant_type": "refresh_token",
+                        "redirect_uri": self.redirect_uri(),
+                    },
+                )
+                return self._keep_tokens(connection.secret_name, answer)
 
     def _keep_tokens(self, secret_name: str, answer: Any) -> str:
         """

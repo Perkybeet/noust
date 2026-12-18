@@ -14,7 +14,7 @@ from email.message import Message
 from typing import IO
 from urllib.error import HTTPError, URLError
 
-from noust.core import rehearsal_scope, tls_policy
+from noust.core import rehearsal_egress, rehearsal_scope, tls_policy
 from noust.core.runner import CommandResult
 
 #: A local HTTP request that has not answered in this long is not going to.
@@ -42,7 +42,7 @@ def _probe_opener(url: str, *, follow_redirects: bool) -> urllib.request.OpenerD
         handlers.append(_NoRedirect())
     if url.startswith("https://"):
         handlers.append(urllib.request.HTTPSHandler(context=tls_policy.loopback_client_context()))
-    return urllib.request.build_opener(*handlers)
+    return rehearsal_egress.build_opener(*handlers)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

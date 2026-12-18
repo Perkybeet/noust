@@ -894,3 +894,23 @@ class TestForwardedIdentityNeverWidens:
         identity = node_proxy.forwarded_identity(payload)
 
         assert identity["actor_role"] is None and identity["actor_permissions"] is None
+
+
+def test_a_rehearsing_central_forwards_reads_and_no_change(
+    central: TestClient, node: FakeNode, master: dict[str, str]
+) -> None:
+    from noust.core.fs import DryRunFileSystem, set_fs
+
+    rehearsal = DryRunFileSystem()
+    set_fs(rehearsal)
+    try:
+        read = proxied(central, "GET", "echo/x", headers=master)
+        change = proxied(central, "POST", "echo/x", json={}, headers=master)
+    finally:
+        set_fs(None)
+
+    assert read.status_code == 200
+    assert [seen["method"] for seen in node.seen] == ["GET"]
+    assert change.status_code >= 400
+    assert change.json()["error"] == "rehearsal.withheld" or "was not sent" in change.text
+    assert "would send POST to 127.0.0.1" in rehearsal.skipped

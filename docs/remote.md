@@ -151,7 +151,9 @@ Pipelines depend on these:
 `--json` prints the job or the answer as one JSON document for a program, and nothing else on standard
 output. It is not an answer to a question: a command that asks before it changes something (it has a
 `--yes`) is refused under `--json` without `--yes`, so a script says it in so many words. On this
-machine `--dry-run --json` shows what it would do without changing anything; `noust manifest plan`
+machine `--dry-run --json` shows what it would do without changing anything; against a server it prints
+that server's plan of the call (`{"dry_run": true, "sent": false, "plan": ...}`), or no plan when the
+call has none, and sends nothing that changes it; `noust manifest plan`
 is the way to look at what `manifest apply` would do on a server. A few commands print their plan
 under `--json` and change nothing until `--yes` (`noust compliance enable|disable|set`, `noust app
 migrate`).

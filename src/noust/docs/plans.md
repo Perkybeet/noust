@@ -63,7 +63,15 @@ team does not exist for you, as the application does not.
 
 A plan is made by running the code that applies the operation in a rehearsal of its own, so what it lists
 is what the operation does. What the operation records along the way (a name added to a site, a row in the
-history) is not visible to its later steps in a plan, and the plan says so when it matters.
+history) is not visible to its later steps in a plan, and the plan says so when it matters. One step is
+done for real in a plan and in `--dry-run`: when the GitLab connection that reads the repository has to
+renew its sign-in, the renewal is asked and the new sign-in kept, as a real run would, because GitLab
+retires the old one as soon as it answers.
+
+No request that changes something leaves a plan or `--dry-run`: a notice, a call to a code host, a cloud
+provider, a node or another Noust is not sent, and the plan says what it would have sent ("Would send a
+notice through the webhook channel ops"). Only requests that read leave it, and the few that read by
+`POST` (a language model, a GitHub installation's token, another Noust's plan) are declared as such.
 
 ## In the API
 
@@ -98,3 +106,7 @@ server is older has no plan, and its `x-noust-plan` is not in its OpenAPI, so th
 
 `noust update DOMAIN --plan` and `noust delete DOMAIN --plan` print the same plan and do nothing.
 `--dry-run` stays what it was: it runs the command with every change refused.
+
+Against another server (`--remote`, `--context`), `--dry-run` sends no call that changes something. When
+the call has a plan, it asks the server for it and prints it; when it has none, or the server is older than
+plans, it sends nothing and says so. It never makes the call instead.

@@ -19,10 +19,10 @@ Three things are particular to calling an API that bills:
 - **The token is never in an error.** Providers echo request details in their
   messages now and then; whatever they print is scrubbed of the token before it
   goes into an exception, a log line or a job.
-- **A rehearsal changes nothing there.** ``--dry-run`` swaps the process-wide
-  runner for a :class:`~noust.core.runner.DryRunRunner`; any request that is not
-  a read refuses when that is the runner, so the promise holds for an API as it
-  does for a command.
+- **A rehearsal changes nothing there.** Every request goes through
+  :mod:`noust.core.rehearsal_egress`: in a plan or ``--dry-run`` a request that
+  is not a read is not sent, and the provider's own create and delete say what
+  they would have done.
 """
 
 from __future__ import annotations
@@ -37,8 +37,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 
 from noust import __version__
+from noust.core import rehearsal_egress
 from noust.core.exceptions import CloudProviderError
-from noust.core.runner import DryRunRunner, get_runner
 
 #: Seconds before a request is abandoned.
 REQUEST_TIMEOUT = 30
@@ -153,7 +153,7 @@ class CloudHttp:
         self._token = token
         self._message = message
         self.timeout = timeout
-        self._opener: Opener = opener or urllib.request.urlopen
+        self._opener: Opener = opener or rehearsal_egress.urlopen
         self._sleep = sleep
         self._clock = clock
 
@@ -206,12 +206,9 @@ class CloudHttp:
                 f"Refusing to request {path!r} from {self.provider}",
                 details="Only paths on the provider's API host are requested.",
             )
-        if verb not in READ_METHODS and isinstance(get_runner(), DryRunRunner):
-            raise CloudProviderError(
-                f"A dry run does not change anything at {self.provider}",
-                details=f"{verb} {path} was not sent.",
-            )
         url = f"{self.base_url}{path}"
+        # Asked here as well as by the default opener: an account's opener can be replaced.
+        rehearsal_egress.admit(verb, url)
         if query:
             url = f"{url}?{urlencode(query)}"
         data = json.dumps(body).encode() if body is not None else None

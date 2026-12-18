@@ -2341,6 +2341,18 @@ export const serverText = {
       dns_delete: {
         text: "Would delete the {type} record {name} in the zone {zone} at its DNS provider",
       },
+      request: {
+        text: "Would send a {method} request to {host}",
+      },
+      notify: {
+        text: "Would send a notice through the {kind} channel {channel}",
+      },
+      cloud_create: {
+        text: "Would create the server {name} at {provider}",
+      },
+      cloud_delete: {
+        text: "Would delete the server {server} at {provider}",
+      },
     },
     migrate: {
       app: {
@@ -6333,6 +6345,25 @@ export const serverText = {
     health_port_not_here: {
       text: "Port {port} is not one that {domain} answers on",
       hint: "The startup check asks the application itself: start it first, or publish the port in its Compose file. An administrator of this server can use any other.",
+    },
+  },
+  rehearsal: {
+    remote: {
+      planned: {
+        text: "Dry run: {server} said above what {operation} would do; nothing was sent to change it",
+      },
+      no_plan: {
+        text: "Dry run: {method} {path} was not sent to {server}, and that call has no plan to show instead",
+        hint: "Run it without --dry-run to apply it.",
+      },
+      no_plan_on_server: {
+        text: "Dry run: {server} gave no plan for {operation} ({reason}), and nothing was sent to change it",
+        hint: "A server before 4.3 has no plans: update it, or run the command without --dry-run to apply it.",
+      },
+    },
+    withheld: {
+      text: "A rehearsal sends no change outside this server: the {method} request to {host} was not sent",
+      hint: "Run it without --dry-run, or apply the operation instead of its plan, to send it.",
     },
   },
   web: {

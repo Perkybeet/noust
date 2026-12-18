@@ -25,6 +25,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 
 from noust import __version__
+from noust.core import rehearsal_egress
 from noust.managers.dns.provider import DnsProviderError
 
 #: Seconds before a request is abandoned.
@@ -132,7 +133,7 @@ class RestClient:
         self.label = label
         self.base_url = base_url.rstrip("/")
         self._headers = dict(headers)
-        self._opener: Opener = opener or urllib.request.urlopen
+        self._opener: Opener = opener or rehearsal_egress.urlopen
         self.timeout = timeout
         self._explain = explain
         self._hint = hint or default_hint(label)

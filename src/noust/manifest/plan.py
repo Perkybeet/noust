@@ -43,6 +43,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from noust.client.errors import RemoteError
+from noust.core import rehearsal_egress
 from noust.manifest.schema import (
     AppSpec,
     BackupSpec,
@@ -1047,9 +1048,10 @@ def _plan_env(
         )
         return
     try:
-        answer = reader.transport.patch(
-            f"/apps/{spec.domain}/env", {"set": values, "unset": [], "dry_run": True}
-        )
+        with rehearsal_egress.reading("noust.dry_run"):
+            answer = reader.transport.patch(
+                f"/apps/{spec.domain}/env", {"set": values, "unset": [], "dry_run": True}
+            )
     except RemoteError as exc:
         if exc.code == "elevation_required":
             result.actions.append(

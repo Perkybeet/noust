@@ -2330,6 +2330,18 @@ export const serverText: Catalog<typeof en> = {
       dns_delete: {
         text: "Borraría el registro {type} {name} de la zona {zone} de su proveedor de DNS",
       },
+      request: {
+        text: "Enviaría una petición {method} a {host}",
+      },
+      notify: {
+        text: "Enviaría un aviso por el canal {channel} ({kind})",
+      },
+      cloud_create: {
+        text: "Crearía el servidor {name} en {provider}",
+      },
+      cloud_delete: {
+        text: "Borraría el servidor {server} de {provider}",
+      },
     },
     migrate: {
       app: {
@@ -6322,6 +6334,25 @@ export const serverText: Catalog<typeof en> = {
     health_port_not_here: {
       text: "El puerto {port} no es uno en el que responda {domain}",
       hint: "La comprobación de arranque pregunta a la propia aplicación: arráncala antes, o publica el puerto en su fichero de Compose. Un administrador de este servidor puede usar cualquier otro.",
+    },
+  },
+  rehearsal: {
+    remote: {
+      planned: {
+        text: "Simulación: {server} ha dicho arriba qué haría {operation}; no se ha enviado nada que lo cambie",
+      },
+      no_plan: {
+        text: "Simulación: {method} {path} no se ha enviado a {server}, y esa llamada no tiene un plan que mostrar en su lugar",
+        hint: "Ejecútalo sin --dry-run para aplicarlo.",
+      },
+      no_plan_on_server: {
+        text: "Simulación: {server} no ha dado un plan para {operation} ({reason}) y no se ha enviado nada que lo cambie",
+        hint: "Un servidor anterior a la 4.3 no tiene planes: actualízalo, o ejecuta la orden sin --dry-run para aplicarla.",
+      },
+    },
+    withheld: {
+      text: "Un ensayo no envía ningún cambio fuera de este servidor: la petición {method} a {host} no se ha enviado",
+      hint: "Ejecútalo sin --dry-run, o aplica la operación en vez de su plan, para enviarla.",
     },
   },
   web: {

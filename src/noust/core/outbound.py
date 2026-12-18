@@ -60,6 +60,8 @@ from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 from urllib.parse import quote, unquote
 
+from noust.core import rehearsal_egress
+
 #: Address family alias.
 IPAddress = ipaddress.IPv4Address | ipaddress.IPv6Address
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
@@ -490,7 +492,7 @@ def judged_opener(
     Returns:
         The opener.
     """
-    opener = urllib.request.OpenerDirector()
+    opener = rehearsal_egress.opener_director()
     for handler in (
         urllib.request.ProxyHandler(),
         urllib.request.UnknownHandler(),

@@ -37,7 +37,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from noust.core import app_source_reach
+from noust.core import app_source_reach, rehearsal_egress
 from noust.core.exceptions import IntegrationError, NoustError
 from noust.core.github_host import configured_host, integration_repository
 from noust.core.runner import CommandRunner, get_runner
@@ -338,11 +338,12 @@ class GitHubApp:
         wanted = {name.lower() for name in repositories}
         # Names only: GitHub takes the repositories of the installation's own account.
         names = [github_repository_parts(full)[1] for full in repositories]
-        answer = self.app_request(
-            "POST",
-            f"/app/installations/{int(installation_id)}/access_tokens",
-            {"repositories": names, "permissions": dict(permissions)},
-        )
+        with rehearsal_egress.reading("github.installation_token"):
+            answer = self.app_request(
+                "POST",
+                f"/app/installations/{int(installation_id)}/access_tokens",
+                {"repositories": names, "permissions": dict(permissions)},
+            )
         data = answer if isinstance(answer, dict) else {}
         token = data.get("token")
         if not isinstance(token, str) or not token:
@@ -478,9 +479,10 @@ class InstallationTokens:
             cached = self._cache.get(key)
             if cached is not None and now < cached.refresh_at:
                 return cached.token
-            answer = app.app_request(
-                "POST", f"/app/installations/{int(installation_id)}/access_tokens"
-            )
+            with rehearsal_egress.reading("github.installation_token"):
+                answer = app.app_request(
+                    "POST", f"/app/installations/{int(installation_id)}/access_tokens"
+                )
             token = answer.get("token") if isinstance(answer, dict) else None
             if not isinstance(token, str) or not token:
                 raise IntegrationError(

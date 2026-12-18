@@ -38,6 +38,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 
 from noust import __version__
+from noust.core import rehearsal_egress
 from noust.core.accounts.oidc_model import check_endpoint_url
 from noust.core.exceptions import IntegrationError, ValidationError
 from noust.core.secrets import SecretStore
@@ -105,7 +106,7 @@ class SecretHttp:
 
     def __init__(self, *, timeout: float = REQUEST_TIMEOUT, opener: Opener | None = None) -> None:
         self.timeout = timeout
-        self._opener: Opener = opener or urllib.request.build_opener(_NoRedirects).open
+        self._opener: Opener = opener or rehearsal_egress.build_opener(_NoRedirects).open
 
     def request(
         self,
@@ -382,12 +383,13 @@ class InfisicalProvider(SecretProvider):
         client_id = str(self.config.settings.get("client_id") or "")
         if not client_id:
             return self._token
-        answer = self.http.request(
-            "POST",
-            f"{self.base}/api/v1/auth/universal-auth/login",
-            body={"clientId": client_id, "clientSecret": self._token},
-            what=what,
-        )
+        with rehearsal_egress.reading("infisical.login"):
+            answer = self.http.request(
+                "POST",
+                f"{self.base}/api/v1/auth/universal-auth/login",
+                body={"clientId": client_id, "clientSecret": self._token},
+                what=what,
+            )
         token = answer.get("accessToken")
         if not isinstance(token, str) or not token:
             raise SecretProviderError(f"Infisical did not log in for {what}")

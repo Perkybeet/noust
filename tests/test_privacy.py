@@ -132,6 +132,11 @@ CLIENTS: dict[str, tuple[str, str]] = {
         RELEASE,
         "the newest version, from GitHub, PyPI and the package repository this installation upgrades from",
     ),
+    "core/rehearsal_egress.py": (
+        OPERATOR,
+        "none of its own: the opener every other client here is built on, which keeps a change "
+        "from leaving a rehearsal",
+    ),
     "core/variables/providers.py": (
         OPERATOR,
         "the secret managers an application's variables refer to",

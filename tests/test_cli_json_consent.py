@@ -197,16 +197,16 @@ def test_a_dry_run_is_the_other_way_to_look(monkeypatch: pytest.MonkeyPatch) -> 
     assert ran == ["ran"]
 
 
-def test_a_dry_run_is_no_way_to_look_at_a_call_to_another_server(
+def test_a_dry_run_of_a_call_to_another_server_asks_nothing_because_it_sends_no_change(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``manifest apply`` calls a server's API, which ``--dry-run`` does not rehearse."""
+    """``manifest apply`` calls a server's API; under ``--dry-run`` the client sends it no change."""
     command = dict(ASKING)["manifest apply"]
     ctx = _context_for("manifest apply")
     ctx.ensure_object(Context).dry_run = True
 
     assert isinstance(command, NoustCommand)
-    assert command.consent_missing(ctx) == "--yes"
+    assert command.consent_missing(ctx) is None
 
 
 def test_a_command_that_only_reads_in_this_form_is_not_refused() -> None:

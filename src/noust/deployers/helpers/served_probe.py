@@ -20,7 +20,7 @@ import http.client
 import socket
 from collections.abc import Callable
 
-from noust.core import tls_policy
+from noust.core import rehearsal_egress, tls_policy
 
 #: The web server's TLS port on this machine.
 HTTPS_PORT = 443
@@ -54,6 +54,7 @@ def request_https(
     context = tls_policy.loopback_client_context()
     with socket.create_connection(("127.0.0.1", port), timeout=timeout) as raw:
         with context.wrap_socket(raw, server_hostname=domain) as wrapped:
+            rehearsal_egress.admit(method, f"https://{domain}{path}")
             connection = http.client.HTTPConnection(domain, timeout=timeout)
             connection.sock = wrapped
             connection.request(method, path, headers={"Host": domain})

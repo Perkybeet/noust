@@ -48,7 +48,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from noust import __version__
-from noust.core import outbound
+from noust.core import outbound, rehearsal_egress
 from noust.core.exceptions import IntegrationError, ValidationError
 from noust.core.secret_detection import mask_secret_shapes
 from noust.core.server_text import ServerText, say
@@ -1288,6 +1288,7 @@ class _Exchange:
             headers["Content-Type"] = "application/json"
         if client._api_key:
             headers["Authorization"] = f"Bearer {client._api_key}"
+        rehearsal_egress.admit(self._method, client.base_url, reads="assistant.model")
         try:
             connection.request(
                 self._method, endpoint.path(self._tail), body=self._payload, headers=headers

@@ -26,7 +26,11 @@ The convention a client follows:
 
 from __future__ import annotations
 
+import re
+import urllib.parse
+from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any
 
 #: What the OpenAPI operation of a planned operation carries: ``{"method", "path", "operation"}``.
 PLAN_EXTENSION = "x-noust-plan"
@@ -118,3 +122,85 @@ def plan_routes() -> dict[tuple[str, str], str]:
         The routes that are plans, ``(method, path)`` to the key of the operation each plans.
     """
     return {(item.plan_method, item.plan_path): item.key for item in PLANNED}
+
+
+@dataclass(frozen=True)
+class PlanCall:
+    """
+    The plan of one call a client was about to make, by the convention above.
+
+    Attributes:
+        operation: The operation the call is.
+        path: The plan's route, its parameters filled in.
+        body: The plan's body: the call's fields that did not go to the path.
+    """
+
+    operation: PlannedOperation
+    path: str
+    body: dict[str, Any]
+
+
+_PARAMETER = re.compile(r"\{(\w+)\}")
+
+
+def _bind(template: str, path: str) -> dict[str, str] | None:
+    """
+    Args:
+        template: A route as FastAPI reports it (``/api/apps/{domain}/restart``).
+        path: A concrete path (``/api/apps/shop.example.com/restart``).
+
+    Returns:
+        The path's parameters by name, or None when the path is not that route.
+    """
+    wanted, given = template.strip("/").split("/"), path.strip("/").split("/")
+    if len(wanted) != len(given):
+        return None
+    values: dict[str, str] = {}
+    for part, value in zip(wanted, given, strict=True):
+        name = _PARAMETER.fullmatch(part)
+        if name is not None:
+            if not value:
+                return None
+            values[name.group(1)] = urllib.parse.unquote(value)
+        elif part != value:
+            return None
+    return values
+
+
+def plan_for_call(method: str, path: str, fields: Mapping[str, Any] | None) -> PlanCall | None:
+    """
+    Find the plan of a call a client was about to make.
+
+    Args:
+        method: The call's HTTP method.
+        path: Its path below the server, with the ``/api`` prefix and without the query.
+        fields: Its body's fields and its query parameters, by name.
+
+    Returns:
+        The plan to ask instead, or None when the operation has none or a parameter of the plan's
+        path is in neither the call's path nor its fields.
+    """
+    verb = method.upper()
+    given = dict(fields or {})
+    for operation in PLANNED:
+        if operation.method != verb:
+            continue
+        bound = _bind(operation.path, path)
+        if bound is None:
+            continue
+        values = dict(bound)
+        for name in _PARAMETER.findall(operation.plan_path):
+            if name not in values:
+                taken = given.get(name)
+                if not isinstance(taken, str) or not taken:
+                    return None
+                values[name] = taken
+        plan_path = "/".join(
+            urllib.parse.quote(values[name.group(1)], safe="")
+            if (name := _PARAMETER.fullmatch(part)) is not None
+            else part
+            for part in operation.plan_path.split("/")
+        )
+        body = {name: value for name, value in given.items() if name not in values}
+        return PlanCall(operation=operation, path=plan_path, body=body)
+    return None
