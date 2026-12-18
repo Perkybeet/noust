@@ -33,7 +33,7 @@ LOCK_DIR = Path(__file__).with_name("web_stack_locks")
 
 #: The Pythons a list is made for. The copy is made on Ubuntu 22.04 (3.10), Debian 12 and openSUSE
 #: Leap 15.6 (3.11); the others cost a file each and cover a system whose own packages are removed.
-PYTHONS: tuple[str, ...] = ("3.10", "3.11", "3.12", "3.13", "3.14")
+PYTHONS: tuple[str, ...] = ("3.10", "3.11", "3.12", "3.13", "3.14", "3.15")
 
 #: The processors a list covers, as ``uname -m`` says them (the two of ``platforms.py``).
 MACHINES: tuple[str, ...] = ("x86_64", "aarch64")

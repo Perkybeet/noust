@@ -454,7 +454,7 @@ class TestMakingTheCopy:
 
     @pytest.mark.parametrize(
         ("python", "machine"),
-        [("3.9", "x86_64"), ("3.15", "x86_64"), (None, "riscv64"), (None, "ppc64le")],
+        [("3.9", "x86_64"), ("3.16", "x86_64"), (None, "riscv64"), (None, "ppc64le")],
     )
     def test_without_a_list_for_this_python_and_processor_nothing_is_installed_or_made(
         self,
