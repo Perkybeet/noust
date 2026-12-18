@@ -2320,6 +2320,17 @@ export const serverText: Catalog<typeof en> = {
         text: "Elimina las {count} cosas que se eligieron en el plan de la limpieza, cada una a través de la puerta que vuelve a juzgar de quién es. No toca nada más.",
       },
     },
+    outside: {
+      dns_create: {
+        text: "Crearía el registro {type} {name} -> {content} en la zona {zone} de su proveedor de DNS",
+      },
+      dns_update: {
+        text: "Haría que el registro {type} {name} apunte a {content} en la zona {zone} de su proveedor de DNS",
+      },
+      dns_delete: {
+        text: "Borraría el registro {type} {name} de la zona {zone} de su proveedor de DNS",
+      },
+    },
     migrate: {
       app: {
         text: "Pasa {domain} a versiones: la unidad se para mientras se mueve el árbol, la primera versión ({release}) se hace con lo que hay en disco y la aplicación tiene que responder a la comprobación de arranque con la estructura nueva, o todo vuelve a su sitio.",

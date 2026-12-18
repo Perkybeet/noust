@@ -173,3 +173,22 @@ def machine(
 def requested_names(order: tuple[str, ...]) -> list[str]:
     """The ``-d`` arguments of a certbot command."""
     return [order[index + 1] for index, arg in enumerate(order) if arg == "-d"]
+
+
+@pytest.fixture
+def domain_machine(machine: Machine, tmp_path: Path) -> Machine:
+    """The domains machine, with the web server built where it is used, as a real deploy builds it."""
+    backend = replace(
+        NGINX_BACKEND,
+        sites_available=tmp_path / "nginx/sites-available",
+        sites_enabled=tmp_path / "nginx/sites-enabled",
+    )
+
+    def wire(deployer: Any) -> Any:
+        deployer._webserver_manager = lambda: NginxManager(backend=backend)
+        deployer.cert_manager = machine.certs
+        return deployer
+
+    machine.wire = wire  # type: ignore[method-assign]
+    machine.deploy("example.com", layout="releases")
+    return machine

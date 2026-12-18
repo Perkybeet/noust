@@ -247,7 +247,7 @@ def assemble(
         commands=attempt.commands,
         files=attempt.files,
         steps=attempt.steps,
-        findings=tuple(findings),
+        findings=(*findings, *attempt.outside),
         unknown=tuple(unknown),
         needs=PlanNeeds(confirmations=confirmations),
         blocked=blocked,

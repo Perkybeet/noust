@@ -57,6 +57,7 @@ from noust.core.exceptions import (
     RecordConflictError,
     ValidationError,
 )
+from noust.core.fs import is_rehearsal
 from noust.core.permission_catalog import Permission
 from noust.core.store import NoustStore, get_store
 from noust.core.teams import current_scope
@@ -498,7 +499,9 @@ class ManagedDns:
             else:
                 record = self._create(target, provider, managed, kind, name, wanted, proxied, actor)
                 outcome = Ensured.CREATED
-            self.records.add_ref(_row(record), app_domain)
+            # A rehearsal writes no row, so there is none for the application to refer to.
+            if not is_rehearsal():
+                self.records.add_ref(_row(record), app_domain)
         audit.record(
             "dns.record",
             target=f"dns:{target.account.name}",

@@ -2626,6 +2626,9 @@ CATALOG: dict[str, str] = {
         "Removes the {count} things that were chosen from the plan of the cleanup, each through the "
         "gate that judges whose it is once more. It touches nothing else."
     ),
+    "plans.outside.dns_create": "Would create the {type} record {name} -> {content} in the zone {zone} at its DNS provider",
+    "plans.outside.dns_update": "Would point the {type} record {name} at {content} in the zone {zone} at its DNS provider",
+    "plans.outside.dns_delete": "Would delete the {type} record {name} in the zone {zone} at its DNS provider",
     "plans.migrate.app": (
         "Moves {domain} onto releases: the unit is stopped while the tree moves, the first release "
         "({release}) is made from what is on disk, and the application must answer the health "

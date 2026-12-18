@@ -480,6 +480,15 @@ class DryRunFileSystem(FileSystem):
         self._on_skip = on_skip
         self.skipped: list[str] = []
 
+    def skip(self, description: str) -> None:
+        """
+        Record a change a real run would have made that is not a file: one outside this server.
+
+        Args:
+            description: What would have happened.
+        """
+        self._skip(description)
+
     def _skip(self, description: str) -> None:
         """
         Record a change that a real run would have made.
@@ -642,3 +651,27 @@ def is_rehearsal() -> bool:
         True when a rehearsing filesystem is installed.
     """
     return isinstance(get_fs(), DryRunFileSystem)
+
+
+def withhold_outside(said: object, description: str) -> bool:
+    """
+    Keep a change outside this server from being made while this is a rehearsal.
+
+    What a client of another service changes there (a DNS record) passes neither the runner nor
+    the filesystem. The client asks this first, and when the answer is True it does not send the
+    change: a plan is told of it, and ``--dry-run`` says it as it says a command it did not run.
+
+    Args:
+        said: What would change, as a :class:`~noust.core.server_text.ServerText`, for a plan.
+        description: The same in English, for ``--dry-run``.
+
+    Returns:
+        True when this is a rehearsal and the change must not be sent.
+    """
+    if not is_rehearsal():
+        return False
+    if not rehearsal_scope.note_outside(said):
+        filesystem = get_fs()
+        if isinstance(filesystem, DryRunFileSystem):
+            filesystem.skip(description)
+    return True

@@ -2331,6 +2331,17 @@ export const serverText = {
         text: "Removes the {count} things that were chosen from the plan of the cleanup, each through the gate that judges whose it is once more. It touches nothing else.",
       },
     },
+    outside: {
+      dns_create: {
+        text: "Would create the {type} record {name} -> {content} in the zone {zone} at its DNS provider",
+      },
+      dns_update: {
+        text: "Would point the {type} record {name} at {content} in the zone {zone} at its DNS provider",
+      },
+      dns_delete: {
+        text: "Would delete the {type} record {name} in the zone {zone} at its DNS provider",
+      },
+    },
     migrate: {
       app: {
         text: "Moves {domain} onto releases: the unit is stopped while the tree moves, the first release ({release}) is made from what is on disk, and the application must answer the startup check on the new layout, or everything is put back.",

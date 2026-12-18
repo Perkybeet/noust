@@ -99,7 +99,10 @@ one module, `CommandRunner`, and the test suite fails if any other module import
   seam that a rehearsal swaps out the same way,
   the console's own state included: a rehearsed `noust token create` or `noust sessions revoke`
   reads the real key and session database and writes neither, and on a fresh machine creates
-  no `/etc/noust` at all.
+  no `/etc/noust` at all. A DNS provider is the one service outside the server a rehearsal
+  holds back in the same way: every provider's changes are wrapped where the provider is
+  defined (`noust.managers.dns.provider`), so a plan or `--dry-run` reads its records and
+  creates, changes and deletes none, whoever asks for it.
 
 Cron jobs follow the same rule: a job's command is split like a POSIX shell would split it
 and run without a shell, so pipes, `&&` and globs are inert text. Write `/bin/sh -c "..."`
