@@ -108,6 +108,8 @@ class HealthReport:
             version of (D-15); informational, an old recipe is a choice.
         unit_commands: The units Noust wrote whose command systemd runs as root whatever account
             they name; None when there is none.
+        root_tasks: The scheduled tasks run as root that load their application's variables;
+            None when there is none.
         names: What still has a name from before 4.0 and waits for the operator: a token a
             script still signs in with, a repository's overrides file, a site that names an
             upstream. Warnings only, each with what to change.
@@ -136,6 +138,7 @@ class HealthReport:
     security: HealthCheck | None = None
     accounts: HealthCheck | None = None
     unit_commands: HealthCheck | None = None
+    root_tasks: HealthCheck | None = None
     recipes: HealthCheck | None = None
     names: HealthCheck | None = None
     descriptors: HealthCheck | None = None
@@ -160,6 +163,7 @@ class HealthReport:
                 self.compose,
                 self.accounts,
                 self.unit_commands,
+                self.root_tasks,
                 self.names,
                 self.console_packages,
                 self.updates,
@@ -822,6 +826,32 @@ def _check_unit_commands(warnings: list[str]) -> HealthCheck | None:
     )
 
 
+def _check_root_tasks(warnings: list[str]) -> HealthCheck | None:
+    """
+    Name the scheduled tasks that run as root with their application's variables.
+
+    Args:
+        warnings: Warning list to append one sentence per task to.
+
+    Returns:
+        The check, or None when there is none.
+    """
+    from noust.managers.cron_manager import CronManager
+
+    found = CronManager().root_tasks_loading_variables()
+    if not found:
+        return None
+    warnings.extend(
+        f"The task {name} runs as root and loads its application's .env and variables, which the "
+        "application writes itself. Edit it and save it again, in the console or with noust cron "
+        "create and the same name: a task run as root is now written without them"
+        for name in found
+    )
+    return HealthCheck(
+        "Root tasks", f"{len(found)} task(s) run as root with an application's variables", "warning"
+    )
+
+
 def _check_names(warnings: list[str]) -> HealthCheck | None:
     """
     Name what only the operator can finish of the renaming of 4.0.
@@ -1079,6 +1109,7 @@ def collect_health_report(
     compose_stacks = _check_compose_stacks(warnings)
     accounts = _check_accounts(warnings)
     unit_commands = _check_unit_commands(warnings)
+    root_tasks = _check_root_tasks(warnings)
     names = _check_names(warnings)
     console_packages = _check_console_packages(warnings)
     updates = _check_updates()
@@ -1101,6 +1132,7 @@ def collect_health_report(
         compose=compose_stacks,
         accounts=accounts,
         unit_commands=unit_commands,
+        root_tasks=root_tasks,
         names=names,
         updates=updates,
         recipes=recipes,

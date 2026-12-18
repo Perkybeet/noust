@@ -301,3 +301,65 @@ class TestOneAnswerForTheToolsOfAnApplication:
 
     def test_an_application_with_neither_has_none(self, tmp_path: Path) -> None:
         assert app_run_environment.tool_directories(tmp_path) == []
+
+
+class TestATaskRunAsRootLoadsNothingOfTheApplication:
+    """Whoever chooses root for a task does not give root to the application, which writes its .env."""
+
+    def test_no_file_no_variable_and_no_tool_of_the_application(
+        self, runner: FakeRunner, systemd_dir: Path, store: NoustStore, unit: None, root: Path
+    ) -> None:
+        CronManager().create_job(job(user="root", command="true"))
+
+        text = service_text(systemd_dir)
+
+        assert "User=root\n" in text
+        assert "EnvironmentFile=" not in text
+        assert "Environment=" not in text
+        assert str(root) not in text.split("ExecStart=", 1)[1].splitlines()[0]
+
+    def test_root_is_its_uid_not_its_name(
+        self, runner: FakeRunner, systemd_dir: Path, store: NoustStore, unit: None
+    ) -> None:
+        CronManager().create_job(job(user="0", command="true"))
+
+        assert "EnvironmentFile=" not in service_text(systemd_dir)
+
+    def test_an_application_that_runs_as_root_itself_keeps_them(
+        self,
+        runner: FakeRunner,
+        systemd_dir: Path,
+        store: NoustStore,
+        unit: None,
+        root: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Its task gives it nothing it does not have: what it had before is kept."""
+        monkeypatch.setattr(
+            "noust.managers.cron_manager.service_account_for", lambda *_a: ("root", "root")
+        )
+
+        CronManager().create_job(job(user="root"))
+
+        assert f"EnvironmentFile=-{root}/shared/.env" in service_text(systemd_dir)
+        assert CronManager().root_tasks_loading_variables() == []
+
+    def test_one_written_before_is_named_until_it_is_written_again(
+        self, runner: FakeRunner, systemd_dir: Path, store: NoustStore, unit: None, root: Path
+    ) -> None:
+        from noust.managers import health
+
+        CronManager().create_job(job())
+        before = service_text(systemd_dir).replace("User=", "User=root\n# was ", 1)
+        (systemd_dir / "noust-cron-cleanup.service").write_text(before)
+        warnings: list[str] = []
+
+        assert CronManager().root_tasks_loading_variables() == ["cleanup"]
+        check = health._check_root_tasks(warnings)
+        assert check is not None and check.status == "warning"
+        assert "cleanup" in warnings[0]
+
+        CronManager().create_job(job(user="root", command="true"))
+
+        assert CronManager().root_tasks_loading_variables() == []
+        assert health._check_root_tasks([]) is None

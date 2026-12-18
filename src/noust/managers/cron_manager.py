@@ -50,6 +50,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import logging
+import pwd
 import re
 import shlex
 import shutil
@@ -610,7 +611,11 @@ class CronManager:
         # must be refused before anything is written. A command in a container
         # is the container's to find; one of an application on this server is
         # found among the application's own tools first, as it will run.
-        environment = self._run_environment(app_domain) if service is None and app_domain else None
+        environment = (
+            self._run_environment(app_domain)
+            if service is None and app_domain and _loads_app_variables(job.user, app_domain)
+            else None
+        )
         self.parse_command(
             job.command,
             resolve=service is None,
@@ -920,9 +925,11 @@ class CronManager:
             context = self._compose_context(job.app_domain or "", job.service)
             argv = [*context.prefix, *self.parse_command(job.command, resolve=False)]
             environment = context.environment
-        elif job.app_domain:
+        elif job.app_domain and _loads_app_variables(job.user, job.app_domain):
             # What the application's own unit gives its process, so a task of it runs with its
-            # .env and its virtual environment or pinned runtime (item 150).
+            # .env and its virtual environment or pinned runtime (item 150). Not a task run as
+            # root of an application that is not: whoever chose root for it did not give root to
+            # the application, which writes its .env and its tools itself.
             run = self._run_environment(job.app_domain)
             argv = self.parse_command(job.command, search_path=run.path)
             environment = run.variables
@@ -1570,6 +1577,37 @@ class CronManager:
             "",
         )
 
+    def root_tasks_loading_variables(self) -> list[str]:
+        """
+        Name the tasks that run as root and load their application's variables, as before 4.4.
+
+        Returns:
+            Their names; writing a task again (``noust cron create`` with the same name) gives it
+            none of them.
+        """
+        found: list[str] = []
+        for path in sorted(self.SYSTEMD_DIR.glob(f"{UNIT_PREFIX}*.service")):
+            try:
+                text = path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            lines = text.splitlines()
+            said = {
+                line.partition(":")[0]: line.partition(":")[2].strip()
+                for line in lines
+                if line.startswith(("# Application:", "# Service:"))
+            }
+            account = next((ln[len("User=") :] for ln in lines if ln.startswith("User=")), "")
+            if (
+                paths.carries_unit_marker(text)
+                and "# Application" in said
+                and "# Service" not in said
+                and not _loads_app_variables(account, said["# Application"])
+                and any(line.startswith(("EnvironmentFile=", "Environment=")) for line in lines)
+            ):
+                found.append(path.name[len(UNIT_PREFIX) : -len(".service")])
+        return found
+
     def _environment_files_of(self, name: str) -> list[str]:
         """
         Read the files a task's unit loads.
@@ -2141,3 +2179,40 @@ def move_settle_hooks_at_start() -> None:
         return
     if moved:
         _log.info("One-time tasks now settled from a unit of their own: %s", ", ".join(moved))
+
+
+def _is_root(account: str) -> bool:
+    """
+    Tell whether an account is root, by its uid and not its name.
+
+    Args:
+        account: A name or a uid, as ``User=`` takes it.
+
+    Returns:
+        True for uid 0.
+    """
+    account = account.strip()
+    if account.isdigit():
+        return int(account) == 0
+    try:
+        return pwd.getpwnam(account).pw_uid == 0
+    except KeyError:
+        return account == "root"
+
+
+def _loads_app_variables(user: str | None, app_domain: str) -> bool:
+    """
+    Tell whether a task of an application is given the application's variables.
+
+    A task run as root of an application that does not run as root is not: whoever chose root for
+    it did not choose to give root to the application, which writes its ``.env`` itself.
+
+    Args:
+        user: The task's account; empty for the application's.
+        app_domain: The application.
+
+    Returns:
+        False for that task alone.
+    """
+    own = service_account_for(app_domain.strip(), Config())[0]
+    return not _is_root((user or "").strip() or own) or _is_root(own)
