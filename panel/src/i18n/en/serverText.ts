@@ -5938,6 +5938,22 @@ export const serverText = {
     external_network: {
       text: "{who} uses the network {name}, which this stack does not make: it joins the stack to whatever else is on that network",
     },
+    preview_no_port: {
+      text: "A preview needs a port to publish the stack on",
+      hint: "Previews are given one when they are created; this one has none recorded. Remove it and make it again.",
+    },
+    preview_copy_taken: {
+      text: "{name} is in the repository, so a preview cannot write its own compose file",
+      hint: "Noust writes the compose file a preview runs beside the original, with this name. Rename or remove the file in the repository.",
+    },
+    preview_composed: {
+      text: "A preview cannot be made of a compose file that includes or extends another file: what the other file brings (its services, their ports, names and mounts) is not in the document Noust makes the preview's own",
+      hint: "Write the services in the compose file itself, or deploy this stack without previews.",
+    },
+    preview_unresolved: {
+      text: "{domain} was not started: a preview runs with its mounts taken from what Docker Compose resolves its compose file to with the preview's variables, and Compose could not resolve it ({problem})",
+      hint: "Give every variable the compose file uses a value for the preview (its variables are copied from its original's), then build it again: {command}",
+    },
     paths_unresolved: {
       text: "the compose file names paths of this server through variables and Docker Compose could not resolve the stack ({problem}): where they lead cannot be judged",
     },

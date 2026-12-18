@@ -1461,62 +1461,10 @@ class DockerComposeDeployer(AppDeployer):
         )
 
     def _isolated_for_preview(self, original: Path) -> Path:
-        """
-        Write the copy of the compose file a preview runs, and return its path.
-
-        The copy is made again at every deploy and update, from the original as
-        the branch has it now, so a push that changes the compose file reaches
-        the preview. It sits beside the original, because the paths in a
-        compose file are relative to the file. A file by that name that is not
-        ours, or a link, is the repository's and is never written over.
-
-        Args:
-            original: The repository's compose file.
-
-        Returns:
-            The path of the copy.
-
-        Raises:
-            DeploymentError: The stack cannot run beside its original, no port
-                was given to publish it on, or the name of the copy is taken.
-        """
-        if self.port is None:
-            app = self.store.get_app(self.domain)
-            self.port = app.port if app is not None else None
-        if self.port is None:
-            raise DeploymentError(
-                "A preview needs a port to publish the stack on",
-                details="Previews are given one when they are created; this one has none "
-                "recorded. Remove it and make it again.",
-            )
+        """Write the copy of the compose file a preview runs, from what Compose resolves now if it can."""
+        model, _unresolved = compose_preview.resolve_original(self, original)
         document = self._load_compose_document_at(original)
-        isolated = compose_preview.isolate(
-            document,
-            port=self.port,
-            app_path=self.app_path,
-            compose_dir=original.parent,
-        )
-        relative = original.relative_to(self.app_path).as_posix()
-        target = self.app_path / compose_preview.derived_name(relative)
-        if target.is_symlink() or (
-            target.exists()
-            and compose_preview.original_of(target.read_text(encoding="utf-8", errors="replace"))
-            is None
-        ):
-            raise DeploymentError(
-                f"{target.name} is in the repository, so a preview cannot write its own compose file",
-                details="Noust writes the compose file a preview runs beside the original, with "
-                "this name. Rename or remove the file in the repository.",
-            )
-        self.fs.write_text(
-            target, compose_preview.render(isolated, domain=self.domain, original=relative)
-        )
-        self.logger.substep(f"Preview of {self.preview_parent}: running {target.name}")
-        for change in isolated.changes:
-            self.logger.substep(f"  {change}")
-        for warning in isolated.warnings:
-            self.logger.warning(f"Compose: {warning}")
-        return compose_file_in(self.app_path, target.relative_to(self.app_path).as_posix())
+        return compose_preview.write_for(self, original, document, model=model)
 
     def _load_compose_document_at(self, path: Path) -> Any:
         """
@@ -1668,8 +1616,11 @@ class DockerComposeDeployer(AppDeployer):
 
     def _check_final_privileges(self) -> None:
         """Judge the model Compose resolves once the stack's own ``.env`` is written: what will run."""
+        if self.preview_parent is not None:
+            # Its mounts lead where its variables say only now (compose_preview.isolate_resolved).
+            self.compose_path = compose_preview.isolate_resolved(self)
         document = self._load_compose_document()
-        if document is not None and self.preview_parent is None:
+        if document is not None:
             self._check_host_privileges(document, final=True, record=self._acceptance_source)
 
     def _refusals_in(self, document: Any, *, resolve: bool = False) -> list[str]:

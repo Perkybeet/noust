@@ -5927,6 +5927,22 @@ export const serverText: Catalog<typeof en> = {
     external_network: {
       text: "{who}: usa la red {name}, que esta pila no crea: la une a todo lo demás que haya en esa red",
     },
+    preview_no_port: {
+      text: "Una vista previa necesita un puerto en el que publicar la pila",
+      hint: "A las vistas previas se les da uno al crearlas, y esta no tiene ninguno guardado. Elimínala y vuelve a crearla.",
+    },
+    preview_copy_taken: {
+      text: "{name} está en el repositorio, así que una vista previa no puede escribir su propio archivo compose",
+      hint: "Noust escribe el archivo compose que ejecuta una vista previa junto al original, con este nombre. Cambia el nombre del archivo del repositorio o elimínalo.",
+    },
+    preview_composed: {
+      text: "No se puede hacer una vista previa de un archivo compose que incluye o extiende otro archivo: lo que aporta el otro archivo (sus servicios, sus puertos, nombres y montajes) no está en el documento que Noust hace propio de la vista previa",
+      hint: "Escribe los servicios en el propio archivo compose, o despliega esta pila sin vistas previas.",
+    },
+    preview_unresolved: {
+      text: "{domain} no se ha arrancado: una vista previa monta lo que resulta de resolver su archivo compose con las variables de la vista previa, y Docker Compose no ha podido resolverlo ({problem})",
+      hint: "Da un valor para la vista previa a cada variable que use el archivo compose (sus variables se copian de las del original) y vuelve a construirla: {command}",
+    },
     paths_unresolved: {
       text: "el archivo compose nombra rutas de este servidor mediante variables y Docker Compose no pudo resolver la pila ({problem}): no se puede juzgar adónde llevan",
     },
