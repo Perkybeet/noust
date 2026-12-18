@@ -290,9 +290,9 @@ def test_explain_is_read_only_and_parsed(console: QueryConsole, sql_runner: SqlR
     assert result.plan[0]["Plan"]["Node Type"] == "Seq Scan"
     call = sql_runner.calls_carrying("EXPLAIN (FORMAT JSON)")[-1]
     assert call[0] == "psql" and "-U" in call
-    assert ["BEGIN READ ONLY", "COMMIT"] == [call[i + 1] for i, a in enumerate(call) if a == "-c"][
-        ::2
-    ]
+    assert ["BEGIN READ ONLY", "ROLLBACK"] == [
+        call[i + 1] for i, a in enumerate(call) if a == "-c"
+    ][::2]
 
 
 def test_explain_analyze_runs_as_the_superuser_and_rolls_back(

@@ -1351,7 +1351,7 @@ class TestReadOnlyEnforcement:
 
         sent = _command_strings(runner.calls[-1])
         assert sent[0] == "BEGIN READ ONLY"
-        assert sent[-1] == "COMMIT"
+        assert sent[-1] == "ROLLBACK"
 
     def test_postgres_does_not_wrap_a_write(self, postgres, runner):
         runner.script(["runuser", "-u", "postgres", "--", "psql"], stdout="1\n")
@@ -1431,7 +1431,7 @@ class TestStructuredQuery:
         postgres.execute_query_structured(database="app", query="SELECT 1", read_only=True)
 
         sent = _command_strings(runner.calls[-1])
-        assert sent == ["BEGIN READ ONLY", "SELECT 1", "COMMIT"]
+        assert sent == ["BEGIN READ ONLY", "SELECT 1", "ROLLBACK"]
         # Signed in as the read-only role, not a superuser session that
         # switched roles: see tests/test_database_console_injection.py.
         assert runner.calls[-1][0] == "psql"

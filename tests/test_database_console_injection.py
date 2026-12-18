@@ -236,7 +236,7 @@ class TestPsqlNeverParsesTheConsoleText:
         run(database="app", query="SELECT n FROM t", read_only=True)
 
         (call,) = _psql_console_calls(runner)
-        assert _command_strings(call) == ["BEGIN READ ONLY", "SELECT n FROM t", "COMMIT"]
+        assert _command_strings(call) == ["BEGIN READ ONLY", "SELECT n FROM t", "ROLLBACK"]
         assert "-q" in call
 
     @pytest.mark.parametrize("structured", [True, False])
@@ -534,7 +534,7 @@ class TestPostgresReadModeSignsInAsTheRole:
         assert call[call.index("-d") + 1] == "app"
         # Never prompt, never read psqlrc, stop at the first error.
         assert {"-w", "-X", "ON_ERROR_STOP=1"} <= set(call)
-        assert _command_strings(call) == ["BEGIN READ ONLY", "SELECT n FROM t", "COMMIT"]
+        assert _command_strings(call) == ["BEGIN READ ONLY", "SELECT n FROM t", "ROLLBACK"]
 
     def test_the_password_travels_in_the_environment_only(self, read_only_postgres, console_runner):
         read_only_postgres.execute_query(database="app", query="SELECT 1", read_only=True)

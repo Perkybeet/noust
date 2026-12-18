@@ -58,7 +58,7 @@ from noust.core.exceptions import (
 )
 from noust.core.fs import FileSystem, is_rehearsal
 from noust.core.runner import CommandResult, CommandRunner, runuser_prefix
-from noust.managers.database import flavours, pg_hba
+from noust.managers.database import flavours, pg_hba, read_transaction
 from noust.managers.database.base import (
     BACKUP_DIR_MODE,
     DEFAULT_STRUCTURED_ROW_CAP,
@@ -1960,9 +1960,10 @@ class PostgresManager(BaseDatabaseManager):
         Read mode never touches the superuser session. It signs in over TCP
         to :data:`READ_ONLY_HOST` as ``noust_ro_<database>``, a role that is
         not a superuser and holds only ``CONNECT``, ``USAGE`` and ``SELECT``,
-        and runs the statement in a read-only transaction, one ``-c`` per
+        and runs the statement in a read-only transaction that is rolled back
+        (:mod:`~noust.managers.database.read_transaction`), one ``-c`` per
         statement (psql before 15 prints only the last result of a
-        multi-statement ``-c``, which would be COMMIT's empty one). An earlier
+        multi-statement ``-c``, which would be ROLLBACK's empty one). An earlier
         build connected as the superuser and ran ``SET ROLE`` first, which
         is no limit at all: the session user is still a superuser, so
         ``SELECT set_config('role', 'postgres', true), query_to_xml('select
@@ -2007,10 +2008,8 @@ class PostgresManager(BaseDatabaseManager):
                 user=self.SUPERUSER,
             )
 
-        tail = [
-            arg for command in ("BEGIN READ ONLY", statement, "COMMIT") for arg in ("-c", command)
-        ]
-        # -q drops the BEGIN/COMMIT status lines the wrapper would otherwise
+        tail = read_transaction.pg_commands(statement)
+        # -q drops the BEGIN/ROLLBACK status lines the wrapper would otherwise
         # print around the rows (--csv carries its own).
         return self._read_only_exec(
             database, [*([] if csv else ["-q"]), *tail], csv=csv, timeout_s=timeout_s
@@ -2341,7 +2340,7 @@ class PostgresManager(BaseDatabaseManager):
         """
         tail = ["-q", "-f", "-"]
         if read_only:
-            script = f"BEGIN READ ONLY;\n{sql.rstrip().rstrip(';')};\nCOMMIT;\n"
+            script = read_transaction.pg_script(sql)
             result = self._read_only_exec(
                 database, tail, csv=False, timeout_s=timeout_s, input=script, reuse=True
             )
@@ -2403,7 +2402,7 @@ class PostgresManager(BaseDatabaseManager):
             explained = f"EXPLAIN (FORMAT JSON) {checked}"
             result = self._read_only_exec(
                 database,
-                ["-q", "-c", "BEGIN READ ONLY", "-c", explained, "-c", "COMMIT"],
+                ["-q", *read_transaction.pg_commands(explained)],
                 csv=False,
                 timeout_s=timeout_s,
                 reuse=True,

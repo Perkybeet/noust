@@ -37,6 +37,7 @@ from typing import Any
 from noust.central import RoleError, is_hub
 from noust.core.audit.sanitize import scrub_statement
 from noust.core.exceptions import DatabaseError, DatabaseQueryError, ValidationError
+from noust.managers.database import read_transaction
 from noust.managers.database.base import NAME_PATTERN, BaseDatabaseManager
 from noust.managers.database.dialects import MySQLDialect, PostgresDialect, load_json
 from noust.managers.database.instances import engine_of
@@ -412,7 +413,7 @@ def _read_only(sql: str) -> str:
     Returns:
         It inside a read-only transaction, for the superuser session.
     """
-    return f"BEGIN READ ONLY;\n{sql};\nCOMMIT;\n"
+    return read_transaction.pg_script(sql)
 
 
 def _mysql_state() -> str:

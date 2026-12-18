@@ -442,7 +442,7 @@ class TestPostgresReadOnlyRole:
         # switch back (set_config('role', ...)): the login is the role.
         call = runner.calls[-1]
         sent = [call[i + 1] for i, arg in enumerate(call[:-1]) if arg == "-c"]
-        assert sent == ["BEGIN READ ONLY", "SELECT 1", "COMMIT"]
+        assert sent == ["BEGIN READ ONLY", "SELECT 1", "ROLLBACK"]
         assert call[0] == "psql"
         assert call[call.index("-U") + 1] == "noust_ro_shop"
         assert call[call.index("-h") + 1] == "127.0.0.1"
