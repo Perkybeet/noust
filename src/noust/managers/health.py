@@ -708,18 +708,27 @@ def _check_builds(warnings: list[str]) -> HealthCheck:
     Returns:
         The build sandbox check.
     """
+    from noust.core.build_isolation import shared_namespace
     from noust.deployers.helpers import sandbox as build_sandbox
 
     try:
         found = build_sandbox.sandbox_warnings()
         stacks = build_sandbox.compose_warnings()
+        shared = shared_namespace()
     except (NoustError, OSError, sqlite3.Error) as exc:
         return HealthCheck("Build sandbox", f"Could not check: {exc}", "warning")
-    if not found and not stacks:
+    if not found and not stacks and shared is None:
         return HealthCheck("Build sandbox", "Every build runs in the sandbox", "ok")
     warnings.extend(found.values())
     warnings.extend(stacks.values())
     said = []
+    if shared is not None:
+        warnings.append(
+            "The last build had no user namespace of its own, so builds of different applications "
+            f"run one at a time ({shared}): allow user namespaces (user.max_user_namespaces) for "
+            "them to run together, each out of the others' sight"
+        )
+        said.append("builds run one at a time")
     if found:
         said.append(f"{len(found)} application(s) build as root")
     if stacks:

@@ -276,6 +276,26 @@ def _env_loader_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.fixture(autouse=True)
+def builds_isolated_until_checked(monkeypatch: pytest.MonkeyPatch, _env_loader_dir: Path) -> None:
+    """
+    Start every test with builds in a user namespace of their own, the record of a check aside.
+
+    What a build's check found is process-wide (``noust.core.build_isolation``): a test whose
+    runner fails the check would otherwise leave every later test of its worker without the
+    property and waiting on a lock.
+
+    Args:
+        monkeypatch: Patching helper, scoped to the test.
+        _env_loader_dir: A directory of the suite's own.
+    """
+    monkeypatch.setattr("noust.core.build_isolation._isolated", True)
+    monkeypatch.setattr(
+        "noust.core.paths.BUILD_ISOLATION_FILE", _env_loader_dir / "build-isolation"
+    )
+    monkeypatch.setattr("noust.core.paths.BUILD_LOCK_FILE", _env_loader_dir / "noust-builds.lock")
+
+
+@pytest.fixture(autouse=True)
 def env_loader_outside_the_machine(monkeypatch: pytest.MonkeyPatch, _env_loader_dir: Path) -> None:
     """
     Keep a unit written with an application's .env from writing its loader into the machine.

@@ -430,3 +430,66 @@ def scenario_site_serves_only_its_own_tree(sc: Scenario) -> None:
     sc.check(not failures, "; ".join(failures))
     for name in _LINKS_APPS:
         sc.run(f"noust delete {_links_domain(name)} -f", timeout=180, check=False, label="(delete)")
+
+
+#: A build that lasts long enough to meet another, and writes down when it ran and what it saw.
+_SLOW_BUILD = (
+    "sh -c 'date +%s%N > .b-start; sleep 6; ps -eo user,args > .b-ps; date +%s%N > .b-end'"
+)
+
+
+@scenario("builds_without_user_namespaces")
+def scenario_builds_without_user_namespaces(sc: Scenario) -> None:
+    """
+    Two applications build at once: each in a user namespace of its own, or one after the other.
+
+    Run in a server without user namespaces by starting the harness with
+    ``NOUST_IT_DOCKER_ARGS="--security-opt seccomp=<a profile that answers ENOSPC to
+    CLONE_NEWUSER>"`` (what ``user.max_user_namespaces=0`` answers, without changing the
+    machine's setting). Both deployments must succeed; without namespaces their builds must not
+    overlap, and the build's log and ``noust health`` must say why.
+    """
+    shared = sc.run("unshare -U true", check=False, label="unshare -U (as root)").returncode != 0
+    sc.run("noust config set security.allow_private_hosts 127.0.0.1 --list", label="(code host)")
+    names = ("bia", "bib")
+    for name in names:
+        repo = f"/root/fixtures/{name}-build"
+        sc.run(
+            f"rm -rf {repo} && mkdir -p {repo} && cd {repo} && "
+            "git -C /root/fixtures/node-app archive HEAD | tar -x && echo 1 > VERSION && "
+            "python3 - <<'PY'\nimport json\np = json.load(open('package.json'))\n"
+            f"p['scripts']['build'] = {_SLOW_BUILD!r}\n"
+            "json.dump(p, open('package.json', 'w'))\nPY\n"
+            f"git init -q -b main && {GIT_IDENTITY} && git add -A && git commit -qm one",
+            label=f"(fixture repo) {repo}: a build of six seconds",
+        )
+    created = sc.run(
+        " & ".join(
+            f"noust create -d {name}.iso.test -s git://127.0.0.1/{name}-build -t nodejs --no-ssl "
+            f"--layout releases --port {18821 + index} > /tmp/{name}.log 2>&1"
+            for index, name in enumerate(names)
+        )
+        + " & wait; grep -h 'one at a time' /tmp/bia.log /tmp/bib.log; "
+        "for n in bia bib; do d=/var/www/apps/$n-iso-test/current; "
+        "echo $n $(cat $d/.b-start) $(cat $d/.b-end) $(grep -c 'sleep 6' $d/.b-ps); done; "
+        "noust health 2>&1 | grep -i 'one at a time'",
+        timeout=DEPLOY_TIMEOUT * 2,
+        check=False,
+        label="two applications created at once; when each build ran, and how many it saw",
+    )
+    rows = {}
+    for line in created.stdout.splitlines():
+        parts = line.split()
+        if len(parts) == 4 and parts[0] in names:
+            rows[parts[0]] = (int(parts[1]), int(parts[2]), int(parts[3]))
+    sc.check(sorted(rows) == list(names), f"a build did not run: {created.stdout!r}")
+    (a_start, a_end, _), (b_start, b_end, _) = rows["bia"], rows["bib"]
+    overlap = min(a_end, b_end) - max(a_start, b_start)
+    said = created.stdout.count("one at a time")
+    if shared:
+        sc.check(overlap < 0, f"the builds ran together without namespaces: {rows!r}")
+        sc.check(said >= 3, f"the build's log or noust health did not say why: {created.stdout!r}")
+    else:
+        sc.check(said == 0, f"builds were held back with namespaces: {created.stdout!r}")
+    for name in names:
+        sc.run(f"noust delete {name}.iso.test -f", timeout=180, check=False, label="(delete)")

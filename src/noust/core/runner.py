@@ -92,7 +92,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import IO, Any, Literal
 
-from noust.core import paths, rehearsal_scope
+from noust.core import build_isolation, paths, rehearsal_scope
 from noust.core.command_environment import command_environment, switched
 from noust.core.env_reading import copies_for, forget
 from noust.core.exceptions import ConfigError, NoustError
@@ -1600,25 +1600,8 @@ PTY_ENV: dict[str, str] = {"CI": "1", "NO_COLOR": "1", "TERM": "dumb"}
 #: error 97), and every Next.js build calls it.
 SANDBOX_ADDRESS_FAMILIES = "AF_UNIX AF_INET AF_INET6 AF_NETLINK"
 
-#: Level 1 of the build sandbox, each tested against a hostile postinstall (privilege model 5.2);
-#: PrivateUsers keeps two builds, both noust-build, out of each other's /proc. systemd 249 and up.
-_STRICT_PROPERTIES: tuple[str, ...] = (
-    "PrivateUsers=yes",
-    "PrivateDevices=yes",
-    "ProtectSystem=strict",
-    "ProtectKernelTunables=yes",
-    "ProtectKernelModules=yes",
-    "ProtectKernelLogs=yes",
-    "ProtectControlGroups=yes",
-    "ProtectClock=yes",
-    "ProtectHostname=yes",
-    "RestrictSUIDSGID=yes",
-    "RestrictNamespaces=yes",
-    "LockPersonality=yes",
-    "RestrictRealtime=yes",
-    f"RestrictAddressFamilies={SANDBOX_ADDRESS_FAMILIES}",
-    "CapabilityBoundingSet=",
-)
+#: The end of level 1 of the build sandbox; the rest is build_isolation.strict_properties().
+_STRICT_TAIL = (f"RestrictAddressFamilies={SANDBOX_ADDRESS_FAMILIES}", "CapabilityBoundingSet=")
 
 #: Characters a path may hold to be named in a unit property. ``:`` separates
 #: a bind's source from its target, whitespace separates list entries, ``%``
@@ -1732,6 +1715,8 @@ class SandboxSpec:
             on a pseudo-terminal like ``pty``, but keeps the terminal's own
             environment instead of the build mode's ``CI``, ``NO_COLOR`` and
             ``TERM=dumb``.
+        private_users: A user namespace of its own; None as the last build's check found
+            (:mod:`noust.core.build_isolation`, which also makes the build wait for the others).
         name: What the unit is named after (the application), for
             ``systemctl`` and the journal.
     """
@@ -1756,6 +1741,7 @@ class SandboxSpec:
     protect_home: bool = True
     pty: bool = False
     interactive: bool = False
+    private_users: bool | None = None
     name: str = "command"
     #: Filled in by __post_init__: the slug the unit name is built from.
     slug: str = field(default="", init=False)
@@ -2007,7 +1993,7 @@ def sandbox_prefix(
         properties.append(f"WorkingDirectory={_unit_path(workdir, 'the working directory')}")
     properties += ["NoNewPrivileges=yes", "PrivateTmp=yes", "UMask=0022"]
     if spec.strict:
-        properties += list(_STRICT_PROPERTIES)
+        properties += [*build_isolation.strict_properties(spec.private_users), *_STRICT_TAIL]
         if spec.protect_home:
             properties.append("ProtectHome=yes")
         for hidden in spec.hidden_paths:
@@ -3070,7 +3056,9 @@ class SubprocessRunner(CommandRunner):
         # systemd-run itself only talks to the manager; it gets a fixed PATH
         # so it resolves the program where the sandbox will find it.
         client_env = {"PATH": SANDBOX_PATH, "LANG": "C.UTF-8"}
+        turn = None
         try:
+            turn = build_isolation.take_turn(spec, _cancel_event.get())  # until the unit ends
             try:
                 if on_line is None:
                     raw = self._execute(
@@ -3108,6 +3096,7 @@ class SubprocessRunner(CommandRunner):
                 timeout=timeout,
             )
         finally:
+            build_isolation.end_turn(turn)
             forget(env_file)
         _notify_execution(redacted_inner, cwd=cwd, result=result, user=spec.user, sandbox_unit=unit)
         return result

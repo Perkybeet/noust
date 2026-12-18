@@ -45,6 +45,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 import shutil
 import subprocess
 import sys
@@ -277,6 +278,9 @@ def start_container(name: str) -> None:
             "--label",
             RESOURCE_LABEL,
             *(["--memory", CONTAINER_MEMORY] if CONTAINER_MEMORY else []),
+            # Such as a seccomp profile that answers ENOSPC to a new user namespace, as a server
+            # with user.max_user_namespaces=0 does, without changing the machine's own setting.
+            *shlex.split(os.environ.get("NOUST_IT_DOCKER_ARGS", "")),
             "--privileged",
             "--cgroupns=host",
             "-v",

@@ -87,7 +87,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from noust.core import compliance, paths, retired_names
+from noust.core import build_isolation, compliance, paths, retired_names
 from noust.core.exceptions import BuildError, ConfigError, NoustError, ValidationError
 from noust.core.fs import FileSystem, get_fs, is_rehearsal
 from noust.core.logger import Logger
@@ -96,8 +96,8 @@ from noust.core.store import App, NoustStore, get_store
 from noust.core.timeutil import utc_now_iso
 
 #: The account every sandboxed build runs as.
-BUILD_USER = "noust-build"
-BUILD_GROUP = "noust-build"
+BUILD_USER = paths.BUILD_ACCOUNT
+BUILD_GROUP = paths.BUILD_ACCOUNT
 
 #: Application types whose builds do not go through the sandbox: a compose
 #: stack builds inside the Docker daemon.
@@ -1375,23 +1375,44 @@ def _run_self_test(runner: CommandRunner, fs: FileSystem) -> SelfTest:
 
 
 def require_working_sandbox(
-    runner: CommandRunner, domain: str, fs: FileSystem | None = None
+    runner: CommandRunner,
+    domain: str,
+    fs: FileSystem | None = None,
+    logger: Logger | None = None,
 ) -> None:
     """
     Make sure a sandboxed build can run here, and refuse the build otherwise.
 
-    Creates the build account first, then runs the self-test.
+    Creates the build account first, checks whether this build gets a user namespace of its own
+    (each build, since the machine can change between two), then runs the self-test.
 
     Args:
         runner: The runner.
         domain: The application about to build, for the error's advice.
         fs: The filesystem; the process-wide one by default.
+        logger: The build's log, told when the builds run one at a time.
 
     Raises:
         BuildError: The account could not be created or the self-test
             failed. Never falls back to root.
     """
     ensure_build_account(runner)
+    if not is_rehearsal():
+        found = build_isolation.check(
+            runner,
+            SandboxSpec(
+                user=BUILD_USER,
+                group=BUILD_GROUP,
+                inaccessible_paths=protected_paths(),
+                name="isolation-check",
+            ),
+        )
+        if not found.isolated and logger is not None:
+            logger.warning(
+                "This server gives a build no user namespace of its own "
+                f"({found.evidence}), so builds of different applications run one at a time: "
+                "each command waits for the others' to end"
+            )
     outcome = self_test(runner, fs)
     if outcome.passed:
         return

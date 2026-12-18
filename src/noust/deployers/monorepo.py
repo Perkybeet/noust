@@ -631,7 +631,7 @@ class MonorepoDeployer(AppDeployer):
             (build_sandbox.BUILD_USER, build_sandbox.BUILD_GROUP) if released else (user, group)
         )
         if self._sandbox_cache is None:
-            build_sandbox.require_working_sandbox(self.runner, self.domain, self.fs)
+            build_sandbox.require_working_sandbox(self.runner, self.domain, self.fs, self.logger)
             self._sandbox_cache = build_sandbox.ensure_cache_dir(
                 self.app_name, user=builder, group=builder_group, runner=self.runner, fs=self.fs
             )
