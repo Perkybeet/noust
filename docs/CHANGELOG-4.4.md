@@ -62,13 +62,16 @@ both (items 206 and 210).
   download nothing, and `apt upgrade` leaves the copy alone. `noust web install --remove-environment` removes
   it, and so does purging the deb (or removing the last version of the rpm), only a directory that carries Noust's
   marker. Without network or without pip the command stops with the cause and the exact command to run (on openSUSE Leap 15.6, which has no uvicorn package, that is `zypper install python311-pip`; the rpm now recommends pip).
-- **The copy is kept new and says when it is behind** (item 231). `noust web
-  install --renew` makes a new one beside the copy in use, starts the whole console with it in a process of its own
-  and only then changes to it; whatever fails, the copy that was there keeps serving, and a console that does not
-  come back on the new one is restarted on the one before. An update of Noust from the console, the fleet or
-  `noust self-update run` renews it too, and `noust health` and `noust setup doctor` say which packages are behind,
-  with the command. On a server with such a copy Noust asks PyPI once a day for the releases of eight public packages;
-  it is part of the update check, sends nothing of the server and is turned off with `updates.check`
+- **The copy is the list this Noust carries** (item 231). The package carries, for each Python from 3.10 to 3.14
+  on x86_64 and aarch64, the versions of the console's packages with the SHA-256 of their wheels, and pip installs
+  that list and nothing else (`--require-hashes --only-binary :all:`): a file with another hash, a package the list
+  does not pin and a source archive are refused, so the copy carries the signature of the package it came with and
+  nothing is built as root. `noust web install --renew` installs the list beside the copy in use, starts the whole
+  console with it in a process of its own and only then changes to it; whatever fails, the copy that was there keeps
+  serving, and a console that does not come back on the new one is restarted on the one before. An update of Noust
+  from the console, the fleet or `noust self-update run` renews it too, and `noust health` and `noust setup doctor`
+  say when the copy is not the list of the Noust installed, with the command. A new list comes with each release of
+  Noust, and no server asks PyPI by itself whether anything is newer
   ([PLATFORMS.md](PLATFORMS.md#keeping-the-copy-new)).
 - **`noust web install --pip` no longer says "All web dependencies are already installed" over packages that are
   too old**, and a console that cannot run says which package falls short and the one command that mends it
@@ -279,6 +282,16 @@ framework or your own setting turns on, and what it says now tells them apart (i
 - **The Nuxt, Remix, Astro and Next.js examples** lock versions past their advisories, each built and served again.
   The Nuxt one asks for newer `tar` and `minimatch` than its dependencies do.
 - **The Terraform and OpenTofu provider** builds with `golang.org/x/net` 0.64.0.
+
+## How a release is published
+
+- **A release is published only from a signed `vX.Y.Z` tag on `main`.** The first job of the release and of the
+  OBS upload checks, with `main`'s own script and list of signers (`.github/release-signers`), that the tag has that
+  name, is annotated and signed under it by a listed key, and points at a commit `main` contains; every other job
+  waits for it, the manual run of the OBS upload included.
+- **The OBS package is staged in a job that holds no secret**, and only `main`'s publishing scripts run with its
+  password.
+- **Every action of every workflow is pinned by commit**, with its version beside it; a test fails on one that is not.
 
 ## Fixes
 

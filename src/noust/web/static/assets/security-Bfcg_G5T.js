@@ -1,0 +1,1 @@
+import{n as e}from"./MachinePage-Bx8POpJi.js";var t=e;export{t as component};

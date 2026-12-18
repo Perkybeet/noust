@@ -1,0 +1,1 @@
+import{n as e}from"./GatePage-DxHSmM5A.js";import{Ir as t}from"./routes-work-CBXe_VDJ.js";var n=t();function r({session:t,onDone:r}){return(0,n.jsx)(e,{session:t,onDone:r})}export{r as default};

@@ -48,6 +48,7 @@ AREAS: dict[str, str] = {
     "central": "a central as a machine: its role, what it can do, its container image, deploying on it and what it runs on a schedule",
     "assistant": "the built-in assistant: its provider, its limits, what it masks, its token, its conversations and its floor",
     "plans": "what an operation would do before it does it: the rehearsal that makes a plan, the plan of each operation and the list of those that have one",
+    "release": "releases: an application's, kept on disk and activated, and Noust's own, made, checked and published",
 }
 
 

@@ -1,1 +1,0 @@
-import{a as e}from"./SecurityPages-zK4GB2uA.js";var t=e;export{t as component};

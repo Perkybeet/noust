@@ -1,0 +1,1 @@
+import{r as e}from"./SummaryPage-Drwh6c05.js";var t=e;export{t as component};

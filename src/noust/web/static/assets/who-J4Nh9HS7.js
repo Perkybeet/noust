@@ -1,0 +1,1 @@
+import{o as e}from"./data-4FwzCsJa.js";import{g as t}from"./words-Bs-W3sF_.js";function n(n,r,i){return t(n,r)?i(`tasks.you`):n.actor===null?i(`activity.actor.notRecorded`):e(i,n.actor).label}export{n as t};

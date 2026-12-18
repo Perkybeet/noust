@@ -1,1 +1,0 @@
-import{t as e}from"./icons-DFATPlAc.js";import{ja as t,ka as n}from"./routes-CKj3WKLO.js";var r={...n,...t,remove:e.delete,add:e.add};export{r as t};

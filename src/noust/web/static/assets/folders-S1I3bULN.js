@@ -1,0 +1,1 @@
+import{t as e}from"./GeneralSettings-B9kp9AYQ.js";import{Ir as t}from"./routes-work-CBXe_VDJ.js";var n=t();function r(){return(0,n.jsx)(e,{part:`folders`})}export{r as component};

@@ -1,0 +1,1 @@
+import{Ko as e}from"./routes-gJY-1VH4.js";function t(){return e({select:e=>(e.resolvedLocation??e.location).pathname})}function n(e){let t=e.matches.at(-1)?.fullPath??``;return t===`/fleet/$`?e.location.pathname:t}export{t as n,n as t};

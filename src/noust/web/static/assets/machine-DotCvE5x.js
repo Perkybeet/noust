@@ -1,0 +1,1 @@
+import{t as e}from"./SystemTab-CYYXfaeW.js";import{Ir as t}from"./routes-work-CBXe_VDJ.js";var n=t();function r(){return(0,n.jsx)(e,{view:`machine`})}export{r as component};

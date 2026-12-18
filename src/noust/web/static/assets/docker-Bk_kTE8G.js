@@ -1,1 +1,0 @@
-import{r as e}from"./SummaryPage-DDMIfef-.js";var t=e;export{t as component};
