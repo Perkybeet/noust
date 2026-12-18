@@ -15,6 +15,20 @@ import { expect, expectNoA11yViolations, settle, signIn, startConsoleServer, tes
 import type { ConsoleServer } from "./fixtures";
 
 test("the server's verdict stands beside the reasons that make it, each with where it is fixed", async ({ page, consoleServer }) => {
+  // The disk is read behind the first request for the summary, so on a loaded machine the page could draw before it is
+  // known; the page is opened once the summary has it.
+  await expect
+    .poll(
+      async () => {
+        const response = await fetch(`${consoleServer.url}/api/server/summary`, {
+          headers: { Authorization: `Bearer ${consoleServer.token}` },
+        });
+        const summary = (await response.json()) as { disk?: { worst_mount?: string | null } };
+        return summary.disk?.worst_mount ?? null;
+      },
+      { timeout: 60_000 },
+    )
+    .toBe("/srv");
   await signIn(page, consoleServer, "/server");
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 1 })).toBeVisible();
