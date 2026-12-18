@@ -424,6 +424,23 @@ class TestWhatStarts:
 
 
 class TestTheGateOfTheUnit:
+    def test_taking_the_gate_out_removes_the_model_nothing_starts_from(
+        self, tmp_path: Path, store: NoustStore, units: Path, machine: Machine
+    ) -> None:
+        make_stack(tmp_path, store, units, machine, DOMAIN)
+        compose_upgrade.bring_up_to_date(store=store, runner=machine)
+        app = store.get_app(DOMAIN)
+        assert app is not None and app.compose_project
+        project = app.compose_project
+        paths.compose_models_dir().mkdir(parents=True, exist_ok=True)
+        for kept in (compose_model.model_path(project), compose_model.env_path(project)):
+            kept.write_text("{}")
+
+        compose_upgrade.remove_gates(store=store, runner=machine)
+
+        assert not compose_model.model_path(project).exists()
+        assert not compose_model.env_path(project).exists()
+
     def test_a_start_it_lets_through_has_the_model_written_by_the_judgement(
         self, tmp_path: Path, store: NoustStore, units: Path, machine: Machine
     ) -> None:

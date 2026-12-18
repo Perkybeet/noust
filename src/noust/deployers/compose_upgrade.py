@@ -1081,7 +1081,7 @@ def remove_gates(
     What going back to a version that does not know the command needs, and what removing Noust does
     (``noust setup compose-gate --remove`` runs from the package's removal script), also for a unit its
     operator made theirs: the line is Noust's, and nothing else of that unit is touched. The records
-    stay, so that bringing the stacks up again changes nothing.
+    stay, so that bringing the stacks up again changes nothing; the models the units started from go.
 
     Args:
         store: The store; the process-wide one by default.
@@ -1104,6 +1104,8 @@ def remove_gates(
             continue
         # The line is Noust's wherever it stands, also in a unit its operator made theirs.
         if rewrite_lines(services, deployer.app_name, _from_the_files):
+            # Nothing starts from the model any more, and it holds the stack's resolved variables.
+            compose_model.forget(app.compose_project, fs=deployer.fs)
             changed.append(app.domain)
             if on_each is not None:
                 on_each(app.domain)
