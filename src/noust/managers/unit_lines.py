@@ -27,13 +27,32 @@ def drop_lines(services: ServiceManager, name: str, drop: Callable[[str], bool])
     """
     Delete from an application's unit the lines ``drop`` names, and tell systemd.
 
+    Args:
+        services: The unit manager (a dry run's, when the command is one).
+        name: The application's unit name.
+        drop: Says of one line (without its newline) whether it is Noust's to delete.
+
+    Returns:
+        Whether the file changed (see :func:`rewrite_lines`).
+
+    Raises:
+        OSError: As :func:`rewrite_lines`.
+        ValidationError: As :func:`rewrite_lines`.
+    """
+    return rewrite_lines(services, name, lambda line: None if drop(line) else line)
+
+
+def rewrite_lines(services: ServiceManager, name: str, change: Callable[[str], str | None]) -> bool:
+    """
+    Change in an application's unit the lines that are Noust's, and tell systemd.
+
     The rest of the file is kept byte for byte, with the mode it has: a unit its operator edited is
     theirs, and what changes in it is only what Noust wrote.
 
     Args:
         services: The unit manager (a dry run's, when the command is one).
         name: The application's unit name.
-        drop: Says of one line (without its newline) whether it is Noust's to delete.
+        change: Given one line (without its newline), returns it as it is to be, or None to delete it.
 
     Returns:
         Whether the file changed. A unit that does not exist, or that no application of the store owns,
@@ -51,7 +70,7 @@ def drop_lines(services: ServiceManager, name: str, drop: Callable[[str], bool])
     if path.is_symlink() or not path.is_file():
         raise OSError(errno.EINVAL, "not a plain file, left as it is", str(path))
     before = path.read_text()
-    after = "\n".join(line for line in before.split("\n") if not drop(line))
+    after = "\n".join(kept for line in before.split("\n") if (kept := change(line)) is not None)
     if after == before:
         return False
     services.fs.write_text(path, after, mode=stat.S_IMODE(os.stat(path).st_mode))

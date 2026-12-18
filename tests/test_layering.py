@@ -138,7 +138,7 @@ OVERSIZE_MODULES = {
     "noust.core.config": 3732,
     "noust.core.runner": 4422,
     "noust.core.store": 5893,
-    "noust.deployers.docker_compose": 4282,
+    "noust.deployers.docker_compose": 4227,
     "noust.deployers.lifecycle": 4841,
     "noust.managers.backup_manager": 4571,
     "noust.managers.database.base": 3335,

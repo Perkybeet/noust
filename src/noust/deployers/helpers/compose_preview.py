@@ -23,7 +23,14 @@ replaces:
   original's data. It is redirected under the preview's own directory, so a
   pull request cannot write into production's files. A bind of an existing
   file (a certificate, a configuration) is read-only input, not data, and is
-  left alone.
+  left alone, mounted read-only once the paths are resolved. A path made of
+  variables (``${DATADIR}:/data``) leads where the preview's own variables,
+  copied from its original's, say: the mounts are taken from what Compose
+  resolves the file to (:func:`isolate_resolved`), with the preview's ``.env``
+  written, and a preview Compose cannot resolve does not run. Until Compose
+  resolves it, such a path is a folder of the preview's own.
+- **A file that includes or extends another file** is refused: what the other
+  file brings is not in the document this module makes the preview's own.
 - **Volumes and networks that exist outside the project** (``external: true``
   or a fixed ``name:``): made the project's own, which is an empty volume
   instead of production's.
@@ -43,15 +50,19 @@ from __future__ import annotations
 import copy
 import os
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
 from noust.core.exceptions import DeploymentError
+from noust.core.server_text import say
 from noust.deployers.helpers.compose_ports import parse_ports, web_root_service
+
+if TYPE_CHECKING:
+    from noust.deployers.docker_compose import DockerComposeDeployer
 
 #: The suffix of the file this module writes, before ``.yml``.
 DERIVED_SUFFIX = ".noust-preview.yml"
@@ -64,6 +75,9 @@ DATA_DIR = ".noust-preview-data"
 
 #: ``$VAR`` or ``${VAR}`` in a path Compose resolves later.
 _VARIABLE = re.compile(r"\$")
+
+#: What a mount source made of variables keeps in the name of the folder that stands for it.
+_UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
 
 
 @dataclass(frozen=True)
@@ -160,6 +174,7 @@ def isolate(
     app_path: Path,
     compose_dir: Path,
     is_file: Callable[[str], bool] = os.path.isfile,
+    model: Mapping[str, Any] | None = None,
 ) -> IsolatedStack:
     """
     Make a compose document safe to run beside the stack it is a preview of.
@@ -172,6 +187,8 @@ def isolate(
             in it are relative to.
         is_file: Tells whether a host path is an existing regular file, which a
             bind mount leaves alone. Replaced in tests.
+        model: What Compose resolves the file to with the preview's variables. Given, a service's
+            mounts are taken from it, every path already resolved, instead of from the file.
 
     Returns:
         The new document and what was done to it.
@@ -182,9 +199,14 @@ def isolate(
     """
     # Imported here: the deployer imports this module, and this reads its services the way it does.
     from noust.deployers.docker_compose import parse_services
+    from noust.deployers.helpers.compose_guard import uses_composition
 
     if not isinstance(document, dict) or not isinstance(document.get("services"), dict):
         raise DeploymentError("No services defined in compose file")
+    if uses_composition(document):
+        # What another file brings (its services, ports, names and mounts) is not in this document,
+        # so it cannot be made the preview's own.
+        raise DeploymentError.from_text(say("compose_guard.preview_composed"))
     result: dict[str, Any] = copy.deepcopy(document)
     changes: list[str] = []
     warnings: list[str] = []
@@ -231,12 +253,11 @@ def isolate(
             changes.append(f"{name}: no longer published on the host")
         if "build" in data and data.pop("image", None) is not None:
             changes.append(f"{name}: the image tag is the project's own")
-        volumes = data.get("volumes")
+        resolved = _resolved_volumes(model, name)
+        volumes = resolved if resolved is not None else data.get("volumes")
         if isinstance(volumes, list):
-            data["volumes"] = [
-                _volume(entry, name, app_path, compose_dir, data_dir, is_file, changes, warnings)
-                for entry in volumes
-            ]
+            place = _Place(app_path, compose_dir, data_dir, is_file, resolved is not None)
+            data["volumes"] = [_volume(entry, name, place, changes, warnings) for entry in volumes]
 
     for section in ("volumes", "networks"):
         declared = result.get(section)
@@ -261,13 +282,49 @@ def isolate(
     )
 
 
+def _resolved_volumes(model: Mapping[str, Any] | None, service: str) -> list[Any] | None:
+    """
+    Read a service's mounts from the model Compose resolved, every path already a path.
+
+    Args:
+        model: The model; None when the file alone is isolated.
+        service: The service.
+
+    Returns:
+        Its mounts, in the long form Compose prints; None when the model says nothing of the service.
+    """
+    if model is None:
+        return None
+    services = model.get("services")
+    data = services.get(service) if isinstance(services, Mapping) else None
+    volumes = data.get("volumes") if isinstance(data, Mapping) else None
+    return copy.deepcopy(volumes) if isinstance(volumes, list) else None
+
+
+@dataclass(frozen=True)
+class _Place:
+    """
+    Where a preview's mounts are judged from.
+
+    Attributes:
+        app_path: The preview's directory.
+        compose_dir: What relative sources are relative to.
+        data_dir: Where redirected sources go.
+        is_file: Tells whether a host path is a regular file.
+        resolved: The mounts come from the model Compose resolved: no variable is left in them.
+    """
+
+    app_path: Path
+    compose_dir: Path
+    data_dir: Path
+    is_file: Callable[[str], bool]
+    resolved: bool
+
+
 def _volume(
     entry: Any,
     service: str,
-    app_path: Path,
-    compose_dir: Path,
-    data_dir: Path,
-    is_file: Callable[[str], bool],
+    place: _Place,
     changes: list[str],
     warnings: list[str],
 ) -> Any:
@@ -277,10 +334,7 @@ def _volume(
     Args:
         entry: The mount: ``source:target[:mode]`` or the long form.
         service: Its service, for the log.
-        app_path: The preview's directory.
-        compose_dir: What relative sources are relative to.
-        data_dir: Where redirected sources go.
-        is_file: Tells whether a host path is a regular file.
+        place: Where the preview is, and whether its mounts are resolved.
         changes: Receives what was redirected.
         warnings: Receives what could not be judged.
 
@@ -290,28 +344,71 @@ def _volume(
     if isinstance(entry, dict):
         if entry.get("type", "bind") != "bind" or not isinstance(entry.get("source"), str):
             return entry
-        redirected = _redirect(
-            entry["source"], service, app_path, compose_dir, data_dir, is_file, changes, warnings
-        )
-        return {**entry, "source": redirected} if redirected is not None else entry
+        redirected = _redirect(entry["source"], service, place, changes, warnings)
+        if redirected is not None:
+            return {**entry, "source": redirected}
+        if place.resolved and _outside_file(entry["source"], place) and not entry.get("read_only"):
+            # A file of the original's is read, never written, by a pull request.
+            changes.append(f"{service}: {entry['source']} is mounted read-only")
+            return {**entry, "read_only": True}
+        return entry
     if not isinstance(entry, str):
         return entry
     source, sep, rest = entry.partition(":")
     if not sep:
         return entry  # an anonymous volume: the project's own
-    redirected = _redirect(
-        source, service, app_path, compose_dir, data_dir, is_file, changes, warnings
-    )
+    redirected = _redirect(source, service, place, changes, warnings)
     return f"{redirected}:{rest}" if redirected is not None else entry
+
+
+def _absolute(source: str, place: _Place) -> str:
+    """
+    Args:
+        source: A mount's source that is a host path.
+        place: Where the preview is.
+
+    Returns:
+        The path it names, normalised.
+    """
+    if source.startswith("~"):
+        return os.path.normpath(os.path.expanduser(source))
+    if source.startswith("/"):
+        return os.path.normpath(source)
+    return os.path.normpath(os.path.join(str(place.compose_dir), source))
+
+
+def _inside(absolute: str, place: _Place) -> bool:
+    """
+    Args:
+        absolute: A normalised host path.
+        place: Where the preview is.
+
+    Returns:
+        True for the preview's own checkout or something in it.
+    """
+    inside = os.path.normpath(str(place.app_path))
+    return absolute == inside or absolute.startswith(inside + os.sep)
+
+
+def _outside_file(source: str, place: _Place) -> bool:
+    """
+    Args:
+        source: A mount's source.
+        place: Where the preview is.
+
+    Returns:
+        True for an existing file outside the preview's checkout.
+    """
+    if not source.startswith(("/", ".", "~")):
+        return False
+    absolute = _absolute(source, place)
+    return not _inside(absolute, place) and place.is_file(absolute)
 
 
 def _redirect(
     source: str,
     service: str,
-    app_path: Path,
-    compose_dir: Path,
-    data_dir: Path,
-    is_file: Callable[[str], bool],
+    place: _Place,
     changes: list[str],
     warnings: list[str],
 ) -> str | None:
@@ -319,12 +416,9 @@ def _redirect(
     Decide where one mount's source goes.
 
     Args:
-        source: The mount's source as written.
+        source: The mount's source as written, or as Compose resolved it.
         service: Its service, for the log.
-        app_path: The preview's directory.
-        compose_dir: What relative sources are relative to.
-        data_dir: Where redirected sources go.
-        is_file: Tells whether a host path is a regular file.
+        place: Where the preview is, and whether its mounts are resolved.
         changes: Receives what was redirected.
         warnings: Receives what could not be judged.
 
@@ -334,22 +428,131 @@ def _redirect(
     """
     if not source or not (source.startswith(("/", ".", "~", "$"))):
         return None  # a named volume: project-scoped by Compose
-    if _VARIABLE.search(source):
+    if not place.resolved and _VARIABLE.search(source):
+        # Where it leads is known once Compose resolves it with the preview's variables; until
+        # then it is the preview's own, never what the original's variables name.
+        target = os.path.join(str(place.data_dir), "unresolved", _UNSAFE.sub("_", source))
         warnings.append(
-            f"{service}: the mount source {source} is made of a variable and cannot be isolated"
+            f"{service}: the mount source {source} is made of a variable; until Compose resolves "
+            f"it, it is the preview's own, under {DATA_DIR}"
         )
-        return None
-    if source.startswith("~"):
-        absolute = os.path.normpath(os.path.expanduser(source))
-    elif source.startswith("/"):
-        absolute = os.path.normpath(source)
-    else:
-        absolute = os.path.normpath(os.path.join(str(compose_dir), source))
-        inside = os.path.normpath(str(app_path))
-        if absolute == inside or absolute.startswith(inside + os.sep):
-            return None  # the preview's own checkout
-    if is_file(absolute):
+        return target
+    absolute = _absolute(source, place)
+    if _inside(absolute, place):
+        return None  # the preview's own checkout
+    if place.is_file(absolute):
         return None  # read-only input, not data
-    target = os.path.join(str(data_dir), absolute.lstrip(os.sep))
+    target = os.path.join(str(place.data_dir), absolute.lstrip(os.sep))
     changes.append(f"{service}: {source} is the preview's own, under {DATA_DIR}")
     return target
+
+
+def write_for(
+    deployer: DockerComposeDeployer,
+    original: Path,
+    document: Any,
+    *,
+    model: Mapping[str, Any] | None = None,
+) -> Path:
+    """
+    Write the copy of the compose file a preview runs, and return its path.
+
+    The copy is made again at every deploy and update, from the original as the branch has it now, so
+    a push that changes the compose file reaches the preview. It sits beside the original, because the
+    paths in a compose file are relative to the file. A file by that name that is not ours, or a link,
+    is the repository's and is never written over. Only paths of the model go into it, never the
+    values of its variables, which are the stack's secrets.
+
+    Args:
+        deployer: The preview's deployer.
+        original: The repository's compose file.
+        document: The original, parsed.
+        model: What Compose resolves the original to with the preview's variables (:func:`isolate`).
+
+    Returns:
+        The path of the copy.
+
+    Raises:
+        DeploymentError: The stack cannot run beside its original, no port was given to publish it on,
+            or the name of the copy is taken.
+    """
+    if deployer.port is None:
+        app = deployer.store.get_app(deployer.domain)
+        deployer.port = app.port if app is not None else None
+    if deployer.port is None:
+        raise DeploymentError.from_text(say("compose_guard.preview_no_port"))
+    isolated = isolate(
+        document,
+        port=deployer.port,
+        app_path=deployer.app_path,
+        compose_dir=original.parent,
+        model=model,
+    )
+    relative = original.relative_to(deployer.app_path).as_posix()
+    target = deployer.app_path / derived_name(relative)
+    if target.is_symlink() or (
+        target.exists()
+        and original_of(target.read_text(encoding="utf-8", errors="replace")) is None
+    ):
+        raise DeploymentError.from_text(say("compose_guard.preview_copy_taken", name=target.name))
+    deployer.fs.write_text(target, render(isolated, domain=deployer.domain, original=relative))
+    deployer.logger.substep(f"Preview of {deployer.preview_parent}: running {target.name}")
+    for change in isolated.changes:
+        deployer.logger.substep(f"  {change}")
+    for warning in isolated.warnings:
+        deployer.logger.warning(f"Compose: {warning}")
+    from noust.deployers.docker_compose import compose_file_in
+
+    return compose_file_in(deployer.app_path, target.relative_to(deployer.app_path).as_posix())
+
+
+def resolve_original(
+    deployer: DockerComposeDeployer, original: Path
+) -> tuple[dict[str, Any] | None, str]:
+    """
+    Ask Compose what the repository's compose file resolves to with the variables the preview has now.
+
+    Args:
+        deployer: The preview's deployer.
+        original: The repository's compose file.
+
+    Returns:
+        The model and an empty sentence, or None and why there is none (:func:`resolve_model`).
+    """
+    from noust.deployers.helpers import compose_privileges
+    from noust.deployers.helpers.compose_guard import resolve_model
+
+    commands = []
+    for argv in compose_privileges.resolve_commands(deployer):
+        # They name the copy the preview runs, or no file yet: the original is asked instead.
+        words = [word for at, word in enumerate(argv) if word != "-f" and argv[at - 1] != "-f"]
+        commands.append([*words[:2], "-f", str(original), *words[2:]])
+    return resolve_model(deployer.runner, commands, deployer.app_path)
+
+
+def isolate_resolved(deployer: DockerComposeDeployer) -> Path:
+    """
+    Write a preview's copy again from what Compose resolves the original to, its ``.env`` written.
+
+    Args:
+        deployer: The preview's deployer, its compose file found.
+
+    Returns:
+        The path of the copy.
+
+    Raises:
+        DeploymentError: Compose cannot resolve the original with the preview's variables, so where
+            its mounts lead cannot be told; or as :func:`write_for`.
+    """
+    original = deployer._find_compose_file()
+    model, problem = resolve_original(deployer, original)
+    if model is None:
+        raise DeploymentError.from_text(
+            say(
+                "compose_guard.preview_unresolved",
+                domain=deployer.domain,
+                problem=problem,
+                command=f"noust preview redeploy {deployer.domain}",
+            )
+        )
+    return write_for(deployer, original, deployer._load_compose_document_at(original), model=model)

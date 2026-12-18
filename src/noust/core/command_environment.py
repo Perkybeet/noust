@@ -98,6 +98,10 @@ STACK_ENV_ALLOW: tuple[str, ...] = (
     "BUILDKIT_*",
 )
 
+#: What of that does not arrive: which file a stack is made of is said by the command (``-f``), and one that
+#: says none means to read none (:mod:`noust.core.docker.by_name`).
+STACK_ENV_DENY = frozenset({"COMPOSE_FILE"})
+
 #: What changes the code a dynamically linked program runs before its ``main``: read by the loader
 #: and the C library, which ignore them only in a setuid program. A program Noust starts as root
 #: never gets them from somebody else, or a variable of an application runs code as root.
@@ -255,7 +259,9 @@ def command_environment(
     composed = dict(base)
     if reads_a_file_of_a_stack(argv):
         composed = {
-            name: value for name, value in composed.items() if matches(name, STACK_ENV_ALLOW)
+            name: value
+            for name, value in composed.items()
+            if name not in STACK_ENV_DENY and matches(name, STACK_ENV_ALLOW)
         }
     if extra:
         composed.update(extra)

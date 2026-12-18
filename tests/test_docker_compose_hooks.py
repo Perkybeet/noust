@@ -30,6 +30,7 @@ from noust.core.store import App, NoustStore
 from noust.deployers import docker_compose
 from noust.deployers.docker_compose import DockerComposeDeployer
 from noust.deployers.helpers.hooks import SCHEMA_CHANGED_PREFIX, HookFailedError
+from tests.support.compose_model import resolving
 
 DOMAIN = "stack.example.com"
 PREVIOUS = "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b"
@@ -65,7 +66,7 @@ class Docker(FakeRunner):
         self.failing_hook: str | None = None
 
     def _lookup(self, argv: Any, user: str | None = None, env: Any = None) -> CommandResult:
-        result = super()._lookup(argv, user, env)
+        result = resolving(super()._lookup(argv, user, env))
         args = result.argv
 
         def answer(stdout: str = "", stderr: str = "", code: int = 0) -> CommandResult:
@@ -91,7 +92,14 @@ class Docker(FakeRunner):
             if call[:2] != ("docker", "compose"):
                 continue
             rest = list(call[2:])
-            while rest and rest[0] in ("-p", "-f"):
+            # The start names its model, the tree it stands for and the profiles beside the file.
+            while rest and rest[0] in (
+                "-p",
+                "-f",
+                "--project-directory",
+                "--env-file",
+                "--profile",
+            ):
                 rest = rest[2:]
             # The look the guard takes at what Compose resolves the file to is not a step of the
             # update: it changes nothing and is judged on its own (test_compose_guard_resolved).

@@ -254,7 +254,7 @@ ROOT_WITH_ENV: dict[str, tuple[int, str]] = {
     "managers/server/security_sshd.py": (4, _OWN),
     "managers/server/updates.py": (1, _OWN),
     "managers/server_provision.py": (2, _OWN),
-    "managers/source_manager.py": (3, "git with Noust's credentials of the source"),
+    "managers/source_manager.py": (4, "git with Noust's credentials of the source"),
     "managers/stack_drill.py": (1, "passwords it makes for a throwaway container"),
 }
 

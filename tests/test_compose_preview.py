@@ -136,14 +136,16 @@ class TestWhatIsIsolated:
             {"type": "bind", "source": f"/var/www/apps/pr-7/{DATA_DIR}/srv/data", "target": "/data"}
         ]
 
-    def test_a_mount_made_of_a_variable_is_said_not_to_be_isolated(self) -> None:
+    def test_a_mount_made_of_a_variable_is_a_folder_of_the_previews_own(self) -> None:
         document = {
             "services": {"web": {"ports": ["3000:3000"], "volumes": ["${DATA_DIR}/up:/data"]}}
         }
 
         result = isolated(document)
 
-        assert result.document["services"]["web"]["volumes"] == ["${DATA_DIR}/up:/data"]
+        # Until Compose resolves it with the preview's variables, it is a folder of the preview's own.
+        source = result.document["services"]["web"]["volumes"][0].split(":")[0]
+        assert source.startswith(f"/var/www/apps/pr-7/{DATA_DIR}/unresolved/") and "$" not in source
         assert any("DATA_DIR" in warning for warning in result.warnings)
 
     def test_volumes_and_networks_that_exist_outside_the_project_become_its_own(self) -> None:

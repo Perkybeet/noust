@@ -25,6 +25,7 @@ from noust.core import compose_acceptance
 from noust.core.store import NoustStore
 from noust.deployers import compose_gate, compose_upgrade
 from noust.deployers.docker_compose import stack_deployer
+from noust.deployers.helpers import compose_model
 from tests.support.compose_gate_rig import (  # noqa: F401
     Machine,
     add_drop_in,
@@ -55,8 +56,11 @@ def says(store: NoustStore, machine: Machine) -> list[str]:
     ]
 
 
-#: What the start is once the pass has put the project of the stack in every command.
-WITH_PROJECT = TEMPLATE_START.replace("docker compose", "docker compose -p shop-example-com")
+def with_project() -> str:
+    """What the start is once the pass has put the project in every command and the gate in front."""
+    return (
+        f"ExecStart={compose_model.unit_command('shop-example-com', 'up', '-d')} --remove-orphans"
+    )
 
 
 def edit_the_start(units: Path, new: str = EDITED_START, old: str = TEMPLATE_START) -> None:
@@ -117,7 +121,7 @@ class TestAUnitWithTheMarkerAndAnotherStart:
         edit_the_start(
             units,
             EDITED_START.replace("docker compose", "docker compose -p shop-example-com"),
-            WITH_PROJECT,
+            with_project(),
         )
 
         [again] = bring(store, machine)
@@ -274,7 +278,7 @@ class TestAnAdditionThatReassignsTheStart:
         bring(store, machine)
         # systemd has the unit as it was when it loaded it, with another start, and no addition explains it.
         machine.loaded["shop-example-com.service"] = unit_of(units, SHOP).replace(
-            WITH_PROJECT, EDITED_START
+            with_project(), EDITED_START
         )
 
         [again] = bring(store, machine)

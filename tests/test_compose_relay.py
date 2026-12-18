@@ -81,6 +81,9 @@ class Docker(FakeRunner):
             return answer("running\n") if args[-1] in self.relays else answer(code=1)
         if args[:2] == ("docker", "rm"):
             self.relays.discard(args[-1])
+        if args[:2] == ("docker", "compose") and "config" in args:
+            # The stack resolves; what the guard reads of the model is held elsewhere.
+            return answer(json.dumps({"services": {}}))
         if args[:2] == ("docker", "compose") and "run" in args:
             self.relays.add(args[args.index("--name") + 1])
         if args[:2] == ("docker", "compose") and "ps" in args and "-q" in args:
@@ -98,7 +101,13 @@ class Docker(FakeRunner):
             if call[:2] != ("docker", "compose"):
                 continue
             rest = list(call[2:])
-            while rest and rest[0] in ("-p", "-f"):
+            while rest and rest[0] in (
+                "-p",
+                "-f",
+                "--project-directory",
+                "--env-file",
+                "--profile",
+            ):
                 rest = rest[2:]
             # What the guard asks Compose to resolve the file to changes nothing and is no step
             # of the update (test_compose_guard_resolved holds it).

@@ -39,6 +39,7 @@ from noust.core.applock import app_lock
 from noust.core.compose_yaml import load_compose
 from noust.core.config import Config
 from noust.core.deploy_failures import stack_update_unhealthy, stack_went_back
+from noust.core.docker import by_name
 from noust.core.docker.names import project_of_directory
 from noust.core.exceptions import (
     DatabaseQueryError,
@@ -48,6 +49,7 @@ from noust.core.exceptions import (
     NoustError,
     PortConflictError,
     SecurityError,
+    StartHeldBackError,
     ValidationError,
 )
 from noust.core.fs import DryRunFileSystem, FileSystem
@@ -66,9 +68,11 @@ from noust.core.utils import domain_to_app_name
 from noust.core.variables.model import BUILD
 from noust.core.variables.predefined import RESERVED, Deployment
 from noust.deployers.helpers import (
+    compose_model,
     compose_preview,
     compose_privileges,
     compose_retention,
+    compose_stop,
     compose_variables,
 )
 from noust.deployers.helpers import edge as edges
@@ -956,9 +960,11 @@ class DockerComposeDeployer(AppDeployer):
                 the stack runs with, to look at everything the file can ever start.
 
         Returns:
-            The full argument vector, including the project, file and
-            profile flags.
+            The full argument vector, including the project, file and profile flags; only the
+            project for what stops the stack, which reads no file (:mod:`noust.core.docker.by_name`).
         """
+        if by_name.stops(args):
+            return by_name.argv(project or compose_stop.project_of(self), *args)
         cmd = ["docker", "compose"]
         if self.compose_path:
             if project is None:
@@ -1294,7 +1300,6 @@ class DockerComposeDeployer(AppDeployer):
             self.logger.step(9, total_steps, "Starting and verifying")
             self._start_and_verify()
 
-            # Register in store
             self._register_app()
             self._retain_release()
             self._run_post_deploy()
@@ -1457,62 +1462,10 @@ class DockerComposeDeployer(AppDeployer):
         )
 
     def _isolated_for_preview(self, original: Path) -> Path:
-        """
-        Write the copy of the compose file a preview runs, and return its path.
-
-        The copy is made again at every deploy and update, from the original as
-        the branch has it now, so a push that changes the compose file reaches
-        the preview. It sits beside the original, because the paths in a
-        compose file are relative to the file. A file by that name that is not
-        ours, or a link, is the repository's and is never written over.
-
-        Args:
-            original: The repository's compose file.
-
-        Returns:
-            The path of the copy.
-
-        Raises:
-            DeploymentError: The stack cannot run beside its original, no port
-                was given to publish it on, or the name of the copy is taken.
-        """
-        if self.port is None:
-            app = self.store.get_app(self.domain)
-            self.port = app.port if app is not None else None
-        if self.port is None:
-            raise DeploymentError(
-                "A preview needs a port to publish the stack on",
-                details="Previews are given one when they are created; this one has none "
-                "recorded. Remove it and make it again.",
-            )
+        """Write the copy of the compose file a preview runs, from what Compose resolves now if it can."""
+        model, _unresolved = compose_preview.resolve_original(self, original)
         document = self._load_compose_document_at(original)
-        isolated = compose_preview.isolate(
-            document,
-            port=self.port,
-            app_path=self.app_path,
-            compose_dir=original.parent,
-        )
-        relative = original.relative_to(self.app_path).as_posix()
-        target = self.app_path / compose_preview.derived_name(relative)
-        if target.is_symlink() or (
-            target.exists()
-            and compose_preview.original_of(target.read_text(encoding="utf-8", errors="replace"))
-            is None
-        ):
-            raise DeploymentError(
-                f"{target.name} is in the repository, so a preview cannot write its own compose file",
-                details="Noust writes the compose file a preview runs beside the original, with "
-                "this name. Rename or remove the file in the repository.",
-            )
-        self.fs.write_text(
-            target, compose_preview.render(isolated, domain=self.domain, original=relative)
-        )
-        self.logger.substep(f"Preview of {self.preview_parent}: running {target.name}")
-        for change in isolated.changes:
-            self.logger.substep(f"  {change}")
-        for warning in isolated.warnings:
-            self.logger.warning(f"Compose: {warning}")
-        return compose_file_in(self.app_path, target.relative_to(self.app_path).as_posix())
+        return compose_preview.write_for(self, original, document, model=model)
 
     def _load_compose_document_at(self, path: Path) -> Any:
         """
@@ -1653,8 +1606,11 @@ class DockerComposeDeployer(AppDeployer):
 
     def _check_final_privileges(self) -> None:
         """Judge the model Compose resolves once the stack's own ``.env`` is written: what will run."""
+        if self.preview_parent is not None:
+            # Its mounts lead where its variables say only now (compose_preview.isolate_resolved).
+            self.compose_path = compose_preview.isolate_resolved(self)
         document = self._load_compose_document()
-        if document is not None and self.preview_parent is None:
+        if document is not None:
             self._check_host_privileges(document, final=True, record=self._acceptance_source)
 
     def _refusals_in(self, document: Any, *, resolve: bool = False) -> list[str]:
@@ -1729,7 +1685,6 @@ class DockerComposeDeployer(AppDeployer):
 
         values: dict[str, str] | None = None
         if variables:
-            # Get existing values
             existing = manager.get_current_values(self.app_path)
             existing.update(given)
 
@@ -2307,7 +2262,6 @@ class DockerComposeDeployer(AppDeployer):
                 takes the one the store pins (an adopted stack's); with
                 neither, the unit leaves Compose to derive it, as 1.x did.
         """
-        # Build environment dict for the service
         service_env = {}
         if self.compose_profiles:
             service_env["COMPOSE_PROFILES"] = ",".join(self.compose_profiles)
@@ -2315,6 +2269,7 @@ class DockerComposeDeployer(AppDeployer):
         compose_file_rel = None
         if self.compose_path:
             compose_file_rel = str(self.compose_path.relative_to(self.app_path))
+        named = project or self._pinned_project()
 
         self._units().create_service(
             name=self.app_name,
@@ -2323,8 +2278,9 @@ class DockerComposeDeployer(AppDeployer):
             environment=service_env,
             template="docker-compose",
             compose_file=compose_file_rel,
-            compose_project=project or self._pinned_project(),
-            gate=compose_privileges.gate_command(self, project or self._pinned_project()),
+            compose_project=named,
+            stop_command=by_name.unit_line(named) if named else None,
+            **compose_privileges.unit_lines(self, named),
         )
         said = "Docker keeps it running (restart policy)" if keeps_alive_with_docker() else None
         self.logger.substep(said or f"Created systemd service: {self.app_name}")
@@ -2460,8 +2416,8 @@ class DockerComposeDeployer(AppDeployer):
         self.logger.info("Rolling back deployment...")
 
         # Stop containers
-        if self.compose_path and self.compose_path.exists():
-            self._run(self._compose("down", "--remove-orphans"))
+        if self.compose_path:
+            compose_stop.run(self, "down", "--remove-orphans")
 
         # Remove systemd service
         try:
@@ -2485,7 +2441,6 @@ class DockerComposeDeployer(AppDeployer):
             except OSError as e:
                 self.logger.warning(f"File cleanup failed: {e}")
 
-        # Clean store
         try:
             compose_privileges.forget_rolled_back(self)
         except (NoustError, sqlite3.Error) as e:
@@ -3313,9 +3268,9 @@ class DockerComposeDeployer(AppDeployer):
         # Services that name an image instead of building one pull it here,
         # which is a download, not a local recreate.
         flags = ["--no-build", "--remove-orphans"] if self._reuse_images else ["--remove-orphans"]
+        flags += [*self.compose_up_args, *self.compose_services]
         result = self._run(
-            self._compose("up", "-d", *flags, *self.compose_up_args, *self.compose_services),
-            timeout=self.build_timeout(),
+            compose_model.argv(self, "up", "-d", *flags), timeout=self.build_timeout()
         )
         if not result.success:
             raise DockerError("Failed to update containers", result.stderr)
@@ -3334,8 +3289,10 @@ class DockerComposeDeployer(AppDeployer):
         Raises:
             DockerError: Compose failed, with its own output.
         """
-        command = self._compose(
-            "up", "-d", "--no-build", "--remove-orphans", project=serving.project
+        # The files of before are back: judged again, never the update's model.
+        compose_model.clear(self)
+        command = compose_model.argv(
+            self, "up", "-d", "--no-build", "--remove-orphans", project=serving.project
         )
         result = self._run(command, timeout=self.build_timeout())
         if not result.success:
@@ -3534,7 +3491,7 @@ class DockerComposeDeployer(AppDeployer):
             )
         try:
             self._recreate_previous(serving)
-        except DockerError as exc:
+        except (DockerError, StartHeldBackError) as exc:
             problems.append(str(exc))
 
         if problems:
@@ -3558,12 +3515,10 @@ class DockerComposeDeployer(AppDeployer):
 
     def down(self, remove_volumes: bool = False) -> bool:
         """
-        Stop and remove the stack's containers, with the file and project it runs as.
+        Stop and remove the stack's containers, by its project and with no file of its tree.
 
-        What :func:`noust.deployers.lifecycle.delete_app` takes a stack down
-        with: the same compose file discovery and the same project name as
-        every other command here, so ``docker-compose.prod.yml`` and a
-        pinned project are honoured.
+        What :func:`noust.deployers.lifecycle.delete_app` takes a stack down with, whatever state
+        its directory is in (:mod:`noust.core.docker.by_name`); the model it started from goes too.
 
         Args:
             remove_volumes: Also remove the named volumes. They hold the
@@ -3571,18 +3526,9 @@ class DockerComposeDeployer(AppDeployer):
 
         Returns:
             Whether docker reported success.
-
-        Raises:
-            DeploymentError: No compose file is left to take the stack down with.
         """
-        if self.compose_path is None:
-            self._discover_compose_file()
-        down = (
-            ["down", "--volumes", "--remove-orphans"]
-            if remove_volumes
-            else ["down", "--remove-orphans"]
-        )
-        result = self._run(self._compose(*down))
+        volumes = ["--volumes"] if remove_volumes else []
+        result = compose_stop.take_down(self, "down", *volumes, "--remove-orphans")
         if not result.success:
             self.logger.warning(f"docker compose down failed: {result.stderr.strip()}")
         return result.success
@@ -3723,7 +3669,6 @@ class DockerComposeDeployer(AppDeployer):
         except (NoustError, OSError) as e:
             self.logger.warning(f"Site cleanup failed: {e}")
 
-        # Clean store
         try:
             self.store.delete_site(self.domain)
             self.store.delete_service(self.app_name)

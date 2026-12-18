@@ -43,6 +43,7 @@ from noust.deployers.docker_compose import (
 from noust.managers import diagnose
 from noust.managers.nginx_manager import NginxManager
 from noust.managers.webserver import NGINX_BACKEND
+from tests.support.compose_model import resolving
 
 DOMAIN = "notices.example.com"
 FIXTURES = Path(__file__).parent / "fixtures" / "compose"
@@ -68,7 +69,7 @@ class Docker(FakeRunner):
         self.run_age = timedelta(hours=1)
 
     def _lookup(self, argv: Any, user: str | None = None, env: Any = None) -> CommandResult:
-        result = super()._lookup(argv, user, env)
+        result = resolving(super()._lookup(argv, user, env))
         args = result.argv
         if args[:2] == ("docker", "compose") and "ps" in args and "-q" in args:
             return replace(result, stdout="a1b2c3d4e5f6\n")

@@ -327,6 +327,58 @@ def test_a_target_in_a_container_is_an_absolute_path_that_a_mount_can_name(
         container.put_file(DOMAIN, target, "x")
 
 
+class TestBindsDoNotOverlap:
+    """A bind whose target nests with another's is refused: Docker would stack them, order deciding."""
+
+    def test_a_target_inside_another_is_refused(
+        self, container: MountManager, tmp_path: Path
+    ) -> None:
+        source = tmp_path / "assets"
+        source.mkdir()
+        container.put_path(DOMAIN, str(source), "/srv/data", read_only=True)
+
+        with pytest.raises(ValidationError, match="/srv/data"):
+            container.put_path(DOMAIN, str(source), "/srv/data/inner", read_only=False)
+
+    def test_a_target_around_another_is_refused(
+        self, container: MountManager, tmp_path: Path
+    ) -> None:
+        source = tmp_path / "assets"
+        source.mkdir()
+        container.put_path(DOMAIN, str(source), "/srv/data/inner", read_only=True)
+
+        with pytest.raises(ValidationError, match="/srv/data/inner"):
+            container.put_path(DOMAIN, str(source), "/srv/data", read_only=False)
+
+    def test_a_bind_over_a_file_mount_is_refused(
+        self, container: MountManager, tmp_path: Path
+    ) -> None:
+        source = tmp_path / "assets"
+        source.mkdir()
+        container.put_file(DOMAIN, "/etc/app/config.json", "{}")
+
+        with pytest.raises(ValidationError, match="config"):
+            container.put_path(DOMAIN, str(source), "/etc/app", read_only=False)
+
+    def test_the_same_target_is_a_change_not_an_overlap(
+        self, container: MountManager, tmp_path: Path
+    ) -> None:
+        source = tmp_path / "assets"
+        source.mkdir()
+        container.put_path(DOMAIN, str(source), "/srv/data", read_only=True)
+        container.put_path(DOMAIN, str(source), "/srv/data", read_only=False)
+
+        assert container.bind_mounts(DOMAIN) == ((str(source), "/srv/data", False),)
+
+    def test_disjoint_targets_are_both_kept(self, container: MountManager, tmp_path: Path) -> None:
+        source = tmp_path / "assets"
+        source.mkdir()
+        container.put_path(DOMAIN, str(source), "/srv/data")
+        container.put_path(DOMAIN, str(source), "/srv/datum")
+
+        assert len(container.bind_mounts(DOMAIN)) == 2
+
+
 def test_the_compose_file_binds_what_is_mounted_read_only_unless_asked(
     container: MountManager, store: NoustStore, tmp_path: Path
 ) -> None:

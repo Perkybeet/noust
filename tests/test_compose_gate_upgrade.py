@@ -23,7 +23,7 @@ import pytest
 from noust.core import compose_acceptance
 from noust.core.store import App, AppStatus, NoustStore
 from noust.deployers import compose_gate, compose_upgrade
-from noust.deployers.helpers import sandbox
+from noust.deployers.helpers import compose_model, sandbox
 from noust.managers.service_manager import ServiceManager
 from tests.support.compose_gate_rig import (  # noqa: F401
     UNIT_42,
@@ -412,7 +412,10 @@ class TestAStackThatComposeCannotResolveIsTakenFromItsContainers:
         assert stored is not None and stored.compose_project == "legacy-shop"
         text = unit_of(units, "outside.example.com")
         assert "app compose gate outside.example.com --project legacy-shop" in text
-        assert "-p legacy-shop up -d --remove-orphans" in text
+        assert (
+            f"ExecStart={compose_model.unit_command('legacy-shop', 'up', '-d')} --remove-orphans"
+            in text
+        )
 
     def test_the_project_the_store_pins_is_not_renamed_by_the_labels(
         self, tmp_path: Path, store: NoustStore, units: Path, machine: Machine

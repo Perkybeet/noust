@@ -43,7 +43,7 @@ from dataclasses import dataclass
 
 from noust.core import audit, compose_acceptance, paths
 from noust.core.applock import AppBusyError, app_lock
-from noust.core.docker import names
+from noust.core.docker import by_name, names
 from noust.core.docker.errors import DockerUnavailableError
 from noust.core.exceptions import DeploymentError, NoustError, ValidationError
 from noust.core.fs import is_rehearsal
@@ -52,7 +52,12 @@ from noust.core.server_text import say
 from noust.core.store import App, AppType, NoustStore, get_store
 from noust.core.teams.scope import Scope
 from noust.deployers.docker_compose import DockerComposeDeployer, stack_deployer
-from noust.deployers.helpers import compose_privileges, compose_running, compose_writers
+from noust.deployers.helpers import (
+    compose_model,
+    compose_privileges,
+    compose_running,
+    compose_writers,
+)
 from noust.deployers.helpers.compose_guard import (
     ComposeFindings,
     FindingKey,
@@ -60,7 +65,7 @@ from noust.deployers.helpers.compose_guard import (
     merge_findings,
 )
 from noust.managers.unit_execution import UnitExecution, read_execution
-from noust.managers.unit_lines import drop_lines
+from noust.managers.unit_lines import rewrite_lines
 
 __all__ = [
     "Effect",
@@ -71,6 +76,7 @@ __all__ = [
     "remove_gates",
     "shared_projects",
     "stack_domains",
+    "starting_from_model",
     "with_gate",
     "without_gate",
 ]
@@ -84,6 +90,26 @@ _RELOAD = re.compile(
     r"ExecReload=/usr/bin/docker compose(?: -p (?P<project>\S+))? up -d --remove-orphans --build"
 )
 
+#: The start and the rebuild of a unit with the gate, from the model the gate judged and wrote
+#: (:func:`compose_model.unit_command`).
+_MODEL_START = re.compile(
+    r"ExecStart=/usr/bin/docker compose -p (?P<project>\S+) -f \S+ --project-directory \. "
+    r"--env-file \S+ up -d --remove-orphans"
+)
+_MODEL_RELOAD = re.compile(
+    r"ExecReload=/usr/bin/docker compose -p (?P<project>\S+) -f \S+ --project-directory \. "
+    r"--env-file \S+ up -d --remove-orphans --build"
+)
+#: The stop from the model that comes before the stop by the project's name (:func:`compose_model.stop_unit_command`).
+_MODEL_STOP = re.compile(
+    r"ExecStop=-/usr/bin/docker compose -p (?P<project>\S+) -f \S+ --project-directory \. "
+    r"--env-file \S+ down"
+)
+#: The stop by the project's name (:func:`by_name.unit_line`).
+_BY_NAME_STOP = re.compile(
+    r"ExecStop=/usr/bin/env -u COMPOSE_FILE /usr/bin/docker compose -p (?P<project>\S+) "
+    r"--env-file /dev/null down"
+)
 #: A line of a unit that runs the gate, in either place and in either form: the command itself (what the
 #: first 4.3 builds wrote, which stops a start for ever once Noust is removed) or the line that only
 #: runs it where it exists (:func:`compose_privileges.unit_gate`).
@@ -217,9 +243,14 @@ def _directives_without_the_check(seen: UnitExecution, domain: str) -> tuple[str
     return tuple(missing)
 
 
+def _is_start(line: str) -> re.Match[str] | None:
+    """Match the start Noust writes, from the files of the tree or from the judged model."""
+    return _START.fullmatch(line) or _MODEL_START.fullmatch(line)
+
+
 def _starts_as_written(text: str) -> bool:
-    """Say whether a unit has the start that Noust writes (``docker compose up -d --remove-orphans``)."""
-    return any(_START.fullmatch(line) for line in text.split("\n"))
+    """Say whether a unit has the start that Noust writes (``docker compose ... up -d --remove-orphans``)."""
+    return any(_is_start(line) for line in text.split("\n"))
 
 
 def _start_lines(text: str) -> tuple[str, ...]:
@@ -244,9 +275,7 @@ def _start_replaced(text: str, seen: UnitExecution) -> bool:
         addition emptied ``ExecStart=`` and gave another, or added a second one. A file whose start is
         not Noust's is the operator's edit, said as ``EDITED``, and is not compared here.
     """
-    written = tuple(
-        line.removeprefix("ExecStart=") for line in text.split("\n") if _START.fullmatch(line)
-    )
+    written = tuple(line.removeprefix("ExecStart=") for line in text.split("\n") if _is_start(line))
     return bool(written) and seen.start != written
 
 
@@ -324,7 +353,7 @@ def with_gate(text: str, *, domain: str, executable: str, project: str | None) -
             (:func:`compose_privileges.unit_gate`).
     """
     lines = text.split("\n")
-    starts = [match for line in lines if (match := _START.fullmatch(line))]
+    starts = [match for line in lines if (match := _is_start(line))]
     if not starts:
         return text
     unit_project = starts[0].group("project") or project
@@ -343,11 +372,11 @@ def with_gate(text: str, *, domain: str, executable: str, project: str | None) -
             out.append(line if _TOLERANT.fullmatch(line) else f"ExecStartPre={command}")
         elif _GATE_RELOAD.fullmatch(line):
             out.append(line if _TOLERANT.fullmatch(line) else f"ExecReload={command}")
-        elif _START.fullmatch(line):
+        elif _is_start(line):
             if not has_pre:
                 out.append(f"ExecStartPre={command}")
             out.append(passing(line))
-        elif _RELOAD.fullmatch(line):
+        elif _RELOAD.fullmatch(line) or _MODEL_RELOAD.fullmatch(line):
             if not has_reload:
                 out.append(f"ExecReload={command}")
             out.append(passing(line))
@@ -356,6 +385,99 @@ def with_gate(text: str, *, domain: str, executable: str, project: str | None) -
         else:
             out.append(line)
     return "\n".join(out)
+
+
+def stopping_by_name(text: str) -> str:
+    """
+    Write into the text of a stack's unit the stop that reads no file of its tree.
+
+    Only the lines the template wrote are touched: the ``down`` of before, when it names its project, and
+    the directory, which a unit with the gate may lack when it is stopped.
+
+    Args:
+        text: The unit's body, already with the gate and its project (:func:`with_gate`).
+
+    Returns:
+        The new body; the same text for something that is not the unit of a stack with a gate.
+    """
+    lines = text.split("\n")
+    if not any(_GATE_PRE.fullmatch(line) for line in lines):
+        return text
+
+    def stopping(line: str) -> str:
+        stop = _STOP.fullmatch(line)
+        if stop is not None and stop.group("project"):
+            return f"ExecStop={by_name.unit_line(stop.group('project'))}"
+        return re.sub(r"\AWorkingDirectory=/", "WorkingDirectory=-/", line)
+
+    return "\n".join(stopping(line) for line in lines)
+
+
+def starting_from_model(text: str) -> str:
+    """
+    Write into the text of a stack's unit the start and the rebuild from the model the gate judged, and the
+    stop from it before the stop by the project's name.
+
+    Only the lines the template wrote are touched, and only in a unit that has the gate, which is what
+    writes the model they read.
+
+    Args:
+        text: The unit's body, already with the gate and its project (:func:`with_gate`).
+
+    Returns:
+        The new body; the same text for something that is not the unit of a stack with a gate.
+
+    Raises:
+        ValueError: The directory of the models cannot be written into the line of a unit.
+    """
+    lines = text.split("\n")
+    if not any(_GATE_PRE.fullmatch(line) for line in lines):
+        return text
+
+    stops_from_model = any(_MODEL_STOP.fullmatch(line) for line in lines)
+
+    def starting(line: str) -> list[str]:
+        start, reload = _START.fullmatch(line), _RELOAD.fullmatch(line)
+        stop = _BY_NAME_STOP.fullmatch(line)
+        if start is not None and start.group("project"):
+            up = compose_model.unit_command(start.group("project"), "up", "-d")
+            return [f"ExecStart={up} --remove-orphans"]
+        if reload is not None and reload.group("project"):
+            up = compose_model.unit_command(reload.group("project"), "up", "-d")
+            return [f"ExecReload={up} --remove-orphans --build"]
+        if stop is not None and not stops_from_model:
+            first = compose_model.stop_unit_command(stop.group("project"))
+            return [f"ExecStop=-{first}", line]
+        return [line]
+
+    return "\n".join(kept for line in lines for kept in starting(line))
+
+
+def _from_the_files(line: str) -> str | None:
+    """
+    Say what a line of a stack's unit is without the gate: the gate's lines and the stop from the judged
+    model go, and a start or a rebuild from it reads the files again, as the template wrote it before the
+    gate.
+
+    Args:
+        line: One line of the unit, without its newline.
+
+    Returns:
+        The line to keep, or None to delete it.
+    """
+    if is_gate_line(line) or _MODEL_STOP.fullmatch(line):
+        return None
+    start, reload = _MODEL_START.fullmatch(line), _MODEL_RELOAD.fullmatch(line)
+    if start is not None:
+        return (
+            f"ExecStart=/usr/bin/docker compose -p {start.group('project')} up -d --remove-orphans"
+        )
+    if reload is not None:
+        return (
+            f"ExecReload=/usr/bin/docker compose -p {reload.group('project')} "
+            "up -d --remove-orphans --build"
+        )
+    return line
 
 
 def is_gate_line(line: str) -> bool:
@@ -373,16 +495,19 @@ def is_gate_line(line: str) -> bool:
 
 def without_gate(text: str) -> str:
     """
-    Take the gate out of the text of a stack's unit.
+    Take the gate out of the text of a stack's unit, and the start from the model it writes.
 
     Args:
         text: The unit's body.
 
     Returns:
-        The body without the lines that run the gate: what the template of before it wrote, which a
-        Noust that does not have the command starts as it always did.
+        The body without the lines that run the gate, and with the start and the rebuild that read the
+        files of the tree: what the template of before it wrote, which a Noust that does not have the
+        command starts as it always did. A model nothing judges any more is never started from.
     """
-    return "\n".join(line for line in text.split("\n") if not is_gate_line(line))
+    return "\n".join(
+        kept for line in text.split("\n") if (kept := _from_the_files(line)) is not None
+    )
 
 
 def is_pull_line(line: str) -> bool:
@@ -705,19 +830,23 @@ class _Written:
         how: ``WRITTEN``, ``AS_IT_WAS`` or ``THEIRS``.
         check: The line that runs the check was added.
         pulled: The image pulls of before 3.2.1 that were taken out, as they were written.
+        recreated: The services the first start from the judged model recreates, when this pass is what
+            made the unit start from it (:func:`compose_model.recreated_by_the_model`).
     """
 
     how: str
     check: bool = False
     pulled: tuple[str, ...] = ()
+    recreated: tuple[str, ...] = ()
 
 
 def _write_unit(deployer: DockerComposeDeployer, project: str | None) -> _Written:
     """
     Write a stack's unit again, when it has a unit that is Noust's and it is not as Noust writes it.
 
-    The unit gets the gate where it lacks it, and loses the image pull that templates wrote until 3.2.1
-    (:data:`_PULL`): both are lines Noust wrote, and nothing else of the unit is touched.
+    The unit gets the gate where it lacks it and the stop that reads no file (:func:`stopping_by_name`), and
+    loses the image pull that templates wrote until 3.2.1 (:data:`_PULL`): all are lines Noust wrote, and
+    nothing else of the unit is touched.
 
     Args:
         deployer: The deployer of the stack.
@@ -743,12 +872,21 @@ def _write_unit(deployer: DockerComposeDeployer, project: str | None) -> _Writte
         executable=compose_privileges.gate_executable(),
         project=project,
     )
-    new = without_pull(gated)
+    new = starting_from_model(stopping_by_name(without_pull(gated)))
     if new == text:
         return _Written(AS_IT_WAS)
     pulled = tuple(line for line in gated.split("\n") if is_pull_line(line))
+    recreated: tuple[str, ...] = ()
+    started = next(
+        (match for line in new.split("\n") if (match := _MODEL_START.fullmatch(line))), None
+    )
+    if started is not None and not any(_MODEL_START.fullmatch(line) for line in text.split("\n")):
+        # Asked before the unit changes: what runs now was started from the files.
+        recreated = tuple(compose_model.recreated_by_the_model(deployer, started.group("project")))
     services.rewrite_unit(deployer.app_name, new)
-    return _Written(WRITTEN, check=gated != text, pulled=pulled)
+    if started is not None and recreated:
+        compose_model.note_recreated(deployer, started.group("project"), list(recreated))
+    return _Written(WRITTEN, check=gated != text, pulled=pulled, recreated=recreated)
 
 
 def bring_app(
@@ -808,6 +946,7 @@ def _bring(app: App, store: NoustStore, runner: CommandRunner | None) -> Outcome
     note = compose_acceptance.note_of(app.domain, store=store)
     if note is not None and note.state == "pending":
         compose_acceptance.clear_note(app.domain, store=store)
+
     if written.pulled:
         audit.record(
             "compose.pull_removed",
@@ -942,7 +1081,7 @@ def remove_gates(
     What going back to a version that does not know the command needs, and what removing Noust does
     (``noust setup compose-gate --remove`` runs from the package's removal script), also for a unit its
     operator made theirs: the line is Noust's, and nothing else of that unit is touched. The records
-    stay, so that bringing the stacks up again changes nothing.
+    stay, so that bringing the stacks up again changes nothing; the models the units started from go.
 
     Args:
         store: The store; the process-wide one by default.
@@ -964,7 +1103,9 @@ def remove_gates(
         if text is None or without_gate(text) == text:
             continue
         # The line is Noust's wherever it stands, also in a unit its operator made theirs.
-        if drop_lines(services, deployer.app_name, is_gate_line):
+        if rewrite_lines(services, deployer.app_name, _from_the_files):
+            # Nothing starts from the model any more, and it holds the stack's resolved variables.
+            compose_model.forget(app.compose_project, fs=deployer.fs)
             changed.append(app.domain)
             if on_each is not None:
                 on_each(app.domain)
@@ -1094,6 +1235,7 @@ def attention(*, store: NoustStore | None = None, runner: CommandRunner | None =
                     command=f"noust setup compose-gate --app {domain}",
                 )
             )
+
         else:
             said.append(
                 f"{domain}: its last start was held back ({detail}). Deploy it again, which "
@@ -1113,6 +1255,15 @@ def attention(*, store: NoustStore | None = None, runner: CommandRunner | None =
                 f"Look at it: remove what it does not need, or record why it does: noust app "
                 f"sandbox compose-exception {domain} --reason '...'"
             )
+    for domain, services in compose_model.recreations().items():
+        said.append(
+            _said(
+                "compose_gate.will_recreate",
+                domain=domain,
+                services=", ".join(services),
+                command=f"noust restart {domain}",
+            )
+        )
     said.extend(_start_sentences(target, runner))
     for project, domains in shared_projects(store=target).items():
         said.append(

@@ -278,8 +278,8 @@ def test_argv_carries_the_name_a_stack_gives_itself(tmp_path: Path) -> None:
     ]
 
 
-def test_down_finds_the_compose_file_and_keeps_volumes(tmp_path: Path) -> None:
-    """Deletion takes the stack down through the same argv as every other command."""
+def test_down_stops_by_project_and_reads_no_file(tmp_path: Path) -> None:
+    """Deletion takes the stack down by its project, reading no file of a tree a container can write."""
     app_path = tmp_path / "shop-example-com"
     app_path.mkdir()
     (app_path / "docker-compose.prod.yml").write_text("services: {}\n")
@@ -290,18 +290,8 @@ def test_down_finds_the_compose_file_and_keeps_volumes(tmp_path: Path) -> None:
     assert deployer.down() is True
     assert deployer.down(remove_volumes=True) is True
 
-    compose = str(app_path / "docker-compose.prod.yml")
+    fmt = ("docker", "compose", "-p", "shop-example-com", "--env-file", "/dev/null")
     assert runner.calls == [
-        ("docker", "compose", "-p", "shop-example-com", "-f", compose, "down", "--remove-orphans"),
-        (
-            "docker",
-            "compose",
-            "-p",
-            "shop-example-com",
-            "-f",
-            compose,
-            "down",
-            "--volumes",
-            "--remove-orphans",
-        ),
+        (*fmt, "down", "--remove-orphans"),
+        (*fmt, "down", "--volumes", "--remove-orphans"),
     ]

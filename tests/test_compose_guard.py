@@ -17,6 +17,7 @@ from typing import Any
 
 import pytest
 
+from noust.core import paths
 from noust.core.exceptions import DeploymentError
 from noust.core.runner import FakeRunner
 from noust.core.store import NoustStore
@@ -86,6 +87,25 @@ class TestInspect:
             "service web mounts /etc/letsencrypt from this server, outside the application",
         ]
         assert findings.warned == ["service web adds capabilities: NET_BIND_SERVICE"]
+
+    @pytest.mark.parametrize("below", ["", "/other-example-com.json"])
+    def test_the_models_stacks_start_from_are_noust_own(self, below: str) -> None:
+        # A stack that wrote another's model would have it start what nobody judged.
+        source = f"{paths.compose_models_dir()}{below}"
+
+        findings = inspect_compose(stack(volumes=[f"{source}:/host"]), APP)
+
+        assert len(findings.refused) == 1 and f"mounts {source}" in findings.refused[0]
+        assert findings.refused[0] in findings.hard
+
+    def test_a_folder_that_holds_the_models_is_judged_as_the_rest_of_noust_own(self) -> None:
+        # A stack an exception lets read the whole host goes on starting with it.
+        source = str(paths.compose_models_dir().parent)
+
+        findings = inspect_compose(stack(volumes=[f"{source}:/host"]), APP)
+
+        assert len(findings.refused) == 1 and f"mounts {source}" in findings.refused[0]
+        assert findings.hard == set()
 
     @pytest.mark.parametrize(
         "source",

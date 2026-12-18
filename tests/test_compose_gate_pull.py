@@ -23,6 +23,7 @@ from noust.core import audit
 from noust.core.audit import catalog
 from noust.core.store import App, NoustStore
 from noust.deployers import compose_upgrade
+from noust.deployers.helpers import compose_model
 from tests.support.compose_gate_rig import (  # noqa: F401
     UNIT_BEFORE_321,
     Machine,
@@ -91,8 +92,33 @@ class TestWhatThePassDoes:
         after = unit_of(units, SHOP).splitlines()
         gone = [line for line in before if line not in after]
         new = [line for line in after if line not in before]
-        assert [line for line in gone if "pull --ignore-pull-failures" not in line] == []
-        assert len(new) == 2 and all("app compose gate" in line for line in new)
+        # Besides the image pull, the lines of the template change: the start and the rebuild read the
+        # model the gate judged, the stop reads no file (from that model first, then by the project's
+        # name), and the working directory tolerates a tree that is gone. Nothing of the operator's is touched.
+        new_stop = (
+            "ExecStop=/usr/bin/env -u COMPOSE_FILE /usr/bin/docker compose "
+            "-p shop-example-com --env-file /dev/null down"
+        )
+        up = compose_model.unit_command("shop-example-com", "up", "-d")
+        work = next(line for line in before if line.startswith("WorkingDirectory="))
+        assert sorted(line for line in gone if "pull --ignore-pull-failures" not in line) == sorted(
+            [
+                work,
+                "ExecStart=/usr/bin/docker compose -p shop-example-com up -d --remove-orphans",
+                "ExecStop=/usr/bin/docker compose -p shop-example-com down",
+                "ExecReload=/usr/bin/docker compose -p shop-example-com up -d --remove-orphans --build",
+            ]
+        )
+        assert sorted(new) == sorted(
+            [line for line in after if "app compose gate" in line]
+            + [
+                f"ExecStart={up} --remove-orphans",
+                f"ExecReload={up} --remove-orphans --build",
+                f"ExecStop=-{compose_model.stop_unit_command('shop-example-com')}",
+                new_stop,
+                work.replace("WorkingDirectory=", "WorkingDirectory=-", 1),
+            ]
+        )
         assert 'Environment="MY_OWN=kept"' in after and "TimeoutStartSec=300" in after
 
     def test_nothing_is_started_stopped_or_restarted_and_systemd_is_told(

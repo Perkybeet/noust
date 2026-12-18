@@ -55,7 +55,9 @@ def test_a_compose_stack_is_taken_down_and_its_volumes_kept(
     outcome = lifecycle.delete_app(DOMAIN)
 
     (down,) = downs(machine.runner)
-    assert str(root / "docker-compose.prod.yml") in down
+    # Taken down by its project, reading no file of a tree a container can have written.
+    assert str(root / "docker-compose.prod.yml") not in down
+    assert down[:6] == ("docker", "compose", "-p", "shop-example-com", "--env-file", "/dev/null")
     assert "--volumes" not in down
     assert outcome.containers_stopped and not outcome.volumes_removed
     assert machine.units.deleted == ["shop-example-com"]
@@ -409,8 +411,10 @@ def test_an_adopted_stack_is_taken_down_with_the_compose_file_it_runs(
     outcome = lifecycle.delete_app(DOMAIN, remove_files=False)
 
     (down,) = downs(machine.runner)
-    assert str(root / "deploy" / "compose.yml") in down
+    # By its pinned project, and reading no file of its tree.
+    assert str(root / "deploy" / "compose.yml") not in down
     assert down[down.index("-p") + 1] == "proggest"
+    assert "--env-file" in down and down[down.index("--env-file") + 1] == "/dev/null"
     assert outcome.containers_stopped
 
 

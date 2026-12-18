@@ -74,7 +74,7 @@ from __future__ import annotations
 
 import json
 import posixpath
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -279,9 +279,9 @@ def _noust_roots() -> tuple[PurePosixPath, ...]:
     List the directories where Noust keeps what must not leave the host.
 
     Returns:
-        The configuration, the store and the backups, under their names and under the
-        old ones a link may still stand at, and where a link of an alias (a NAS's shared
-        folder) really leads.
+        The configuration, the store, the backups and the models every stack starts from
+        (:func:`noust.core.paths.compose_models_dir`), under their names and under the old ones a
+        link may still stand at, and where a link of an alias (a NAS's shared folder) really leads.
     """
     from noust.core import paths, retired_names
 
@@ -290,12 +290,50 @@ def _noust_roots() -> tuple[PurePosixPath, ...]:
         paths.config_dir(),
         paths.state_dir(),
         paths.backup_dir(),
+        paths.compose_models_dir(),
         *retired_names.old_data_roots(),
     ):
-        for form in (PurePosixPath(str(directory)), followed(str(directory))):
-            if form is not None and form not in roots:
+        for form in _forms(directory):
+            if form not in roots:
                 roots.append(form)
     return tuple(roots)
+
+
+def _forms(directory: Path) -> list[PurePosixPath]:
+    """
+    Spell a directory as written and as the links on its way lead.
+
+    Args:
+        directory: The directory.
+
+    Returns:
+        Its path, and where it really is when a link stands on its way.
+    """
+    return [
+        form
+        for form in (PurePosixPath(str(directory)), followed(str(directory)))
+        if form is not None
+    ]
+
+
+def _in_the_models(reached: Reached) -> bool:
+    """
+    Whether a path leads into the models every stack starts from.
+
+    No exception allows it: a stack that could write another's model would have that stack start
+    what nobody judged. A path that only contains the directory (``/``, ``/var/lib``) is judged as
+    the rest of Noust's own, so a stack an exception lets read the whole host keeps starting.
+
+    Args:
+        reached: Where the path leads.
+
+    Returns:
+        True when one of the places it reaches is the directory or something in it.
+    """
+    from noust.core import paths
+
+    models = _forms(paths.compose_models_dir())
+    return any(within(place, directory) for place in reached.places for directory in models)
 
 
 def _trees_of(directory: str | Path) -> list[PurePosixPath]:
@@ -475,7 +513,7 @@ def _judge_source(
             f"{who} mounts {source}{via}{as_a}: {reason}. The files of other applications and "
             "Noust's own are not for a container to read",
             refused=True,
-            hard=door,
+            hard=door or _in_the_models(reached),
             link=reached.link_at,
         )
     elif reached.unresolved and reached.inside:
@@ -1460,6 +1498,7 @@ def with_resolved(
     *,
     context: GuardContext | None = None,
     final: bool = False,
+    keep: Callable[[Mapping[str, Any] | None, str], None] | None = None,
 ) -> tuple[ComposeFindings, str]:
     """
     Add to the findings of a file what only the model Compose resolves it to shows.
@@ -1473,6 +1512,8 @@ def with_resolved(
         context: What the guard knows of the application, for judging the model as the file.
         final: The ``.env`` the stack runs with is written: a path made of variables that Compose
             still cannot resolve is then refused rather than guessed.
+        keep: Told the model that was judged (the one the stack is to start from), or None and why
+            Compose resolved none.
 
     Returns:
         The findings, and a sentence for the log when Compose could not resolve a stack that
@@ -1480,6 +1521,8 @@ def with_resolved(
         and cannot be resolved is refused: what it brings in is what cannot be judged.
     """
     model, problem = resolve_model(runner, commands, app_path)
+    if keep is not None:
+        keep(model, problem)
     if model is not None:
         # The model's own keys are Compose's: a key of it is a key of a file that was judged as written.
         printed = (

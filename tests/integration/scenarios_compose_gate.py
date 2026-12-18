@@ -39,7 +39,8 @@ installs this tree's wheel over it, as the packages do, and checks the promise t
   unit, a command that is there and fails still holds the start, the package's removal step
   (``noust setup compose-gate --remove``) takes the line out of every unit without restarting anything, and
   a unit whose first line its operator deleted is left byte for byte, named by ``noust health``, and
-  loses the line Noust had put in it only to ``--remove``.
+  loses the lines Noust had put in it (the check, and the start and the stop from the stack's model)
+  only to ``--remove``.
 
 Docker runs in the harness container's own daemon; every name carries the prefix of the run and nothing is
 pruned. How to run it while sharing a machine's Docker::
@@ -134,6 +135,29 @@ def unit_text(sc: Scenario, domain: str, label: str) -> str:
     return sc.run(
         f"cat /etc/systemd/system/{app_name(domain)}.service", timeout=60, label=label
     ).stdout
+
+
+def starts_from_its_model(unit: str, domain: str) -> bool:
+    """
+    Whether a unit starts its stack, under its own project, from the model Noust keeps for it.
+
+    Args:
+        unit: The text of the unit.
+        domain: The stack's domain.
+
+    Returns:
+        True when the unit's start reads the stack's model and its project.
+    """
+    project = app_name(domain)
+    return (
+        re.search(
+            rf"^ExecStart=/usr/bin/docker compose -p {re.escape(project)} -f /\S+/{re.escape(project)}\.json "
+            r"--project-directory \. --env-file \S+ up -d",
+            unit,
+            re.MULTILINE,
+        )
+        is not None
+    )
 
 
 def containers(sc: Scenario, domain: str) -> list[str]:
@@ -642,11 +666,13 @@ def run_removal(sc: Scenario) -> None:
     )
     after_remove = unit_text(sc, FRESH, f"the unit of {FRESH} after --remove")
     expected = "\n".join(
-        line for line in theirs_with_gate.split("\n") if " app compose gate " not in line
+        re.sub(r" -f /\S+\.json --project-directory \. --env-file \S+", "", line)
+        for line in theirs_with_gate.split("\n")
+        if " app compose gate " not in line and not line.startswith("ExecStop=-")
     )
     sc.check(
         after_remove == expected,
-        f"--remove changed more than the gate lines of a unit without the marker:\n{after_remove}",
+        f"--remove changed more than the lines Noust put in a unit without the marker:\n{after_remove}",
     )
     own = sc.run(
         f"noust setup compose-gate --app {FRESH}",
@@ -774,7 +800,7 @@ def run_rehearsal(sc: Scenario, wheel: Path) -> None:
     for domain in stacks:
         text = unit_text(sc, domain, f"{new} the unit of {domain}")
         sc.check(
-            f"--project {app_name(domain)}" in text and f"compose -p {app_name(domain)} up" in text,
+            f"--project {app_name(domain)}" in text and starts_from_its_model(text, domain),
             f"the unit of {domain} does not pass its project everywhere:\n{text}",
         )
         sc.check('Environment="COMPOSE_FILE' not in text or "ExecStartPre" in text, "no gate line")
@@ -926,7 +952,7 @@ def run_rehearsal(sc: Scenario, wheel: Path) -> None:
     run.wait_served(sc, FRESH, "web v1")
     fresh_unit = unit_text(sc, FRESH, f"{new} the unit of {FRESH}")
     sc.check(
-        "ExecStartPre=" in fresh_unit and f"-p {app_name(FRESH)} up" in fresh_unit,
+        "ExecStartPre=" in fresh_unit and starts_from_its_model(fresh_unit, FRESH),
         f"the unit of a new stack has no gate or no project:\n{fresh_unit}",
     )
     recorded = run.store_rows(

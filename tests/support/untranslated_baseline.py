@@ -135,7 +135,7 @@ UNTRANSLATED: dict[str, int] = {
     "deployers/compose_supervisor.py": 4,
     "deployers/container.py": 7,
     "deployers/deno.py": 2,
-    "deployers/docker_compose.py": 42,
+    "deployers/docker_compose.py": 40,
     "deployers/domains.py": 24,
     "deployers/dotnet.py": 5,
     "deployers/elixir.py": 5,

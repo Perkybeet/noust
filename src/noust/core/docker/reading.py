@@ -42,6 +42,7 @@ __all__ = [
     "DOCKER_TIMEOUT",
     "HELPER_LABEL",
     "INSTANCE_LABEL",
+    "config_hashes",
     "disk_usage",
     "list_containers",
     "list_images",
@@ -66,6 +67,7 @@ COMPOSE_WORKING_DIR = "com.docker.compose.project.working_dir"
 COMPOSE_CONFIG_FILES = "com.docker.compose.project.config_files"
 COMPOSE_ONEOFF = "com.docker.compose.oneoff"
 COMPOSE_VOLUME = "com.docker.compose.volume"
+COMPOSE_CONFIG_HASH = "com.docker.compose.config-hash"
 
 #: What Noust writes on what it makes: the instance a container belongs to, and what a container is
 #: that Noust started for a copy. A claim made by a container about itself: it can only take access
@@ -465,6 +467,42 @@ def list_containers(
     result = _ask(runner, [*argv, "--format", CONTAINER_FORMAT], timeout=timeout)
     found = parse_containers(result.stdout)
     return [c for c in found if c.project == project] if project is not None else found
+
+
+def config_hashes(
+    runner: CommandRunner, project: str, *, timeout: int = DOCKER_TIMEOUT
+) -> dict[str, str]:
+    """
+    Read the hash of its configuration Compose wrote on each container of a project.
+
+    Compose recreates a service's container when the hash of what the service resolves to differs
+    from this one, so comparing them says ahead of time which containers a start would recreate.
+
+    Args:
+        runner: Runs it.
+        project: The Compose project, asked of Docker by its label.
+        timeout: Seconds Docker has.
+
+    Returns:
+        Each service's hash, by service; a one-off container (``compose run``) is not a service's.
+
+    Raises:
+        DockerUnavailableError: Docker cannot be asked.
+    """
+    template = (
+        f'{{"project":{_label(COMPOSE_PROJECT)},"service":{_label(COMPOSE_SERVICE)},'
+        f'"oneoff":{_label(COMPOSE_ONEOFF)},"hash":{_label(COMPOSE_CONFIG_HASH)}}}'
+    )
+    argv = ["docker", "ps", "--all", "--filter", f"label={COMPOSE_PROJECT}={project}"]
+    result = _ask(runner, [*argv, "--format", template], timeout=timeout)
+    hashes: dict[str, str] = {}
+    for row in _objects(result.stdout):
+        if _text(row, "project") != project or _text(row, "oneoff") == "True":
+            continue
+        service, value = _text(row, "service"), _text(row, "hash")
+        if service and value:
+            hashes[service] = value
+    return hashes
 
 
 def list_images(runner: CommandRunner, *, timeout: int = DOCKER_TIMEOUT) -> list[Image]:

@@ -1048,6 +1048,25 @@ def _held_to_what_was_judged(host: StackHost) -> None:
         compose_gate.require(host)
 
 
+def _start_alone(host: StackHost, service: str) -> list[str]:
+    """
+    Write the command that starts one service of a stack alone, from the model that was judged.
+
+    Args:
+        host: The deployer of the stack, held to what was judged first (:func:`_held_to_what_was_judged`).
+        service: The service.
+
+    Returns:
+        The argument vector.
+    """
+    from noust.deployers.docker_compose import DockerComposeDeployer
+    from noust.deployers.helpers import compose_model
+
+    if isinstance(host, DockerComposeDeployer):
+        return compose_model.argv(host, "up", "-d", "--no-deps", service)
+    return host._compose("up", "-d", "--no-deps", service)
+
+
 def restore_stack_database(
     host: StackHost,
     database: StackDatabase,
@@ -1078,7 +1097,7 @@ def restore_stack_database(
     if not was_running:
         _held_to_what_was_judged(host)
         started = host.runner.run(
-            host._compose("up", "-d", "--no-deps", database.service),
+            _start_alone(host, database.service),
             cwd=host.app_path,
             timeout=COMPOSE_TIMEOUT,
         )

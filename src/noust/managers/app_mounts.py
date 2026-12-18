@@ -46,6 +46,7 @@ from noust.core.applock import app_lock
 from noust.core.exceptions import DeploymentError, NoustError, ServiceError, ValidationError
 from noust.core.fs import FileSystem, get_fs
 from noust.core.logger import Logger
+from noust.core.server_text import say
 from noust.core.store import App, NoustStore, get_store
 from noust.managers.app_files import is_env_file
 from noust.managers.app_identity import service_account
@@ -198,6 +199,20 @@ def clean_target(app: App, raw: str, kind: str) -> str:
             field="target",
         )
     return cleaned
+
+
+def _within(inner: PurePosixPath, outer: PurePosixPath) -> bool:
+    """
+    Tell whether one mount target is the same as another or sits inside it.
+
+    Args:
+        inner: The target that might be inside.
+        outer: The target that might contain it.
+
+    Returns:
+        True when ``inner`` is ``outer`` or a path below it.
+    """
+    return inner == outer or outer in inner.parents
 
 
 def clean_source(raw: str) -> str:
@@ -560,6 +575,7 @@ class MountManager:
             )
         cleaned_source = clean_source(source)
         cleaned_target = clean_target(app, target, KIND_PATH)
+        self._refuse_overlap(app, cleaned_target)
         if not read_only:
             from noust.core import compliance
 
@@ -627,6 +643,30 @@ class MountManager:
         return True
 
     # -- The release -------------------------------------------------------------------
+
+    def _refuse_overlap(self, app: App, target: str) -> None:
+        """
+        Refuse a bind whose target nests with one the application already mounts.
+
+        Two binds where one target is inside the other are stacked by Docker, and which the container
+        reads is the order Docker mounts them in, not what the operator chose: a writable bind around a
+        read-only one defeats it that way. A target that equals an existing one is a change of that
+        mount, not an overlap, and is left to the store's own upsert.
+
+        Args:
+            app: The application.
+            target: The cleaned target of the bind being added.
+
+        Raises:
+            ValidationError: Another mount's target is a parent or a child of this one.
+        """
+        here = PurePosixPath(target)
+        for _source, other, _ro in self.bind_mounts(app.domain):
+            there = PurePosixPath(other)
+            if here != there and (_within(here, there) or _within(there, here)):
+                raise ValidationError.from_text(
+                    say("apps.mount_overlap", target=target, existing=other, domain=app.domain)
+                )
 
     def _refuse_obstacles(self, app: App, path: Path) -> None:
         """
