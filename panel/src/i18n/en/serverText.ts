@@ -2341,6 +2341,9 @@ export const serverText = {
       dns_delete: {
         text: "Would delete the {type} record {name} in the zone {zone} at its DNS provider",
       },
+      request: {
+        text: "Would send a {method} request to {host}",
+      },
     },
     migrate: {
       app: {
@@ -6277,6 +6280,12 @@ export const serverText = {
     health_port_not_here: {
       text: "Port {port} is not one that {domain} answers on",
       hint: "The startup check asks the application itself: start it first, or publish the port in its Compose file. An administrator of this server can use any other.",
+    },
+  },
+  rehearsal: {
+    withheld: {
+      text: "A rehearsal sends no change outside this server: the {method} request to {host} was not sent",
+      hint: "Run it without --dry-run, or apply the operation instead of its plan, to send it.",
     },
   },
   web: {

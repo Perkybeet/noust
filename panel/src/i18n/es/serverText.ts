@@ -2330,6 +2330,9 @@ export const serverText: Catalog<typeof en> = {
       dns_delete: {
         text: "Borraría el registro {type} {name} de la zona {zone} de su proveedor de DNS",
       },
+      request: {
+        text: "Enviaría una petición {method} a {host}",
+      },
     },
     migrate: {
       app: {
@@ -6266,6 +6269,12 @@ export const serverText: Catalog<typeof en> = {
     health_port_not_here: {
       text: "El puerto {port} no es uno en el que responda {domain}",
       hint: "La comprobación de arranque pregunta a la propia aplicación: arráncala antes, o publica el puerto en su fichero de Compose. Un administrador de este servidor puede usar cualquier otro.",
+    },
+  },
+  rehearsal: {
+    withheld: {
+      text: "Un ensayo no envía ningún cambio fuera de este servidor: la petición {method} a {host} no se ha enviado",
+      hint: "Ejecútalo sin --dry-run, o aplica la operación en vez de su plan, para enviarla.",
     },
   },
   web: {

@@ -2629,6 +2629,9 @@ CATALOG: dict[str, str] = {
     "plans.outside.dns_create": "Would create the {type} record {name} -> {content} in the zone {zone} at its DNS provider",
     "plans.outside.dns_update": "Would point the {type} record {name} at {content} in the zone {zone} at its DNS provider",
     "plans.outside.dns_delete": "Would delete the {type} record {name} in the zone {zone} at its DNS provider",
+    "plans.outside.request": "Would send a {method} request to {host}",
+    "rehearsal.withheld": "A rehearsal sends no change outside this server: the {method} request to {host} was not sent",
+    "rehearsal.withheld.hint": "Run it without --dry-run, or apply the operation instead of its plan, to send it.",
     "plans.migrate.app": (
         "Moves {domain} onto releases: the unit is stopped while the tree moves, the first release "
         "({release}) is made from what is on disk, and the application must answer the health "
