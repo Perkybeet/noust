@@ -455,6 +455,21 @@ applications you see.
 A table another area adds for something an application or a database owns has to say how the scope
 reaches it: `tests/test_scope_architecture.py` fails until it does.
 
+## Where a team's code comes from
+
+A source a team's member chooses (creating an application, changing its source) is fetched from public
+addresses only, and without what the server signs in to code hosts with for itself: its GitHub App, the
+token its central leased and its GitLab connection. The choice is kept with the application, so the
+updates a push, a schedule or an administrator start fetch it the same way. The repository of an
+application the member sees and the server's administrator set up is the administrator's choice: a new
+application of the same repository, in the same team, is fetched as that one is.
+
+A team that needs a private repository or a code host inside the server's network asks an administrator
+of the server to create the application in the team, or to save its source again on the application's
+page (`noust app source change DOMAIN SOURCE`, even when it is the same): from then on it is the
+administrator's choice. A deploy key or an access token of the application's own also opens a private
+repository, as the next section says.
+
 ## Deploy keys and repositories
 
 A deploy key and an application's https credential belong to a **repository**, not to a team:

@@ -99,7 +99,10 @@ one module, `CommandRunner`, and the test suite fails if any other module import
   seam that a rehearsal swaps out the same way,
   the console's own state included: a rehearsed `noust token create` or `noust sessions revoke`
   reads the real key and session database and writes neither, and on a fresh machine creates
-  no `/etc/noust` at all.
+  no `/etc/noust` at all. A DNS provider is the one service outside the server a rehearsal
+  holds back in the same way: every provider's changes are wrapped where the provider is
+  defined (`noust.managers.dns.provider`), so a plan or `--dry-run` reads its records and
+  creates, changes and deletes none, whoever asks for it.
 
 Cron jobs follow the same rule: a job's command is split like a POSIX shell would split it
 and run without a shell, so pipes, `&&` and globs are inert text. Write `/bin/sh -c "..."`
@@ -286,8 +289,11 @@ that hold it to what it does.
   `169.254.169.254`), the unspecified address (`0.0.0.0/8`, `::`) and their IPv6 equivalents.
   An IPv6 address that carries an IPv4 one - IPv4-mapped (`::ffff:0:0/96`), NAT64
   (`64:ff9b::/96`), 6to4 (`2002::/16`) - is judged by the IPv4 address inside it, so
-  `::ffff:127.0.0.1` is loopback like `127.0.0.1`. Every redirect hop is checked again, so a
-  public name that redirects or rebinds to a private address is still refused. Names you
+  `::ffff:127.0.0.1` is loopback like `127.0.0.1`. Every redirect hop is checked again, and the
+  connection goes to the addresses that were checked (the name is not resolved a second time to
+  connect), so a public name that redirects or rebinds to a private address is refused. On a server
+  that goes out through an HTTP proxy, the proxy resolves and connects: what it lets through is
+  its own configuration. Names you
   trust can be exempted with `notifications.allow_private_hosts`. Only `http` and `https` are
   accepted, and the "test" button never echoes the remote response back.
 - **Backup destinations and source archives use the same guard** (`noust.core.outbound`, one
@@ -300,10 +306,36 @@ that hold it to what it does.
   is every scheduled backup, refuses only what can never be a destination (the cloud metadata
   service, `0.0.0.0/8`, `::`, link-local), so a destination made before 4.0 on your LAN keeps
   working until you test it. A source archive URL is judged the same way before the download and
-  on every redirect hop. Names that do not resolve yet are accepted when configured and judged
-  again when used. The guard compares the address a name resolves to when it asks; rclone and the
-  download resolve again themselves, which is why the narrow look at every use exists and why this
-  is a second line behind the permission to configure backups (`admin`), not a replacement for it.
+  on every redirect hop, and the download connects to the addresses that were judged; so do the
+  reads of a package index and of a domain registry. Names that do not resolve yet are accepted when
+  configured and judged again when used. For a backup destination the guard compares the address a
+  name resolves to when it asks and rclone resolves it again itself, which is why the narrow look at
+  every use exists and why this is a second line behind the permission to configure backups
+  (`admin`), not a replacement for it.
+- **A git source goes where who chose it may send the server.** Every git command that talks to a
+  remote is judged in one place (`noust.managers.source_reach`) by who chose the source: who
+  administers the server (`apps.manage` on the server) deploys from a code host in its own network,
+  but not from this machine or the metadata service; somebody whose role is only in a team deploys
+  from public addresses only. A host named in `security.allow_private_hosts` is for everybody. What
+  a team chose is recorded with the application (`app_team_sources`) and stays so for the updates a
+  push, a schedule or an administrator start; an application deployed before is the administrator's,
+  and so is the repository of one a team was given. The address git is given is judged before git
+  starts, and what git reaches by itself (a redirect, a submodule, the files of Git LFS) goes through
+  a proxy on loopback that lives as long as the command and connects each request to the addresses
+  it judged (`noust.core.egress`); over ssh a team's source is pinned to the addresses its host was
+  judged by, and `git://` is not used for it. What a host inside the network answers in its own words
+  (the `remote:` lines) is left out of the error. On a server that goes out through an HTTP proxy the
+  proxy connects, and a team's source does not follow redirects. Git LFS may skip a proxy for a
+  loopback address, so a large file of a team's repository can still be asked of this machine,
+  without the answer coming back.
+- **What the server signs in with is for the sources its administrator chose.** Its GitHub App, the
+  token a central leased to it and its GitLab connection sign a clone, a commit status or a comment
+  for a repository of an application whoever asks can see and the administrator chose, and for
+  anything when who asks administers the server. An installation somebody names in a request is not
+  used unless they administer the server. A deploy key or a credential an application was given is
+  the repository's, as `docs/teams.md` says. An installation token reaches every repository of its
+  installation: a repository the administrator gave a team can name another one of the same
+  installation as a submodule.
 - **The stored SMTP password stays with its server.** The console never receives it, so a
   write that does not name it keeps it: a blank password on `PUT /api/config/smtp`, `***`
   echoed back to `PUT /api/config`, a `PATCH /api/config` of another key. That holds only

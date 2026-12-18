@@ -17,11 +17,14 @@ from pathlib import Path
 from noust.core.exceptions import NoustError
 from noust.core.runner import CommandRunner
 from noust.core.store import App, NoustStore, get_store, runs_as_instances
+from noust.managers import source_reach
 from noust.managers.source_manager import (
     GIT_AUTH_FAILURE_MESSAGE,
+    SourceManager,
     git_auth_fix,
     git_environment,
     is_git_auth_failure,
+    split_url_credentials,
 )
 from noust.validators import port as port_validator
 from noust.validators.source import is_archive_url
@@ -51,16 +54,23 @@ def missing_programs(runner: CommandRunner, programs: list[str]) -> list[str]:
     return [program for program in programs if not runner.exists(program)]
 
 
-def repository_unreachable(runner: CommandRunner, source: str) -> list[str]:
+def repository_unreachable(
+    runner: CommandRunner, source: str, domain: str | None = None
+) -> list[str]:
     """
     Check that a git source can be reached with the current credentials.
 
     Args:
         runner: Runner used to invoke git.
         source: Source URL or local path. Local paths are not probed.
+        domain: The application it is for.
 
     Returns:
         The problems found, empty when the repository answers.
+
+    Raises:
+        SourceError: The host may not be reached (:mod:`noust.managers.source_reach`), or the
+            repository is not one a team was given.
     """
     # An archive URL (a recipe's release tarball, say) is downloaded, not
     # cloned: ls-remote would call it an unreachable repository.
@@ -74,30 +84,37 @@ def repository_unreachable(runner: CommandRunner, source: str) -> list[str]:
     # "Repository not accessible" even when the credentials were fine.
     safe_cwd = Path.home() if Path.home().exists() else Path("/")
 
-    # Imported here: the integration reads the store, which imports half of Noust.
-    from noust.integrations.github.app import token_environment
-
-    probe = runner.run(
-        ["git", "ls-remote", "--exit-code", source],
-        cwd=safe_cwd,
-        # The token the clone will carry (this server's App, or the one its central leased)
-        # carries the probe too: a repository only it reaches is not "not accessible".
-        env={**git_environment(), **token_environment(source)},
-        timeout=GIT_PROBE_TIMEOUT,
-    )
+    bare, auth = split_url_credentials(source.split("#", 1)[0])
+    manager = SourceManager(runner=runner, domain=domain)
+    args = ["ls-remote", "--exit-code", bare]
+    with source_reach.open_way(manager, args, None) as way:
+        # What will sign the clone in signs in the probe too: a repository only a token reaches is
+        # not "not accessible".
+        env = {**git_environment(), **(auth or source_reach.sign_in(manager, way, None, 0))}
+        probe = runner.run(
+            ["git", *args],
+            cwd=safe_cwd,
+            env=way.environment(env) if way is not None else env,
+            timeout=GIT_PROBE_TIMEOUT,
+        )
+        probe = way.read(probe) if way is not None else probe
     if probe.success:
         return []
 
+    if is_git_auth_failure(probe.stderr or ""):
+        refused = source_reach.refused(bare, domain, probe)
+        if refused is not None:
+            raise refused
     # git's own first line says what went wrong. Repeating it beats replacing
     # it with a summary that is true of half a dozen different causes.
     detail = next(iter((probe.stderr or "").strip().splitlines()), "")
     issues = [
-        f"Repository not accessible: {source} ({detail})"
+        f"Repository not accessible: {bare} ({detail})"
         if detail
-        else f"Repository not accessible: {source}"
+        else f"Repository not accessible: {bare}"
     ]
     if is_git_auth_failure(probe.stderr or ""):
-        issues.append(f"{GIT_AUTH_FAILURE_MESSAGE}. {git_auth_fix(source)}")
+        issues.append(f"{GIT_AUTH_FAILURE_MESSAGE}. {git_auth_fix(bare)}")
     if "Permission denied" in str(probe.stderr):
         issues.append("Check SSH key configuration: noust setup ssh --test")
     return issues

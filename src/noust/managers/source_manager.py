@@ -45,7 +45,6 @@ import os
 import pwd
 import re
 import shutil
-import ssl
 import stat
 import tarfile
 import tempfile
@@ -56,24 +55,17 @@ from pathlib import Path, PurePosixPath
 from typing import IO, TYPE_CHECKING, Any
 from urllib.error import URLError
 from urllib.parse import unquote, urlparse, urlsplit, urlunsplit
-from urllib.request import (
-    HTTPDefaultErrorHandler,
-    HTTPErrorProcessor,
-    HTTPHandler,
-    HTTPRedirectHandler,
-    HTTPSHandler,
-    OpenerDirector,
-    ProxyHandler,
-)
+from urllib.request import HTTPRedirectHandler, OpenerDirector
 
 from noust.core import legacy_names, outbound
 from noust.core.config import REDACTED
-from noust.core.exceptions import IntegrationError, SourceError
+from noust.core.exceptions import SourceError, SSHError
 from noust.core.fs import FileSystem, RealFileSystem, get_fs
 from noust.core.github_host import configured_host
 from noust.core.package_family import install_hint
 from noust.core.repositories import repository_key
 from noust.core.runner import CommandResult, CommandRunner
+from noust.managers import source_reach
 from noust.managers.base_manager import BaseManager
 from noust.managers.local_source import NOT_COPIED, links_out_of
 from noust.validators.source import (
@@ -253,10 +245,6 @@ _GIT_AUTH_FAILURE_MARKERS = (
     "permission denied (publickey",
     "repository not found",
 )
-
-#: git commands that talk to a remote. ``checkout`` is one in a blobless
-#: clone, which fetches the blobs it checks out.
-_NETWORK_VERBS = frozenset({"clone", "fetch", "ls-remote", "pull", "checkout", "submodule", "lfs"})
 
 
 def _own_uid() -> int:
@@ -1170,14 +1158,49 @@ def _require_public_host(url: str) -> None:
     try:
         outbound.require_public_host(host, allowed=outbound.trusted_hosts(), unresolved_ok=True)
     except outbound.DestinationRefused as exc:
-        raise SourceError(
-            f"Refusing to download from {host!r}: {exc}",
-            details=(
-                "A source archive is fetched by this server as root, so it may not come from "
-                "this machine's own network unless you say so: "
-                f"noust config set security.allow_private_hosts {host} --list"
-            ),
-        ) from exc
+        raise _download_refused(host, exc) from exc
+
+
+def _download_refused(host: str, exc: outbound.DestinationRefused) -> SourceError:
+    """
+    Args:
+        host: The host of a download.
+        exc: Why it is refused.
+
+    Returns:
+        The error that says so and how to allow it.
+    """
+    return SourceError(
+        f"Refusing to download from {host!r}: {exc}",
+        details=(
+            "A source archive is fetched by this server as root, so it may not come from "
+            "this machine's own network unless you say so: "
+            f"noust config set security.allow_private_hosts {host} --list"
+        ),
+    )
+
+
+def _judged_download_host(host: str) -> tuple[str, ...]:
+    """
+    Resolve the host of a download and refuse one inside this machine's own networks.
+
+    Args:
+        host: The host.
+
+    Returns:
+        The addresses the connection goes to.
+
+    Raises:
+        SourceError: As :func:`_require_public_host`.
+        OSError: The name does not resolve, which a download reports as any
+            other failure to connect.
+    """
+    try:
+        return outbound.judged_addresses(host, allowed=outbound.trusted_hosts())
+    except outbound.DestinationRefused as exc:
+        if exc.reason != "internal":
+            raise OSError(str(exc)) from exc
+        raise _download_refused(host, exc) from exc
 
 
 class _SafeRedirectHandler(HTTPRedirectHandler):
@@ -1247,20 +1270,14 @@ def _build_opener() -> OpenerDirector:
     """
     Build a URL opener that can only speak http and https.
 
-    The default opener knows about ``file://`` and ``ftp://``; this one is
-    assembled by hand so those handlers are simply not present.
+    The default opener knows about ``file://`` and ``ftp://``; this one does not,
+    and it connects to the addresses the host was judged by
+    (:func:`noust.core.outbound.judged_opener`).
 
     Returns:
         The configured opener.
     """
-    opener = OpenerDirector()
-    opener.add_handler(ProxyHandler())
-    opener.add_handler(HTTPHandler())
-    opener.add_handler(HTTPSHandler(context=ssl.create_default_context()))
-    opener.add_handler(_SafeRedirectHandler())
-    opener.add_handler(HTTPErrorProcessor())
-    opener.add_handler(HTTPDefaultErrorHandler())
-    return opener
+    return outbound.judged_opener(_judged_download_host, _SafeRedirectHandler())
 
 
 def _open_url(url: str, timeout: int = DOWNLOAD_TIMEOUT) -> IO[bytes]:
@@ -2287,15 +2304,16 @@ class SourceManager(BaseManager):
         argv.extend(args)
         if auth is None and cwd is not None:
             auth = self._remote_auth.get(os.path.abspath(cwd))
-        if auth:
-            env.update(auth)
-        else:
-            # A credential the operator put in the URL wins; then the one kept
-            # for the repository; otherwise a github.com repository is reached
-            # with this server's GitHub App.
-            env.update(self._stored_credential(args, cwd) or self._github_auth(args, cwd))
-        self.logger.debug(redact_git_text(f"Running: {' '.join(argv)}"))
-        result = self._run_network_git(argv, args, cwd, env, timeout)
+        with source_reach.open_way(self, args, cwd) as way:
+            # A credential the operator put in the URL wins over what else signs in.
+            env.update(auth or source_reach.sign_in(self, way, cwd, _inherited_config_count()))
+            self.logger.debug(redact_git_text(f"Running: {' '.join(argv)}"))
+            if way is None:
+                result = self.runner.run(argv, cwd=cwd, env=env, timeout=timeout)
+            else:
+                env = way.environment(env)
+                result = self._run_network_git(argv, args, cwd, env, timeout, way.ssh_options)
+                result = way.read(result)
         stderr = redact_git_text(result.stderr)
         self.logger.command_output(redact_git_text(result.stdout), stderr)
         return replace(result, stderr=stderr) if stderr != result.stderr else result
@@ -2314,6 +2332,8 @@ class SourceManager(BaseManager):
         Raises:
             SSHError: When the server-wide SSH setup is not usable and the
                 repository has no key of its own.
+            SourceError: The host may not be reached, or the same as above for
+                somebody who may not read this server's keys.
         """
         if not is_ssh_url(url):
             return
@@ -2321,10 +2341,17 @@ class SourceManager(BaseManager):
         # this module.
         from noust.managers.source_keys import DeployKeyManager
 
-        if DeployKeyManager(runner=self.runner).has_key_for(url):
+        with source_reach.open_way(self, ["clone", url], None) as way:
+            of_team = way is not None and way.of_team
+        if of_team or DeployKeyManager(runner=self.runner).has_key_for(url):
             return
         self.logger.debug("Validating SSH configuration...")
-        ensure_ssh_setup(url, auto_generate=True, verbose=self.verbose)
+        try:
+            ensure_ssh_setup(url, auto_generate=True, verbose=self.verbose)
+        except SSHError as exc:
+            if source_reach.sees_server_key():
+                raise
+            raise source_reach.no_server_key(url) from exc
 
     def _run_network_git(
         self,
@@ -2333,6 +2360,7 @@ class SourceManager(BaseManager):
         cwd: Path | None,
         env: Mapping[str, str],
         timeout: int,
+        ssh_options: str = "",
     ) -> CommandResult:
         """
         Run git, signing in with the repository's own deploy key when it has one.
@@ -2350,6 +2378,7 @@ class SourceManager(BaseManager):
             env: The environment, with the credentials of the URL or the GitHub
                 App already in it.
             timeout: Deadline in seconds, for each attempt.
+            ssh_options: What every ssh command is given besides the key.
 
         Returns:
             The outcome of the attempt that worked, else of the last one.
@@ -2360,16 +2389,15 @@ class SourceManager(BaseManager):
         try:
             *earlier, last = use.identities
             for identity in earlier:
-                attempt = {**env, "GIT_SSH_COMMAND": identity.command}
+                attempt = {**env, "GIT_SSH_COMMAND": identity.command + ssh_options}
                 result = self.runner.run(argv, cwd=cwd, env=attempt, timeout=timeout)
                 if result.success:
                     use.succeeded(identity)
                     return result
                 if not is_git_auth_failure(f"{result.stderr}\n{result.stdout}"):
                     return result
-            result = self.runner.run(
-                argv, cwd=cwd, env={**env, "GIT_SSH_COMMAND": last.command}, timeout=timeout
-            )
+            attempt = {**env, "GIT_SSH_COMMAND": last.command + ssh_options}
+            result = self.runner.run(argv, cwd=cwd, env=attempt, timeout=timeout)
             if result.success:
                 use.succeeded(last)
             return result
@@ -2408,90 +2436,21 @@ class SourceManager(BaseManager):
             return None
         return keys.identities_for(url)
 
-    def _stored_credential(self, args: Sequence[str], cwd: Path | None) -> dict[str, str]:
+    def remote_of(self, args: Sequence[str], cwd: Path | None) -> str | None:
         """
-        Build the https credential kept for a repository, when it has one.
-
-        The credential lives in the secret store, assigned to the repository
-        (:mod:`noust.managers.source_credentials`), and reaches git as the same
-        ``Authorization`` header an ``https://user:token@host`` source always
-        became: in git's environment, never in an argument.
+        Name the remote a git command is about to reach, as far as it is known without asking git.
 
         Args:
             args: The git arguments after the safe configuration.
             cwd: The repository the command runs in, if any.
 
         Returns:
-            Variables to add to git's environment; empty for a local command,
-            a repository without a credential, or an ssh URL.
+            The address, without credentials; None when neither says it.
         """
-        verb = args[0] if args else ""
-        if verb not in _NETWORK_VERBS:
-            return {}
-        # Imported here: it reads the store, and the deployers import this module.
-        from noust.managers.source_credentials import GitCredentialManager
-
-        credentials = GitCredentialManager()
-        if not credentials.any_stored():
-            return {}
-        url = next((a for a in args if a.lower().startswith(("https://", "http://"))), None)
-        if url is None and cwd is not None:
-            url = self._remote_urls.get(os.path.abspath(cwd))
-        if url is None and cwd is not None and verb in ("fetch", "pull", "checkout"):
-            origin = self._git(["remote", "get-url", "origin"], cwd=cwd)
-            url = origin.stdout.strip() if origin.success else None
-        return credentials.auth_for(url) if url else {}
-
-    def _github_auth(self, args: Sequence[str], cwd: Path | None) -> dict[str, str]:
-        """
-        Build the GitHub credential for one git network command, when one applies.
-
-        The one place an installation token reaches git (this server's App's, or the one its
-        central leased), so the clone, the fetches, ``ls-remote`` (the upstream check) and the
-        blobless checkout of an inspection all get it, and nothing else does. The token travels
-        in git's environment only (see
-        :func:`~noust.integrations.github.app.git_auth_environment`).
-
-        Args:
-            args: The git arguments after the safe configuration.
-            cwd: The repository the command runs in, if any.
-
-        Returns:
-            Variables to add to git's environment; empty for a local command, a repository no
-            App or lease reaches, or no installation covering it. A token GitHub would not give,
-            or a lease that ended, is logged and the command runs without it: a public
-            repository still clones, and a private one fails with git's own words.
-        """
-        verb = args[0] if args else ""
-        if verb not in _NETWORK_VERBS:
-            return {}
-        # Imported here: the integration reads the store, which imports
-        # half of Noust, and this module is imported by the deployers.
-        from noust.integrations.github.app import (
-            git_auth_environment,
-            has_token_access,
-            token_access_configured,
-        )
-
-        url = next((a for a in args if has_token_access(a)), None)
-        if url is None and cwd is not None:
-            url = self._remote_urls.get(os.path.abspath(cwd))
-        if url is None and cwd is not None and verb in ("fetch", "pull"):
-            if not token_access_configured():
-                return {}
-            origin = self._git(["remote", "get-url", "origin"], cwd=cwd)
-            url = origin.stdout.strip() if origin.success else None
-        if not url or not has_token_access(url):
-            return {}
-        try:
-            return git_auth_environment(
-                url,
-                installation_id=self.github_installation_id,
-                config_index=_inherited_config_count(),
-            )
-        except IntegrationError as exc:
-            self.logger.warning(f"No GitHub App token for {url}: {exc.message}")
-            return {}
+        named = next((a for a in args if "://" in a or is_ssh_url(a)), None)
+        if named is None and cwd is not None:
+            named = self._remote_urls.get(os.path.abspath(cwd))
+        return named
 
     def _git_failed(
         self,
@@ -2524,7 +2483,7 @@ class SourceManager(BaseManager):
         if url is None and repository is not None:
             origin = self._git(["remote", "get-url", "origin"], cwd=repository)
             url = origin.stdout.strip() if origin.success else None
-        return git_auth_error(url, result)
+        return source_reach.refused(url, self.domain, result) or git_auth_error(url, result)
 
     def is_installed(self) -> bool:
         """Check if Git is installed."""

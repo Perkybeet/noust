@@ -21,7 +21,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import Generic, TypeVar
+from typing import Generic, TypeVar, cast
 
 from noust.core import rehearsal_scope
 from noust.core.exceptions import NoustError, QueueFullError
@@ -29,6 +29,7 @@ from noust.core.plans.recorder import PlanFileSystem, PlanRunner
 from noust.core.plans.shape import PlanCommand, PlanFile, PlanStep
 from noust.core.runner import get_runner
 from noust.core.secret_detection import mask_secret_shapes
+from noust.core.server_text import ServerText
 
 T = TypeVar("T")
 T_co = TypeVar("T_co", covariant=True)
@@ -115,6 +116,7 @@ class Rehearsal(Generic[T_co]):
         asked_remote: A probe asked a repository or a registry.
         skipped_probes: Probes not asked because the plan had spent its time for looking.
         omitted: Commands and files left out for the plan's size.
+        outside: What it would have changed outside this server, which was not asked for.
     """
 
     result: T_co | None
@@ -125,6 +127,7 @@ class Rehearsal(Generic[T_co]):
     asked_remote: bool
     skipped_probes: int
     omitted: int
+    outside: tuple[ServerText, ...] = ()
 
 
 def rehearse(
@@ -162,7 +165,13 @@ def rehearse(
         filesystem = PlanFileSystem(scrub=scrub)
         result: T | None = None
         error: NoustError | None = None
-        with rehearsal_scope.scoped(runner=runner, fs=filesystem, on_check=runner.note_check):
+        outside: list[ServerText] = []
+        with rehearsal_scope.scoped(
+            runner=runner,
+            fs=filesystem,
+            on_check=runner.note_check,
+            on_outside=lambda said: outside.append(cast(ServerText, said)),
+        ):
             try:
                 result = operation()
             except NoustError as exc:
@@ -182,4 +191,5 @@ def rehearse(
         asked_remote=runner.asked_remote,
         skipped_probes=runner.skipped_probes,
         omitted=runner.omitted + omitted_files,
+        outside=tuple(outside),
     )

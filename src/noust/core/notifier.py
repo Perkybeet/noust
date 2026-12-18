@@ -395,6 +395,56 @@ def _resolve_host(host: str) -> tuple[str, ...]:
     return outbound.resolve_host(host)
 
 
+def _judged_destination(
+    host: str, config: Config, purpose: str = "notification destination"
+) -> tuple[str, ...]:
+    """
+    Resolve a destination host and refuse one inside the machine's own networks.
+
+    The connection of :func:`guarded_opener` goes to the addresses this returns.
+
+    Args:
+        host: The host of the destination.
+        config: Configuration to read ``notifications.allow_private_hosts``
+            from.
+        purpose: What the server is contacting, for the message.
+
+    Returns:
+        The addresses it resolves to.
+
+    Raises:
+        ValueError: See :func:`_require_public_destination`.
+    """
+    try:
+        return outbound.judged_addresses(
+            host, allowed=_allowed_hosts(config), resolver=_resolve_host
+        )
+    except outbound.DestinationRefused as exc:
+        if exc.reason == "unresolved":
+            # A name that does not resolve now may resolve later: the ledger retries it.
+            raise _Unresolvable(f"Could not resolve {purpose} {host!r}: {exc.__cause__}") from exc
+        if exc.reason == "no_address":
+            raise ValueError(f"The {purpose} {host!r} did not resolve to any address") from exc
+        verb = "notify" if purpose == "notification destination" else "contact"
+        raise ValueError(
+            f"Refusing to {verb} {host!r}: resolves to {exc.address}, inside a private or "
+            "internal network. List it under notifications.allow_private_hosts to allow it."
+        ) from exc
+
+
+def _allowed_hosts(config: Config) -> frozenset[str]:
+    """
+    Args:
+        config: The configuration.
+
+    Returns:
+        The hosts the operator trusts although they are internal, lowercased.
+    """
+    return frozenset(
+        str(entry).lower() for entry in (config.get("notifications.allow_private_hosts") or [])
+    ) | outbound.trusted_hosts(config)
+
+
 def _require_public_destination(
     url: str, config: Config, purpose: str = "notification destination"
 ) -> None:
@@ -423,22 +473,9 @@ def _require_public_destination(
     if not host:
         raise ValueError(f"{url!r} has no host to validate")
 
-    allowed = {
-        str(entry).lower() for entry in (config.get("notifications.allow_private_hosts") or [])
-    } | set(outbound.trusted_hosts(config))
-    try:
-        outbound.require_public_host(host, allowed=allowed, resolver=_resolve_host)
-    except outbound.DestinationRefused as exc:
-        if exc.reason == "unresolved":
-            # A name that does not resolve now may resolve later: the ledger retries it.
-            raise _Unresolvable(f"Could not resolve {purpose} {host!r}: {exc.__cause__}") from exc
-        if exc.reason == "no_address":
-            raise ValueError(f"The {purpose} {host!r} did not resolve to any address") from exc
-        verb = "notify" if purpose == "notification destination" else "contact"
-        raise ValueError(
-            f"Refusing to {verb} {host!r}: resolves to {exc.address}, inside a private or "
-            "internal network. List it under notifications.allow_private_hosts to allow it."
-        ) from exc
+    if host.lower() in _allowed_hosts(config):
+        return
+    _judged_destination(host, config, purpose)
 
 
 class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -972,13 +1009,9 @@ class Notifier:
                 and tags), for routes that ask. The store's by default.
         """
         self._config = config or Config()
-        # The default opener carries its own redirect handler, so a
-        # destination that answers with a 302 is re-checked by
-        # _require_public_destination at every hop instead of only at the
-        # address that was configured.
-        self._opener: Opener = (
-            opener or urllib.request.build_opener(_SafeRedirectHandler(self._config)).open
-        )
+        # The default opener judges every destination it connects to, the one
+        # that was configured and the one a 302 leads to.
+        self._opener: Opener = opener or guarded_opener(self._config)
         self._email_notifier = email_notifier
         self._ledger = ledger
         self._record = record
@@ -2207,7 +2240,8 @@ def guarded_opener(config: Config) -> Opener:
 
     It follows redirects like ``urlopen`` does, but asks the SSRF guard about
     every hop, so a public address that answers with a redirect to the cloud
-    metadata service is refused at the redirect.
+    metadata service is refused at the redirect. Each connection goes to the
+    addresses the guard judged (:func:`noust.core.outbound.judged_opener`).
 
     Args:
         config: The configuration, for ``notifications.allow_private_hosts``.
@@ -2215,7 +2249,12 @@ def guarded_opener(config: Config) -> Opener:
     Returns:
         A callable with ``urlopen``'s calling convention.
     """
-    return urllib.request.build_opener(_SafeRedirectHandler(config)).open
+
+    def judge(host: str) -> tuple[str, ...]:
+        return _judged_destination(host, config)
+
+    opener: Opener = outbound.judged_opener(judge, _SafeRedirectHandler(config)).open
+    return opener
 
 
 def require_public_destination(

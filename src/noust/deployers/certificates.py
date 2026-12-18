@@ -41,7 +41,10 @@ from noust.core.certificate_store import (
 )
 from noust.core.dns_store import DnsStore
 from noust.core.exceptions import CertificateError, NoustError, ValidationError
+from noust.core.permission_catalog import Permission
+from noust.core.server_text import say
 from noust.core.store import App, get_store
+from noust.core.teams import current_scope, scoped_store
 from noust.deployers import domains
 from noust.deployers.helpers.site import certificate_names
 from noust.managers.acme import AcmeSettings
@@ -342,7 +345,8 @@ def use_uploaded(app_domain: str, name: str, *, verbose: bool = False) -> Certif
 
     Raises:
         NoustError: When the application is unknown.
-        CertificateError: When nothing was uploaded under that name.
+        CertificateError: When nothing was uploaded under that name, or the caller can
+            neither list the uploads nor see an application that is served with it.
         ValidationError: The certificate does not cover every name, or the web server
             refuses the new site (the choice is put back).
         AppBusyError: Another operation is running on the application.
@@ -352,8 +356,18 @@ def use_uploaded(app_domain: str, name: str, *, verbose: bool = False) -> Certif
         app = domains.application(app_domain)
         _require_supported(app)
         store = CertificateStore()
+        reads_uploads = current_scope().holds_on_server(Permission.APPS_READ)
         record = store.get_custom(name)
+        if record is not None and not reads_uploads:
+            applications = scoped_store()
+            served = store.domains_using(SOURCE_CUSTOM, name)
+            if not any(applications.get_app(domain) for domain in served):
+                record = None
         if record is None:
+            if not reads_uploads:
+                raise UploadNotFoundError.from_text(
+                    say("scope.upload_not_here", name=name, domain=app.domain)
+                )
             raise UploadNotFoundError(
                 f"No uploaded certificate is called {name}",
                 details="Upload one: noust cert upload NAME --cert FILE --key FILE",

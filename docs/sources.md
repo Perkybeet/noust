@@ -50,6 +50,12 @@ What a port decides is which server an address reaches, and what is sent to a se
 - **A push matches a repository by host and path**, and an https address on a port other than 443 only when
   the GitHub host is set with that port (`noust github host set ghe.corp.example:8443`).
 
+Who chooses a source decides where it may come from: an administrator of the server may name a code
+host on its own network, and a member of a team only a public one, without the server's GitHub App or
+GitLab connection ([teams](teams.md#where-a-teams-code-comes-from)). This machine and the cloud's
+metadata address are for nobody unless named in `security.allow_private_hosts`. A Gitea on the same
+server is reached once it is named there: `noust config set security.allow_private_hosts gitea.lan --list`.
+
 ## Submodules, Git LFS and shallow clones
 
 `noust app source show|set|reset DOMAIN`, `GET|PUT|DELETE /api/apps/{domain}/source-options` and

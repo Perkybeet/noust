@@ -15,11 +15,16 @@ the same thing.
 
 from __future__ import annotations
 
+import functools
 import ipaddress
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from typing import Any
 
 from noust.core.exceptions import IntegrationError
+from noust.core.fs import is_rehearsal, withhold_outside
+from noust.core.server_text import say
 
 #: The record types Noust manages.
 RECORD_TYPES: tuple[str, ...] = ("A", "AAAA", "CNAME", "TXT")
@@ -183,8 +188,116 @@ def zone_for(hostname: str, zones: list[Zone]) -> Zone | None:
     return max(matches, key=lambda zone: len(zone.name), default=None)
 
 
+#: What a provider is asked to change at the provider. In a rehearsal none of them is sent, whichever
+#: provider it is and whoever asks: a plan says what it would have asked instead.
+CHANGES = ("create_record", "update_record", "delete_record")
+
+
+def _named(provider: DnsProvider, zone: Zone, record_id: str) -> RemoteRecord | None:
+    """
+    The record a change names by its id, asked of the provider, to say which it is.
+
+    Args:
+        provider: The provider.
+        zone: The zone.
+        record_id: The provider's id.
+
+    Returns:
+        The record, or None when it cannot be read.
+    """
+    try:
+        return provider.get_record(zone, record_id)
+    except DnsProviderError:
+        return None
+
+
+def _withheld(name: str, method: Callable[..., Any]) -> Callable[..., Any]:
+    """
+    Wrap one of :data:`CHANGES` so a rehearsal never sends it.
+
+    Args:
+        name: Which change it is.
+        method: A provider's implementation of it.
+
+    Returns:
+        The same change, that in a rehearsal answers as if it had been made and sends nothing.
+    """
+
+    @functools.wraps(method)
+    def create(
+        self: DnsProvider,
+        zone: Zone,
+        hostname: str,
+        record_type: str,
+        content: str,
+        **options: Any,
+    ) -> RemoteRecord:
+        values = {"type": record_type, "name": hostname, "content": content, "zone": zone.name}
+        if withhold_outside(
+            say("plans.outside.dns_create", **values),
+            f"would create the {record_type} record {hostname} -> {content} in {zone.name}",
+        ):
+            return RemoteRecord(id="", type=record_type, name=hostname, content=content)
+        made: RemoteRecord = method(self, zone, hostname, record_type, content, **options)
+        return made
+
+    @functools.wraps(method)
+    def update(self: DnsProvider, zone: Zone, record_id: str, content: str) -> RemoteRecord:
+        if not is_rehearsal():
+            changed: RemoteRecord = method(self, zone, record_id, content)
+            return changed
+        found = _named(self, zone, record_id) or RemoteRecord(record_id, "", record_id, "")
+        withhold_outside(
+            say(
+                "plans.outside.dns_update",
+                type=found.type,
+                name=found.name,
+                content=content,
+                zone=zone.name,
+            ),
+            f"would point the {found.type} record {found.name} at {content} in {zone.name}",
+        )
+        return replace(found, content=content)
+
+    @functools.wraps(method)
+    def delete(self: DnsProvider, zone: Zone, record_id: str) -> bool:
+        if not is_rehearsal():
+            return bool(method(self, zone, record_id))
+        found = _named(self, zone, record_id)
+        if found is None:
+            return False
+        withhold_outside(
+            say("plans.outside.dns_delete", type=found.type, name=found.name, zone=zone.name),
+            f"would delete the {found.type} record {found.name} in {zone.name}",
+        )
+        return True
+
+    wrappers: dict[str, Callable[..., Any]] = {
+        "create_record": create,
+        "update_record": update,
+        "delete_record": delete,
+    }
+    wrapped = wrappers[name]
+    wrapped.withheld_in_rehearsal = True  # type: ignore[attr-defined]
+    return wrapped
+
+
 class DnsProvider(ABC):
-    """A DNS account at one provider, moving records and nothing else."""
+    """
+    A DNS account at one provider, moving records and nothing else.
+
+    Every provider's :data:`CHANGES` are wrapped when its class is defined, so a rehearsal (a plan,
+    ``--dry-run``) reads the provider and changes nothing there.
+    """
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        for name in CHANGES:
+            method = cls.__dict__.get(name)
+            if method is None or getattr(method, "__isabstractmethod__", False):
+                continue
+            if not getattr(method, "withheld_in_rehearsal", False):
+                setattr(cls, name, _withheld(name, method))
 
     #: The provider's kind, as the catalog names it.
     kind: str

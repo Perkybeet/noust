@@ -655,12 +655,16 @@ INPUT_CLASSES: tuple[InputClass, ...] = (
         "noust.validators.source:validate_source",
         "`git` and `git clone` arguments, a directory name, an outbound HTTP request",
         "an http(s), ssh or git URL, an absolute local path or a download URL; never a remote "
-        "helper (`ext::`, `fd::`), a value starting with `-`, a control character or a host "
-        "inside the machine's own network",
+        "helper (`ext::`, `fd::`), a value starting with `-` or a control character; a host "
+        "inside the machine's own network only when who administers the server chose it, and "
+        "never this machine or the metadata service unless it is named in "
+        "`security.allow_private_hosts`",
         (
             "tests/test_adversarial_inputs.py::TestSources",
             "tests/test_adversarial_inputs.py::TestAPortInAWebAddress",
             "tests/test_source_archive_hosts.py::TestTheDownload",
+            "tests/test_source_reach.py::TestWhereItGoes",
+            "tests/test_source_reach.py::TestWithGit",
         ),
     ),
     InputClass(

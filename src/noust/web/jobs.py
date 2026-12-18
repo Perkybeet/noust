@@ -37,7 +37,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, TextIO
 
-from noust.core import cancellation, delivery, delivery_queue
+from noust.core import app_source_reach, cancellation, delivery, delivery_queue
 from noust.core.applock import AppBusyError, app_lock
 from noust.core.audit import Actor
 from noust.core.audit import bind as bind_audit_context
@@ -58,7 +58,7 @@ from noust.core.job_titles import title_for
 from noust.core.redact import Scrubber, app_secret_values, scrubber_for, secret_env_values
 from noust.core.server_text import ServerText, say
 from noust.core.store import DeploymentTrigger, JobRecord, NoustStore, get_store
-from noust.core.teams import ownership_target
+from noust.core.teams import as_asked, ownership_target
 from noust.web.job_failure import error_text as _error_text
 from noust.web.job_failure import failure_sentence
 from noust.web.job_log import JobLogEntry, scrub_sentence
@@ -1300,7 +1300,7 @@ class JobManager:
                 ``deploy.queue_limit`` builds already wait.
         """
         job_id = str(uuid.uuid4())[:8]
-
+        func = as_asked(func)
         job = Job(
             id=job_id,
             type=job_type,
@@ -2300,7 +2300,7 @@ def deploy_app_job(
         if databases is not None and new_database is not None
         else None
     )
-    if github_installation_id is not None:
+    if github_installation_id is not None and app_source_reach.holds_server():
         get_store().set_github_installation(domain, github_installation_id)
 
     result: dict[str, Any] = {

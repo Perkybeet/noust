@@ -234,8 +234,25 @@ def require_public_https(url: str) -> None:
     host = parsed.hostname
     if not host:
         raise ValueError(f"Refusing {url!r}: no host")
+    _judged_host(host)
+
+
+def _judged_host(host: str) -> tuple[str, ...]:
+    """
+    Resolve the host of an index and refuse one inside a private network.
+
+    Args:
+        host: The host.
+
+    Returns:
+        The addresses the connection goes to.
+
+    Raises:
+        ValueError: When it does not resolve, or any address it resolves to is
+            private or internal.
+    """
     try:
-        outbound.require_public_host(host)
+        return outbound.judged_addresses(host)
     except outbound.DestinationRefused as exc:
         raise ValueError(f"Refusing {host!r}: {exc}") from exc
 
@@ -302,7 +319,7 @@ def fetch(url: str, *, accept: str | None = None, timeout: float | None = None) 
     if accept:
         headers["Accept"] = accept
     request = urllib.request.Request(url, headers=headers)
-    opener = urllib.request.build_opener(_PublicHttpsRedirects())
+    opener = outbound.judged_opener(_judged_host, _PublicHttpsRedirects())
     wait = TIMEOUT if timeout is None else timeout
     deadline = time.monotonic() + wait
     with opener.open(request, timeout=wait) as response:

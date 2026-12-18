@@ -164,7 +164,7 @@ def _real_opener(
     request: urllib.request.Request, timeout: float
 ) -> AbstractContextManager[Response]:
     """
-    Make the request, without following a redirect.
+    Make the request, to the addresses its host was judged by and without following a redirect.
 
     Args:
         request: The question.
@@ -173,9 +173,8 @@ def _real_opener(
     Returns:
         The response, as a context manager.
     """
-    opened: AbstractContextManager[Response] = urllib.request.build_opener(_NoRedirect).open(
-        request, timeout=timeout
-    )
+    opener = outbound.judged_opener(outbound.judged_addresses, _NoRedirect())
+    opened: AbstractContextManager[Response] = opener.open(request, timeout=timeout)
     return opened
 
 

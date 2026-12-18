@@ -37,6 +37,7 @@ from typing import Any, NoReturn, Optional, TypeVar
 from urllib.parse import quote
 
 from noust.core import (
+    app_source_reach,
     compose_acceptance,
     domain_certificates,
     paths,
@@ -2494,10 +2495,7 @@ class NoustStore:
             DomainConflictError: When the domain already belongs to another
                 application.
         """
-        now = datetime.now().isoformat()
-        app.created_at = now
-        app.updated_at = now
-
+        app.created_at = app.updated_at = datetime.now().isoformat()
         owner = self.domain_owner(app.domain)
         if owner is not None:
             raise self.conflict(app.domain, owner)
@@ -2522,6 +2520,7 @@ class NoustStore:
                 "INSERT INTO domains (app_id, domain, kind, created_at) VALUES (?, ?, ?, ?)",
                 (app.id, app.domain, DomainKind.PRIMARY.value, _utc_now()),
             )
+            app_source_reach.settle(cursor, app)
 
         return app
 
@@ -2609,9 +2608,8 @@ class NoustStore:
             data.pop("created_at")  # Don't update created_at
             for column in _OWN_SETTER_COLUMNS:
                 data.pop(column, None)
-
+            app_source_reach.changing(cursor, app)
             set_clause = ", ".join([f"{k} = ?" for k in data.keys()])
-
             cursor.execute(
                 f"UPDATE apps SET {set_clause} WHERE id = ?", [*list(data.values()), app_id]
             )

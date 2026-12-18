@@ -2331,6 +2331,17 @@ export const serverText = {
         text: "Removes the {count} things that were chosen from the plan of the cleanup, each through the gate that judges whose it is once more. It touches nothing else.",
       },
     },
+    outside: {
+      dns_create: {
+        text: "Would create the {type} record {name} -> {content} in the zone {zone} at its DNS provider",
+      },
+      dns_update: {
+        text: "Would point the {type} record {name} at {content} in the zone {zone} at its DNS provider",
+      },
+      dns_delete: {
+        text: "Would delete the {type} record {name} in the zone {zone} at its DNS provider",
+      },
+    },
     migrate: {
       app: {
         text: "Moves {domain} onto releases: the unit is stopped while the tree moves, the first release ({release}) is made from what is on disk, and the application must answer the startup check on the new layout, or everything is put back.",
@@ -6208,7 +6219,37 @@ export const serverText = {
       hint: "Something else may be listening there, or the console stopped just now. The journal says which: journalctl -u {unit} -n 100. Then run 'noust web enable' again.",
     },
   },
+  source: {
+    host_is_this_machine: {
+      text: "{host} is this machine or an address no source comes from",
+      hint: "If the code host does run on this server, say so first: noust config set security.allow_private_hosts {host} --list",
+    },
+    host_not_for_team: {
+      text: "{host} is inside this server's own network, and a source that a team chooses cannot come from there",
+      hint: "Ask an administrator of this server for one of these: to create the application in your team, to save its source again if it exists already, or to allow the host for everybody (noust config set security.allow_private_hosts {host} --list).",
+    },
+    repository_not_given: {
+      text: "{repository} does not exist or does not let this server in as your team",
+      hint: "Check the address first. If the repository is private, ask an administrator of this server to create the application in your team, or to save its source again if it exists already: the server then uses its own access to the code host. Or give an application that exists a deploy key or an access token of its own.",
+    },
+    server_key_refused: {
+      text: "{repository} does not let this server in with its SSH key",
+      hint: "Give the application a deploy key of its own, or ask an administrator of this server to add the server's key to the repository.",
+    },
+    host_unresolved: {
+      text: "The name {host} did not resolve to any address",
+      hint: "Check the address of the repository.",
+    },
+  },
   scope: {
+    upload_not_here: {
+      text: "There is no uploaded certificate called {name} that your applications can use",
+      hint: "Uploaded certificates belong to the server: ask one of its administrators to serve {domain} with the one you need.",
+    },
+    push_key_taken: {
+      text: "That key is already in use on this server, so {domain} cannot take it",
+      hint: "sshd uses the first line a key has, so a key serves one application. Make one for this application (ssh-keygen -t ed25519 -f ~/.ssh/noust-{domain}) and add that.",
+    },
     node_too_old: {
       text: "This call can change {node} itself and not only your team's applications, and Noust {version}, which it runs, cannot tell the two apart",
       hint: "Update Noust on {node} to {since} or later. Until then, an administrator of this central can make the call.",

@@ -11,7 +11,10 @@ and hands it back. A comment someone deleted is created again.
 
 from __future__ import annotations
 
+from noust.core.app_source_reach import only_of_teams
 from noust.core.exceptions import ValidationError
+from noust.core.github_host import configured_host
+from noust.core.store import get_store
 from noust.integrations.github.app import installation_for, load_app
 from noust.integrations.github.client import GitHubAPIError, repo_path
 from noust.validators.source import github_repository_parts
@@ -32,7 +35,8 @@ def upsert_pr_comment(
 
     Returns:
         The comment's id, or None when no installation of this server's
-        GitHub App covers the repository (nothing is sent then).
+        GitHub App covers the repository, or the applications built from it are all of
+        somebody of a team's choosing (nothing is sent then).
 
     Raises:
         IntegrationError: GitHub refused or could not be reached.
@@ -45,6 +49,8 @@ def upsert_pr_comment(
     if app is None:
         return None
     installation = installation_for(repository)
+    if only_of_teams(get_store(), f"https://{configured_host()}/{repository}"):
+        return None
     if installation is None:
         return None
     base = repo_path(repository)

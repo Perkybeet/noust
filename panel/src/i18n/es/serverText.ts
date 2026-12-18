@@ -2320,6 +2320,17 @@ export const serverText: Catalog<typeof en> = {
         text: "Elimina las {count} cosas que se eligieron en el plan de la limpieza, cada una a través de la puerta que vuelve a juzgar de quién es. No toca nada más.",
       },
     },
+    outside: {
+      dns_create: {
+        text: "Crearía el registro {type} {name} -> {content} en la zona {zone} de su proveedor de DNS",
+      },
+      dns_update: {
+        text: "Haría que el registro {type} {name} apunte a {content} en la zona {zone} de su proveedor de DNS",
+      },
+      dns_delete: {
+        text: "Borraría el registro {type} {name} de la zona {zone} de su proveedor de DNS",
+      },
+    },
     migrate: {
       app: {
         text: "Pasa {domain} a versiones: la unidad se para mientras se mueve el árbol, la primera versión ({release}) se hace con lo que hay en disco y la aplicación tiene que responder a la comprobación de arranque con la estructura nueva, o todo vuelve a su sitio.",
@@ -6197,7 +6208,37 @@ export const serverText: Catalog<typeof en> = {
       hint: "Puede que escuche otra cosa ahí, o que la consola se haya parado ahora mismo. El diario lo dice: journalctl -u {unit} -n 100. Después ejecuta 'noust web enable' otra vez.",
     },
   },
+  source: {
+    host_is_this_machine: {
+      text: "{host} es esta misma máquina o una dirección de la que no puede venir ningún código",
+      hint: "Si la forja está de verdad en este servidor, indícalo antes: noust config set security.allow_private_hosts {host} --list",
+    },
+    host_not_for_team: {
+      text: "{host} está dentro de la red de este servidor, y el código que elige un equipo no puede venir de ahí",
+      hint: "Pide a un administrador de este servidor una de estas cosas: que cree la aplicación en tu equipo, que vuelva a guardar su origen si ya existe o que permita esa dirección para todos (noust config set security.allow_private_hosts {host} --list).",
+    },
+    repository_not_given: {
+      text: "{repository} no existe o no deja entrar a este servidor en nombre de tu equipo",
+      hint: "Comprueba primero la dirección. Si el repositorio es privado, pide a un administrador de este servidor que cree la aplicación en tu equipo o que vuelva a guardar su origen si ya existe: así el servidor usa su propio acceso a la forja. También puedes darle a una aplicación que ya exista su propia clave de despliegue o su propio token de acceso.",
+    },
+    server_key_refused: {
+      text: "{repository} no deja entrar a este servidor con su clave SSH",
+      hint: "Dale a la aplicación su propia clave de despliegue, o pide a un administrador de este servidor que añada la clave del servidor al repositorio.",
+    },
+    host_unresolved: {
+      text: "El nombre {host} no se resuelve a ninguna dirección",
+      hint: "Comprueba la dirección del repositorio.",
+    },
+  },
   scope: {
+    upload_not_here: {
+      text: "No hay ningún certificado subido con el nombre {name} que puedan usar tus aplicaciones",
+      hint: "Los certificados subidos son del servidor: pide a uno de sus administradores que sirva {domain} con el que necesitas.",
+    },
+    push_key_taken: {
+      text: "Esa clave ya se usa en este servidor, así que {domain} no puede tenerla",
+      hint: "sshd usa la primera línea que tiene una clave, así que cada clave sirve a una sola aplicación. Crea una para esta (ssh-keygen -t ed25519 -f ~/.ssh/noust-{domain}) y añádela.",
+    },
     node_too_old: {
       text: "Esta llamada puede cambiar el propio {node} y no solo las aplicaciones de tu equipo, y el Noust {version} que tiene no sabe distinguirlo",
       hint: "Actualiza Noust en {node} a la versión {since} o posterior. Hasta entonces, puede hacerlo un administrador de esta central.",

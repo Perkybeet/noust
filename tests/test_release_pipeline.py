@@ -796,7 +796,7 @@ def test_an_in_place_app_updated_by_v2_stays_in_place(
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(
+        lambda verbose=False, **_: SimpleNamespace(
             pull=lambda path, branch=None: calls.append(("pull", path))
         ),
     )

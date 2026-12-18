@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from noust.central import require_server_role
-from noust.core import audit
+from noust.core import app_source_reach, audit
 from noust.core.app_lookup import require_app
 from noust.core.appdir.layout import RELEASES
 from noust.core.applock import app_lock
@@ -318,7 +318,9 @@ def plan_change(
                 details=f"Stop following them first: noust app follow-tags {app.domain} --off",
             )
 
-    changed = _canonical(target) != _canonical(current) or target_branch != app.branch
+    # Saying the same source again is how an administrator takes over one that a team chose.
+    taken_over = app_source_reach.holds_server() and app_source_reach.chosen_by_team(store, app)
+    changed = _canonical(target) != _canonical(current) or target_branch != app.branch or taken_over
     if changed and current_kind == "git" and kind == "git" and not same:
         warnings.append(
             "This is another repository, not the same one at a new address. The releases built "
@@ -416,6 +418,8 @@ def change_source(
         app.source = plan.target
         app.branch = plan.target_branch
         store.update_app(app)
+        if app_source_reach.holds_server():
+            app_source_reach.vouch(store, app)
         if plan.target_kind == "git" and plan.pinned:
             store.set_branch_pin(plan.domain, plan.target_branch, by=actor or None)
         elif plan.target_kind != "git":

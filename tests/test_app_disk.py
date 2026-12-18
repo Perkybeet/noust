@@ -290,7 +290,7 @@ def test_the_deploy_preflight_refuses_an_application_over_its_limit(
     deployer: Any = get_deployer("nodejs")
     deployer.configure(DOMAIN, "/srv/src", port=3000, webserver="nginx")
     monkeypatch.setattr(preflight, "missing_programs", lambda runner, programs: [])
-    monkeypatch.setattr(preflight, "repository_unreachable", lambda runner, source: [])
+    monkeypatch.setattr(preflight, "repository_unreachable", lambda *_: [])
     monkeypatch.setattr(preflight, "insufficient_disk_space", lambda directory: [])
     monkeypatch.setattr(preflight, "port_taken", lambda *a, **k: [])
     monkeypatch.setattr(preflight, "webserver_down", lambda manager, name: [])

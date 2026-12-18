@@ -52,7 +52,10 @@ What it does not know:
 
 ## What a plan does not do
 
-It never executes a command that is not declared as one that only looks. It never shows a secret: the
+It never executes a command that is not declared as one that only looks, and it changes nothing at a
+DNS provider: it reads the account's records, and the record a real run would create, point elsewhere
+or delete is among what it found ("Would create the A record www.example.com -> 203.0.113.10 in the
+zone example.com at its DNS provider"). `--dry-run` says the same as a line of its own. It never shows a secret: the
 values an application holds, Noust's own credentials and every shape of a credential are masked in the
 commands and in the diff. It never asks for sudo mode: it is read with the permission to read what the
 operation would change (`apps.read`, or `docker.read` for Docker). A plan of an application of another

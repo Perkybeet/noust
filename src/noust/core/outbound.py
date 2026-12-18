@@ -30,6 +30,11 @@ only the addresses that can never be a destination, such as the metadata
 service, so a backup that has always run to a NAS on the operator's LAN
 keeps running the night after an upgrade.
 
+A request Noust makes itself goes out through :func:`judged_opener`: the name is
+resolved and judged when the connection is made, and the connection goes to the
+addresses that were judged. The notifier, the source archives, the package index
+and the domain registries use it.
+
 The notifier, the package index and the backup destinations call this module;
 :func:`resolve_host` is the one function a test replaces so that the suite never
 resolves a real name.
@@ -44,10 +49,14 @@ every such client asks of the path it is about to send.
 
 from __future__ import annotations
 
+import functools
+import http.client
 import ipaddress
 import re
 import socket
-from collections.abc import Callable, Iterable
+import ssl
+import urllib.request
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 from urllib.parse import quote, unquote
 
@@ -146,8 +155,8 @@ def resolve_host(host: str) -> tuple[str, ...]:
         host: Hostname or address literal.
 
     Returns:
-        Every address the name resolves to; a literal resolves to itself
-        without a lookup.
+        Every address the name resolves to, in the order the system prefers
+        them; a literal resolves to itself without a lookup.
 
     Raises:
         OSError: When the name cannot be resolved.
@@ -158,7 +167,7 @@ def resolve_host(host: str) -> tuple[str, ...]:
         pass
     infos = socket.getaddrinfo(host, None)
     # A link-local sockaddr carries a %scope suffix ipaddress refuses.
-    return tuple(sorted({str(info[4][0]).split("%", 1)[0] for info in infos}))
+    return tuple(dict.fromkeys(str(info[4][0]).split("%", 1)[0] for info in infos))
 
 
 def embedded_ipv4(address: IPAddress) -> ipaddress.IPv4Address | None:
@@ -251,6 +260,65 @@ def trusted_hosts(config: Any | None = None) -> frozenset[str]:
     return frozenset(str(entry).lower() for entry in (config.get(ALLOW_SETTING) or []))
 
 
+def judged_addresses(
+    host: str,
+    *,
+    allowed: Iterable[str] = (),
+    resolver: Callable[[str], tuple[str, ...]] | None = None,
+    narrow: bool = False,
+) -> tuple[str, ...]:
+    """
+    Resolve a host once and return the addresses a connection to it may go to.
+
+    What connects uses these and does not ask for the name again, so what is
+    dialled is what was judged.
+
+    Args:
+        host: A host name or address literal (no scheme, port or path).
+        allowed: Hosts exempted by the operator; compared exactly,
+            case-insensitively.
+        resolver: How to resolve; :func:`resolve_host` (looked up now, so a
+            test that replaces it is honoured) when omitted.
+        narrow: Judge only :data:`NEVER_A_DESTINATION`, for a destination that
+            was accepted when configured and is being used again.
+
+    Returns:
+        Every address the host resolves to, all of them judged.
+
+    Raises:
+        DestinationRefused: When the host does not resolve, resolves to
+            nothing, or any address it resolves to is in a refused network and
+            the host is not allowed.
+    """
+    if not host:
+        raise DestinationRefused("There is no host to check", host=host, reason="no_address")
+    resolve = resolver if resolver is not None else resolve_host
+    try:
+        addresses = tuple(resolve(host))
+    except OSError as exc:
+        raise DestinationRefused(
+            f"Could not resolve {host!r}: {exc}", host=host, reason="unresolved"
+        ) from exc
+    if not addresses:
+        raise DestinationRefused(
+            f"{host!r} did not resolve to any address", host=host, reason="no_address"
+        )
+    if host.lower() in {entry.lower() for entry in allowed}:
+        return addresses
+
+    refuses = is_never_a_destination if narrow else is_forbidden
+    for raw in addresses:
+        address = ipaddress.ip_address(raw)
+        if refuses(address):
+            raise DestinationRefused(
+                f"{host!r} resolves to {address}, inside a private or internal network",
+                host=host,
+                reason="internal",
+                address=str(address),
+            )
+    return addresses
+
+
 def require_public_host(
     host: str,
     *,
@@ -265,11 +333,9 @@ def require_public_host(
     Args:
         host: A host name or address literal (no scheme, port or path).
         allowed: Hosts exempted by the operator; compared exactly,
-            case-insensitively.
-        resolver: How to resolve; :func:`resolve_host` (looked up now, so a
-            test that replaces it is honoured) when omitted.
-        narrow: Judge only :data:`NEVER_A_DESTINATION`, for a destination that
-            was accepted when configured and is being used again.
+            case-insensitively, and not resolved.
+        resolver: As for :func:`judged_addresses`.
+        narrow: As for :func:`judged_addresses`.
         unresolved_ok: Let a name that does not resolve pass. For a
             destination configured while it is down; it is judged again when
             it is used, and a name that does not resolve cannot be reached.
@@ -279,37 +345,163 @@ def require_public_host(
             ``unresolved_ok``), resolves to nothing, or any address it
             resolves to is in a refused network and the host is not allowed.
     """
-    if not host:
-        raise DestinationRefused("There is no host to check", host=host, reason="no_address")
-    if host.lower() in {entry.lower() for entry in allowed}:
+    if host and host.lower() in {entry.lower() for entry in allowed}:
         return
-
-    resolve = resolver if resolver is not None else resolve_host
     try:
-        addresses = resolve(host)
-    except OSError as exc:
-        if unresolved_ok:
+        judged_addresses(host, resolver=resolver, narrow=narrow)
+    except DestinationRefused as exc:
+        if host and unresolved_ok and exc.reason in ("unresolved", "no_address"):
             return
-        raise DestinationRefused(
-            f"Could not resolve {host!r}: {exc}", host=host, reason="unresolved"
-        ) from exc
-    if not addresses:
-        if unresolved_ok:
-            return
-        raise DestinationRefused(
-            f"{host!r} did not resolve to any address", host=host, reason="no_address"
-        )
+        raise
 
-    refuses = is_never_a_destination if narrow else is_forbidden
-    for raw in addresses:
-        address = ipaddress.ip_address(raw)
-        if refuses(address):
-            raise DestinationRefused(
-                f"{host!r} resolves to {address}, inside a private or internal network",
-                host=host,
-                reason="internal",
-                address=str(address),
-            )
+
+#: Resolves and judges a host, and returns the addresses to connect to
+#: (:func:`judged_addresses` with what its caller allows and how it refuses).
+Judge = Callable[[str], Sequence[str]]
+
+
+def dial(addresses: Iterable[str], port: int, timeout: Any = None) -> socket.socket:
+    """
+    Connect to the first of some judged addresses that answers.
+
+    Args:
+        addresses: The addresses, as :func:`judged_addresses` returns them.
+        port: The port.
+        timeout: The timeout of each attempt and of the socket, as
+            :func:`socket.create_connection` takes it.
+
+    Returns:
+        The connected socket.
+
+    Raises:
+        OSError: None of them answered; the error of the last one.
+    """
+    last: OSError | None = None
+    for address in addresses:
+        try:
+            return socket.create_connection((address, port), timeout)
+        except OSError as exc:
+            last = exc
+    raise last or OSError("there is no address to connect to")
+
+
+class _JudgedConnection(http.client.HTTPConnection):
+    """A connection that goes to the addresses its host was judged by."""
+
+    def __init__(self, host: str, *, judge: Judge, **options: Any) -> None:
+        super().__init__(host, **options)
+        self._judge = judge
+
+    def connect(self) -> None:
+        """Resolve and judge the host, and connect to what was judged."""
+        self.sock = dial(self._judge(self.host), self.port, self.timeout)
+        self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+
+
+class _JudgedSecureConnection(_JudgedConnection):
+    """The same over TLS, with the certificate checked against the name of the URL."""
+
+    default_port = http.client.HTTPS_PORT
+
+    def __init__(self, host: str, *, judge: Judge, tls: ssl.SSLContext, **options: Any) -> None:
+        super().__init__(host, judge=judge, **options)
+        self._tls = tls
+
+    def connect(self) -> None:
+        """Connect to what was judged and start TLS for the name."""
+        super().connect()
+        self.sock = self._tls.wrap_socket(self.sock, server_hostname=self.host)
+
+
+def _through_proxy(request: urllib.request.Request) -> bool:
+    """
+    Args:
+        request: A request a ``ProxyHandler`` has seen.
+
+    Returns:
+        Whether it goes to the proxy of the server's environment, which is the one that resolves
+        and connects then.
+    """
+    return bool(getattr(request, "_tunnel_host", None)) or request.has_proxy()
+
+
+class _JudgedHTTPHandler(urllib.request.HTTPHandler):
+    """Opens ``http`` requests over :class:`_JudgedConnection`."""
+
+    def __init__(self, judge: Judge) -> None:
+        super().__init__()
+        self._judge = judge
+
+    def http_open(self, req: urllib.request.Request) -> http.client.HTTPResponse:
+        """
+        Args:
+            req: The request.
+
+        Returns:
+            The response.
+        """
+        if _through_proxy(req):
+            return super().http_open(req)
+        connection: Any = functools.partial(_JudgedConnection, judge=self._judge)
+        return self.do_open(connection, req)
+
+
+class _JudgedHTTPSHandler(urllib.request.HTTPSHandler):
+    """Opens ``https`` requests over :class:`_JudgedSecureConnection`."""
+
+    def __init__(self, judge: Judge) -> None:
+        self._tls = ssl.create_default_context()
+        super().__init__(context=self._tls)
+        self._judge = judge
+
+    def https_open(self, req: urllib.request.Request) -> http.client.HTTPResponse:
+        """
+        Args:
+            req: The request.
+
+        Returns:
+            The response.
+        """
+        if _through_proxy(req):
+            return super().https_open(req)
+        connection: Any = functools.partial(
+            _JudgedSecureConnection, judge=self._judge, tls=self._tls
+        )
+        return self.do_open(connection, req)
+
+
+def judged_opener(
+    judge: Judge, redirects: urllib.request.HTTPRedirectHandler
+) -> urllib.request.OpenerDirector:
+    """
+    Build the opener of a request to a host somebody typed.
+
+    It speaks ``http`` and ``https`` and nothing else, and every connection it makes, the first
+    one and one per redirect, resolves the host, judges it and connects to the addresses that were
+    judged. The URL keeps its name, so the ``Host`` header and the certificate are the name's.
+    Where the server goes out through a proxy (``https_proxy`` and the rest of the environment),
+    the proxy connects, and the caller's own look at the host before the request, and at each
+    redirect, is the one there is.
+
+    Args:
+        judge: Resolves a host, refuses it or returns its addresses.
+        redirects: What decides about a redirect: the caller's, so that it says so in its words.
+
+    Returns:
+        The opener.
+    """
+    opener = urllib.request.OpenerDirector()
+    for handler in (
+        urllib.request.ProxyHandler(),
+        urllib.request.UnknownHandler(),
+        _JudgedHTTPHandler(judge),
+        _JudgedHTTPSHandler(judge),
+        urllib.request.HTTPDefaultErrorHandler(),
+        redirects,
+        urllib.request.HTTPErrorProcessor(),
+    ):
+        opener.add_handler(handler)
+    return opener
 
 
 #: The ports of the services a machine runs for itself: the container engine and the orchestrators, the

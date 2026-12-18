@@ -31,6 +31,7 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any
 
+from noust.core.app_source_reach import chosen_by_team
 from noust.core.background import BackgroundQueue
 from noust.core.deploy_events import DeployEvent, DeployEventKind
 from noust.core.exceptions import NoustError
@@ -78,7 +79,7 @@ def target_for(domain: str) -> Target | None:
 
     Returns:
         The target, or None when the application is unknown, its source is
-        not on github.com, or no installation of the App covers it.
+        not on github.com or was chosen by somebody of a team, or no installation of the App covers it.
     """
     try:
         store = get_store()
@@ -88,7 +89,7 @@ def target_for(domain: str) -> Target | None:
     except (NoustError, sqlite3.Error) as exc:
         logger.debug("Could not read %s for GitHub statuses: %s", domain, exc)
         return None
-    if app is None:
+    if app is None or chosen_by_team(store, app):
         return None
     repository = integration_repository(app.source)
     if repository is None:

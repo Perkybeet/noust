@@ -10,20 +10,13 @@ What adding a domain to an application and removing one would do, on the machine
 
 from __future__ import annotations
 
-from dataclasses import replace
-from pathlib import Path
-from typing import Any
-
-import pytest
-
 from noust.core.runner import is_read_only
 from noust.deployers import domains
 from noust.deployers.plans.domains import plan_add_domain, plan_remove_domain
-from noust.managers.nginx_manager import NginxManager
-from noust.managers.webserver import NGINX_BACKEND
 from tests.support.domains import (  # noqa: F401  (fixtures, found by name)
     Machine,
     certs,
+    domain_machine,
     machine,
     store,
     web,
@@ -33,25 +26,6 @@ from tests.support.domains import (  # noqa: F401  (fixtures, found by name)
 def commands_of(plan) -> list[tuple[str, ...]]:
     """What a plan says would run, leaving out the looks."""
     return [command.argv for command in plan.commands if not command.probe]
-
-
-@pytest.fixture
-def domain_machine(machine: Machine, tmp_path: Path) -> Machine:
-    """The domains machine, with the web server built where it is used, as a real deploy builds it."""
-    backend = replace(
-        NGINX_BACKEND,
-        sites_available=tmp_path / "nginx/sites-available",
-        sites_enabled=tmp_path / "nginx/sites-enabled",
-    )
-
-    def wire(deployer: Any) -> Any:
-        deployer._webserver_manager = lambda: NginxManager(backend=backend)
-        deployer.cert_manager = machine.certs
-        return deployer
-
-    machine.wire = wire  # type: ignore[method-assign]
-    machine.deploy("example.com", layout="releases")
-    return machine
 
 
 def test_adding_a_domain_runs_what_its_plan_says_and_leaves_the_site_as_it_was(

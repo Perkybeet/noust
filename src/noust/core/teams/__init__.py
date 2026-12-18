@@ -49,7 +49,15 @@ from noust.core.teams.model import (
 )
 from noust.core.teams.ownership import ownership_target
 from noust.core.teams.repository import OwnerLabels, TeamStore
-from noust.core.teams.scope import Scope, bind, bind_for_request, current_scope, visible_clause
+from noust.core.teams.scope import (
+    Scope,
+    as_asked,
+    asked_by,
+    bind,
+    bind_for_request,
+    current_scope,
+    visible_clause,
+)
 from noust.core.teams.scoped import ScopedStore, scoped_store
 
 __all__ = [
@@ -75,6 +83,8 @@ __all__ = [
     "TeamError",
     "TeamNotFoundError",
     "TeamStore",
+    "as_asked",
+    "asked_by",
     "bind",
     "bind_for_request",
     "current_scope",

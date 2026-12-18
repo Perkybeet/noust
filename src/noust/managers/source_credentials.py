@@ -375,7 +375,7 @@ class GitCredentialManager:
         # A GitLab connection signs in to every repository of its host.
         return GitLabStore(self.store).any()
 
-    def credential_for(self, url: str) -> tuple[str, str] | None:
+    def credential_for(self, url: str, *, connection: bool = True) -> tuple[str, str] | None:
         """
         Find what signs in to a repository: its own credential, else its host's connection.
 
@@ -385,6 +385,9 @@ class GitCredentialManager:
 
         Args:
             url: A repository's URL.
+            connection: Use this server's connection to the host when the repository has no
+                credential of its own. Not for a source that somebody of a team chose
+                (:mod:`noust.core.app_source_reach`).
 
         Returns:
             ``(user, secret)``; None for a URL that is not http(s), already carries a
@@ -402,18 +405,21 @@ class GitCredentialManager:
             return None
         if stored is not None and stored.applies_to(url):
             return stored.username, stored.secret
+        if not connection:
+            return None
         # No credential of the repository's own for this server: the connection of its host, if
         # any (which also tells one port from another).
         from noust.integrations.gitlab.service import GitLabService
 
         return GitLabService(GitLabStore(self.store), self.secrets).credential_for_url(url)
 
-    def auth_for(self, url: str) -> dict[str, str]:
+    def auth_for(self, url: str, *, connection: bool = True) -> dict[str, str]:
         """
         Build the git environment that signs in to a repository, when it has a credential.
 
         Args:
             url: The URL git is about to use.
+            connection: As for :meth:`credential_for`.
 
         Returns:
             The variables to add to git's environment (see
@@ -424,7 +430,7 @@ class GitCredentialManager:
         # Imported here: this module is imported by the source manager's callers.
         from noust.managers.source_manager import split_url_credentials
 
-        found = self.credential_for(url)
+        found = self.credential_for(url, connection=connection)
         if found is None:
             return {}
         parts = urlsplit(url.split("#", 1)[0])

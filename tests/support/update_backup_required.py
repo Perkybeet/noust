@@ -40,7 +40,7 @@ def backups(monkeypatch: pytest.MonkeyPatch, store: NoustStore) -> SimpleNamespa
     monkeypatch.setattr(
         lifecycle,
         "SourceManager",
-        lambda verbose=False: SimpleNamespace(
+        lambda verbose=False, **_: SimpleNamespace(
             get_repo_info=lambda path: {"commit": "abc1234", "branch": None},
             pull=lambda path, branch=None: rec.calls.append(("pull",)),
         ),

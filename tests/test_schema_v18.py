@@ -43,6 +43,7 @@ AREAS = [
     "DOCKER",
     "LANGUAGE",
     "COMPOSE",
+    "SOURCE_REACH",
 ]
 
 
