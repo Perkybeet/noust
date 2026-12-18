@@ -122,7 +122,12 @@ def _go_back(
     """
     said = failure.output or failure.message
     if renewal.previous is not None:
-        web_stack.activate_generation(renewal.previous, fs=fs, stamps=renewal.previous_stamps)
+        web_stack.activate_generation(
+            renewal.previous,
+            fs=fs,
+            stamps=renewal.previous_stamps,
+            lock_digest=renewal.previous_lock,
+        )
         try:
             console_service.restart_console_service(verbose)
         except NoustError as again:

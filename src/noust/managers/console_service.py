@@ -514,28 +514,31 @@ def _get_install_instructions(missing_apt: list[str], missing_pip: list[str]) ->
     return instructions
 
 
-def _install_with_pip(packages: list[str], verbose: bool = False) -> bool:
+def _install_with_pip(verbose: bool = False) -> bool:
     """
-    Install packages with pip into the virtual environment Noust itself runs in.
+    Install this Noust's list of the console's packages into the virtual environment it runs in.
 
     Only for a Noust that lives in a virtual environment, which is an environment of its own
     already. Anywhere else the packages go into Noust's own copy
     (:func:`noust.core.web_stack.build_environment`): the Python of the system is not written to.
+    Either way what is installed is the list the package carries, by hash and as wheels only.
 
     Args:
-        packages: Pip requirement specifiers.
         verbose: Show verbose output.
 
     Returns:
         True when the installation succeeded.
+
+    Raises:
+        DependencyError: When this Noust carries no list for this Python and processor.
     """
     logger = Logger(verbose=verbose)
+    lock = web_stack.the_list(web_stack.INSTALL_COMMAND)
+    logger.info(f"Installing the console's packages listed in {lock.path}")
 
-    cmd = [sys.executable, "-m", "pip", "install", *packages]
-
-    logger.info(f"Installing: {' '.join(packages)}")
-
-    result = get_runner().run(cmd, timeout=INSTALL_TIMEOUT, cwd=web_stack.PYTHON_CWD)
+    result = get_runner().run(
+        web_stack.pip_install_argv(None, lock), timeout=INSTALL_TIMEOUT, cwd=web_stack.PYTHON_CWD
+    )
     if not result.success:
         logger.error(result.stderr or result.stdout or f"pip exited with {result.exit_code}")
         return False
@@ -601,10 +604,11 @@ def provide_stack(method: str, verbose: bool = False, *, dry_run: bool = False) 
     if web_stack.in_virtualenv():
         if dry_run:
             logger.info(
-                f"would install into this virtual environment: {' '.join(verdict.pip_requirements)}"
+                "would install into this virtual environment the console's packages listed in "
+                f"{web_stack.the_list(web_stack.INSTALL_COMMAND).path}"
             )
             return True
-        return _install_with_pip(verdict.pip_requirements, verbose) and _check_dependencies()[0]
+        return _install_with_pip(verbose) and _check_dependencies()[0]
 
     if method == "apt":
         packages = list(dict.fromkeys(verdict.system_packages))

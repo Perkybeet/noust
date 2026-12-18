@@ -170,9 +170,67 @@ def write_stack(directory: Path, versions: Mapping[str, str]) -> Path:
     return directory
 
 
+def use_lists(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """
+    Give this test lists of the console's packages of its own, in place of the ones Noust carries.
+
+    Args:
+        monkeypatch: The test's patcher.
+        tmp_path: Where the lists go.
+
+    Returns:
+        The directory of the lists.
+    """
+    from noust.core import web_stack_lock
+
+    directory = tmp_path / "web-stack-lists"
+    directory.mkdir(exist_ok=True)
+    monkeypatch.setattr(web_stack_lock, "LOCK_DIR", directory)
+    monkeypatch.setattr(web_stack_lock, "machine", lambda: "x86_64")
+    return directory
+
+
+#: Where the lists Noust carries are: a test writes its own and never there.
+_PACKAGED_LISTS = Path(__file__).resolve().parents[2] / "src" / "noust" / "core" / "web_stack_locks"
+
+
+def write_list(versions: Mapping[str, str]) -> Path:
+    """
+    Make ``versions`` the list of this Noust for this interpreter, as the generator writes one.
+
+    Args:
+        versions: Each distribution's version.
+
+    Returns:
+        The file.
+
+    Raises:
+        AssertionError: When the test has not called :func:`use_lists` (the packaged lists are
+            never written by a test).
+    """
+    from noust.core import web_stack, web_stack_lock
+
+    if web_stack_lock.LOCK_DIR.resolve() == _PACKAGED_LISTS:
+        raise AssertionError("call use_lists() first: a test never writes the lists Noust carries")
+    lines = [
+        f"{web_stack_lock.INPUTS_PREFIX}"
+        f"{web_stack_lock.inputs_digest(r.pip for r in web_stack.REQUIREMENTS)}"
+    ]
+    for name, version in sorted(versions.items()):
+        lines.append(f"{web_stack_lock.canonical(name)}=={version} \\")
+        lines.append(f"    --hash=sha256:{'0' * 64}")
+    path = web_stack_lock.lock_path()
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
 class PipRunner(FakeRunner):
     """
     A runner whose pip leaves what a real one would leave in the directory it is given.
+
+    Made with ``versions``, it also makes them the list of this Noust (:func:`write_list`), which is
+    what a real pip installs; ``listed=False`` leaves the list as it is, for a pip that leaves
+    something else than the list.
 
     Attributes:
         versions: What the next pip installs.
@@ -184,9 +242,13 @@ class PipRunner(FakeRunner):
         probe_stderr: What it says when it fails.
     """
 
-    def __init__(self, versions: Mapping[str, str] = DEBIAN_13, *, exit_code: int = 0) -> None:
+    def __init__(
+        self, versions: Mapping[str, str] = DEBIAN_13, *, exit_code: int = 0, listed: bool = True
+    ) -> None:
         super().__init__()
         self.versions = dict(versions)
+        if listed:
+            write_list(self.versions)
         self.pip_exit_code = exit_code
         self.pip_stderr = ""
         self.partial = False
@@ -237,6 +299,7 @@ def serve_on_the_own_copy(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Pa
     monkeypatch.setattr(web_stack, "_pip_available", lambda: True)
     monkeypatch.setattr(web_stack, "_PROC", tmp_path / "proc")
     monkeypatch.setattr(web_stack, "in_virtualenv", lambda: False)
+    use_lists(monkeypatch, tmp_path)
     pretend_system(monkeypatch, DEBIAN_12)
     web_stack.build_environment(runner=PipRunner(DEBIAN_13))
     return tmp_path / "web-env"

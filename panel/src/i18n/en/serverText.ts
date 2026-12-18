@@ -6087,11 +6087,19 @@ export const serverText = {
     },
     build_failed: {
       text: "The console's own packages could not be installed for {python}",
-      hint: "Nothing was changed: the copy that was there, if any, is as it was. pip needs the network (PyPI) and the packages built for this system. What pip said is below; run '{command}' again once it is fixed.",
+      hint: "Nothing was changed: the copy that was there, if any, is as it was. pip needs the network (PyPI, or the index its configuration names), and installs only the files this Noust lists with their hashes: a file with another hash, or a package that would have to be built, is refused. What pip said is below; run '{command}' again once it is fixed.",
     },
     build_incomplete: {
       text: "pip finished, but what it left is not enough: {found}",
       hint: "Nothing was changed. Run '{command}' again; if it repeats, run it with -v to see what pip does.",
+    },
+    no_list: {
+      text: "This Noust carries no list of the console's packages for Python {python} on {machine}",
+      hint: "Noust installs its own copy only from the versions and hashes it carries, made for Python {pythons} on {machines}. Install the distribution's own packages of the console, or run Noust with one of those Pythons, and then run '{command}' again.",
+    },
+    not_the_list: {
+      text: "pip finished, but what it left is not the list of this Noust: {found}",
+      hint: "Nothing was changed. A configuration of pip (pip.conf, a PIP_ variable) may have added or held back a package; run '{command}' again once it is removed.",
     },
     busy: {
       text: "The console's own packages are already being made by another run",
@@ -6103,7 +6111,7 @@ export const serverText = {
     },
     probe_failed: {
       text: "The console does not start with the packages that were just installed",
-      hint: "Nothing was changed: the copy that was there still serves. What the console said is below. A release of one of the packages that Noust has not been tried with can do this: run '{command}' again later, and if it repeats, report it with what is below.",
+      hint: "Nothing was changed: the copy that was there still serves. What the console said is below. The packages are the versions this Noust lists, so it should not happen: run '{command}' again, and if it repeats, report it with what is below.",
     },
     not_written: {
       text: "The new copy of the console's packages could not be put in place: {reason}",
@@ -6118,10 +6126,13 @@ export const serverText = {
       hint: "The console runs on what it ran on before. What it said is below; the journal has the rest: journalctl -u {unit} -n 100. Run 'noust web install --renew' again once it is fixed.",
     },
     behind: {
-      text: "The console runs on Noust's own copy of its packages, and the copy is behind: {found}",
+      text: "The console runs on Noust's own copy of its packages, and the copy is not the list this Noust carries: {found}",
     },
     behind_note: {
-      text: "This compares the copy with the releases PyPI lists that are newer than it, were published after it was made and are at least {days} days old; it does not read security advisories. The renewal is built beside the copy in use and tried before it replaces it: the console keeps running meanwhile and starts using the new packages when it restarts.",
+      text: "Each release of Noust carries the versions of the console's packages it was tried with, and their hashes; an update of Noust through Noust installs them, an update by the package manager alone does not. The renewal is built beside the copy in use and tried before it replaces it: the console keeps running meanwhile and starts using the new packages when it restarts.",
+    },
+    unlisted: {
+      text: "it was installed without a list of versions and hashes",
     },
     stale: {
       text: "Noust's own copy of the console's packages cannot be used: {detail}",

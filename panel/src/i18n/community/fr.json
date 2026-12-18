@@ -21026,7 +21026,6 @@
   "serverText.web_stack.no_pip.text": "pip n'est pas disponible pour {python}, et les paquets de la console s'installent avec lui",
   "serverText.web_stack.no_pip.hint": "Installez-le avec : {command}. Puis exécutez à nouveau 'noust web install'.",
   "serverText.web_stack.build_failed.text": "Les paquets propres de la console n'ont pas pu être installés pour {python}",
-  "serverText.web_stack.build_failed.hint": "Rien n'a été modifié : la copie qui existait, le cas échéant, est telle qu'elle était. pip a besoin du réseau (PyPI) et des paquets compilés pour ce système. Ce que pip a dit est ci-dessous ; exécutez à nouveau '{command}' une fois le problème réglé.",
   "serverText.web_stack.build_incomplete.text": "pip a terminé, mais ce qu'il a laissé ne suffit pas : {found}",
   "serverText.web_stack.build_incomplete.hint": "Rien n'a été modifié. Exécutez à nouveau '{command}' ; si cela se répète, exécutez-le avec -v pour voir ce que fait pip.",
   "serverText.web_stack.stale.text": "La copie propre de Noust des paquets de la console ne peut pas être utilisée : {detail}",

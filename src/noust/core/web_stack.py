@@ -14,7 +14,8 @@ every reader of the answer is the same code: the installer, ``noust web install`
 enable``, the unit's start, ``noust setup doctor`` and the web layer's own first import.
 
 Where the system's packages do not suffice, Noust keeps the console's packages in a directory of
-its own (:data:`noust.core.paths.WEB_ENV_DIR`), installed with pip, and puts it in front of
+its own (:data:`noust.core.paths.WEB_ENV_DIR`), installed with pip from the list of versions and
+hashes this Noust carries (:mod:`noust.core.web_stack_lock`), and puts it in front of
 ``sys.path`` of the process that is about to import the web layer
 (:func:`activate_environment`). The process is the package's own Noust: nothing is copied, an
 upgrade of the package replaces the code and leaves the directory as it is, and the system's
@@ -52,7 +53,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from noust import __version__
-from noust.core import paths
+from noust.core import paths, web_stack_lock
 from noust.core.exceptions import DependencyError
 from noust.core.fs import FileSystem, get_fs
 from noust.core.package_family import INSTALL_COMMANDS, PackageFamily, detect_family
@@ -694,8 +695,8 @@ class Renewal:
     What making the copy again did.
 
     Attributes:
-        changed: Whether a new generation is live now. False when what pip resolved was what the
-            live one already had (only its stamp was renewed), and under a rehearsal.
+        changed: Whether a new generation is live now. False when the live one was already
+            installed from this Noust's list (only its stamp was renewed), and under a rehearsal.
         site: The live generation's directory.
         previous: The name of the generation that was live before, kept so that a process that
             started on it keeps its files, and so that the marker can be put back on it; None
@@ -705,6 +706,8 @@ class Renewal:
         previous_stamps: ``(made_at, confirmed_at)`` the marker had for the generation that was
             live before, which the marker gives back when it is put back on it; None when it did
             not say.
+        previous_lock: The list the generation that was live before was installed from, which the
+            marker gives back with it; None when it was not installed from one.
     """
 
     changed: bool
@@ -712,6 +715,7 @@ class Renewal:
     previous: str | None = None
     changes: tuple[tuple[str, str | None, str | None], ...] = ()
     previous_stamps: tuple[str, str] | None = None
+    previous_lock: str | None = None
 
 
 def _canonical(name: str) -> str:
@@ -737,10 +741,20 @@ def all_versions(directory: Path) -> dict[str, str]:
     return found
 
 
-def _changes(
+def version_changes(
     before: Mapping[str, str], after: Mapping[str, str]
 ) -> tuple[tuple[str, str | None, str | None], ...]:
-    """Say what differs between two sets of versions, the console's table first."""
+    """
+    Say what differs between two sets of versions.
+
+    Args:
+        before: Versions by canonical name.
+        after: Versions by canonical name.
+
+    Returns:
+        ``(name, before, after)`` for each name whose version differs (None where a side lacks
+        it), the console's table first.
+    """
     table = [requirement.distribution for requirement in REQUIREMENTS]
     names = sorted(set(before) | set(after), key=lambda n: (n not in table, n))
     return tuple(
@@ -833,15 +847,25 @@ def _prune(fs: FileSystem, root: Path, keep: set[str]) -> None:
             _discard(fs, entry)
 
 
-def _marker_text(previous: Mapping[str, Any], *, site: str, made_at: str, confirmed_at: str) -> str:
+def _marker_text(
+    previous: Mapping[str, Any],
+    *,
+    site: str,
+    made_at: str,
+    confirmed_at: str,
+    lock_digest: str | None,
+) -> str:
     """
-    Write the marker: what made the copy, when, for which Noust and which generation is live.
+    Write the marker: what made the copy, when, for which Noust, from which list and which
+    generation is live.
 
     Args:
         previous: The marker there was, whose entries for other Pythons are kept.
         site: The live generation of this interpreter.
         made_at: When the copy's packages were installed.
-        confirmed_at: When it was last found to be what pip resolves today.
+        confirmed_at: When it was last found to be the list of the Noust that looked.
+        lock_digest: The SHA-256 of the list the live generation was installed from
+            (:mod:`noust.core.web_stack_lock`); None for one that was not.
 
     Returns:
         The document.
@@ -857,6 +881,7 @@ def _marker_text(previous: Mapping[str, Any], *, site: str, made_at: str, confir
                 "confirmed_at": confirmed_at,
                 "noust": __version__,
                 "requirements": [requirement.pip for requirement in REQUIREMENTS],
+                "lock": lock_digest,
                 "sites": sites,
             },
             indent=2,
@@ -867,10 +892,10 @@ def _marker_text(previous: Mapping[str, Any], *, site: str, made_at: str, confir
 
 def copy_stamp() -> str | None:
     """
-    Say how new the live copy is.
+    Say when the live copy was last looked at.
 
     Returns:
-        When it was last found to be what pip resolves (``confirmed_at``), else when it was made,
+        When it was last found to be this Noust's list (``confirmed_at``), else when it was made,
         as an ISO 8601 UTC time; None when it says neither (a marker from before it did).
     """
     marker = _read_marker(environment_root())
@@ -879,6 +904,95 @@ def copy_stamp() -> str | None:
         if isinstance(value, str) and value:
             return value
     return None
+
+
+def the_list(command: str) -> web_stack_lock.WebLock:
+    """
+    Read the list of the console's packages this Noust carries for this Python and processor.
+
+    Args:
+        command: What the error tells the operator to run again.
+
+    Returns:
+        The list.
+
+    Raises:
+        DependencyError: When this Noust carries none for them: nothing is installed without one.
+    """
+    lock = web_stack_lock.read() if web_stack_lock.covers_this_machine() else None
+    if lock is None or not lock.pins:
+        raise DependencyError.from_text(
+            say(
+                "web_stack.no_list",
+                python=web_stack_lock.python_version(),
+                machine=web_stack_lock.machine(),
+                pythons=", ".join(web_stack_lock.PYTHONS),
+                machines=", ".join(web_stack_lock.MACHINES),
+                command=command,
+            )
+        )
+    return lock
+
+
+def pip_install_argv(target: Path | None, lock: web_stack_lock.WebLock) -> list[str]:
+    """
+    Write the one pip command that installs the console's packages: this Noust's list, by hash,
+    wheels only.
+
+    ``--require-hashes`` refuses a file whose SHA-256 the list does not carry (another index, a
+    release replaced on the same version) and a dependency the list does not pin;
+    ``--only-binary :all:`` refuses a source archive, whose build would run its code as root. The
+    index is still pip's own (``pip.conf``, ``PIP_INDEX_URL``), so a mirror works; what it serves is
+    judged by the hashes, not by where it came from.
+
+    Args:
+        target: The directory of waiting; None for the virtual environment Noust runs in.
+        lock: The list.
+
+    Returns:
+        The argv.
+    """
+    return [
+        sys.executable,
+        "-m",
+        "pip",
+        "install",
+        *(("--target", str(target)) if target is not None else ()),
+        "--disable-pip-version-check",
+        "--no-input",
+        "--no-cache-dir",
+        "--retries",
+        "2",
+        "--timeout",
+        "30",
+        "--require-hashes",
+        "--only-binary",
+        ":all:",
+        "--requirement",
+        str(lock.path),
+    ]
+
+
+def _describe_changes(changes: Sequence[tuple[str, str | None, str | None]]) -> str:
+    """Say differences of versions in one line: ``fastapi 0.115.11 -> 0.162.5, idna - -> 3.22``."""
+    return ", ".join(f"{name} {before or '-'} -> {after or '-'}" for name, before, after in changes)
+
+
+def _lock_of(marker: Mapping[str, Any]) -> str | None:
+    """Read the list a marker says its live generation was installed from."""
+    value = marker.get("lock")
+    return value if isinstance(value, str) and value else None
+
+
+def installed_from_lock() -> str | None:
+    """
+    Say which list the live copy was installed from.
+
+    Returns:
+        The SHA-256 of that list, or None when the marker does not say (a copy made by a build of
+        4.4 that installed what PyPI resolved, without a list).
+    """
+    return _lock_of(_read_marker(environment_root()))
 
 
 def _probe(runner: CommandRunner, staging: Path, command: str) -> None:
@@ -926,7 +1040,7 @@ def _make(
         runner: Runs pip and the trial.
         fs: Makes, renames and removes.
         on_step: Told what is being done.
-        renewing: Whether a copy that already resolves to the same packages is left as it is.
+        renewing: Whether a copy that was already installed from this list is left as it is.
 
     Returns:
         What was done.
@@ -962,26 +1076,33 @@ def _make(
                             command=command,
                         )
                     )
+                lock = the_list(command)
+                if (
+                    renewing
+                    and live_before.ready
+                    and before == dict(lock.pins)
+                    and previous_marker.get("lock") == lock.digest
+                ):
+                    # The live copy is this Noust's list, installed from it: there is nothing to
+                    # install, and the stamp says it was looked at (no network is used).
+                    fs.write_text(
+                        root / MARKER_NAME,
+                        _marker_text(
+                            previous_marker,
+                            site=live_before.site.name,
+                            made_at=str(previous_marker.get("made_at") or now),
+                            confirmed_at=now,
+                            lock_digest=lock.digest,
+                        ),
+                        mode=0o644,
+                    )
+                    return Renewal(False, live_before.site, None, ())
                 if staging.exists():
                     fs.remove_tree(staging)
                 on_step(f"Installing the console's packages into {root}")
-                pip_argv = [
-                    sys.executable,
-                    "-m",
-                    "pip",
-                    "install",
-                    "--target",
-                    str(staging),
-                    "--disable-pip-version-check",
-                    "--no-input",
-                    "--no-cache-dir",
-                    "--retries",
-                    "2",
-                    "--timeout",
-                    "30",
-                    *(requirement.pip for requirement in REQUIREMENTS),
-                ]
-                result = runner.run(pip_argv, timeout=INSTALL_TIMEOUT, cwd=PYTHON_CWD)
+                result = runner.run(
+                    pip_install_argv(staging, lock), timeout=INSTALL_TIMEOUT, cwd=PYTHON_CWD
+                )
                 if not result.success:
                     raise DependencyError.from_text(
                         say("web_stack.build_failed", python=tag, command=command),
@@ -992,6 +1113,15 @@ def _make(
                     raise DependencyError.from_text(
                         say("web_stack.build_incomplete", found=verdict.describe(), command=command)
                     )
+                after = all_versions(staging)
+                if after != dict(lock.pins):
+                    raise DependencyError.from_text(
+                        say(
+                            "web_stack.not_the_list",
+                            found=_describe_changes(version_changes(dict(lock.pins), after)),
+                            command=command,
+                        )
+                    )
                 on_step("Checking that the whole console starts with the new packages")
                 _probe(runner, staging, command)
                 reason = unsafe_reason_of_tree(staging)
@@ -999,36 +1129,19 @@ def _make(
                     raise DependencyError.from_text(
                         say("web_stack.unsafe", reason=reason, path=str(root))
                     )
-                after = all_versions(staging)
-                wanted = [requirement.pip for requirement in REQUIREMENTS]
-                if (
-                    renewing
-                    and live_before.ready
-                    and before == after
-                    and previous_marker.get("requirements") == wanted
-                ):
-                    # What pip resolves is what is there: the copy is as new as it can be, and
-                    # the stamp says so (without it a package capped by another one would be
-                    # reported as behind forever).
-                    _discard(fs, staging)
-                    fs.write_text(
-                        root / MARKER_NAME,
-                        _marker_text(
-                            previous_marker,
-                            site=live_before.site.name,
-                            made_at=str(previous_marker.get("made_at") or now),
-                            confirmed_at=now,
-                        ),
-                        mode=0o644,
-                    )
-                    return Renewal(False, live_before.site, None, ())
                 name = f"{tag}-{time.strftime('%Y%m%d%H%M%S', time.gmtime())}{os.urandom(2).hex()}"
                 final = root / name
                 fs.rename(staging, final)
                 unflipped = final
                 fs.write_text(
                     root / MARKER_NAME,
-                    _marker_text(previous_marker, site=name, made_at=now, confirmed_at=now),
+                    _marker_text(
+                        previous_marker,
+                        site=name,
+                        made_at=now,
+                        confirmed_at=now,
+                        lock_digest=lock.digest,
+                    ),
                     mode=0o644,
                 )
                 unflipped = None
@@ -1038,8 +1151,9 @@ def _make(
                     True,
                     final,
                     live_name,
-                    _changes(before, after),
+                    version_changes(before, after),
                     previous_stamps=_stamps_of(previous_marker),
+                    previous_lock=_lock_of(previous_marker),
                 )
         except OSError as exc:
             raise DependencyError.from_text(
@@ -1059,16 +1173,18 @@ def _make(
         os.umask(old_umask)
 
 
-def _guard(root: Path, runner: CommandRunner) -> None:
+def _guard(root: Path, runner: CommandRunner, command: str) -> None:
     """
-    Refuse what must not be touched, before anything is run.
+    Refuse what must not be touched, before anything is run or made.
 
     Args:
         root: The copy's directory.
         runner: Asked which package manager there is, for the pip command.
+        command: What an error tells the operator to run again.
 
     Raises:
-        DependencyError: When the directory is not Noust's or is not safe, or pip is not there.
+        DependencyError: When the directory is not Noust's or is not safe, pip is not there, or
+            this Noust carries no list for this Python and processor.
     """
     if root.exists() and not (root / MARKER_NAME).is_file():
         raise DependencyError.from_text(say("web_stack.not_ours", path=str(root)))
@@ -1083,6 +1199,7 @@ def _guard(root: Path, runner: CommandRunner) -> None:
                 python=sys.executable,
             )
         )
+    the_list(command)
 
 
 def build_environment(
@@ -1095,8 +1212,9 @@ def build_environment(
     """
     Make Noust's own copy of the console's packages for this Python, all or nothing.
 
-    The packages are installed by pip into a directory of waiting beside the live generation,
-    judged there by the same rule as the system's, tried (the whole console starts with them) and
+    The packages of this Noust's list are installed by pip, by hash and as wheels only, into a
+    directory of waiting beside the live generation, judged there by the same rule as the
+    system's, checked to be exactly the list, tried (the whole console starts with them) and
     made the live generation only when they pass: a server whose network failed halfway has the
     copy it had, or none, never a half.
 
@@ -1110,17 +1228,21 @@ def build_environment(
         The copy, ``ready``; under a rehearsal, what is there now.
 
     Raises:
-        DependencyError: When pip is not there, the directory is not Noust's or is not safe,
-            pip fails (its words are the output), what it left is not enough, the console does
-            not start with it, or another run is making it.
+        DependencyError: When pip is not there, this Noust carries no list for this Python and
+            processor, the directory is not Noust's or is not safe, pip fails (its words are the
+            output), what it left is not enough or not the list, the console does not start with
+            it, or another run is making it.
     """
     runner = runner or get_runner()
     fs = fs or get_fs()
     say_step = on_step or (lambda _text: None)
     root = environment_root()
-    _guard(root, runner)
+    _guard(root, runner, INSTALL_COMMAND)
     if dry_run:
-        say_step(f"would install the console's packages into {root}")
+        say_step(
+            f"would install the console's packages listed in {web_stack_lock.lock_path()} "
+            f"into {root}, by hash and as wheels only"
+        )
         return environment_state()
     _make(runner=runner, fs=fs, on_step=say_step, renewing=False)
     return environment_state()
@@ -1134,10 +1256,11 @@ def renew_environment(
     on_step: Callable[[str], None] | None = None,
 ) -> Renewal:
     """
-    Make Noust's own copy again, with the newest packages the console is admitted on.
+    Make Noust's own copy again from the list this Noust carries.
 
-    The same all-or-nothing build as :func:`build_environment`; where pip resolves to what the
-    live copy already holds nothing is replaced and only its stamp is renewed. A process that is
+    The same all-or-nothing build as :func:`build_environment`; where the live copy was installed
+    from this very list nothing is installed (and nothing is downloaded) and only its stamp is
+    renewed. A process that is
     running keeps the generation it started on: the live one changes, theirs does not.
 
     Args:
@@ -1156,7 +1279,7 @@ def renew_environment(
     fs = fs or get_fs()
     say_step = on_step or (lambda _text: None)
     root = environment_root()
-    _guard(root, runner)
+    _guard(root, runner, RENEW_COMMAND)
     if dry_run:
         say_step(
             f"would build a new copy of the console's packages in {root}, try the whole console "
@@ -1176,7 +1299,11 @@ def _stamps_of(marker: Mapping[str, Any]) -> tuple[str, str] | None:
 
 
 def activate_generation(
-    name: str, *, fs: FileSystem | None = None, stamps: tuple[str, str] | None = None
+    name: str,
+    *,
+    fs: FileSystem | None = None,
+    stamps: tuple[str, str] | None = None,
+    lock_digest: str | None = None,
 ) -> None:
     """
     Make a generation the live one: the marker is put on it.
@@ -1189,6 +1316,8 @@ def activate_generation(
         stamps: ``(made_at, confirmed_at)`` of that generation (:attr:`Renewal.previous_stamps`).
             Without them the marker keeps the ones it has, which belong to the generation being
             left: a copy put back would read as made today and nothing would say it is behind.
+        lock_digest: The list that generation was installed from (:attr:`Renewal.previous_lock`);
+            None says it was not, so the copy put back reads as not being this Noust's list.
 
     Raises:
         DependencyError: When it is not a generation of this Python that is there.
@@ -1206,7 +1335,13 @@ def activate_generation(
     )
     fs.write_text(
         root / MARKER_NAME,
-        _marker_text(marker, site=name, made_at=made_at, confirmed_at=confirmed_at),
+        _marker_text(
+            marker,
+            site=name,
+            made_at=made_at,
+            confirmed_at=confirmed_at,
+            lock_digest=lock_digest,
+        ),
         mode=0o644,
     )
 

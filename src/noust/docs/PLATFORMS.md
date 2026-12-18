@@ -150,7 +150,8 @@ the package left the console in that state; 4.4 does not.
 One decision, read by the installer, `noust web install`, `noust web enable`, the service and `noust setup doctor`:
 the console runs on the web packages of the system when each is at least **FastAPI 0.101, Starlette 0.31.1,
 pydantic 1.10, uvicorn 0.27 and psutil 5.9**, and otherwise on a copy of its own. The copy is a directory under
-`/opt/noust/web-env` (about 60 MB) made with pip by `noust web install`, which the installer runs; the console
+`/opt/noust/web-env` (about 60 MB) made with pip by `noust web install`, which the installer runs, from the list of
+versions and hashes this Noust carries (below); the console
 puts it in front of the system's packages when it starts and the service's `ExecStart` does not change.
 The system's Python is never written to (no `--break-system-packages`), nothing is downloaded by the package's own
 scripts, and `apt upgrade` does not renew it, because it is not a package: it is renewed by the update of Noust
@@ -169,43 +170,41 @@ that goes through Noust itself, or by hand (below).
 
 The packages of each release in this table were read from its own repositories on 16 December 2026.
 
-Making the copy needs the network (PyPI) and pip (`python3-pip`; `python311-pip` on Leap 15.6), which the deb
+Making the copy needs the network (PyPI, or the index `pip.conf` names) and pip (`python3-pip`; `python311-pip` on Leap 15.6), which the deb
 depends on and the rpm recommends. It does not need `python3-venv`. Without pip `noust web install` says why and
 the command that mends it, and the console is not left half made. `noust web install --remove-environment` removes the copy (and `apt purge noust` does too, but only a
 directory that carries Noust's marker). `noust setup doctor` says which packages the console runs on.
 
 ### Keeping the copy new
 
-The versions in the copy are the newest PyPI had when it was made. Three things renew it, and each is
-`noust web install --renew` in the end:
+The copy is not "the newest PyPI has": it is a list of versions that travels inside the Noust package, one per
+Python (3.10 to 3.14) for x86_64 and aarch64, each version with the SHA-256 of its wheels. pip installs it with
+`--require-hashes --only-binary :all:`: a file whose hash is not in the list is refused (another index, a release
+replaced under the same number), a dependency the list does not pin is refused, and nothing is built from source,
+so no code of a package runs as root while it is installed. The list is signed with the package it came in (OBS's
+key, or PyPI's attestations), and was made from releases at least seven days old
+(`scripts/generate_web_stack_lock.py`, run before each release). A Python or a processor without a list is told so,
+and nothing is installed.
 
-- **You, by hand.** `noust web install --renew` builds a new copy beside the one in use, starts the whole console
-  with it in a process of its own (the application and its schema are built and the sign-in session is asked), and
-  only if that works makes it the live one. If anything fails (the network, pip, a release the console does not start
-  with, a full disk) the copy that was there keeps serving and the command says why. A console that is running keeps
-  the packages it started on and says so; it starts using the new ones when it restarts
-  (`systemctl restart noust-web`, or `noust web install --renew --restart` to do both). The previous copy is kept
-  until the one after it replaces it, so a restart that fails goes back to it. `--dry-run` changes nothing.
+So the copy is renewed when Noust is, and each way ends in `noust web install --renew`:
+
 - **An update of Noust** from the console, the fleet, `noust self-update run` or the automatic update (when you turned
-  it on) renews it when it finishes, in the same unit
-  and the same network use: on an installation that restarts the console by itself (apt, dnf, yum, zypper) the
-  console is restarted once more on the new packages. The package's own scripts still download nothing, and nothing
-  renews itself at night or on a timer of its own.
-- **Knowing it is behind.** Once a day, from the update check and only on a server whose console runs on this copy,
-  Noust asks PyPI which releases each of the eight packages has (their names are all the request says; see
-  [privacy](PRIVACY.md)). `noust health` and `noust setup doctor` (and so the console) say when the copy is behind and
-  give the command. "Behind" means a release the table admits, that this Python can install, newer than the copy's,
-  published after the copy was made, and at least thirty days old: age alone says nothing, and the thirty days keep a
-  release found broken the next day from being recommended. It does not read security advisories. `noust config set
-  updates.check false` turns the daily look off with the rest of the update check.
-`install.sh --method pip` is no longer needed on these two releases. It still exists, and where the system cannot
-make a virtual environment with pip in it (a minimal Debian or Ubuntu without `python3-venv`) it now installs the
-two packages it needs instead of failing with "ensurepip is not available".
-
-`Packages from` is the directory of the repository (`https://download.opensuse.org/repositories/home:/Perkybeet/<directory>/`).
-openSUSE Leap's directories are `15.6` and `16.0`, which is what OBS calls them; the longer
-`openSUSE_Leap_15.6` of older instructions only works because the download server redirects it.
-The packages are `noarch` (RPM) and `all` (Debian): the same file serves every processor below.
+  it on) renews it when it finishes, in the same unit: on an installation that restarts the console by itself
+  (apt, dnf, yum, zypper) the console is restarted once more on the new packages. When the new Noust lists the same
+  versions, nothing is downloaded. The package's own scripts still download nothing, and nothing renews itself at
+  night or on a timer of its own.
+- **You, by hand**, after updating Noust with the package manager alone (`apt upgrade`), which brings the new list
+  and renews nothing. `noust web install --renew` builds a new copy beside the one in use, starts the whole console
+  with it in a process of its own (the application and its schema are built and the sign-in session is asked), and
+  only if that works makes it the live one. If anything fails (the network, pip, a hash, a full disk) the copy that
+  was there keeps serving and the command says why. A console that is running keeps the packages it started on and
+  says so; it starts using the new ones when it restarts (`systemctl restart noust-web`, or
+  `noust web install --renew --restart` to do both). The previous copy is kept until the one after it replaces it,
+  so a restart that fails goes back to it. `--dry-run` changes nothing.
+- **Knowing it is not the list.** `noust health` and `noust setup doctor` (and so the console) say when the copy is
+  not the list this Noust carries (which packages, from which version to which), or was installed without one (by a
+  development build of 4.4), and give the command. They read the copy and the list on the disk and ask nobody:
+  nothing about these packages is asked of PyPI by itself.
 
 ## Processors
 

@@ -23,13 +23,20 @@ from noust.cli.commands import web
 from noust.core import paths, web_stack
 from noust.core.exceptions import DependencyError, ServiceError
 from noust.managers import console_packages
-from tests.support.web_stacks import DEBIAN_12, UBUNTU_24_04, make_ready_copy, pretend_system
+from tests.support.web_stacks import (
+    DEBIAN_12,
+    UBUNTU_24_04,
+    make_ready_copy,
+    pretend_system,
+    use_lists,
+)
 
 
 @pytest.fixture
 def old_system(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, Any]:
     """A Debian 12 server with Noust's own copy, which is where a renewal is for."""
     monkeypatch.setattr(paths, "WEB_ENV_DIR", tmp_path / "web-env")
+    use_lists(monkeypatch, tmp_path)
     monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
     monkeypatch.setattr(web_stack, "in_virtualenv", lambda: False)
     monkeypatch.delenv("SERVICE_RESULT", raising=False)
@@ -111,7 +118,7 @@ class TestRenewing:
         result = cli_runner.invoke(web.cli, ["install", "--renew"])
 
         assert result.exit_code == 0, result.output
-        assert "already the newest" in result.output
+        assert "already the list this Noust carries" in result.output
 
     def test_a_console_that_runs_as_a_service_is_told_when_it_starts_using_it(
         self, old_system: dict[str, Any], renewals: list[dict[str, Any]], cli_runner: CliRunner

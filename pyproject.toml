@@ -148,6 +148,9 @@ noust = [
     # The documentation the site publishes, for the assistant's search (item 171): a committed
     # copy that scripts/generate_packaged_docs.py writes from docs/, so every package carries it.
     "docs/*.md",
+    # The lists of the console's packages Noust installs into its own copy, by hash: they travel
+    # inside the package so that they carry its signature (scripts/generate_web_stack_lock.py).
+    "core/web_stack_locks/*.txt",
     "py.typed",
 ]
 

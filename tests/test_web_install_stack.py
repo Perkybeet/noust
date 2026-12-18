@@ -33,6 +33,8 @@ from tests.support.web_stacks import (
     UBUNTU_24_04,
     make_ready_copy,
     pretend_system,
+    use_lists,
+    write_list,
 )
 
 
@@ -40,6 +42,7 @@ from tests.support.web_stacks import (
 def old_system(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, Any]:
     """A Debian 12 server: the console's packages are there, and too old."""
     monkeypatch.setattr(paths, "WEB_ENV_DIR", tmp_path / "web-env")
+    use_lists(monkeypatch, tmp_path)
     monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
     # The suite itself runs in a virtual environment; a server's Noust runs in the system's Python.
     monkeypatch.setattr(web_stack, "in_virtualenv", lambda: False)
@@ -302,6 +305,7 @@ class TestInstall:
         runner: FakeRunner,
     ) -> None:
         monkeypatch.setattr(web_stack, "in_virtualenv", lambda: True)
+        listed = write_list(DEBIAN_13)
 
         cli_runner.invoke(web.cli, ["install", "--pip"])
 
@@ -309,7 +313,12 @@ class TestInstall:
         assert runner.calls[0][:4] == (sys.executable, "-m", "pip", "install")
         assert "--user" not in runner.calls[0]
         assert "--break-system-packages" not in runner.calls[0]
-        assert "fastapi>=0.109.0,<1" in runner.calls[0]
+        assert "--target" not in runner.calls[0]
+        # The same list, by hash and as wheels only, as Noust's own copy is made from.
+        assert "--require-hashes" in runner.calls[0]
+        assert runner.calls[0][runner.calls[0].index("--only-binary") + 1] == ":all:"
+        assert runner.calls[0][runner.calls[0].index("--requirement") + 1] == str(listed)
+        assert "fastapi>=0.109.0,<1" not in runner.calls[0]
 
 
 class TestRemoving:

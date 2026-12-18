@@ -822,15 +822,15 @@ def web_stack_section() -> DoctorSection | None:
         items = [
             item("ok", "doctor.web_stack.own_copy", path=str(report.site), found=system.describe())
         ]
-        newer = web_stack_freshness.behind()
-        if newer:
+        behind = web_stack_freshness.behind()
+        if behind is not None:
             items.append(
                 item(
                     "warn",
                     "web_stack.behind",
                     fix=web_stack.RENEW_COMMAND,
-                    notes=(say("web_stack.behind_note", days=web_stack_freshness.GRACE_DAYS),),
-                    found="; ".join(entry.describe() for entry in newer),
+                    notes=(say("web_stack.behind_note"),),
+                    found=behind.describe(),
                 )
             )
         return DoctorSection("Console packages", tuple(items), key="web_stack")
