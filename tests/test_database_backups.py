@@ -1252,8 +1252,8 @@ def test_a_restore_as_a_new_database_loads_isolated(
 
     backups.restore("postgresql", "shop", taken.name, new_name="shop_copy")
 
-    # Noust's own dump: loaded as the superuser, as ever.
-    assert seen == [{"isolated": True, "as_superuser": True}]
+    # Noust's own dump: loaded as one of its copies, by the owner.
+    assert seen == [{"isolated": True, "own_copy": True}]
 
 
 def test_a_restore_over_the_database_itself_is_not_isolated(
@@ -1264,7 +1264,7 @@ def test_a_restore_over_the_database_itself_is_not_isolated(
 
     backups.restore("postgresql", "shop", taken.name)
 
-    assert seen == [{"as_superuser": True}]
+    assert seen == [{"own_copy": True}]
 
 
 # ---------------------------------------------------------------------------

@@ -5288,6 +5288,30 @@ export const serverText = {
       text: "A backup run cannot have the origin {origin}",
       hint: "Use one of: {items}.",
     },
+    copy_extension_missing: {
+      text: "The copy uses extensions this PostgreSQL does not have: {names}",
+      hint: "Nothing was dropped. Install them on the server ('noust db extensions' lists the ones it offers), or restore into an engine that has them.",
+    },
+    copy_extension_order: {
+      text: "The copy was not restored: line {line} does not create an extension where pg_dump does",
+      hint: "Noust creates the extensions of its copies itself, after their schemas and before anything else, and this copy has something else first. If you trust the file, load it as the superuser with 'noust db restore --as-superuser'.",
+    },
+    copy_prepare_failed: {
+      text: "Could not prepare the copy {name} for loading",
+      hint: "Check the free space and the permissions of {place}.",
+    },
+    copy_privilege_unread: {
+      text: "The copy was not restored: line {line} gives a privilege in a way Noust does not read",
+      hint: "Noust gives a copy's privileges itself, one GRANT or REVOKE on an object per line, as pg_dump writes them. If you trust the file, load it as the superuser with 'noust db restore --as-superuser'.",
+    },
+    copy_statement_refused: {
+      text: "PostgreSQL refused what Noust runs itself to load the copy into {database}",
+      hint: "Its own words and the statements are below. The database is put back from the safety copy taken before the restore.",
+    },
+    copy_superuser_only: {
+      text: "The copy holds objects only a superuser can create: {entries}",
+      hint: "Nothing was dropped. A copy is loaded by the database's owner, which cannot create them. If you trust the file, load it as the superuser, which asks you to confirm: {command}",
+    },
     database_engine_noust_keeps: {
       text: "Not a database engine Noust keeps dumps of: {engine}",
       hint: "An engine is lower-case letters and digits, as 'noust db engines' lists it.",
