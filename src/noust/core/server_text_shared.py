@@ -14,6 +14,14 @@ exists in one place is said the same everywhere (rule 3).
 from __future__ import annotations
 
 SENTENCES: dict[str, str] = {
+    "apps.mount_overlap": (
+        "{target} cannot be bound: it is inside {existing}, which {domain} already mounts (or the "
+        "other way round). Docker would stack one bind over the other, and which one the container "
+        "reads is left to the order Docker mounts them in"
+    ),
+    "apps.mount_overlap.hint": (
+        "Bind a path that is neither inside nor around another, or remove the mount at {existing} first."
+    ),
     "apps.not_found": "Application not found: {domain}",
     "apps.not_found.hint": "Run 'noust list' to see what is deployed.",
     "apps.not_found_here": "Application not found: {domain}",

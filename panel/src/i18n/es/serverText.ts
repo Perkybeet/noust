@@ -3107,6 +3107,10 @@ export const serverText: Catalog<typeof en> = {
     },
   },
   apps: {
+    mount_overlap: {
+      text: "No se puede montar {target}: está dentro de {existing}, que {domain} ya monta (o al revés). Docker superpondría un montaje sobre el otro, y cuál lee el contenedor queda en el orden en que Docker los monta",
+      hint: "Monta una ruta que no esté ni dentro ni alrededor de otra, o quita antes el montaje de {existing}.",
+    },
     not_found: {
       text: "No se encuentra la aplicación {domain}",
       hint: "Ejecuta 'noust list' para ver qué hay desplegado.",

@@ -96,6 +96,7 @@ export const SERVER_TEXT = {
   "approvals.never_by_policy_assistant": { text: ["environment", "permission"], hint: [], commands: [] },
   "approvals.never_by_policy_token": { text: ["environment", "permission"], hint: [], commands: [] },
   "approvals.reason_required": { text: [], hint: ["header"], commands: [] },
+  "apps.mount_overlap": { text: ["domain", "existing", "target"], hint: ["existing"], commands: [] },
   "apps.not_found": { text: ["domain"], hint: [], commands: [] },
   "apps.not_found_bare": { text: ["domain"], hint: null, commands: [] },
   "apps.not_found_here": { text: ["domain"], hint: ["app_path", "domain"], commands: [] },

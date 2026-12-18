@@ -3118,6 +3118,10 @@ export const serverText = {
     },
   },
   apps: {
+    mount_overlap: {
+      text: "{target} cannot be bound: it is inside {existing}, which {domain} already mounts (or the other way round). Docker would stack one bind over the other, and which one the container reads is left to the order Docker mounts them in",
+      hint: "Bind a path that is neither inside nor around another, or remove the mount at {existing} first.",
+    },
     not_found: {
       text: "Application not found: {domain}",
       hint: "Run 'noust list' to see what is deployed.",
