@@ -44,6 +44,7 @@ from noust.core.runner import CommandResult, CommandRunner, get_runner
 from noust.core.store import App, AppType, get_store
 from noust.core.utils import domain_to_app_name
 from noust.deployers.docker_compose import container_problem, parse_compose_ps, parse_services
+from noust.deployers.helpers import compose_stop
 from noust.deployers.helpers import edge as edges
 from noust.deployers.helpers.compose_ports import web_root_service
 
@@ -265,7 +266,7 @@ class ComposeSupervisor:
         found = self._resolve(name)
         if found is None:
             return True
-        return self._compose(found[0], "stop").success
+        return compose_stop.run(found[0], "stop").success
 
     def restart(self, name: str) -> None:
         """
@@ -302,7 +303,7 @@ class ComposeSupervisor:
         """
         found = self._resolve(name)
         if found is not None:
-            self._compose(found[0], "down", "--remove-orphans")
+            compose_stop.run(found[0], "down", "--remove-orphans")
 
     def create_service(self, **_: Any) -> None:
         """

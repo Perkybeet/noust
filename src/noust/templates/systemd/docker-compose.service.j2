@@ -12,7 +12,8 @@ Requires=docker.service
 Type=oneshot
 RemainAfterExit=yes
 User=root
-WorkingDirectory={{ esc.line(working_directory) }}
+{# With the dash a stack whose directory is gone can still be stopped; its start is held back by the gate. #}
+WorkingDirectory={{ "-" if gate else "" }}{{ esc.line(working_directory) }}
 
 # Environment
 {% for key, value in environment.items() %}
@@ -33,7 +34,12 @@ Environment="COMPOSE_FILE={{ esc.env_value(compose_file) }}"
 ExecStartPre={{ esc.line(gate) }}
 {% endif %}
 ExecStart={{ compose }} up -d --remove-orphans
+{# Stopping reads no file of the tree, which a container of the stack can have written since it started. #}
+{% if stop_command %}
+ExecStop={{ esc.line(stop_command) }}
+{% else %}
 ExecStop={{ compose }} down
+{% endif %}
 {% if gate %}
 ExecReload={{ esc.line(gate) }}
 {% endif %}

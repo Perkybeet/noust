@@ -719,9 +719,12 @@ def test_the_unit_is_created_with_the_project_and_enabled_but_not_started(
 
     unit = (units / f"{UNIT}.service").read_text()
     assert "ExecStart=/usr/bin/docker compose -p proggest up -d --remove-orphans" in unit
-    assert "ExecStop=/usr/bin/docker compose -p proggest down" in unit
+    assert (
+        "ExecStop=/usr/bin/env -u COMPOSE_FILE /usr/bin/docker compose -p proggest --env-file /dev/null down"
+        in unit
+    )
     assert 'Environment="COMPOSE_FILE=docker-compose.prod.yml"' in unit
-    assert f"WorkingDirectory={root}" in unit
+    assert f"WorkingDirectory=-{root}" in unit
     assert ("systemctl", "enable", f"{UNIT}.service") in docker.calls
     assert not any(call[:2] == ("systemctl", "start") for call in docker.calls)
     service = store.get_service(UNIT)
@@ -829,16 +832,24 @@ def test_the_unit_template_passes_no_project_unless_given() -> None:
     template = jinja.get_template("docker-compose.service.j2")
     base = {"name": UNIT, "description": "d", "working_directory": "/opt/p", "environment": {}}
 
+    from noust.core.docker import by_name
+
     plain = template.render(**base)
-    pinned = template.render(**base, compose_project=PROJECT)
+    pinned = template.render(
+        **base,
+        compose_project=PROJECT,
+        stop_command=by_name.unit_line(PROJECT),
+        gate="/usr/bin/noust app compose gate proggest.es",
+    )
 
     assert "ExecStart=/usr/bin/docker compose up -d --remove-orphans" in plain
     assert " -p " not in plain
+    assert "WorkingDirectory=/opt/p" in plain and "WorkingDirectory=-/opt/p" in pinned
     # Starting the unit never pulls (owner item 66): images change only through a deploy.
     assert "pull" not in pinned
     for line in (
         "ExecStart=/usr/bin/docker compose -p proggest up -d --remove-orphans",
-        "ExecStop=/usr/bin/docker compose -p proggest down",
+        "ExecStop=/usr/bin/env -u COMPOSE_FILE /usr/bin/docker compose -p proggest --env-file /dev/null down",
         "ExecReload=/usr/bin/docker compose -p proggest up -d --remove-orphans --build",
     ):
         assert line in pinned

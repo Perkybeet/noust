@@ -43,7 +43,7 @@ from dataclasses import dataclass
 
 from noust.core import audit, compose_acceptance, paths
 from noust.core.applock import AppBusyError, app_lock
-from noust.core.docker import names
+from noust.core.docker import by_name, names
 from noust.core.docker.errors import DockerUnavailableError
 from noust.core.exceptions import DeploymentError, NoustError, ValidationError
 from noust.core.fs import is_rehearsal
@@ -356,6 +356,32 @@ def with_gate(text: str, *, domain: str, executable: str, project: str | None) -
         else:
             out.append(line)
     return "\n".join(out)
+
+
+def stopping_by_name(text: str) -> str:
+    """
+    Write into the text of a stack's unit the stop that reads no file of its tree.
+
+    Only the lines the template wrote are touched: the ``down`` of before, when it names its project, and
+    the directory, which a unit with the gate may lack when it is stopped.
+
+    Args:
+        text: The unit's body, already with the gate and its project (:func:`with_gate`).
+
+    Returns:
+        The new body; the same text for something that is not the unit of a stack with a gate.
+    """
+    lines = text.split("\n")
+    if not any(_GATE_PRE.fullmatch(line) for line in lines):
+        return text
+
+    def stopping(line: str) -> str:
+        stop = _STOP.fullmatch(line)
+        if stop is not None and stop.group("project"):
+            return f"ExecStop={by_name.unit_line(stop.group('project'))}"
+        return re.sub(r"\AWorkingDirectory=/", "WorkingDirectory=-/", line)
+
+    return "\n".join(stopping(line) for line in lines)
 
 
 def is_gate_line(line: str) -> bool:
@@ -716,8 +742,9 @@ def _write_unit(deployer: DockerComposeDeployer, project: str | None) -> _Writte
     """
     Write a stack's unit again, when it has a unit that is Noust's and it is not as Noust writes it.
 
-    The unit gets the gate where it lacks it, and loses the image pull that templates wrote until 3.2.1
-    (:data:`_PULL`): both are lines Noust wrote, and nothing else of the unit is touched.
+    The unit gets the gate where it lacks it and the stop that reads no file (:func:`stopping_by_name`), and
+    loses the image pull that templates wrote until 3.2.1 (:data:`_PULL`): all are lines Noust wrote, and
+    nothing else of the unit is touched.
 
     Args:
         deployer: The deployer of the stack.
@@ -743,7 +770,7 @@ def _write_unit(deployer: DockerComposeDeployer, project: str | None) -> _Writte
         executable=compose_privileges.gate_executable(),
         project=project,
     )
-    new = without_pull(gated)
+    new = stopping_by_name(without_pull(gated))
     if new == text:
         return _Written(AS_IT_WAS)
     pulled = tuple(line for line in gated.split("\n") if is_pull_line(line))

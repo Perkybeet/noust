@@ -98,6 +98,10 @@ STACK_ENV_ALLOW: tuple[str, ...] = (
     "BUILDKIT_*",
 )
 
+#: What of that does not arrive: which file a stack is made of is said by the command (``-f``), and one that
+#: says none means to read none (:mod:`noust.core.docker.by_name`).
+STACK_ENV_DENY = frozenset({"COMPOSE_FILE"})
+
 #: The options of ``docker`` itself that take a value, so what follows one is not the subcommand.
 _DOCKER_VALUE_OPTIONS = frozenset(
     {
@@ -168,7 +172,8 @@ def command_environment(
         composed = {
             name: value
             for name, value in composed.items()
-            if any(fnmatch.fnmatchcase(name, pattern) for pattern in STACK_ENV_ALLOW)
+            if name not in STACK_ENV_DENY
+            and any(fnmatch.fnmatchcase(name, pattern) for pattern in STACK_ENV_ALLOW)
         }
     if extra:
         composed.update(extra)

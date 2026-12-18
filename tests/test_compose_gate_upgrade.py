@@ -831,7 +831,10 @@ class TestCompletingAStackThatHasANestedMount:
         dep.configure("shop.example.com", "src", app_path=tree)
         dep.store = store
 
-        assert _complete(dep, app, compose_acceptance.get(app.domain, store=store), store).problem is None
+        assert (
+            _complete(dep, app, compose_acceptance.get(app.domain, store=store), store).problem
+            is None
+        )
 
         after = compose_acceptance.get("shop.example.com", store=store)
         assert (

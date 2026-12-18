@@ -361,7 +361,7 @@ def _store_import(verbose: bool) -> int:
             except (OSError, UnicodeDecodeError) as exc:
                 logger.debug(f"Could not read {service_file}: {exc}")
             else:
-                wd_match = re.search(r"WorkingDirectory=(.+)", content)
+                wd_match = re.search(r"WorkingDirectory=-?(.+)", content)
                 if wd_match:
                     working_dir = wd_match.group(1)
 

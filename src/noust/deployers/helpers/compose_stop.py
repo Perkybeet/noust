@@ -1,0 +1,69 @@
+# Copyright (c) 2024-2026 Yago López Prado
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+"""
+Stopping an application's Compose stack, which reads nothing of its tree (:mod:`noust.core.docker.by_name`).
+
+What is left to decide is the name of the project, and that is not read from the tree either when anything
+else says it: the store records it for every stack that is under the gate, and the label of its containers
+says it for one that is not yet.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from noust.core.docker import by_name, grants, names
+from noust.core.docker.errors import DockerUnavailableError
+from noust.core.runner import CommandResult
+from noust.deployers.helpers import compose_privileges
+
+if TYPE_CHECKING:
+    from noust.deployers.docker_compose import DockerComposeDeployer
+
+__all__ = ["project_of", "run"]
+
+#: What taking a stack down is given: every service waits its own grace period, one after another.
+STOP_TIMEOUT = 300
+
+
+def project_of(deployer: DockerComposeDeployer) -> str:
+    """
+    Say which project a stack is stopped by.
+
+    The project every command of this stack is addressed by (:func:`compose_privileges.stack_project`):
+    the one the store records, else the one its directory gives it. Only a stack that names its own
+    project with variables, so no file Noust reads says it, is looked for on the labels of the containers
+    made from its tree; a new application gets the project of its own name.
+
+    Args:
+        deployer: The deployer of the stack.
+
+    Returns:
+        The project.
+    """
+    named = compose_privileges.stack_project(
+        deployer._pinned_project(), deployer.app_path, deployer.compose_path
+    )
+    if named is not None:
+        return named
+    try:
+        labelled = grants.read_tree_projects(deployer.runner, deployer.app_path)
+    except DockerUnavailableError:
+        labelled = ()
+    return labelled[0] if len(labelled) == 1 else names.project_of_directory(deployer.app_name)
+
+
+def run(deployer: DockerComposeDeployer, *args: str, timeout: int = STOP_TIMEOUT) -> CommandResult:
+    """
+    Stop a stack, or some services of it.
+
+    Args:
+        deployer: The deployer of the stack.
+        *args: ``down`` or ``stop`` and its arguments.
+        timeout: Deadline in seconds.
+
+    Returns:
+        The outcome.
+    """
+    return by_name.run(deployer.runner, project_of(deployer), *args, timeout=timeout)

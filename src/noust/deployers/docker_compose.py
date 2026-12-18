@@ -39,6 +39,7 @@ from noust.core.applock import app_lock
 from noust.core.compose_yaml import load_compose
 from noust.core.config import Config
 from noust.core.deploy_failures import stack_update_unhealthy, stack_went_back
+from noust.core.docker import by_name
 from noust.core.docker.names import project_of_directory
 from noust.core.exceptions import (
     DatabaseQueryError,
@@ -69,6 +70,7 @@ from noust.deployers.helpers import (
     compose_preview,
     compose_privileges,
     compose_retention,
+    compose_stop,
     compose_variables,
 )
 from noust.deployers.helpers import edge as edges
@@ -955,9 +957,11 @@ class DockerComposeDeployer(AppDeployer):
                 the stack runs with, to look at everything the file can ever start.
 
         Returns:
-            The full argument vector, including the project, file and
-            profile flags.
+            The full argument vector, including the project, file and profile flags; only the
+            project for what stops the stack, which reads no file (:mod:`noust.core.docker.by_name`).
         """
+        if by_name.stops(args):
+            return by_name.argv(project or compose_stop.project_of(self), *args)
         cmd = ["docker", "compose"]
         if self.compose_path:
             if project is None:
@@ -2320,6 +2324,7 @@ class DockerComposeDeployer(AppDeployer):
         compose_file_rel = None
         if self.compose_path:
             compose_file_rel = str(self.compose_path.relative_to(self.app_path))
+        named = project or self._pinned_project()
 
         self._units().create_service(
             name=self.app_name,
@@ -2328,8 +2333,9 @@ class DockerComposeDeployer(AppDeployer):
             environment=service_env,
             template="docker-compose",
             compose_file=compose_file_rel,
-            compose_project=project or self._pinned_project(),
-            gate=compose_privileges.gate_command(self, project or self._pinned_project()),
+            compose_project=named,
+            stop_command=by_name.unit_line(named) if named else None,
+            gate=compose_privileges.gate_command(self, named),
         )
         said = "Docker keeps it running (restart policy)" if keeps_alive_with_docker() else None
         self.logger.substep(said or f"Created systemd service: {self.app_name}")
@@ -2465,8 +2471,8 @@ class DockerComposeDeployer(AppDeployer):
         self.logger.info("Rolling back deployment...")
 
         # Stop containers
-        if self.compose_path and self.compose_path.exists():
-            self._run(self._compose("down", "--remove-orphans"))
+        if self.compose_path:
+            compose_stop.run(self, "down", "--remove-orphans")
 
         # Remove systemd service
         try:
@@ -3563,12 +3569,10 @@ class DockerComposeDeployer(AppDeployer):
 
     def down(self, remove_volumes: bool = False) -> bool:
         """
-        Stop and remove the stack's containers, with the file and project it runs as.
+        Stop and remove the stack's containers, by its project and with no file of its tree.
 
-        What :func:`noust.deployers.lifecycle.delete_app` takes a stack down
-        with: the same compose file discovery and the same project name as
-        every other command here, so ``docker-compose.prod.yml`` and a
-        pinned project are honoured.
+        What :func:`noust.deployers.lifecycle.delete_app` takes a stack down with, whatever state
+        its directory is in (:mod:`noust.core.docker.by_name`).
 
         Args:
             remove_volumes: Also remove the named volumes. They hold the
@@ -3576,18 +3580,9 @@ class DockerComposeDeployer(AppDeployer):
 
         Returns:
             Whether docker reported success.
-
-        Raises:
-            DeploymentError: No compose file is left to take the stack down with.
         """
-        if self.compose_path is None:
-            self._discover_compose_file()
-        down = (
-            ["down", "--volumes", "--remove-orphans"]
-            if remove_volumes
-            else ["down", "--remove-orphans"]
-        )
-        result = self._run(self._compose(*down))
+        volumes = ["--volumes"] if remove_volumes else []
+        result = compose_stop.run(self, "down", *volumes, "--remove-orphans")
         if not result.success:
             self.logger.warning(f"docker compose down failed: {result.stderr.strip()}")
         return result.success

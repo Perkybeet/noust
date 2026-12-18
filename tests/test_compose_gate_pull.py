@@ -91,8 +91,20 @@ class TestWhatThePassDoes:
         after = unit_of(units, SHOP).splitlines()
         gone = [line for line in before if line not in after]
         new = [line for line in after if line not in before]
-        assert [line for line in gone if "pull --ignore-pull-failures" not in line] == []
-        assert len(new) == 2 and all("app compose gate" in line for line in new)
+        # Besides the image pull, two lines of the template change: the stop reads no file now, and its
+        # working directory tolerates a tree that is gone. Nothing of the operator's is touched.
+        new_stop = (
+            "ExecStop=/usr/bin/env -u COMPOSE_FILE /usr/bin/docker compose "
+            "-p shop-example-com --env-file /dev/null down"
+        )
+        work = next(line for line in before if line.startswith("WorkingDirectory="))
+        assert sorted(line for line in gone if "pull --ignore-pull-failures" not in line) == sorted(
+            [work, "ExecStop=/usr/bin/docker compose -p shop-example-com down"]
+        )
+        assert sorted(new) == sorted(
+            [line for line in after if "app compose gate" in line]
+            + [new_stop, work.replace("WorkingDirectory=", "WorkingDirectory=-", 1)]
+        )
         assert 'Environment="MY_OWN=kept"' in after and "TimeoutStartSec=300" in after
 
     def test_nothing_is_started_stopped_or_restarted_and_systemd_is_told(
