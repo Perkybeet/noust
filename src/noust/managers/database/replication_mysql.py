@@ -1019,8 +1019,10 @@ class MySqlReplication(ReplicationBase):
             path: The dump.
 
         Raises:
-            DatabaseBackupError: When the client fails, with its own words.
+            DatabaseBackupError: When the client fails, with its own words, or the dump is
+                refused (:meth:`MySQLManager.refuse_split_dump`).
         """
+        self.manager.refuse_split_dump(path)
         with self.manager._credentials() as credentials:
             result = self.manager._exec(
                 [*self.manager._client_argv(credentials), "--binary-mode"],

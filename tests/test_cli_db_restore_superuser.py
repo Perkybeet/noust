@@ -6,9 +6,10 @@
 
 A file the operator names is a dump from somewhere, and PostgreSQL loads it as
 the database's owner. A file in the engine's own dump folder is one Noust took,
-and goes back as it was. ``--as-superuser`` is the explicit way to load a file
-from anywhere else with the server's superuser: asked twice (the restore, then
-the superuser), audited, and refused for an engine that has none.
+and is loaded as its copies are: by the owner too, Noust creating the extensions
+and giving the privileges itself. ``--as-superuser`` is the explicit way to load a
+file with the server's superuser: asked twice (the restore, then the superuser),
+audited, and refused for an engine that has none.
 """
 
 from __future__ import annotations
@@ -90,7 +91,7 @@ class TestWhoTheFileIsLoadedAs:
         assert result.exit_code == 0, result.output
         assert "as_superuser" not in loads[0]
 
-    def test_a_dump_in_the_engines_own_folder_goes_back_as_it_was(
+    def test_a_dump_in_the_engines_own_folder_is_loaded_as_a_copy_of_noust(
         self, loads: list[dict[str, Any]], tmp_path: Path
     ) -> None:
         kept = tmp_path / "dumps" / "postgresql-shop-20260101_120000.sql"
@@ -99,7 +100,7 @@ class TestWhoTheFileIsLoadedAs:
         result = restore("shop", str(kept), "-e", "postgresql", "--force")
 
         assert result.exit_code == 0, result.output
-        assert loads[0]["as_superuser"] is True
+        assert loads[0].get("own_copy") is True and "as_superuser" not in loads[0]
 
     def test_the_superuser_is_asked_for_by_name(
         self, loads: list[dict[str, Any]], tmp_path: Path

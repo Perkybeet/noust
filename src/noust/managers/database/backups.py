@@ -1702,7 +1702,7 @@ class DatabaseBackups:
             )
         if not confirmed:
             raise ConfirmationRequired([SUPERUSER_WARNING], field="confirm_superuser")
-        return {**(options or {}), **OWN_DUMP_OPTIONS}
+        return {**(options or {}), "as_superuser": True}
 
     def safety_copies_kept(self) -> int:
         """

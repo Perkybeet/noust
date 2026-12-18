@@ -135,7 +135,7 @@ class TestSelfContainedBackup:
 
         assert FakeDatabaseManager.restored, "the database was never restored"
         # The dump is one Noust took and keeps: it goes back as it was taken, as the superuser.
-        assert FakeDatabaseManager.restore_options == [{"as_superuser": True}]
+        assert FakeDatabaseManager.restore_options == [{"own_copy": True}]
         database, dump_path, content = FakeDatabaseManager.restored[0]
         assert database == "shop"
         assert content == "-- dump of shop\n"

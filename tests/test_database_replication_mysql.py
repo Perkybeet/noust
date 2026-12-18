@@ -319,6 +319,7 @@ class MySql(FakeRunner):
         timeout: int = 120,
         user: str | None = None,
         secrets: Sequence[str] = (),
+        stdin_path: Path | None = None,
     ) -> CommandResult:
         super().capture_to_file(
             argv,
@@ -329,6 +330,7 @@ class MySql(FakeRunner):
             timeout=timeout,
             user=user,
             secrets=secrets,
+            stdin_path=stdin_path,
         )
         if argv[0] != "mysqldump":
             return CommandResult(argv=tuple(argv), exit_code=0)

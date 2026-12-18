@@ -556,14 +556,14 @@ restrict,port-forwarding,permitopen="127.0.0.1:8443",permitlisten="127.0.0.1:1",
 ### The audit trail
 
 <!-- generated:audit -->
-The catalogue holds **573** events.
+The catalogue holds **574** events.
 
 | Category | Events |
 |---|---|
 | access | 52 |
 | account | 41 |
 | config | 36 |
-| change | 371 |
+| change | 372 |
 | read | 22 |
 | denial | 18 |
 | system | 30 |

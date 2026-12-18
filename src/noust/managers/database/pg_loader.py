@@ -43,6 +43,7 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
+from noust.core.runner import CommandResult
 from noust.managers.database.base import LOAD_ACCOUNT_PREFIX, quote_identifier
 
 __all__ = [
@@ -55,6 +56,7 @@ __all__ = [
     "provision_statements",
     "release_statements",
     "role_query",
+    "sign_in_failed",
     "superuser_hint",
     "sweep_statement",
 ]
@@ -302,3 +304,31 @@ def superuser_hint(database: str) -> str:
         "as_superuser with confirm). Do that only for a dump you made or have read: a "
         "superuser's session can run programs on this server."
     )
+
+
+#: psql's exit status when it could not connect (EXIT_BADCONN), as opposed to 3
+#: for a statement that failed under ON_ERROR_STOP.
+_PSQL_EXIT_BADCONN = 2
+
+#: How libpq words a connection attempt that failed: ``connection to server at
+#: "127.0.0.1", port 5432 failed: FATAL: ...`` since PostgreSQL 14, ``could
+#: not connect to server`` or a bare ``psql: FATAL:`` before it.
+_SIGN_IN_FAILURE = re.compile(
+    r"connection to server at .* failed|could not connect to server|^psql: FATAL:", re.M
+)
+
+
+def sign_in_failed(result: CommandResult) -> bool:
+    """
+    Tell a psql that never got a session apart from a statement that failed.
+
+    Args:
+        result: psql's result.
+
+    Returns:
+        True when psql exited with EXIT_BADCONN and libpq reported the
+        connection attempt itself failing: refused by pg_hba.conf, a rejected
+        password, nothing listening. A session lost halfway also exits 2, but
+        says so differently and is reported as a failed query.
+    """
+    return result.exit_code == _PSQL_EXIT_BADCONN and bool(_SIGN_IN_FAILURE.search(result.stderr))

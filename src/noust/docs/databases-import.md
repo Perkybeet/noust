@@ -59,14 +59,31 @@ noust db restore shop /srv/dumps/shop.sql.gz -e postgresql --as-superuser    # a
   (`db.restore.superuser`). Use it for a dump you made or have read. With it no `SET ROLE` is written
   into the script, so what the dump creates belongs to the superuser unless it names owners
   (`--keep-owners`) or you run `noust db fix-owner` afterwards.
-- **Noust's own dumps go back as they were.** A backup restored by name, a download from a destination, the
-  safety copy put back after a failed restore, a database moved between engines and an application
-  backup's database are loaded as the superuser, because what is in them is what Noust took out of the
-  database (extensions that need a superuser, objects of several owners). So is a dump that sits in
-  the engine's own folder when you name it with `noust db restore`.
+- **Noust's own copies of PostgreSQL are loaded by the database's owner too.** A backup restored by name, a
+  download from a destination, the safety copy put back after a failed restore, a database moved between
+  engines, an application backup's database, a restore test and a dump in the engine's own folder named
+  with `noust db restore` go through the same login. What the application wrote into its database (a
+  `CHECK`, a default, a domain, a partition key) runs while its copy loads, so it runs with the owner's
+  rights and never the superuser's. Noust runs two things itself, from the server's own names and never
+  from the copy's text: the extensions (each one the server offers, in its schema, after the copy's schemas
+  and before anything else) and the privileges (one `GRANT` or `REVOKE` on an object per line, as `pg_dump`
+  writes them, on the database's own objects; one on a system catalog, a database, a parameter, a language
+  or a foreign server is left out, and the restore names it). Before anything is dropped the copy is refused, saying why, when it uses an extension this
+  server does not have or holds what only a superuser can create (an event trigger, a foreign data wrapper,
+  an operator class or family, a procedural language, a subscription, a text search parser or template);
+  `--as-superuser` remains the way to load such a file you trust. An object of the copy owned by another
+  role (one made in the SQL console's write mode belongs to `postgres`) is given to the database's owner,
+  and the restore says so. A database the superuser owns (the one a restore makes on a new server, in a
+  move or under a new name) is loaded by the role most of the copy's objects belonged to, when the server
+  has it and it is no more than an application's account; it is lent `CREATE` on the database and on
+  `public` for the load when it lacks them, and they are taken back.
 - **MySQL, MariaDB and MongoDB are loaded as the administrative account.** Their dumps are checked for
   the statements that leave the database (`USE`, `CREATE DATABASE`) but run with that account's rights;
-  `--as-superuser` is refused for them. Import only dumps you trust into those engines.
+  `--as-superuser` is refused for them. Import only dumps you trust into those engines. A MySQL dump,
+  a copy Noust took included, is refused before anything is dropped where the `mysql` client and the
+  server would cut it into different statements: an object created under `sql_mode` `ANSI_QUOTES` with a
+  quoted name that ends in a backslash, after which the client would send the rest of the object as
+  statements of their own. MariaDB's client cuts a dump the way its server does.
 
 ### Every database of a server, and its accounts
 

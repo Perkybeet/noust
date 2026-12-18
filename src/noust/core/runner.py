@@ -2355,6 +2355,7 @@ class CommandRunner(ABC):
         timeout: int = DEFAULT_TIMEOUT,
         user: str | None = None,
         secrets: Sequence[str] = (),
+        stdin_path: Path | None = None,
     ) -> CommandResult:
         """
         Execute a command, writing its stdout straight to a file.
@@ -2373,6 +2374,7 @@ class CommandRunner(ABC):
             timeout: Deadline in seconds.
             user: Run as this account instead of the current one.
             secrets: Literal values to redact from the recorded command line.
+            stdin_path: A file given to the program as its stdin; ``/dev/null`` without one.
 
         Returns:
             The command outcome. ``stdout`` is empty; the bytes went to disk.
@@ -3159,6 +3161,7 @@ class SubprocessRunner(CommandRunner):
         timeout: int = DEFAULT_TIMEOUT,
         user: str | None = None,
         secrets: Sequence[str] = (),
+        stdin_path: Path | None = None,
     ) -> CommandResult:
         args, run_env, redacted = self._prepare(argv, env, user, secrets)
         # Checked before the destination is created; a dump already running
@@ -3172,12 +3175,12 @@ class SubprocessRunner(CommandRunner):
         # dump is never briefly world-readable.
         fd = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         try:
-            with os.fdopen(fd, "wb") as sink:
+            with os.fdopen(fd, "wb") as sink, open(stdin_path or os.devnull, "rb") as source:
                 producer = subprocess.Popen(
                     args,
                     cwd=str(cwd) if cwd else None,
                     env=run_env,
-                    stdin=subprocess.DEVNULL,
+                    stdin=source,
                     stdout=subprocess.PIPE if compress else sink,
                     stderr=subprocess.PIPE,
                 )
@@ -3890,9 +3893,9 @@ class DryRunRunner(CommandRunner):
         timeout: int = DEFAULT_TIMEOUT,
         user: str | None = None,
         secrets: Sequence[str] = (),
+        stdin_path: Path | None = None,
     ) -> CommandResult:
-        # Never write the destination: a rehearsal that leaves a file behind is
-        # not a rehearsal.
+        # Never write the destination: a rehearsal that leaves a file behind is not a rehearsal.
         return self._skip(argv, secrets)
 
     def start(
@@ -4222,28 +4225,25 @@ class FakeRunner(CommandRunner):
         timeout: int = DEFAULT_TIMEOUT,
         user: str | None = None,
         secrets: Sequence[str] = (),
+        stdin_path: Path | None = None,
     ) -> CommandResult:
         scripted = self._scripted_for(tuple(str(part) for part in argv))
         result = self._lookup(argv, user, env)
         self.written[destination] = result.argv
+        self.stdin_paths.extend([stdin_path] if stdin_path is not None else [])
         if result.success:
             destination.parent.mkdir(parents=True, exist_ok=True)
             source = Path(str(argv[-1]))
             if not scripted and tuple(argv[:2]) == ("gzip", "-dc") and source.is_file():
-                # An unscripted decompression really decompresses, so what
-                # the code under test reads next is the dump, not nothing.
+                # An unscripted decompression really decompresses: what is read next is the dump.
                 destination.write_bytes(gzip.decompress(source.read_bytes()))
+            elif scripted or result.stdout:
+                destination.write_text(result.stdout)
             else:
-                # A dump nobody scripted still looks like one: an engine that
-                # exits 0 and writes nothing is refused by the managers, so a
-                # fake that wrote nothing would make every test about something
-                # else fail on that. A test that wants the empty case scripts it.
-                if scripted or result.stdout:
-                    destination.write_text(result.stdout)
-                elif compress:
-                    destination.write_bytes(gzip.compress(b"-- dump\n"))
-                else:
-                    destination.write_text("-- dump\n")
+                # A dump nobody scripted still looks like one: an engine that exits 0 and writes
+                # nothing is refused by the managers, so a fake that wrote nothing would make every
+                # test about something else fail on that. A test that wants the empty case scripts it.
+                destination.write_bytes(gzip.compress(b"-- dump\n") if compress else b"-- dump\n")
         _notify_execution(_redact(_validate(argv), secrets), cwd=cwd, result=result, user=user)
         return result
 

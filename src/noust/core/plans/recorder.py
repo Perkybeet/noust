@@ -280,6 +280,7 @@ class PlanRunner(DryRunRunner):
         timeout: int = DEFAULT_TIMEOUT,
         user: str | None = None,
         secrets: Sequence[str] = (),
+        stdin_path: Path | None = None,
     ) -> CommandResult:
         self._note(argv, secrets, probe=False, cwd=cwd, user=user, writes_to=destination)
         return super().capture_to_file(
@@ -291,6 +292,7 @@ class PlanRunner(DryRunRunner):
             timeout=timeout,
             user=user,
             secrets=secrets,
+            stdin_path=stdin_path,
         )
 
     def start(

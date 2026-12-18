@@ -134,11 +134,10 @@ READ_ONLY_ACCOUNT_PREFIXES = (READ_ONLY_ACCOUNT_PREFIX, LEGACY_READ_ONLY_ACCOUNT
 LOAD_ACCOUNT_PREFIX = "noust_load_"
 
 #: What a restore is told when the dump is one Noust itself wrote and keeps: a backup it took,
-#: the safety copy it put back, the dump of a move. PostgreSQL loads a dump from anywhere
-#: else as the database's owner, not as the superuser (H-19), so what Noust took out of a
-#: database (extensions that need a superuser, objects of several owners) is the one thing
-#: that is put back as it was.
-OWN_DUMP_OPTIONS: Mapping[str, Any] = {"as_superuser": True}
+#: the safety copy it put back, the dump of a move. It is loaded by the database's owner like
+#: any dump (H-19), since what an application wrote runs while it loads; PostgreSQL creates its
+#: extensions and gives its privileges itself (:mod:`~noust.managers.database.pg_own_copy`).
+OWN_DUMP_OPTIONS: Mapping[str, Any] = {"own_copy": True}
 
 #: Where apt is found, and the programs of the other two package managers an engine is
 #: installed through (see install()), by the name a plan gives its family.
@@ -2988,13 +2987,13 @@ class BaseDatabaseManager(BaseManager):
         try:
             with (
                 open_backup(safety) as readable,
-                self._restore_input(database, readable) as loadable,
+                self._restore_input(
+                    database, readable, create_owner=owner, **OWN_DUMP_OPTIONS
+                ) as loadable,
             ):
                 self.drop_database(database, force=True)
                 self._create_for_restore(database, owner)
-                # Noust's own dump, taken a moment ago from this very database: what it
-                # held (extensions, other owners) is put back as it was, not re-judged.
-                self._load_backup(database, loadable, as_superuser=True)
+                self._load_backup(database, loadable, **OWN_DUMP_OPTIONS)
         except DatabaseError as again:
             return DatabaseBackupError(
                 f"Restoring '{database}' failed, and putting its previous contents back failed too",

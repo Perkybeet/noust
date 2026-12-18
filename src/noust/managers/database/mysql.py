@@ -40,6 +40,7 @@ from noust.core.exceptions import (
     DatabaseUserError,
 )
 from noust.core.runner import CommandResult
+from noust.core.server_text import say
 from noust.managers.database import flavours
 from noust.managers.database.base import (
     APT_ENV,
@@ -65,6 +66,7 @@ from noust.managers.database.base import (
     restore_timeout,
     validate_name,
 )
+from noust.managers.database.mysql_script import quotes_read_differently
 from noust.managers.database.registry import DatabaseRegistry
 
 if TYPE_CHECKING:
@@ -1283,9 +1285,37 @@ class MySQLManager(BaseDatabaseManager):
             ]
             return self._dump_to_file(argv, destination, database=database, compress=compress)
 
+    def refuse_split_dump(self, dump: Path) -> None:
+        """
+        Refuse a dump the mysql client would send as other statements than the server reads.
+
+        Every load of a dump through the client asks this first, and a restore asks it again
+        before anything is dropped (:mod:`~noust.managers.database.mysql_script`).
+
+        Args:
+            dump: A plain or gzipped dump.
+
+        Raises:
+            DatabaseBackupError: When the client and the server would cut the dump into
+                different statements, or it cannot be read.
+        """
+        if self.is_mariadb:
+            # Noust runs the client of the server's own installation, and MariaDB's is told
+            # ANSI_QUOTES by its server and cuts the dump as the server does.
+            return
+        try:
+            split_at = quotes_read_differently(dump)
+        except (OSError, EOFError) as exc:
+            raise DatabaseBackupError.from_text(
+                say("backups.mysql_dump_unread", name=dump.name), output=str(exc)
+            ) from exc
+        if split_at is not None:
+            raise DatabaseBackupError.from_text(say("backups.mysql_quotes_split", line=split_at))
+
     def _check_backup(self, backup_path: Path, **kwargs: Any) -> None:
         """
-        Refuse a dump that would leave the database an isolated load names.
+        Refuse a dump that would leave the database an isolated load names, or reach the server
+        as other statements than it holds (:mod:`~noust.managers.database.mysql_script`).
 
         Args:
             backup_path: The dump.
@@ -1293,11 +1323,13 @@ class MySQLManager(BaseDatabaseManager):
                 a new one, a restore test), which must reach nothing else.
 
         Raises:
-            DatabaseBackupError: When an isolated load's dump holds ``USE`` or
+            DatabaseBackupError: When the client and the server would cut the dump into
+                different statements, or it cannot be read; when an isolated load's dump holds ``USE`` or
                 ``CREATE DATABASE``: it was taken with ``--databases`` or
                 ``--all-databases``, and loading it would write into the
                 database it came from, production included.
         """
+        self.refuse_split_dump(backup_path)
         if not kwargs.get("isolated"):
             return
         found = statement_leaving_the_database(backup_path)
@@ -1340,8 +1372,9 @@ class MySQLManager(BaseDatabaseManager):
 
         Raises:
             DatabaseBackupError: When the client fails or runs out of time;
-                the error carries its output.
+                the error carries its output. When :meth:`refuse_split_dump` refuses the dump.
         """
+        self.refuse_split_dump(backup_path)
         with self._credentials() as credentials:
             if kwargs.get("isolated"):
                 # --one-database means "the database named on the command line", and the

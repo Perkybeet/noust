@@ -5312,6 +5312,30 @@ export const serverText: Catalog<typeof en> = {
       text: "Una ejecución de copia no puede tener el origen {origin}",
       hint: "Usa uno de estos: {items}.",
     },
+    copy_extension_missing: {
+      text: "La copia usa extensiones que este PostgreSQL no tiene: {names}",
+      hint: "No se ha borrado nada. Instálalas en el servidor ('noust db extensions' lista las que ofrece) o restaura en un motor que las tenga.",
+    },
+    copy_extension_order: {
+      text: "La copia no se ha restaurado: la línea {line} no crea una extensión donde lo hace pg_dump",
+      hint: "Noust crea él mismo las extensiones de sus copias, después de sus esquemas y antes de todo lo demás, y esta copia tiene otra cosa delante. Si te fías del fichero, cárgalo como superusuario con 'noust db restore --as-superuser'.",
+    },
+    copy_prepare_failed: {
+      text: "No se ha podido preparar la copia {name} para cargarla",
+      hint: "Revisa el espacio libre y los permisos de {place}.",
+    },
+    copy_privilege_unread: {
+      text: "La copia no se ha restaurado: la línea {line} da un permiso de una forma que Noust no lee",
+      hint: "Noust da él mismo los permisos de una copia, un GRANT o un REVOKE sobre un objeto por línea, como los escribe pg_dump. Si te fías del fichero, cárgalo como superusuario con 'noust db restore --as-superuser'.",
+    },
+    copy_statement_refused: {
+      text: "PostgreSQL ha rechazado lo que Noust ejecuta él mismo para cargar la copia en {database}",
+      hint: "Debajo están sus propias palabras y las sentencias. La base vuelve a quedar como estaba con la copia de seguridad tomada antes de restaurar.",
+    },
+    copy_superuser_only: {
+      text: "La copia contiene objetos que solo puede crear un superusuario: {entries}",
+      hint: "No se ha borrado nada. Una copia la carga el dueño de la base, que no puede crear esos objetos. Si te fías del fichero, cárgalo como superusuario, que te pide confirmación: {command}",
+    },
     database_engine_noust_keeps: {
       text: "No es un motor de bases de datos del que Noust guarde volcados: {engine}",
       hint: "Un motor son letras minúsculas y dígitos, como lo lista 'noust db engines'.",
@@ -5358,6 +5382,14 @@ export const serverText: Catalog<typeof en> = {
     key_too_long_name: {
       text: "La clave {engine} es demasiado larga para ser el nombre de una carpeta en un destino",
       hint: "El nombre de una carpeta tiene como máximo {max_folder_name} caracteres; cambia el nombre del proyecto de Compose o del contenedor.",
+    },
+    mysql_dump_unread: {
+      text: "No se ha podido leer {name} para comprobarlo antes de cargarlo",
+      hint: "Comprueba que el fichero está entero y se puede leer; debajo va lo que ha dicho el sistema.",
+    },
+    mysql_quotes_split: {
+      text: "No se ha restaurado el volcado: en la línea {line} el cliente mysql y el servidor lo partirían en sentencias distintas",
+      hint: "Un objeto del volcado se creó con el sql_mode ANSI_QUOTES y un nombre entre comillas que acaba en una barra invertida, y el cliente mandaría lo que sigue a ese nombre como sentencias aparte, que ejecutaría la cuenta que carga el volcado. Cambia el nombre del objeto o vuelve a crearlo sin ANSI_QUOTES, y haz otro volcado.",
     },
     policy_keeps_nothing_server: {
       text: "Una política que no conserva nada en este servidor necesita un destino",

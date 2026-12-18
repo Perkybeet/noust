@@ -117,19 +117,30 @@ class TestPolicies:
 
 class TestRestore:
     def test_a_dump_is_restored_into_the_instance_with_the_file_on_stdin(
-        self, backups: DatabaseBackups, world: World
+        self, backups: DatabaseBackups, world: World, tmp_path: Path
     ) -> None:
         view = backups.dump(KEY, "appdb", verify=False)
         world.host.calls.clear()
         world.host.stdin_paths.clear()
 
+        # The archive is rendered to SQL inside the container, then loaded in parts.
+        instance = backups.service.manager(KEY).instance
+        assert instance is not None
+        world.host.script(
+            instance.exec_argv(["pg_restore", "-f", "-"], user="postgres"),
+            stdout="CREATE TABLE public.t (v integer);\n",
+        )
+
         outcome = backups.restore(KEY, "appdb", view.name, drop_existing=True, safety_backup=False)
 
         assert outcome.database == "appdb"
-        restores = argv_of(world.host, "pg_restore")
-        assert restores, "the restore ran a client"
-        assert all(str(view.info.path) not in " ".join(call) for call in restores)
-        assert world.host.stdin_paths == [view.info.path]
+        clients = argv_of(world.host, "pg_restore") + argv_of(world.host, "psql")
+        assert argv_of(world.host, "pg_restore"), "the restore ran a client"
+        # A container cannot read a path of the host: every file reaches it on stdin.
+        assert all(str(tmp_path) not in " ".join(call) for call in clients)
+        loaded = [path.name for path in world.host.stdin_paths]
+        assert loaded[0] == view.info.path.name
+        assert loaded[1:] == ["head.sql", "grants.sql"]
 
 
 class TestImport:

@@ -50,11 +50,16 @@ from __future__ import annotations
 import gzip
 import os
 import re
+from collections import Counter
+from collections.abc import Iterator
+from contextlib import ExitStack
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
+from typing import BinaryIO
 
 from noust.core.exceptions import DatabaseBackupError
+from noust.core.server_text import say
 
 #: The meta-commands pg_dump itself writes that are accepted, alone on a line.
 _ALLOWED_META = re.compile(r"\\(?:restrict|unrestrict)[ \t]+[A-Za-z0-9]+[ \t]*\r?\n?")
@@ -688,29 +693,16 @@ def strip_owners(
             f"The owner {role!r} has a name Noust will not write into a script",
             details="Import the dump with --keep-owners, or rename the role.",
         )
-    scanner = _Scanner()
     left_out = 0
     try:
-        with (
-            gzip.open(source, "rb") if source.suffix == ".gz" else open(source, "rb") as reader,
-            open(destination, "wb") as writer,
-        ):
+        with _open_dump(source) as reader, open(destination, "wb") as writer:
             os.chmod(destination, 0o600)
             if role is not None:
                 writer.write(f'SET ROLE "{role}";\n'.encode())
-            for raw in reader:
+            for raw, _starts, whole in statement_lines(reader):
                 text = raw.decode("latin-1")
-                at_head = (
-                    scanner.state == _NORMAL
-                    and scanner.paren_depth == 0
-                    and scanner.statement_empty
-                    and scanner.begin_depth == 0
-                )
-                scanner.feed(text)
                 if (
-                    at_head
-                    and scanner.statement_empty
-                    and scanner.state == _NORMAL
+                    whole
                     and _OWNERSHIP_STATEMENT.fullmatch(text)
                     and (keep is None or not _keeps(text, keep))
                 ):
@@ -796,3 +788,375 @@ class StatementTracker:
                 read it in a way the scanner cannot be sure of.
         """
         self._scanner.feed(text)
+
+
+def _open_dump(path: Path) -> BinaryIO:
+    """
+    Args:
+        path: A plain dump, or gzipped plain text.
+
+    Returns:
+        The dump, opened for reading in binary and decompressed on the way.
+    """
+    return gzip.open(path, "rb") if path.suffix == ".gz" else open(path, "rb")  # type: ignore[return-value]
+
+
+def statement_lines(reader: BinaryIO) -> Iterator[tuple[bytes, bool, bool]]:
+    """
+    Read a plain dump line by line as psql's lexer does.
+
+    Args:
+        reader: The dump, opened in binary.
+
+    Yields:
+        Each line as read; whether it begins at the head of a statement, outside every string,
+        quoted name, comment, routine body and COPY data; and whether it also ends there, so that
+        it holds whole statements and nothing else (``ALTER TABLE t OWNER TO app;`` does, a line
+        of a function's body that looks like it does not).
+
+    Raises:
+        DatabaseBackupError: Where psql would find a meta-command (:func:`check_plain_dump`).
+    """
+    tracker = StatementTracker()
+    for raw in reader:
+        starts = tracker.at_statement_head
+        tracker.feed(raw.decode("latin-1"))
+        yield raw, starts, starts and tracker.at_statement_head
+
+
+#: How pg_dump creates an extension, the one shape of it a copy of Noust's may hold.
+_NAME = r'[a-z_][a-z0-9_$]*|"(?:[^"]|"")+"'
+_CREATE_EXTENSION = re.compile(
+    rf"CREATE EXTENSION IF NOT EXISTS (?P<name>{_NAME}) WITH SCHEMA (?P<schema>{_NAME});\r?\n?"
+)
+
+#: The settings at the head of a dump that every part of it is loaded with (the client encoding
+#: above all), and the only ones Noust repeats in the part it runs itself.
+_PREAMBLE = re.compile(
+    r"(?:SET (?:statement_timeout|lock_timeout|idle_in_transaction_session_timeout|"
+    r"transaction_timeout|client_encoding|standard_conforming_strings|check_function_bodies|"
+    r"xmloption|client_min_messages|row_security) = '?[A-Za-z0-9_-]*'?;"
+    r"|SELECT pg_catalog\.set_config\('search_path', '', false\);)\r?\n?"
+)
+
+#: What pg_dump writes before the extensions: their schemas and collations, nothing an
+#: extension's script could pick up in place of its own objects.
+_BEFORE_EXTENSIONS = re.compile(r"(?:CREATE|ALTER|COMMENT ON) (?:SCHEMA|COLLATION) .*", re.DOTALL)
+
+#: Who may use what: run by Noust as the superuser after the load, once read (:func:`_privilege`).
+_PRIVILEGE = re.compile(r"(?:GRANT|REVOKE|ALTER DEFAULT PRIVILEGES) .*", re.DOTALL)
+_SESSION_AUTHORIZATION = re.compile(
+    rf"(?:SET SESSION AUTHORIZATION (?:{_NAME})|RESET SESSION AUTHORIZATION);\r?\n?"
+)
+
+#: The comment pg_restore writes above each entry.
+_ENTRY = re.compile(r"-- Name: (?P<name>.*); Type: (?P<type>.*); Schema: .*; Owner: .*\r?\n?")
+
+#: Entries only a superuser can create: a copy holding one is not loaded by the database's owner.
+SUPERUSER_ONLY_ENTRIES = frozenset(
+    {
+        "EVENT TRIGGER",
+        "FOREIGN DATA WRAPPER",
+        "OPERATOR CLASS",
+        "OPERATOR FAMILY",
+        "PROCEDURAL LANGUAGE",
+        "SUBSCRIPTION",
+        "TEXT SEARCH PARSER",
+        "TEXT SEARCH TEMPLATE",
+    }
+)
+
+
+@dataclass(frozen=True)
+class OwnCopyText:
+    """
+    A copy Noust took, in the parts it is loaded in (see :mod:`~.pg_own_copy`).
+
+    Attributes:
+        head: The settings and what goes before the extensions (their schemas), for the loader.
+        rest: The settings and everything else, for the loader; None when there are no extensions.
+        privileges: Who may use what, which Noust runs as the superuser once the rest is loaded.
+        extensions: Each extension and the schema it goes in, in the copy's order.
+        lost_owners: The owners other than the database's own, whose objects the owner gets.
+        superuser_only: The entries only a superuser can create, as ``TYPE name``.
+        left_out: The privileges on what is not the database's own, which are not put back.
+    """
+
+    head: Path
+    rest: Path | None
+    privileges: Path
+    extensions: tuple[tuple[str, str], ...]
+    lost_owners: tuple[str, ...]
+    superuser_only: tuple[str, ...]
+    left_out: tuple[str, ...] = ()
+
+
+def _unquote(name: str) -> str:
+    return name[1:-1].replace('""', '"') if name.startswith('"') else name
+
+
+#: The kinds of object pg_dump names with their schema in a privilege.
+_QUALIFIED_KINDS = frozenset(
+    {"TABLE", "SEQUENCE", "FUNCTION", "PROCEDURE", "ROUTINE", "TYPE", "DOMAIN"}
+)
+
+#: A name that starts with its schema's.
+_QUALIFIED = re.compile(r'(?:"(?:[^"]|"")*"|[^."(\s,]+)\.')
+
+#: The first name of a qualified one, quoted or not.
+_FIRST_NAME = re.compile(r'"(?:[^"]|"")*"|[^."(]+')
+
+#: What a database's own objects are, after the ``ON`` of a privilege pg_dump writes for them;
+#: a database, a tablespace, a parameter, a language or a foreign data wrapper or server is not.
+_OWN_KINDS = frozenset(
+    {"TABLE", "SEQUENCE", "FUNCTION", "PROCEDURE", "ROUTINE", "SCHEMA", "TYPE", "DOMAIN", "LARGE"}
+    | {"TABLES", "SEQUENCES", "FUNCTIONS", "ROUTINES", "TYPES", "SCHEMAS"}
+)
+
+
+def _system_schema(name: str) -> bool:
+    """
+    Args:
+        name: A schema's name as the statement writes it, or a qualified object's.
+
+    Returns:
+        True for the server's own schemas, whose objects no copy of a database gives rights on.
+    """
+    first = _FIRST_NAME.match(name)
+    schema = "" if first is None else _unquote(first[0])
+    if first is not None and not first[0].startswith('"'):
+        schema = schema.lower()
+    return schema.startswith("pg_") or schema == "information_schema"
+
+
+def _privilege(text: str, line: int) -> bool:
+    """
+    Accept a statement of who may use what for the superuser to run, or refuse the copy.
+
+    It is one statement and grants or takes privileges on an object, never a role: a GRANT with no
+    ``ON`` makes one role a member of another.
+
+    Args:
+        text: The line, a whole statement by itself.
+        line: Its number in the copy.
+
+    Returns:
+        Whether it is about the database's own objects; one about the server's (a database, a
+        parameter, a language, the system catalogs) is not run for a copy.
+
+    Raises:
+        DatabaseBackupError: When the statement is not one Noust can read as that.
+    """
+    tokens = _WORDS.findall(text)
+    words = [word.upper() for word in tokens]
+    unread = DatabaseBackupError.from_text(
+        say("backups.copy_privilege_unread", line=line), output=text.strip()[:400]
+    )
+    if not (words.count(";") == 1 and words[-1] == ";" and "ON" in words):
+        raise unread
+    at = words.index("ON")
+    kind = words[at + 1] if at + 2 < len(words) else ""
+    # Default privileges name their schema after IN SCHEMA, or none: every schema of the database.
+    scope = words.index("IN") if "IN" in words[:at] else -1
+    named = tokens[scope + 2] if 0 <= scope and words[scope + 1] == "SCHEMA" else tokens[at + 2]
+    if 0 <= scope and words[scope + 3 : scope + 4] not in (["GRANT"], ["REVOKE"]):
+        raise unread
+    if kind == "LARGE" or (scope < 0 and words[0] == "ALTER"):
+        named = "public"
+    end = next((i for i in range(at + 2, len(words)) if words[i] in ("TO", "FROM")), len(words))
+    # pg_dump names one object, schema-qualified: with none, a name is looked up in pg_catalog.
+    target = "".join(tokens[at + 2 : end])
+    if not _one_object(tokens[at + 2 : end]) or (
+        kind in _QUALIFIED_KINDS and not _QUALIFIED.match(target)
+    ):
+        raise unread
+    return kind in _OWN_KINDS and not _system_schema(named)
+
+
+def _one_object(tokens: list[str]) -> bool:
+    """
+    Args:
+        tokens: The words between a privilege's object kind and its roles.
+
+    Returns:
+        Whether they name one object: no comma outside an argument list.
+    """
+    depth = 0
+    for word in tokens:
+        if word == "," and depth == 0:
+            return False
+        if not word.startswith('"'):
+            depth += word.count("(") - word.count(")")
+    return True
+
+
+def _goes_elsewhere(
+    text: str,
+    statement: str,
+    line: int,
+    owner: str | None,
+    lost: tuple[set[str], list[str]],
+    grants: BinaryIO,
+) -> bool:
+    """
+    Take out of the owner's part a statement that is not the owner's to run.
+
+    Args:
+        text: The line, a whole statement by itself.
+        statement: The line without its surrounding blanks.
+        line: Its number in the copy.
+        owner: The role the owner's part is loaded as, or None (see :func:`split_own_copy`).
+        lost: Where an owner left out is noted, and a privilege left out.
+        grants: The part of the privileges, where one goes.
+
+    Returns:
+        True when the statement was taken out (left out, or put among the privileges).
+
+    Raises:
+        DatabaseBackupError: When a privilege is not one Noust can read.
+    """
+    if statement.upper().startswith("COMMENT ON EXTENSION "):
+        return True
+    if _SESSION_AUTHORIZATION.fullmatch(text) or _PRIVILEGE.fullmatch(text):
+        if _SESSION_AUTHORIZATION.fullmatch(text) or _privilege(text, line):
+            grants.write(text.encode("latin-1"))
+        else:
+            lost[1].append(statement[:200])
+        return True
+    if _OWNERSHIP_STATEMENT.fullmatch(text):
+        named = _roles_after(_WORDS.findall(text), "TO", frozenset())
+        role = named[0] if named is not None and len(named) == 1 else None
+        if owner is None or role not in (owner, "pg_database_owner"):
+            lost[0].add(role or statement[:80])
+            return True
+    return False
+
+
+def copy_owners(source: Path) -> Counter[str]:
+    """
+    Count whom a copy gives its objects to, reading it the way psql does.
+
+    Args:
+        source: The copy, plain or gzipped.
+
+    Returns:
+        Each role an ``ALTER ... OWNER TO`` names, with how many objects it is given.
+
+    Raises:
+        DatabaseBackupError: When the copy cannot be read.
+    """
+    owners: Counter[str] = Counter()
+    try:
+        with _open_dump(source) as reader:
+            for raw, _starts, whole in statement_lines(reader):
+                text = raw.decode("latin-1")
+                if (
+                    whole
+                    and not _PRIVILEGE.fullmatch(text)
+                    and _OWNERSHIP_STATEMENT.fullmatch(text)
+                ):
+                    named = _roles_after(_WORDS.findall(text), "TO", frozenset())
+                    if named is not None and len(named) == 1:
+                        owners[named[0]] += 1
+    except OSError as exc:
+        raise DatabaseBackupError.from_text(
+            say("backups.copy_prepare_failed", name=source.name, place=str(source.parent)),
+            output=str(exc),
+        ) from exc
+    return owners
+
+
+def split_own_copy(source: Path, directory: Path, *, owner: str | None) -> OwnCopyText:
+    """
+    Cut a copy Noust took into what its database's owner loads and what Noust runs for it.
+
+    The copy is plain text (pg_dump's own, or pg_restore's rendering of an archive) and is read
+    the way psql reads it, so a line inside a string or a function's body is never taken for a
+    statement. Out of the owner's part go: the extensions, which Noust creates itself from the
+    server's own files, and their comments; ``ALTER ... OWNER TO`` naming anybody but ``owner``,
+    whose objects the owner keeps; and the privileges, which name objects the owner may not own
+    (the ``public`` schema before PostgreSQL 15, an extension's tables).
+
+    Args:
+        source: The copy, plain or gzipped.
+        directory: A private directory the parts are written into, 0600.
+        owner: The role the owner's part is loaded as; None when that role is a superuser and
+            a login of its own loads the copy instead, which every object is given to.
+
+    Returns:
+        The parts.
+
+    Raises:
+        DatabaseBackupError: When psql would find a meta-command in the copy, an extension or a
+            privilege is not written as pg_dump writes it, or something but schemas comes before
+            the extensions; or the copy cannot be read or written.
+    """
+    extensions: dict[str, str] = {}
+    lost: tuple[set[str], list[str]] = (set(), [])
+    superuser_only: list[str] = []
+    preamble: list[bytes] = []
+    reading_preamble = True
+    in_head = True
+    # The first statement before the extensions that is not a schema's: it may not stay there.
+    misplaced: str | None = None
+    head, rest, privileges = (directory / name for name in ("head.sql", "rest.sql", "grants.sql"))
+    try:
+        with ExitStack() as files:
+            reader = files.enter_context(_open_dump(source))
+            out = files.enter_context(open(head, "wb"))
+            grants = files.enter_context(open(privileges, "wb"))
+            for path in (head, privileges):
+                os.chmod(path, 0o600)
+            for line, (raw, starts, whole) in enumerate(statement_lines(reader), start=1):
+                text = raw.decode("latin-1")
+                statement = text.strip()
+                if whole and _ALLOWED_META.fullmatch(text):
+                    # A part is a script of its own: the key pg_dump restricts psql with at the
+                    # head is lifted only at the end of the copy, in another part.
+                    continue
+                if not statement or statement.startswith("--"):
+                    entry = _ENTRY.fullmatch(text) if whole else None
+                    if entry is not None and entry["type"] in SUPERUSER_ONLY_ENTRIES:
+                        superuser_only.append(f"{entry['type']} {entry['name']}")
+                    out.write(raw)
+                    continue
+                if whole and reading_preamble and _PREAMBLE.fullmatch(text):
+                    preamble.append(raw)
+                    grants.write(raw)
+                    out.write(raw)
+                    continue
+                reading_preamble = False
+                if whole and _goes_elsewhere(text, statement, line, owner, lost, grants):
+                    continue
+                if whole and statement.upper().startswith("CREATE EXTENSION"):
+                    found = _CREATE_EXTENSION.fullmatch(text)
+                    if found is None or misplaced is not None:
+                        raise DatabaseBackupError.from_text(
+                            say("backups.copy_extension_order", line=line),
+                            output=(misplaced or statement)[:400],
+                        )
+                    extensions.setdefault(_unquote(found["name"]), _unquote(found["schema"]))
+                    if in_head:
+                        in_head = False
+                        out = files.enter_context(open(rest, "wb"))
+                        os.chmod(rest, 0o600)
+                        out.writelines(preamble)
+                    continue
+                if starts and in_head and misplaced is None:
+                    if not _BEFORE_EXTENSIONS.fullmatch(statement):
+                        misplaced = statement
+                out.write(raw)
+    except OSError as exc:
+        raise DatabaseBackupError.from_text(
+            say("backups.copy_prepare_failed", name=source.name, place=str(directory)),
+            output=str(exc),
+        ) from exc
+    return OwnCopyText(
+        head=head,
+        rest=None if in_head else rest,
+        privileges=privileges,
+        extensions=tuple(extensions.items()),
+        lost_owners=tuple(sorted(lost[0])),
+        superuser_only=tuple(superuser_only),
+        left_out=tuple(lost[1]),
+    )

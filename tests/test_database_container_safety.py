@@ -149,6 +149,10 @@ class Cluster:
         if "CREATE DATABASE" in sql:
             self.exists = True
             return ok()
+        if "PG_HAS_ROLE" in sql:
+            return ok(f"{self.name}|f\n")
+        if "SHOW PORT" in sql:
+            return ok("5432\n")
         if path is not None:
             self.loads.append(path)
             if self.load_results:
@@ -248,9 +252,10 @@ class TestRestoringIntoAPostgresContainer:
             manager.restore("empleo", dump, drop_existing=True, as_superuser=True)
 
         assert "were put back" in raised.value.message
-        first, safety = cluster.loads
+        first, *safety = cluster.loads
         assert first == dump
-        assert safety is not None and safety.parent == manager.BACKUP_DIR
+        # The safety copy is read on the host, into parts under the backups, before it is loaded.
+        assert safety and all(manager.BACKUP_DIR in part.parents for part in safety)
         assert cluster.exists
         no_host_path_inside_a_container(docker, dump, tmp_path)
 
@@ -266,7 +271,7 @@ class TestRestoringIntoAPostgresContainer:
 
         assert "were put back" in raised.value.message
         assert "deadline" in (raised.value.details or "")
-        assert len(cluster.loads) == 2
+        assert cluster.loads[0] == dump and len(cluster.loads) > 1
 
 
 class TestRestoringIntoAMySQLContainer:

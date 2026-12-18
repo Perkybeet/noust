@@ -216,6 +216,7 @@ class SimulatedPostgres(RcloneRunner):
         timeout: int = 120,
         user: str | None = None,
         secrets: Sequence[str] = (),
+        stdin_path: Path | None = None,
     ) -> CommandResult:
         result = super().capture_to_file(
             argv,
@@ -226,6 +227,7 @@ class SimulatedPostgres(RcloneRunner):
             timeout=timeout,
             user=user,
             secrets=secrets,
+            stdin_path=stdin_path,
         )
         if argv[0] == "pg_basebackup" and result.success:
             label = argv[argv.index("--label") + 1]

@@ -86,15 +86,21 @@ from noust.managers.database.instances import storage_name
 from noust.managers.database.pg_globals import GlobalsRestore, filter_missing
 from noust.managers.database.pg_loader import (
     OwnerFacts,
-    asks_for_more_privilege,
     load_role_name,
     owner_query,
     parse_owner,
     provision_statements,
     release_statements,
     role_query,
+    sign_in_failed,
     superuser_hint,
     sweep_statement,
+)
+from noust.managers.database.pg_own_copy import (
+    load_own_copy,
+    own_copy_input,
+    planned_copy,
+    run_as_loader,
 )
 from noust.managers.database.psql_script import check_plain_dump, strip_owners
 from noust.managers.database.registry import DatabaseRegistry
@@ -183,17 +189,6 @@ _READ_ONLY_SECRETS_PATH = ("secrets", "postgresql")
 #: What :func:`secrets.token_urlsafe` produces. A stored value that is anything
 #: else was not written by Noust and is replaced rather than used.
 _STORED_PASSWORD = re.compile(r"[A-Za-z0-9_-]{32,128}")
-
-#: psql's exit status when it could not connect (EXIT_BADCONN), as opposed to 3
-#: for a statement that failed under ON_ERROR_STOP.
-_PSQL_EXIT_BADCONN = 2
-
-#: How libpq words a connection attempt that failed: ``connection to server at
-#: "127.0.0.1", port 5432 failed: FATAL: ...`` since PostgreSQL 14, ``could
-#: not connect to server`` or a bare ``psql: FATAL:`` before it.
-_SIGN_IN_FAILURE = re.compile(
-    r"connection to server at .* failed|could not connect to server|^psql: FATAL:", re.M
-)
 
 #: libpq relaying a server that has no role of that name.
 _ROLE_MISSING = re.compile(r'role ".*" does not exist')
@@ -417,22 +412,6 @@ def _parse_port(value: object) -> int | None:
     except ValueError:
         return None
     return port if 0 < port < 65536 else None
-
-
-def _sign_in_failed(result: CommandResult) -> bool:
-    """
-    Tell a psql that never got a session apart from a statement that failed.
-
-    Args:
-        result: psql's result.
-
-    Returns:
-        True when psql exited with EXIT_BADCONN and libpq reported the
-        connection attempt itself failing: refused by pg_hba.conf, a rejected
-        password, nothing listening. A session lost halfway also exits 2, but
-        says so differently and is reported as a failed query.
-    """
-    return result.exit_code == _PSQL_EXIT_BADCONN and bool(_SIGN_IN_FAILURE.search(result.stderr))
 
 
 #: The first ``server_version_num`` with ``DROP DATABASE ... WITH (FORCE)``.
@@ -1586,13 +1565,13 @@ class PostgresManager(BaseDatabaseManager):
         """
         Refuse a plain dump in which psql would find a meta-command.
 
-        A dump from outside is loaded as the database's owner, by a login of
-        its own (:meth:`_load_backup`), so the server refuses what the SQL
-        asks beyond that; a dump Noust wrote, or one the operator chose to
-        trust, runs as :data:`SUPERUSER` (``as_superuser``), which is what
-        ``CREATE EXTENSION`` of an untrusted extension needs and which also
-        includes ``COPY ... TO PROGRAM``. That is why it is an elevated,
-        audited action. Whichever account loads it, the client is not
+        A dump is loaded as the database's owner, by a login of its own
+        (:meth:`_load_backup`), so the server refuses what the SQL asks beyond
+        that; a copy Noust took too, with only its extensions and privileges
+        run by Noust itself (:mod:`~noust.managers.database.pg_own_copy`). A
+        file the operator chose to trust runs as :data:`SUPERUSER`
+        (``as_superuser``), which includes ``COPY ... TO PROGRAM``: that is
+        why it is an elevated, audited action. Whichever account loads it, the client is not
         trusted: psql reads a plain dump with ``-f``, where it would run
         ``\\!``, ``\\o`` or ``\\set`` as happily as SQL, so the dump is checked
         by :func:`~noust.managers.database.psql_script.check_plain_dump` first,
@@ -1633,6 +1612,10 @@ class PostgresManager(BaseDatabaseManager):
         Raises:
             DatabaseBackupError: When it cannot be read or staged.
         """
+        if kwargs.get("own_copy") and not kwargs.get("as_superuser"):
+            with own_copy_input(self, database, backup_path, **kwargs) as loadable:
+                yield loadable
+            return
         dump_format = self._dump_format(backup_path, kwargs.get("format"))
         staged_name = (
             f"{storage_name(self.ENGINE_NAME)}-restore-{database}{DUMP_SUFFIXES[dump_format]}"
@@ -1703,9 +1686,10 @@ class PostgresManager(BaseDatabaseManager):
         The dump is a script and runs with the rights of whoever connects, so
         by default that is a login made for the load which is not a
         superuser (:meth:`_restricted_login`, checklist H-19): ``COPY ...
-        FROM PROGRAM`` and the like are refused by the server itself. Noust's
-        own dumps and a dump the operator trusts are loaded as the superuser
-        with ``as_superuser``.
+        FROM PROGRAM`` and the like are refused by the server itself. A copy
+        Noust took is loaded the same way, in the parts ``own_copy`` prepared;
+        only a file the operator trusts is loaded as the superuser, with
+        ``as_superuser``.
 
         Args:
             database: The database to load into.
@@ -1743,34 +1727,12 @@ class PostgresManager(BaseDatabaseManager):
                 )
             return
 
-        with self._restricted_login(database) as login:
-            if dump_format == "plain":
-                argv = self._psql_argv(database, *login.connection, "-f", "-")
-            else:
-                argv = [
-                    "pg_restore",
-                    "--no-password",
-                    *login.connection,
-                    *ownerless,
-                    "-d",
-                    database,
-                ]
-            result = self._exec(
-                argv,
-                stdin_path=backup_path,
-                timeout=timeout,
-                env=login.env,
-                secrets=(login.password,),
-            )
-        if result.success:
+        plan = planned_copy(backup_path)
+        if plan is not None:
+            load_own_copy(self, database, plan, timeout)
             return
-        said = (result.stderr or result.stdout).strip()
-        if _sign_in_failed(result):
-            raise self._loader_refused(database, login, said)
-        failure = load_failure(database, result, "The dump may be truncated or in another format.")
-        if asks_for_more_privilege(said):
-            failure.details = f"{failure.details}\n\n{superuser_hint(database)}"
-        raise failure
+        with self._restricted_login(database) as login:
+            run_as_loader(self, database, login, backup_path, dump_format, ownerless, timeout)
 
     def _loader_owner(self, database: str, role: str | None = None) -> OwnerFacts:
         """
@@ -1797,7 +1759,9 @@ class PostgresManager(BaseDatabaseManager):
         return facts
 
     @contextmanager
-    def _restricted_login(self, database: str) -> Iterator[_LoaderLogin]:
+    def _restricted_login(
+        self, database: str, owner: OwnerFacts | None = None
+    ) -> Iterator[_LoaderLogin]:
         """
         Make the login a dump is loaded with, and take it away afterwards.
 
@@ -1809,6 +1773,7 @@ class PostgresManager(BaseDatabaseManager):
 
         Args:
             database: The database the dump is loaded into; it exists.
+            owner: The role the login becomes instead of the database's owner.
 
         Yields:
             What the client needs to sign in as the loader.
@@ -1816,7 +1781,7 @@ class PostgresManager(BaseDatabaseManager):
         Raises:
             DatabaseBackupError: When the login cannot be made.
         """
-        owner = self._loader_owner(database)
+        owner = owner or self._loader_owner(database)
         port, _source = self._server_port()
         role = load_role_name()
         password = secrets.token_urlsafe(32)
@@ -2134,12 +2099,12 @@ class PostgresManager(BaseDatabaseManager):
             )
             if result.success:
                 return result
-            if not provisioned and (_sign_in_failed(result) or _PERMISSION_DENIED in result.stderr):
+            if not provisioned and (sign_in_failed(result) or _PERMISSION_DENIED in result.stderr):
                 # The role this process provisioned a moment ago went stale:
                 # a password set elsewhere, a table created since.
                 password, provisioned = None, True
                 continue
-            if not _sign_in_failed(result):
+            if not sign_in_failed(result):
                 return result
             if not rotate and "password authentication failed" in result.stderr:
                 self.logger.info(
