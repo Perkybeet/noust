@@ -32,7 +32,9 @@ from typing import Any
 import click
 
 from noust.cli.app import Context, NoustCommand, NoustGroup, json_option, pass_context
+from noust.cli.plan_output import render_api_plan
 from noust.client import ApiClient, RemoteError, RemoteSettings, Target, resolve_target
+from noust.client.errors import RemoteRehearsal
 from noust.client.jobs import DEFAULT_WAIT, follow
 from noust.core.logger import Logger
 
@@ -47,12 +49,11 @@ class RemoteCommand(NoustCommand):
     Not audited on this machine: the audit trail that matters is the server's,
     which records the token's owner and the call. Everything else is a
     :class:`~noust.cli.app.NoustCommand` (``--json`` is refused unless the
-    command supports it, and does not answer a question). ``--dry-run`` rehearses
-    this machine's seams and a call to another server is not one, so it is no way
-    to look here.
+    command supports it, and does not answer a question). Under ``--dry-run`` the
+    client sends no call that changes something: it asks the server for that
+    call's plan and prints it, or says that there is none and sends nothing
+    (:class:`~noust.client.errors.RemoteRehearsal`).
     """
-
-    honours_dry_run = False
 
     def invoke(self, ctx: click.Context) -> Any:
         """
@@ -69,7 +70,39 @@ class RemoteCommand(NoustCommand):
                 a question.
         """
         self.refuse_json_misuse(ctx)
-        return click.Command.invoke(self, ctx)
+        try:
+            return click.Command.invoke(self, ctx)
+        except RemoteRehearsal as rehearsal:
+            _show_rehearsal(ctx.ensure_object(Context), rehearsal)
+            return None
+
+
+def _show_rehearsal(state: Context, rehearsal: RemoteRehearsal) -> None:
+    """
+    Say what a rehearsal did instead of a call to another server.
+
+    Args:
+        state: The shared context.
+        rehearsal: The call it stopped, and the server's plan when it gave one.
+    """
+    said = rehearsal.coded
+    if state.json_output:
+        click.echo(
+            json.dumps(
+                {
+                    "dry_run": True,
+                    "sent": False,
+                    "said": {**said.to_dict(), "text": said.text} if said else None,
+                    "plan": rehearsal.plan,
+                }
+            )
+        )
+        return
+    if rehearsal.plan is not None:
+        click.echo(render_api_plan(rehearsal.plan), nl=False)
+    state.logger.warning(rehearsal.message)
+    if rehearsal.details:
+        state.logger.info(rehearsal.details)
 
 
 class RemoteGroup(NoustGroup):

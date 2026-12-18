@@ -43,7 +43,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from noust import __version__
-from noust.client.errors import RemoteError
+from noust.client.errors import RemoteError, RemoteRehearsal
+from noust.core import rehearsal_egress
+from noust.core.fs import is_rehearsal
+from noust.core.plans.registry import plan_for_call
+from noust.core.server_text import say
 
 logger = logging.getLogger(__name__)
 
@@ -203,7 +207,7 @@ class ApiClient:
         handlers: list[Any] = [_NoRedirect()]
         if context is not None:
             handlers.append(urllib.request.HTTPSHandler(context=context))
-        opener = urllib.request.build_opener(*handlers)
+        opener = rehearsal_egress.build_opener(*handlers)
         return lambda request, timeout: opener.open(request, timeout=timeout)
 
     # ----------------------------------------------------------------- calls
@@ -236,6 +240,29 @@ class ApiClient:
                 400 and above), carrying its own error, hint and output.
         """
         verb = method.upper()
+        if verb not in _SAFE_METHODS and is_rehearsal() and rehearsal_egress.declared() is None:
+            raise self._rehearsed(verb, path, query, body)
+        return self._call(verb, path, query, body, raw)
+
+    def _call(
+        self, verb: str, path: str, query: Mapping[str, Any] | None, body: Any, raw: bool
+    ) -> ApiResponse:
+        """
+        Make one call, repeating what is safe to repeat.
+
+        Args:
+            verb: The HTTP method, upper case.
+            path: As :meth:`request` takes it.
+            query: Query parameters.
+            body: A JSON-serialisable body, or None.
+            raw: Return the body as text.
+
+        Returns:
+            The answer.
+
+        Raises:
+            RemoteError: As :meth:`request` says.
+        """
         target = self._target(path, query)
         data = json.dumps(body).encode("utf-8") if body is not None else None
         for attempt in range(1, ATTEMPTS + 1):
@@ -317,6 +344,54 @@ class ApiClient:
 
     # -------------------------------------------------------------- internals
 
+    def _rehearsed(
+        self, verb: str, path: str, query: Mapping[str, Any] | None, body: Any
+    ) -> RemoteRehearsal:
+        """
+        Ask the server for the plan of a call a rehearsal will not send, when it has one.
+
+        The plan is a read on the server (``POST`` with the permission to read, and it changes
+        nothing), so it is sent; the call itself never is, whatever the server answers.
+
+        Args:
+            verb: The call's method.
+            path: Its path.
+            query: Its query parameters.
+            body: Its body.
+
+        Returns:
+            What to raise in its place, carrying the server's plan when it gave one.
+
+        Raises:
+            RemoteError: The server refused the plan for a reason other than not having it.
+        """
+        route = _api_path(path)
+        fields = {k: v for k, v in (query or {}).items() if v is not None}
+        if isinstance(body, Mapping):
+            fields.update(body)
+        planned = plan_for_call(verb, route, fields)
+        if planned is None:
+            return RemoteRehearsal(
+                say("rehearsal.remote.no_plan", method=verb, path=route, server=self.url)
+            )
+        operation = planned.operation.key
+        try:
+            with rehearsal_egress.reading("noust.plan"):
+                answer = self._call("POST", planned.path, None, planned.body, False)
+        except RemoteError as exc:
+            if exc.status not in (404, 405):
+                raise
+            said = say(
+                "rehearsal.remote.no_plan_on_server",
+                server=self.url,
+                operation=operation,
+                reason=exc.message,
+            )
+            return RemoteRehearsal(said)
+        plan = answer.body if isinstance(answer.body, dict) else None
+        said = say("rehearsal.remote.planned", server=self.url, operation=operation)
+        return RemoteRehearsal(said, plan=plan)
+
     def _target(self, path: str, query: Mapping[str, Any] | None) -> str:
         """
         Args:
@@ -326,9 +401,7 @@ class ApiClient:
         Returns:
             The address to call.
         """
-        text = path if path.startswith("/") else "/" + path
-        if not (text == API_PREFIX or text.startswith(API_PREFIX + "/")):
-            text = API_PREFIX + text
+        text = _api_path(path)
         pairs = [
             (key, "true" if value is True else "false" if value is False else str(value))
             for key, value in (query or {}).items()
@@ -438,6 +511,20 @@ class ApiClient:
                 ),
             )
         return ApiResponse(status=status, body=decoded, headers=headers)
+
+
+def _api_path(path: str) -> str:
+    """
+    Args:
+        path: A path below the API, such as ``/apps``, or a full ``/api/...`` one.
+
+    Returns:
+        The full one.
+    """
+    text = path if path.startswith("/") else "/" + path
+    if not (text == API_PREFIX or text.startswith(API_PREFIX + "/")):
+        text = API_PREFIX + text
+    return text
 
 
 def _lower(headers: Any) -> dict[str, str]:

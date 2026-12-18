@@ -55,6 +55,10 @@ READS_BY_POST: dict[str, str] = {
         "The plan of an operation on another Noust is asked by POST and changes nothing there: that is "
         "what a plan is (docs/plans.md)."
     ),
+    "noust.dry_run": (
+        "A manifest's plan reads what an application's variables would become with a PATCH whose "
+        "body says dry_run, which every server since 4.0 answers without changing anything."
+    ),
     "assistant.model": (
         "A language model is asked by POST and answers text; nothing at its provider changes."
     ),
@@ -66,6 +70,15 @@ _reading: contextvars.ContextVar[str | None] = contextvars.ContextVar(
 _said: contextvars.ContextVar[ServerText | None] = contextvars.ContextVar(
     "noust_rehearsal_said", default=None
 )
+
+
+def declared() -> str | None:
+    """
+    Returns:
+        The key of :data:`READS_BY_POST` the request being made now was declared with
+        (:func:`reading`), or None.
+    """
+    return _reading.get()
 
 
 class WithheldInRehearsal(NoustError):

@@ -69,11 +69,7 @@ THIS_MACHINE: dict[str, str] = {
 
 #: Modules that still open requests by themselves. The list only gets shorter: a module is taken off
 #: when it goes through the door, and a test fails while one that no longer needs it is listed.
-STILL_ALONE: frozenset[str] = frozenset(
-    {
-        "client/api.py",
-    }
-)
+STILL_ALONE: frozenset[str] = frozenset({})
 
 _URLLIB = {"urlopen", "build_opener", "OpenerDirector"}
 _HTTP_CLIENT = {"HTTPConnection", "HTTPSConnection"}

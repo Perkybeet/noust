@@ -2633,6 +2633,11 @@ CATALOG: dict[str, str] = {
     "plans.outside.notify": "Would send a notice through the {kind} channel {channel}",
     "plans.outside.cloud_create": "Would create the server {name} at {provider}",
     "plans.outside.cloud_delete": "Would delete the server {server} at {provider}",
+    "rehearsal.remote.planned": "Dry run: {server} said above what {operation} would do; nothing was sent to change it",
+    "rehearsal.remote.no_plan": "Dry run: {method} {path} was not sent to {server}, and that call has no plan to show instead",
+    "rehearsal.remote.no_plan.hint": "Run it without --dry-run to apply it.",
+    "rehearsal.remote.no_plan_on_server": "Dry run: {server} gave no plan for {operation} ({reason}), and nothing was sent to change it",
+    "rehearsal.remote.no_plan_on_server.hint": "A server before 4.3 has no plans: update it, or run the command without --dry-run to apply it.",
     "rehearsal.withheld": "A rehearsal sends no change outside this server: the {method} request to {host} was not sent",
     "rehearsal.withheld.hint": "Run it without --dry-run, or apply the operation instead of its plan, to send it.",
     "plans.migrate.app": (

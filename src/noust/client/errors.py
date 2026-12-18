@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import Any
 
 from noust.core.exceptions import NoustError
+from noust.core.server_text import ServerText
 
 
 class RemoteError(NoustError):
@@ -52,6 +53,28 @@ class RemoteError(NoustError):
         self.status = status
         self.code = code
         self.body = body or {}
+
+
+class RemoteRehearsal(NoustError):
+    """
+    A rehearsal (``--dry-run``) stopped a call to another server before it changed anything there.
+
+    Not a :class:`RemoteError`: a caller that tolerates a server's refusal must not tolerate this
+    and carry on, as if the call had been made.
+
+    Attributes:
+        plan: What the server said the call would do (its plan, as the API sends it), or None when
+            it gave none.
+    """
+
+    def __init__(self, said: ServerText, *, plan: dict[str, Any] | None = None) -> None:
+        """
+        Args:
+            said: What the rehearsal did instead of the call.
+            plan: The server's plan, when it gave one.
+        """
+        super().__init__(said.text, said.hint or "", coded=said)
+        self.plan = plan
 
 
 class ContextError(NoustError):

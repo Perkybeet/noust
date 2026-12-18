@@ -13,6 +13,9 @@ not know and what applying it will ask for, in the one shape every plan has.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 import click
 
 from noust.core.plans.shape import PlanOut
@@ -29,52 +32,84 @@ def render(plan: PlanOut) -> str:
         The text: the effect, the commands with their order, the files with their diff, what was found,
         what is not known, what it will ask and why it would be refused, each under a heading.
     """
-    lines = [plan.effect.text, ""]
-    if plan.blocked is not None:
-        lines += [f"Refused now: {plan.blocked.sentence.text}"]
-        if plan.blocked.sentence.hint:
-            lines += [f"  {plan.blocked.sentence.hint}"]
+    return render_api_plan(plan.to_dict())
+
+
+def render_api_plan(plan: Mapping[str, Any]) -> str:
+    """
+    Say a plan as the API sends it, for a terminal: this server's, or another server's.
+
+    A plan from another Noust is read in its own words (the ``text`` of each sentence), so a sentence
+    this version does not know is still said.
+
+    Args:
+        plan: The plan's JSON (:meth:`~noust.core.plans.shape.PlanOut.to_dict`).
+
+    Returns:
+        The text :func:`render` describes.
+    """
+    lines = [_text(plan.get("effect")), ""]
+    blocked = plan.get("blocked")
+    if isinstance(blocked, Mapping):
+        lines += [f"Refused now: {_text(blocked)}"]
+        if blocked.get("hint"):
+            lines += [f"  {blocked['hint']}"]
         lines += [""]
-    if plan.commands:
+    commands = list(plan.get("commands") or [])
+    if commands:
         lines += ["Commands, in this order:"]
-        for number, command in enumerate(plan.commands, start=1):
-            if command.check:
-                note = (
-                    f"  (a check, up to {command.seconds:g} s)"
-                    if command.seconds
-                    else "  (a check)"
-                )
+        for number, command in enumerate(commands, start=1):
+            if command.get("check"):
+                seconds = command.get("seconds")
+                note = f"  (a check, up to {seconds:g} s)" if seconds else "  (a check)"
             else:
-                note = "  (only looks)" if command.probe else ""
-            lines += [f"  {number:>3}. {command.text}{note}"]
+                note = "  (only looks)" if command.get("probe") else ""
+            lines += [f"  {number:>3}. {command.get('text', '')}{note}"]
         lines += [""]
-    for item in plan.files:
-        target = f" -> {item.destination}" if item.destination else ""
-        lines += [f"{item.change} {item.path}{target}"]
-        if item.reason:
-            lines += [f"    (content not shown: {item.reason})"]
-        marks = {"add": "+", "del": "-", "same": " "}
-        lines += [f"    {marks[line.kind]} {line.text}" for line in item.lines]
-        if item.truncated:
+    files = list(plan.get("files") or [])
+    marks = {"add": "+", "del": "-", "same": " "}
+    for item in files:
+        target = f" -> {item['destination']}" if item.get("destination") else ""
+        lines += [f"{item.get('change')} {item.get('path')}{target}"]
+        if item.get("reason"):
+            lines += [f"    (content not shown: {item['reason']})"]
+        lines += [
+            f"    {marks.get(line.get('kind'), ' ')} {line.get('text', '')}"
+            for line in item.get("lines") or []
+        ]
+        if item.get("truncated"):
             lines += ["    ..."]
-    if plan.files:
+    if files:
         lines += [""]
-    for heading, sentences in (
-        ("What the plan found:", plan.findings),
-        ("What it does not know:", plan.unknown),
+    for heading, key in (
+        ("What the plan found:", "findings"),
+        ("What it does not know:", "unknown"),
     ):
+        sentences = list(plan.get(key) or [])
         if sentences:
-            lines += [heading, *[f"  - {sentence.text}" for sentence in sentences], ""]
-    asks = [item.sentence.text for item in plan.needs.confirmations]
-    if plan.needs.elevation:
+            lines += [heading, *[f"  - {_text(sentence)}" for sentence in sentences], ""]
+    needs = plan.get("needs") or {}
+    asks = [_text(item.get("sentence")) for item in needs.get("confirmations") or []]
+    if needs.get("elevation"):
         asks.append("Sudo mode: the console asks you to confirm who you are.")
-    if plan.needs.approval:
+    if needs.get("approval"):
         asks.append("A second person has to approve it.")
     if asks:
         lines += ["Applying it will ask for:", *[f"  - {text}" for text in asks], ""]
-    if plan.omitted:
-        lines += [f"({plan.omitted} more commands or files are not listed.)"]
+    if plan.get("omitted"):
+        lines += [f"({plan['omitted']} more commands or files are not listed.)"]
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _text(sentence: Any) -> str:
+    """
+    Args:
+        sentence: A sentence as the API sends it (``{"code", "params", "text", "hint"}``).
+
+    Returns:
+        Its English text.
+    """
+    return str(sentence.get("text", "")) if isinstance(sentence, Mapping) else ""
 
 
 def show(plan: PlanOut) -> None:
