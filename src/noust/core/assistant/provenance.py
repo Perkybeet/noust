@@ -16,6 +16,9 @@ The test is about values and not about words: a branch called ``main``, a flag, 
 identifier and a file name are not values to doubt. Shape decides what is one: a name with a
 domain's shape, an address, a URL, an email, a string with the marks of a shell command, or a field
 whose name says it holds a command or the value of a variable.
+
+Who a call asks outside is judged more strictly (:meth:`Provenance.unnamed`), because the name of a host is
+enough to carry anything: whatever it looks like, it is the whole name that the person wrote or Noust knows.
 """
 
 from __future__ import annotations
@@ -229,6 +232,42 @@ class Provenance:
         """
         found: list[Foreign] = []
         self._walk(arguments, "", None, found, 0)
+        return found
+
+    def wrote(self, value: str) -> bool:
+        """
+        Args:
+            value: A value of a call.
+
+        Returns:
+            Whether the person wrote it, whole: not as a part of a longer name or number.
+        """
+        norm = _norm(value)
+        if not norm:
+            return False
+        whole = rf"(?<![\w.\-]){re.escape(norm)}(?!\w|[.\-]\w)"
+        return re.search(whole, self._said) is not None
+
+    def unnamed(self, arguments: Mapping[str, Any], fields: Sequence[str]) -> list[Foreign]:
+        """
+        Find who a call would ask outside without the person or Noust having named them.
+
+        Args:
+            arguments: The arguments of a call.
+            fields: The ones that say who is asked.
+
+        Returns:
+            Each one that neither the person wrote, whole, nor Noust knows, whatever its shape, with
+            where it was found.
+        """
+        found: list[Foreign] = []
+        for name in fields:
+            value = arguments.get(name)
+            if value is None:
+                continue
+            text = value if isinstance(value, str) else str(value)
+            if not self._known(text) and not self.wrote(text):
+                found.append(Foreign(name, text, KIND_HOST, self._origin(text)))
         return found
 
     def _walk(

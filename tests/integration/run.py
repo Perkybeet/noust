@@ -9446,6 +9446,7 @@ EXTENSION_MODULES = (
     "scenarios_w6a",
     "scenarios_real",
     "scenarios_webserver",
+    "scenarios_repository_boundary",
 )
 
 load_extension_scenarios()

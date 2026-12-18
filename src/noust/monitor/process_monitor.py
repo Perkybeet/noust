@@ -98,6 +98,7 @@ from noust.monitor.watch_security import SecurityReleaseWatch
 from noust.monitor.watch_tokens import TokenWatch
 from noust.monitor.watch_webserver import WebServerWatch
 from noust.monitor.watches import Watch, WatchServices, run_due
+from noust.validators.environment import unit_command
 
 #: Seconds between scans. A minute is enough for capacity planning and cheap
 #: enough to leave running on a small box.
@@ -1646,7 +1647,7 @@ class ProcessMonitor:
         Raises:
             MonitorError: When the noust executable cannot be located.
         """
-        noust_path = self._noust_executable()
+        noust_path = unit_command(self._noust_executable())
 
         return f"""# Noust process monitor and metrics recorder
 # {paths.UNIT_MARKER}. Do not edit; reinstall with: noust monitor install

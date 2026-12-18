@@ -18,16 +18,14 @@ service), so this module stays a pure function of the environment.
 
 from __future__ import annotations
 
-import os
 import re
-import stat
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
 from noust.core.appdir.layout import app_root, env_file_for
+from noust.core.appdir.permissions import read_inside
 from noust.core.store import App
 from noust.deployers.helpers.env_manager import EnvManager
 
@@ -309,32 +307,8 @@ def read_environment(app: App) -> dict[str, str]:
     """
     path = env_file_for(app)
     root = app_root(app)
-    try:
-        real_root = root.resolve(strict=True)
-        resolved = path.resolve(strict=True)
-    except (OSError, RuntimeError):
-        return {}
-    if not resolved.is_relative_to(real_root):
-        return {}
-    try:
-        # O_NONBLOCK: opening a FIFO for reading would otherwise wait for a
-        # writer; with it the open returns and fstat refuses the FIFO.
-        descriptor = os.open(resolved, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
-    except OSError:
-        return {}
-    with os.fdopen(descriptor, "rb") as handle:
-        try:
-            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
-                return {}
-            # A directory on the way may have been replaced by a link after
-            # resolve(): what counts is where the open descriptor really is.
-            opened = Path(os.readlink(f"/proc/self/fd/{descriptor}"))
-            if not opened.is_relative_to(real_root):
-                return {}
-            data = handle.read(ENV_READ_LIMIT + 1)
-        except OSError:
-            return {}
-    if len(data) > ENV_READ_LIMIT:
+    data = read_inside(path, root, limit=ENV_READ_LIMIT)
+    if data is None:
         return {}
     return EnvManager.parse_env_text(data.decode("utf-8", errors="replace"))
 

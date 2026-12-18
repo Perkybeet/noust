@@ -31,7 +31,7 @@ EnvironmentFile=-{{ esc.path(environment_file) }}
 # Command. env sets the copy's own PORT after the files above, so a PORT in the
 # application's .env cannot make two copies listen on the same port.
 {# %i is systemd's own specifier for the instance, which is the port: it must reach the unit as written. #}
-ExecStart=/usr/bin/env PORT=%i {{ esc.line(command) }}
+ExecStart=/usr/bin/env PORT=%i {{ esc.exec(command) }}
 
 # Restart policy
 Restart=always

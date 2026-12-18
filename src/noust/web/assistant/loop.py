@@ -38,7 +38,7 @@ import re
 import sqlite3
 import sys
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -84,7 +84,7 @@ from noust.core.audit import record as audit_record
 from noust.core.caller_policy import Verdict
 from noust.core.config import REDACTED
 from noust.core.exceptions import DomainError, NoustError, ValidationError
-from noust.core.operation_classes import confirmation_in
+from noust.core.operation_classes import REACHES_OUT, confirmation_in
 from noust.core.paths import docs_directories
 from noust.core.scrubbing import hide_secrets, names_a_secret
 from noust.core.server_text import ServerText, say
@@ -102,6 +102,7 @@ from noust.web.assistant.identity import (
 from noust.web.assistant.outcome import followed
 from noust.web.assistant.present import coded, present_proposal, present_turn, sentence_of
 from noust.web.assistant.toolbox import (
+    ACT_CODES,
     Prepared,
     Reach,
     Toolbox,
@@ -144,6 +145,13 @@ WHY_CODES: dict[str, str] = {
     "read_outside": "assistant.proposal.why.read_outside",
     "actions_limit": "assistant.proposal.why.actions_limit",
 }
+
+#: What the model is told when a call that leaves this server would carry what was kept from it.
+_STAYS_HERE = (
+    "This asks somebody outside this server, and it carries an address or an email that was kept from "
+    "you (written as <ip-1> or <email-1>). It is not sent out. If the person needs it looked up, ask "
+    "them to write it in their question."
+)
 
 _PATH_PARAMETER = re.compile(r"\{([^{}]+)\}")
 
@@ -607,9 +615,14 @@ class TurnRunner:
             for t in self.turns.for_conversation(ctx.conversation_id, ctx.account.id)
             if t.id != self.turn.id
         ]
-        self.tainted = any(step.get("outside") for t in earlier for step in t.steps)
+        proposals = self._settled()
+        # What a call the person carried out answered when it failed is told to the model too
+        # (:meth:`_updates`), and it is the system's text as much as a log is.
+        self.tainted = any(step.get("outside") for t in earlier for step in t.steps) or any(
+            p.output and p.decided_by != "assistant" for p in proposals
+        )
         self.provenance = Provenance(
-            [*(t.question for t in earlier), ctx.question],
+            [*(t.question for t in earlier), ctx.question, *_approved_names(proposals)],
             known=known_names(ctx.store),
         )
         self._meter = meter
@@ -778,14 +791,24 @@ class TurnRunner:
                 parts.append(block)
         return "\n\n".join(parts)
 
+    def _settled(self) -> list[Proposal]:
+        """
+        Returns:
+            What was proposed in the conversation, each as it is now: one that became a job, with
+            how the job ended.
+        """
+        ctx = self.ctx
+        return [
+            followed(held, ctx.account.id, proposals=self.proposals, persist=True)
+            for held in self.proposals.for_conversation(ctx.conversation_id, ctx.account.id)
+        ]
+
     def _updates(self) -> str:
         """
         Returns:
             What became of the calls the assistant proposed, which the model has not heard yet,
             in Noust's words and the system's.
         """
-        for held in self.proposals.for_conversation(self.ctx.conversation_id, self.ctx.account.id):
-            followed(held, self.ctx.account.id, proposals=self.proposals, persist=True)
         pending = self.proposals.untold(self.ctx.conversation_id, self.ctx.account.id)
         if not pending:
             return ""
@@ -886,7 +909,8 @@ class TurnRunner:
             What the model is told: the answer, or what is wrong, in words it can act on.
         """
         try:
-            arguments = self.masker.restore_value(call.arguments_object())
+            sent = call.arguments_object()
+            arguments = self.masker.restore_value(sent)
         except MalformedArguments as problem:
             self._audit(
                 "assistant.tool",
@@ -904,12 +928,42 @@ class TurnRunner:
                 outcome="denied",
                 details={"tool": call.name[:60], "reason": "invalid"},
             )
-            return _Result(str(problem), ok=False, outcome="denied")
+            # It may quote what the model sent, which by now has what its markers stand for.
+            return _Result(self.masker.mask(str(problem)), ok=False, outcome="denied")
         if prepared.kind != "api":
             return self._search(prepared)
+        if self._carries_disguised(prepared, sent, arguments):
+            self._audit(
+                "assistant.tool",
+                outcome="denied",
+                details={"tool": call.name[:60], "reason": "personal"},
+            )
+            return _Result(_STAYS_HERE, ok=False, outcome="denied")
         if prepared.read_only:
             return self._read_step(prepared)
         return self._change(prepared)
+
+    def _carries_disguised(
+        self, prepared: Prepared, sent: Mapping[str, Any], arguments: Mapping[str, Any]
+    ) -> bool:
+        """
+        Say whether a call that asks somebody outside would carry what was kept from the model.
+
+        Args:
+            prepared: The call.
+            sent: Its arguments as the model wrote them.
+            arguments: The same, with what each marker stands for.
+
+        Returns:
+            Whether it is one of those calls and a marker of it stands for something the person did
+            not write in their own question.
+        """
+        if prepared.operation is None or not prepared.operation.destinations:
+            return False
+        return any(
+            written != meant and not self.provenance.wrote(meant)
+            for (_, written), (_, meant) in zip(_strings(sent), _strings(arguments), strict=True)
+        )
 
     def _refused_by_name(self, call: ToolCall, refused: ToolRefused) -> _Result:
         """
@@ -1063,9 +1117,12 @@ class TurnRunner:
             What the model is given.
         """
         step = self._step(prepared)
-        decision = self._decide(prepared, foreign=[])
+        unnamed = self._unnamed(prepared)
+        decision = self._decide(prepared, foreign=unnamed)
         if decision.action == REFUSE:
             return self._refused(prepared, step, decision)
+        if decision.action == PROPOSE:
+            return self._propose(prepared, step, decision, unnamed)
         response = self._call(prepared)
         decoded = response.json()
         if response.status >= 400:
@@ -1079,6 +1136,19 @@ class TurnRunner:
             "assistant.result", details={"tool": prepared.name, "ok": True, "size": len(text)}
         )
         return _Result(text)
+
+    def _unnamed(self, prepared: Prepared) -> list[Foreign]:
+        """
+        Args:
+            prepared: A call.
+
+        Returns:
+            Who it asks outside that neither the person nor Noust named; none for a call that asks
+            nobody the caller chooses.
+        """
+        if prepared.operation is None:
+            return []
+        return self.provenance.unnamed(prepared.arguments, prepared.operation.destinations)
 
     def _shape(
         self, prepared: Prepared, decoded: Any, step: dict[str, Any]
@@ -1305,11 +1375,15 @@ class TurnRunner:
             prepared: A call whose operation may publish what it would do before it does it.
 
         Returns:
-            What the operation's simulation says, masked; None when it has none or it could not be read.
+            What the operation's simulation says, masked; None when it has none, when reading it would
+            ask somebody outside whom only text from outside named, or when it could not be read.
         """
         if not prepared.plan:
             return None
         method, _, template = prepared.plan.partition(" ")
+        asked = REACHES_OUT.get((method, template), ())
+        if self.tainted and self.provenance.unnamed(prepared.arguments, asked):
+            return None
         if any(name not in prepared.arguments for name in _PATH_PARAMETER.findall(template)):
             return None
         try:
@@ -1363,7 +1437,18 @@ class TurnRunner:
         environment = self._environment(prepared)
         raw = json.dumps(prepared.body).encode() if prepared.body is not None else b""
         fingerprint, _shown = snapshot(prepared.method, prepared.path, list(prepared.query), raw)
-        title = {"code": prepared.step_code, "params": prepared.step_params}
+        title: dict[str, Any] = {"code": prepared.step_code, "params": prepared.step_params}
+        if prepared.read_only:
+            # The sentence of a read says it was made, and this one waits.
+            title = {
+                "code": ACT_CODES["call_operation"],
+                "params": {
+                    "summary": prepared.summary or prepared.template,
+                    "method": prepared.method,
+                    "path": prepared.template,
+                },
+            }
+            step["what"] = title
         proposal = self.proposals.create(
             ctx.conversation_id,
             self.turn.id,
@@ -1400,7 +1485,7 @@ class TurnRunner:
                 "proposal": proposal.id[:12],
             },
         )
-        words = say(prepared.step_code, **prepared.step_params).text
+        words = say(title["code"], **title["params"]).text
         how = {
             "ask": "they see the exact call and approve it",
             "you": "it also asks them to confirm it is them (sudo mode), so they do it in their own session",
@@ -1412,6 +1497,11 @@ class TurnRunner:
         )
         if foreign:
             text += " One value in it is not from the person or from Noust: it is shown to them highlighted."
+        if prepared.read_only:
+            text += (
+                " It asks somebody outside this server about a name the person did not write. They can "
+                "also write the name in their question, and then you may read it."
+            )
         return _Result(text, outcome="proposed")
 
     def _do(
@@ -1658,6 +1748,8 @@ def _ended(proposal: Proposal) -> str:
         How it ended, for the model.
     """
     if proposal.state == "done":
+        if (proposal.method, proposal.template) in REACHES_OUT:
+            return "approved and made. You have not seen the answer: make the same call to read it."
         return "approved and done."
     if proposal.state == "failed":
         return "approved, but it failed. The system said:"
@@ -1666,6 +1758,46 @@ def _ended(proposal: Proposal) -> str:
     if proposal.state == "second":
         return "waits for a second person to approve it."
     return "is being done."
+
+
+def _approved_names(proposals: Iterable[Proposal]) -> list[str]:
+    """
+    Args:
+        proposals: What the assistant proposed in a conversation.
+
+    Returns:
+        Who the reads a person carried out asked: a name they saw on the card and approved is one they
+        named, so the same question is not put to them twice.
+    """
+    names: list[str] = []
+    for proposal in proposals:
+        fields = REACHES_OUT.get((proposal.method, proposal.template), ())
+        if not fields or proposal.state != "done":
+            continue
+        names.extend(
+            str(fact.get("value"))
+            for fact in proposal.facts
+            if fact.get("name") in fields and "foreign" in fact
+        )
+    return names
+
+
+def _strings(value: Any) -> list[tuple[str, str]]:
+    """
+    Args:
+        value: The arguments of a call, nested as they are.
+
+    Returns:
+        Every text in them with where it is, in order.
+    """
+    if isinstance(value, str):
+        return [("", value)]
+    items: Iterable[tuple[Any, Any]] = ()
+    if isinstance(value, Mapping):
+        items = value.items()
+    elif isinstance(value, (list, tuple)):
+        items = enumerate(value)
+    return [(f"{name}.{where}", text) for name, item in items for where, text in _strings(item)]
 
 
 def _tool_details(prepared: Prepared) -> dict[str, Any]:

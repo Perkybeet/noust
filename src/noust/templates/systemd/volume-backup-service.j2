@@ -10,4 +10,4 @@ Type=oneshot
 {# ExecStart reads $ and % as its own syntax: both are doubled, so a name can
    never be expanded into anything but itself. --reason is what the ENS profile
    asks of every change, so the timer keeps running under it. #}
-ExecStart={{ esc.line(noust) }} backup volumes run {{ esc.line(domain) | replace('$', '$$') | replace('%', '%%') }} --reason "Scheduled volume backup policy"
+ExecStart={{ esc.exec(noust) }} backup volumes run {{ esc.line(domain) | replace('$', '$$') | replace('%', '%%') }} --reason "Scheduled volume backup policy"

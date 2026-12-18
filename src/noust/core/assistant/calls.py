@@ -19,7 +19,9 @@ the environment of the resource. The answer is one of three:
 
 Where the policy says "does it" the assistant still only proposes a call that carries a value that
 is not the person's or Noust's (:mod:`noust.core.assistant.provenance`), a call made in a
-conversation that has read text from outside, and a call past the hour's limit on changes. And what
+conversation that has read text from outside, and a call past the hour's limit on changes. A read is
+made, but for one that asks somebody outside whom neither the person nor Noust named, in a
+conversation that has read text from outside: the name itself is what would leave. And what
 only a person confirms (going back past a change of schema, deploying past a freeze, making or lifting
 a freeze) is only proposed, whatever the cell says: the policy's floor decides it, not this module. None
 of this widens anything: it is the policy's answer or something stricter.
@@ -138,7 +140,8 @@ def decide(
         operation: What the operation is.
         needed: Every permission the call needs.
         environment: Where the resource is (:func:`environment_for`).
-        foreign: The call carries a value that is not the person's or Noust's.
+        foreign: The call carries a value that is not the person's or Noust's; for a read, it is who
+            it asks (:data:`noust.core.operation_classes.REACHES_OUT`) that neither of them named.
         tainted: The conversation has read text from outside.
         second_person: A second person has to approve this very call (the four-eyes rule is on and
             covers it).
@@ -172,6 +175,8 @@ def decide(
         floor = verdict.reason in ASSISTANT_NEVER_REASONS
         return Decision(REFUSE, REFUSED, "floor" if floor else "policy_never", verdict, floor=floor)
     if not operation.changes:
+        if operation.destinations and foreign and tainted:
+            return Decision(PROPOSE, ASK, "foreign_value", verdict)
         return Decision(RUN, READ, "reads", verdict)
     if second_person:
         return Decision(PROPOSE, TWO, "needs_second", verdict)

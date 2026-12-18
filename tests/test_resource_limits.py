@@ -24,10 +24,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from jinja2 import Environment, PackageLoader
 
 from noust.core.exceptions import DeploymentError, ServiceError, ValidationError
 from noust.core.store import App, NoustStore, Service
+from noust.core.templates import text_environment
 from noust.deployers import lifecycle
 from noust.managers.service_manager import (
     ResourceLimits,
@@ -105,9 +105,7 @@ WantedBy=multi-user.target"""
 def render(limits: ResourceLimits | None) -> str:
     """Render the application unit template the way the service manager does."""
     return (
-        Environment(  # noqa: S701 - unit files, escaped by their own macros
-            loader=PackageLoader("noust", "templates/systemd"), trim_blocks=True, lstrip_blocks=True
-        )
+        text_environment("templates/systemd")
         .get_template("app.service.j2")
         .render(
             name="shop-example-com",

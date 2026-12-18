@@ -7,4 +7,4 @@ Description=Noust scheduled update for {{ esc.line(domain) }}
 
 [Service]
 Type=oneshot
-ExecStart={{ esc.line(noust) }} deploy schedule run {{ esc.line(domain) }}
+ExecStart={{ esc.exec(noust) }} deploy schedule run {{ esc.line(domain) }}

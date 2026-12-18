@@ -7,4 +7,4 @@ Description=Noust scheduled backup for {{ esc.line(domain) }}
 
 [Service]
 Type=oneshot
-ExecStart={{ esc.line(noust) }} backup run-schedule {{ esc.line(domain) }}
+ExecStart={{ esc.exec(noust) }} backup run-schedule {{ esc.line(domain) }}

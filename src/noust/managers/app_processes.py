@@ -63,7 +63,11 @@ from noust.core.runner import CommandRunner, get_runner
 from noust.core.store import App, NoustStore, get_store
 from noust.core.utils import domain_to_app_name
 from noust.validators.domain import validate_domain
-from noust.validators.environment import validate_environment, validate_unit_value
+from noust.validators.environment import (
+    unit_command,
+    validate_environment,
+    validate_unit_value,
+)
 from noust.validators.names import MAX_SERVICE_NAME_LENGTH, validate_new_unit
 
 if TYPE_CHECKING:
@@ -287,6 +291,7 @@ def validate_record(app: App, record: ProcessRecord) -> ProcessRecord:
             unit can have, or the application has no process of its own to
             run it beside (a stack, a container, a site).
     """
+    from noust.deployers.helpers.unit_launch import systemd_command
     from noust.managers.app_identity import ineligible as identity_ineligible
     from noust.managers.service_manager import ResourceLimits
 
@@ -321,6 +326,7 @@ def validate_record(app: App, record: ProcessRecord) -> ProcessRecord:
         ) from exc
     if not argv:
         raise ValidationError("A process needs a command", field="command")
+    unit_command(systemd_command(argv))
     ResourceLimits(
         memory_max_mb=record.memory_max_mb,
         cpu_quota_percent=record.cpu_quota_percent,
@@ -885,6 +891,43 @@ class ProcessManager:
             declaration.rollback()
             raise
         return declaration
+
+    def drop_refused(self, domain: str) -> Declaration:
+        """
+        Drop the processes a repository declared before that could not be declared now.
+
+        What a deployment calls when the release declares nothing it can read: the processes of
+        the previous one go on, but for one whose command no unit is written with. An
+        operator's process is theirs.
+
+        Args:
+            domain: The application.
+
+        Returns:
+            What to commit when the release holds and roll back when it does not; ``skipped``
+            says why each was dropped.
+        """
+        before = {
+            record.name: record for record in store_module.list_processes(domain, store=self.store)
+        }
+        kept: list[ProcessRecord] = []
+        refused: list[tuple[str, str]] = []
+        declared = [record for record in before.values() if record.source == SOURCE_REPOSITORY]
+        if not declared:
+            return Declaration()
+        app = self._app(domain)
+        for record in declared:
+            try:
+                validate_record(app, record)
+                kept.append(record)
+            except ValidationError as exc:
+                refused.append((record.name, _words(exc)))
+        if not refused:
+            return Declaration()
+        changed, removed = store_module.sync_repository(app.domain, kept, store=self.store)
+        return Declaration(
+            self, app, before=before, changed=changed, removed=removed, skipped=refused
+        )
 
     # -- The units -----------------------------------------------------------
 

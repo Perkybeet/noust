@@ -10,9 +10,8 @@ case "$1" in
         # Debian and Ubuntu, is refused by PEP 668 unless overridden, which is
         # what --break-system-packages was silently forcing on every upgrade.
 
-        # noust group: kept for the log directory below, which predates this
-        # file and is unrelated to config.yaml. It must not be used to grant
-        # group read access to config.yaml, which holds credentials.
+        # noust group: kept for what an installed server may have given it. It must not be used
+        # to grant group read access to config.yaml, which holds credentials.
         if ! getent group noust > /dev/null 2>&1; then
             groupadd --system noust
         fi
@@ -25,9 +24,12 @@ case "$1" in
             chmod 755 /var/www/apps
         fi
 
-        if [ -d /var/log/noust ]; then
-            chown www-data:noust /var/log/noust
-            chmod 775 /var/log/noust
+        # What Noust writes there it writes as root, so nobody else may put a name in it: the
+        # same owner and mode the RPM and 'noust setup init' give it. On every upgrade, for the
+        # directory an earlier version made; the files in it are left as they are.
+        if [ -d /var/log/noust ] && [ ! -L /var/log/noust ]; then
+            chown root:root /var/log/noust
+            chmod 755 /var/log/noust
         fi
 
         # The configuration directory holds config.yaml's credentials and,

@@ -25,6 +25,7 @@ from typing import Any
 from noust.core.exceptions import ServiceError
 from noust.validators.environment import (
     escape_systemd_value,
+    unit_command,
     validate_env_value,
     validate_unit_value,
 )
@@ -59,11 +60,25 @@ def systemd_command(argv: Sequence[str]) -> str:
     """
     words = []
     for argument in argv:
-        word = validate_unit_value(argument, field="ExecStart").replace("%", "%%")
-        if _NEEDS_QUOTES.search(word):
-            word = '"' + word.replace("\\", "\\\\").replace('"', '\\"') + '"'
-        words.append(word)
+        words.append(
+            quote_argument(validate_unit_value(argument, field="ExecStart").replace("%", "%%"))
+        )
     return " ".join(words)
+
+
+def quote_argument(word: str) -> str:
+    """
+    Quote one argument of a command line the way systemd reads it, only when it needs it.
+
+    Args:
+        word: The argument, its specifiers and variables already as they should be written.
+
+    Returns:
+        The argument as it goes into the line.
+    """
+    if not _NEEDS_QUOTES.search(word):
+        return word
+    return '"' + word.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def with_launch(unit: str, *, command: str, working_directory: str, path: str | None) -> str:
@@ -84,7 +99,7 @@ def with_launch(unit: str, *, command: str, working_directory: str, path: str | 
         ServiceError: The unit has no ``[Service]`` section.
         ValidationError: A value that cannot be written into a unit.
     """
-    command = validate_unit_value(command, field="ExecStart")
+    command = unit_command(command)
     working_directory = validate_unit_value(working_directory, field="WorkingDirectory")
     path_line = None
     if path is not None:
@@ -267,6 +282,7 @@ def attach_release_env(services: Any, unit: str, directory: str) -> str | None:
 
 __all__ = [
     "attach_release_env",
+    "quote_argument",
     "release_env_line",
     "systemd_command",
     "with_launch",

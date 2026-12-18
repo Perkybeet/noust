@@ -4108,10 +4108,20 @@ export const serverText: Catalog<typeof en> = {
       hint: "No se cambió nada: lo que servía antes sigue sirviendo. Arregla el hook o lo que comprueba, y vuelve a desplegar; su salida está arriba y en el registro del despliegue.\n\n{output}",
     },
   },
+  deploy_nextjs: {
+    assets_not_copied: {
+      text: "No se ha podido poner {source} en {target}, donde lo busca el servidor standalone",
+      hint: "Los dos tienen que ser directorios del proyecto en los que la compilación pueda escribir: un enlace que lleve fuera no se sigue.\n\n{output}",
+    },
+  },
   deploy_release: {
     release_built: {
       text: "No se está compilando ninguna release",
       hint: "El paso de obtención prepara la release; tiene que ejecutarse antes.",
+    },
+    served_outside: {
+      text: "El sitio respondería con ficheros que no son de la aplicación",
+      hint: "Esto lleva fuera de ella:\n\n{links}\n\nIncluye los propios ficheros en el repositorio o en la compilación, o guárdalos en shared/ y enlázalos ahí.",
     },
   },
   deploy_site_service: {
@@ -4144,6 +4154,20 @@ export const serverText: Catalog<typeof en> = {
     release_layout_2: {
       text: "{domain} no usa la disposición por releases",
       hint: "Una release solo se puede promover a una aplicación que compila releases.",
+    },
+  },
+  unit_command: {
+    program: {
+      text: "{directive} tiene que empezar por un programa: {command}",
+      hint: "Pon primero el programa, por su nombre (node) o por su ruta (./bin/server). systemd lee un signo delante, como + o @, como una instrucción para él y no como parte de la orden.",
+    },
+    several: {
+      text: "{directive} ejecuta una sola orden, y aquí hay más de una: {command}",
+      hint: "Pon las órdenes en un script y ejecútalo (./scripts/run.sh), o entrecomilla el punto y coma si es un argumento del programa.",
+    },
+    unfinished: {
+      text: "{directive} termina dentro de unas comillas o después de una barra invertida: {command}",
+      hint: "Cierra todas las comillas y quita la última barra invertida.",
     },
   },
   deployments_api: {

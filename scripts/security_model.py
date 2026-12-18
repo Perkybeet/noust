@@ -329,8 +329,9 @@ GUARANTEES: tuple[Guarantee, ...] = (
         f"reset-link poisoning ([GHSA-cgj8-7m5q-x5gv]({COOLIFY_ADVISORIES}/GHSA-cgj8-7m5q-x5gv)) "
         f"and a `GET` that reset a password "
         f"([GHSA-389w-cc6x-wr2m]({COOLIFY_ADVISORIES}/GHSA-389w-cc6x-wr2m)).",
-        "Forwarding headers are believed only from a proxy the operator declared, "
-        "and by default from nobody. A request is counted before its endpoint runs: per "
+        "Who the client is, is believed only from a proxy the operator declared, "
+        "and by default from nobody, a program of the same machine included; the nginx site "
+        "Noust writes for the webhooks is believed about the webhooks. A request is counted before its endpoint runs: per "
         "address when it carries no valid credential (an IPv6 client by its /64), per "
         "credential when it does; a wrong credential is counted as anonymous and toward the "
         "lockout. Failed sign-ins lock the address and the account, separately. A body is "
@@ -343,6 +344,8 @@ GUARANTEES: tuple[Guarantee, ...] = (
         (
             "tests/test_web_auth.py::test_rotating_x_forwarded_for_does_not_bypass_lockout",
             "tests/test_web_auth.py::test_x_real_ip_does_not_bypass_lockout",
+            "tests/test_console_client_identity.py::"
+            "test_who_is_calling_in_each_way_of_having_a_console",
             "tests/test_web_auth.py::test_forwarded_header_is_honoured_for_configured_proxies",
             "tests/test_web_auth.py::test_mutation_with_cookie_and_no_csrf_token_is_rejected",
             "tests/test_web_rate_limit.py::test_a_wrong_credential_is_counted_as_anonymous",
@@ -958,7 +961,7 @@ def block_limits() -> str:
             f"| A request body | {auth.MAX_BODY_BYTES // (1024 * 1024)} MiB ({auth.MAX_HOOK_BODY_BYTES // (1024 * 1024)} MiB for a forge webhook) |",
             f"| Open WebSockets per credential | {auth.WS_MAX_PER_CREDENTIAL} |",
             f"| Open event streams per credential | {auth.EVENT_STREAMS_MAX_PER_CREDENTIAL}, each closed after 12 hours |",
-            f"| Bad webhook signatures before an application's hook is locked | per application, for {auth.WEBHOOK_LOCKOUT_DURATION // 60} minutes |",
+            f"| Bad webhook signatures before an application's hook refuses them | per application, for {auth.WEBHOOK_LOCKOUT_DURATION // 60} minutes |",
         ]
     )
 

@@ -67,6 +67,7 @@ from noust.core.repositories import repository_key
 from noust.core.runner import CommandResult, CommandRunner
 from noust.managers import source_reach
 from noust.managers.base_manager import BaseManager
+from noust.managers.local_source import NOT_COPIED, links_out_of
 from noust.validators.source import (
     is_push_source,
     parse_git_url,
@@ -4195,33 +4196,21 @@ class SourceManager(BaseManager):
         if not source.is_dir():
             raise SourceError(f"Source is not a directory: {source}")
 
-        self.fs.make_dir(destination, parents=True)
-        if not _writes_directly(self.fs):
-            self.logger.debug(f"Would copy: {source} -> {destination}")
-            return True
-
         self.logger.debug(f"Copying: {source} -> {destination}")
-
-        try:
-            # Not fs.copy_tree: the seam copies everything, and a deployment
-            # that drags .git, node_modules and .venv along is both enormous and
-            # wrong. The ignore list is the point of this call, so the copy
-            # stays here behind the check above rather than losing it.
-            shutil.copytree(
-                source,
-                destination,
-                dirs_exist_ok=True,
-                ignore=shutil.ignore_patterns(
-                    ".git",
-                    "node_modules",
-                    "__pycache__",
-                    ".venv",
-                    "venv",
-                    ".env.local",
-                ),
+        # The operator may name it by a link; what is in it is copied as it is, links as links
+        # like a checkout or an archive, and over an application's tree without going through
+        # what that application put there.
+        folder = source.resolve()
+        outside = [str(link) for link in links_out_of(folder)]
+        if outside:
+            self.logger.warning(
+                f"Links of {source} that lead out of it are copied as links, not what they name: "
+                f"{', '.join(outside[:5])}"
             )
+        try:
+            self.fs.copy_tree(folder, destination, skip=NOT_COPIED)
             return True
-        except (OSError, shutil.Error) as exc:
+        except OSError as exc:
             raise SourceError(f"Copy failed: {source} -> {destination}", details=str(exc)) from exc
 
     def get_repo_info(self, path: Path) -> dict:

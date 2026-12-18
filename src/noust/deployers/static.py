@@ -167,6 +167,12 @@ class StaticDeployer(BaseDeployer):
 
         self.logger.debug(f"Static directory: {self.static_dir}")
 
+    def served_directory(self) -> Path | None:
+        """Name the directory the site serves, found again when no build has just found it."""
+        if self.static_dir is None or not self.static_dir.is_relative_to(self.build_path):
+            self._detect_static_dir()
+        return self.static_dir
+
     def get_template_context(self) -> dict:
         """Get template context for static site."""
         context = super().get_template_context()

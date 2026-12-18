@@ -518,7 +518,6 @@ UNTRANSLATED: dict[str, int] = {
     "web/api/probes.py": 4,
     "web/api/recipes.py": 4,
     "web/api/registries.py": 3,
-    "web/api/registry_hooks.py": 3,
     "web/api/replicas.py": 1,
     "web/api/saml.py": 1,
     "web/api/scim.py": 1,

@@ -44,6 +44,8 @@ from pathlib import Path
 from typing import Any, Literal
 
 from noust.core.exceptions import ValidationError
+from noust.core.server_text import say
+from noust.validators.environment import UNIT_COMMAND_PREFIXES
 
 #: The file a Procfile is read from, at the root of the tree.
 PROCFILE = "Procfile"
@@ -172,7 +174,8 @@ def _command(value: object, where: str) -> tuple[str, ...]:
         The argv; leading ``NAME=value`` words become ``env NAME=value ... program``.
 
     Raises:
-        ValidationError: Empty, not text, unbalanced quotes, or a shell operator.
+        ValidationError: Empty, not text, unbalanced quotes, a shell operator, or a sign in front
+            of the program that systemd reads as an instruction to itself.
     """
     from_text = isinstance(value, str)
     if isinstance(value, str):
@@ -225,6 +228,10 @@ def _command(value: object, where: str) -> tuple[str, ...]:
             f"{where} sets variables and runs nothing",
             details="Name the program after the NAME=value words.",
             field=where,
+        )
+    if words[assignments][:1] in UNIT_COMMAND_PREFIXES:
+        raise ValidationError.from_text(
+            say("unit_command.program", directive=where, command=shlex.join(words)), field=where
         )
     if assignments:
         return ("env", *words)

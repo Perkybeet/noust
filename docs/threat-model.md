@@ -351,10 +351,13 @@ that hold it to what it does.
   of the body, or `X-Gitlab-Token` (GitLab),
   all in constant time. An unknown application and one without a webhook secret look the
   same from outside. A bad signature is counted against that application, not the address:
-  after 10 in 15 minutes its hook answers `429` (`"error": "locked_out"`, with `Retry-After`)
-  for 15 minutes, while every other application's deliveries keep arriving. A forge sends
-  every customer's deliveries from a few shared addresses, so counting against the address
-  let anyone with an account on the same forge lock it out of the console. Deliveries larger
+  after 10 in 15 minutes, wrong ones are answered `429` (`"error": "locked_out"`, with
+  `Retry-After`) for 15 minutes. The signature is checked first, so a delivery that verifies is
+  always taken, whatever strangers send to a public address. A forge sends every customer's
+  deliveries from a few shared addresses, which is why the address is not what is counted. A
+  signed delivery is honoured once: it is recognised by its body, which the signature covers, and
+  not only by the id in a header, which it does not (GitLab and Docker Hub sign nothing, so there
+  it is the id). What is remembered covers ten minutes and is lost with a restart. Deliveries larger
   than 5 MiB are refused with `413`. The per-application secret is stored in the Noust store
   (`0600`), because verifying an HMAC needs it.
 

@@ -179,6 +179,28 @@ def test_a_link_in_the_active_release_is_not_followed_when_carrying_the_environm
     assert (staging[0].path / "apps" / "api" / ".env.production").is_file()
 
 
+def test_a_directory_of_the_active_release_that_is_a_link_is_not_followed_either(
+    tmp_path: Path,
+    store: NoustStore,
+    runner: FakeRunner,
+    probe: Probe,
+    staging: list[StagedRelease],
+) -> None:
+    """The release that serves is its services' to write in, the directories above the file too."""
+    root, _app = released_monorepo(tmp_path, store)
+    other = tmp_path / "another-application"
+    (other / "web").mkdir(parents=True)
+    (other / "web" / ".env.production").write_text("TOKEN=1\n")
+    web = root / "releases" / FIRST / "apps" / "web"
+    web.rename(web.with_name("moved"))
+    web.symlink_to(other / "web")
+
+    deployer(root, runner, Units()).update()
+
+    assert not (staging[0].path / "apps" / "web" / ".env.production").exists()
+    assert (staging[0].path / "apps" / "api" / ".env.production").is_file()
+
+
 def test_a_workspace_that_does_not_answer_puts_the_serving_release_back(
     tmp_path: Path,
     store: NoustStore,

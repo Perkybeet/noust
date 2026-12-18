@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import ClassVar
 
 from noust.core.logger import Logger
+from noust.deployers.helpers.unit_launch import quote_argument
 
 
 class PathResolver:
@@ -122,7 +123,11 @@ class PathResolver:
                 runtime's and not the distribution's.
 
         Returns:
-            Command with absolute path (e.g., "/usr/bin/npm run start")
+            The command as systemd reads it, its program replaced by its
+            absolute path (e.g., "/usr/bin/npm run start"). A program that is not
+            found stays as it was named, and
+            :func:`noust.validators.environment.unit_command`, which every unit is
+            written through, has it looked for when the unit starts or refuses it.
         """
         try:
             parts = shlex.split(command)
@@ -147,27 +152,27 @@ class PathResolver:
                         f"Using system path: {global_path}"
                     )
                     parts[0] = global_path
-                    return " ".join(parts)
+                    return " ".join(quote_argument(part) for part in parts)
                 else:
                     self.logger.warning(
                         f"Executable '{executable}' is in a private directory "
                         f"and no system alternative found. "
                         f"The service may fail with 'Permission denied'."
                     )
-            return command
+            return " ".join(quote_argument(part) for part in parts)
 
         # A pinned runtime's own programs come first.
         for directory in prefer:
             candidate = os.path.join(directory, executable)
             if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
                 parts[0] = candidate
-                return " ".join(parts)
+                return " ".join(quote_argument(part) for part in parts)
 
         # First, try to find in global system paths
         global_path = self.find_global_executable(executable)
         if global_path:
             parts[0] = global_path
-            return " ".join(parts)
+            return " ".join(quote_argument(part) for part in parts)
 
         # Fallback to shutil.which (includes PATH from current environment)
         abs_path = shutil.which(executable)
@@ -189,10 +194,10 @@ class PathResolver:
                     "Or for pnpm: sudo npm install -g pnpm"
                 )
             parts[0] = abs_path
-            return " ".join(parts)
+            return " ".join(quote_argument(part) for part in parts)
 
-        # Fallback: return original (systemd will fail, but error will be clearer)
+        # Installed later, or a path of the project: looked for when the unit starts.
         self.logger.warning(
             f"Could not find absolute path for '{executable}'. Service may fail to start."
         )
-        return command
+        return " ".join(quote_argument(part) for part in parts)

@@ -135,6 +135,14 @@ class TestWhatIsSent:
         }
         assert "queued the update of shop.example.com (job abc)" in out
 
+    def test_the_same_two_commits_pushed_twice_are_two_different_bodies(self, run) -> None:
+        """Back to a commit and forward again is two deployments, told apart by what is signed."""
+        sent, _, _, _ = run([f"{OLD} {NEW} refs/heads/main"] * 2)
+
+        bodies = [json.loads(body) for _, body in sent]
+        assert bodies[0].pop("delivery") != bodies[1].pop("delivery")
+        assert bodies[0] == bodies[1]
+
     def test_a_branch_that_is_new_lists_what_is_reachable_and_not_a_range(self, run) -> None:
         _, _, _, git = run([f"{ZERO} {NEW} refs/heads/main"])
         log = next(call for call in git.calls if call[0] == "log")

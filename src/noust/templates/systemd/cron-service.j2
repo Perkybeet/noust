@@ -36,7 +36,7 @@ EnvironmentFile=-{{ esc.path(file) }}
 {# exec_start is built by CronManager.build_exec_start from a shlex-parsed
    argv: bare tokens or double-quoted systemd tokens, '%' always doubled.
    There is no shell anywhere in this line. #}
-ExecStart={{ esc.line(exec_start) }}
+ExecStart={{ esc.exec(exec_start) }}
 {% if timeout | default("") %}
 {# A oneshot unit is "activating" while its command runs, which is the state
    TimeoutStartSec bounds; RuntimeMaxSec does not apply to this type. #}

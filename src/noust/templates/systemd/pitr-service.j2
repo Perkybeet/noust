@@ -7,4 +7,4 @@ Description=Noust point-in-time recovery upkeep for {{ esc.line(target) }}
 
 [Service]
 Type=oneshot
-ExecStart={{ esc.line(noust) }} db pitr run
+ExecStart={{ esc.exec(noust) }} db pitr run

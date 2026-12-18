@@ -8,4 +8,4 @@ Description=Noust sends again the backups that were not sent
 [Service]
 Type=oneshot
 {# --reason is what the ENS profile asks of every change, so the timer keeps running under it. #}
-ExecStart={{ esc.line(noust) }} backup resend --reason "Scheduled resend of backups that were not sent"
+ExecStart={{ esc.exec(noust) }} backup resend --reason "Scheduled resend of backups that were not sent"

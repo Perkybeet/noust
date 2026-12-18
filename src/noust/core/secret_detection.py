@@ -214,6 +214,24 @@ _VALUE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("api key", re.compile(r"\bsk-[A-Za-z0-9_\-]{32,}\b")),
 )
 
+#: The addresses that are a credential whole: whoever has the address of a Slack or a Discord webhook writes
+#: in the channel, with nothing else asked. Group 1 is whose it is, which stays; the rest of the path goes.
+#: A slash may come escaped, as it does inside JSON.
+_WEBHOOK_ADDRESSES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "slack webhook",
+        re.compile(
+            r"(?i)(\bhooks\.slack(?:-gov)?\.com(?::[0-9]+)?\\?/(?:services|workflows|triggers)\\?/)(?:[A-Za-z0-9_\-/%]|\\/){8,}"
+        ),
+    ),
+    (
+        "discord webhook",
+        re.compile(
+            r"(?i)(\bdiscord(?:app)?\.com(?::[0-9]+)?\\?/api\\?/(?:v[0-9]+\\?/)?webhooks\\?/)(?:[A-Za-z0-9_\-/%]|\\/){8,}"
+        ),
+    ),
+)
+
 
 #: A value random enough, or with no other explanation, that it is treated as
 #: a secret on its shape alone. Deliberately conservative: see
@@ -342,7 +360,7 @@ def _value_pattern_kind(value: str) -> str | None:
     Classify a value by its own shape, ignoring the variable's name.
 
     Checked in order from most to least specific: a private key block, each
-    vendor's token shape, a JWT, a URL with credentials, and finally a
+    vendor's token shape, a webhook's address, a JWT, a URL with credentials, and finally a
     generic high-entropy string.
 
     Args:
@@ -357,6 +375,9 @@ def _value_pattern_kind(value: str) -> str | None:
     if _PRIVATE_KEY_PEM.search(value):
         return "private key"
     for kind, pattern in _VALUE_PATTERNS:
+        if pattern.search(value):
+            return kind
+    for kind, pattern in _WEBHOOK_ADDRESSES:
         if pattern.search(value):
             return kind
     if _looks_like_jwt(value):
@@ -657,12 +678,13 @@ _PRIVATE_KEY_SHAPES: tuple[TextShape, ...] = (
 
 #: Every shape :func:`mask_secret_shapes` hides, in the order it applies them: the one list, in
 #: Python and in the console. A PEM private key block before its bare header; a vendor's token by
-#: its prefix; a JWT; then the value of an assignment (``password=``, ``Authorization:``) before the
+#: its prefix; the address of a webhook; a JWT; then the value of an assignment (``password=``, ``Authorization:``) before the
 #: bare ``Bearer`` rule, because an Authorization header keeps its scheme word and the bare rule
 #: would otherwise find "Bearer" itself a value to mask; and last the password of a URL.
 TEXT_SHAPES: tuple[TextShape, ...] = (
     *_PRIVATE_KEY_SHAPES,
     *(TextShape(kind, pattern) for kind, pattern in _VALUE_PATTERNS),
+    *(TextShape(kind, pattern, keep_head=True) for kind, pattern in _WEBHOOK_ADDRESSES),
     TextShape("jwt", _JWT_TEXT),
     TextShape("assigned secret", _ASSIGNED_SECRET, keep_head=True, of_value=False),
     TextShape("cookie", _COOKIE, keep_head=True, of_value=False),
@@ -707,7 +729,8 @@ def mask_secret_shapes(text: str, placeholder: str = REDACTED) -> str:
     a tool printed, a header a debug line echoed, a connection string. It
     recognises, in order, a PEM private key block, a vendor's token by its
     prefix (:data:`_VALUE_PATTERNS`: GitHub, GitLab, Slack, AWS, Stripe,
-    Google, SendGrid, Twilio, npm, Telegram and Noust's own), a JWT, a
+    Google, SendGrid, Twilio, npm, Telegram and Noust's own), the address of a Slack or Discord
+    webhook, a JWT, a
     ``Bearer`` credential, the user and the password of a web address, and the value of a
     ``password=``, ``"token": ...`` or ``Authorization:`` style assignment.
 

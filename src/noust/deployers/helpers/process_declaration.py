@@ -148,8 +148,8 @@ def declare_for_release(
     """
     if found.problem or (found.source == "Procfile" and not procfile_applies):
         # Not read, so not a reason to change what runs: the processes a previous
-        # deployment declared stay as they are.
-        return None
+        # deployment declared stay as they are, as long as a unit can still have them.
+        return _drop_refused(manager, domain, log) if releases_layout else None
     beside = [process.name for process in found if not process.started_by_noust]
     if not releases_layout:
         if beside:
@@ -176,6 +176,28 @@ def declare_for_release(
         )
     if declaration.removed:
         log.substep(f"The repository no longer declares: {', '.join(declaration.removed)}")
+    return None if declaration.empty else declaration
+
+
+def _drop_refused(manager: ProcessManager, domain: str, log: Logger) -> Declaration | None:
+    """
+    Stop, when the release holds, the declared processes whose command is refused now.
+
+    Args:
+        manager: The process manager of the application's store and services.
+        domain: The application.
+        log: Where it is said.
+
+    Returns:
+        What to commit or roll back; None when every process stays.
+    """
+    try:
+        declaration = manager.drop_refused(domain)
+    except NoustError as exc:
+        log.warning(f"The processes of the previous release were not looked at: {exc.message}")
+        return None
+    for name, reason in declaration.skipped:
+        log.warning(f"The {name} process of the previous release is stopped: {reason}")
     return None if declaration.empty else declaration
 
 
