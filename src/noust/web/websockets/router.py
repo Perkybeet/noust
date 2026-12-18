@@ -788,7 +788,9 @@ async def websocket_job(
     manager = get_job_manager()
     job = manager.get_job(job_id)
     scoped = _scoped(session)
-    if job and scoped is not None and not scoped.sees_domain(job.metadata.get("domain")):
+    # The job as the history holds it to the principal: an earlier application's on its name is not
+    # the one on it now (noust.core.app_history).
+    if job and scoped is not None and not scoped.sees_job(job_id, job.metadata.get("domain")):
         job = None
 
     if not job:

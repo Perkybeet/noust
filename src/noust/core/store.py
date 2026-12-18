@@ -37,6 +37,7 @@ from typing import Any, NoReturn, Optional, TypeVar
 from urllib.parse import quote
 
 from noust.core import (
+    app_history,
     app_source_reach,
     compose_acceptance,
     domain_certificates,
@@ -2131,7 +2132,7 @@ class NoustStore:
             return
         logger.warning("The store is at v18 without all of v18's tables; adding them")
         with self._ddl_transaction() as ddl:
-            schema_v18.apply_v18(ddl, _run_script)
+            app_history.with_marks(ddl, lambda: schema_v18.apply_v18(ddl, _run_script))
 
     def _create_fresh_schema(self) -> bool:
         """
@@ -2161,7 +2162,7 @@ class NoustStore:
             schema_v16.apply_v16(cursor, _run_script)
             roles_backfill.run_at_store(cursor, fresh=True)
             schema_v17.apply_v17(cursor, _run_script)
-            schema_v18.apply_v18(cursor, _run_script)
+            app_history.with_marks(cursor, lambda: schema_v18.apply_v18(cursor, _run_script))
             cursor.execute("INSERT INTO schema_version (version) VALUES (?)", (SCHEMA_VERSION,))
         return True
 
@@ -2460,17 +2461,12 @@ class NoustStore:
         roles_backfill.run_at_store(cursor)
 
     def _migrate_v16_to_v17(self, cursor: sqlite3.Cursor) -> None:
-        """
-        Add every table and column of 4.2 (schema v17).
-
-        Args:
-            cursor: Cursor the migration runs on.
-        """
+        """Add every table and column of 4.2 (schema v17) on the migration's cursor."""
         schema_v17.apply_v17(cursor, _run_script)
 
     def _migrate_v17_to_v18(self, cursor: sqlite3.Cursor) -> None:
         """Add every table and column of 4.3 (schema v18) on the migration's cursor."""
-        schema_v18.apply_v18(cursor, _run_script)
+        app_history.with_marks(cursor, lambda: schema_v18.apply_v18(cursor, _run_script))
 
     # =========================================================================
     # Application CRUD
@@ -2642,7 +2638,7 @@ class NoustStore:
 
     def delete_app(self, domain: str) -> bool:
         """
-        Delete an application and all related records.
+        Delete an application and its records; what its names keep is no longer the next one's.
 
         Args:
             domain: Application domain.
@@ -2651,6 +2647,7 @@ class NoustStore:
             True if deleted.
         """
         with self._transaction() as cursor:
+            app_history.retire(cursor, domain)
             cursor.execute("DELETE FROM apps WHERE domain = ?", (domain,))
             deleted = cursor.rowcount > 0
             # Keyed by domain, not by row: the next application on the name inherits none of it.

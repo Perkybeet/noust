@@ -564,6 +564,23 @@ CREATE TABLE IF NOT EXISTS app_team_sources (
 SOURCE_REACH_COLUMNS: list[Column] = []
 
 
+# Whose a row of history is once its name has had another application (``noust.core.app_history``,
+# the only writer): one row per deployment or job written under a name whose application was then
+# deleted, with that application (0 for an earlier one nobody recorded). A row of history with no
+# mark is of the application that holds its name. A table of its own, not columns of ``deployments``
+# and ``jobs``: the records of 4.3.0 are built from every column, and a server put back on 4.3.0
+# must still read its history.
+HISTORY_SQL = """
+CREATE TABLE IF NOT EXISTS retired_history (
+    row_table TEXT NOT NULL CHECK (row_table IN ('deployments', 'jobs')),
+    row_id TEXT NOT NULL,
+    app_id INTEGER NOT NULL,
+    PRIMARY KEY (row_table, row_id)
+);
+"""
+HISTORY_COLUMNS: list[Column] = []
+
+
 def _fragments() -> list[str]:
     return [
         DEPLOYS_SQL,
@@ -582,6 +599,7 @@ def _fragments() -> list[str]:
         LANGUAGE_SQL,
         COMPOSE_SQL,
         SOURCE_REACH_SQL,
+        HISTORY_SQL,
     ]
 
 
@@ -603,6 +621,7 @@ def _columns() -> list[Column]:
         *LANGUAGE_COLUMNS,
         *COMPOSE_COLUMNS,
         *SOURCE_REACH_COLUMNS,
+        *HISTORY_COLUMNS,
     ]
 
 

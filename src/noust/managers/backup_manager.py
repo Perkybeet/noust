@@ -333,6 +333,9 @@ class BackupMetadata:
     #: :func:`server_id` of the server that took the backup; None for one
     #: taken before 2.2, which remote retention therefore never deletes.
     origin: str | None = None
+    #: The application's id on the server ``origin`` names (never repeated there), so one made later
+    #: with the same domain is not taken for it. None for a backup whose sidecar does not say.
+    app_id: int | None = None
     #: HMAC-SHA256 of the sidecar under this server's key (ENS G12), and
     #: which key: see :func:`sign_sidecar`. None for a backup from before 3.1.
     mac: str | None = None
@@ -369,6 +372,7 @@ class BackupMetadata:
             "last_verified_at": self.last_verified_at,
             "verified_ok": self.verified_ok,
             "origin": self.origin,
+            "app_id": self.app_id,
             "mac": self.mac,
             "mac_key_id": self.mac_key_id,
         }
@@ -408,6 +412,7 @@ class BackupMetadata:
             last_verified_at=data.get("last_verified_at"),
             verified_ok=data.get("verified_ok"),
             origin=data.get("origin"),
+            app_id=data["app_id"] if isinstance(data.get("app_id"), int) else None,
             mac=data.get("mac"),
             mac_key_id=data.get("mac_key_id"),
         )
@@ -1618,6 +1623,7 @@ class BackupManager:
             checksum=checksum,
             tags=tags or [],
             origin=server_id(),
+            app_id=getattr(_row_of(domain), "id", None),
         )
 
         try:
@@ -1728,15 +1734,7 @@ class BackupManager:
         return json.dumps(data, indent=2)
 
     def _read_metadata_file(self, path: Path) -> BackupMetadata | None:
-        """
-        Read one metadata sidecar.
-
-        Args:
-            path: The ``.json`` file to read.
-
-        Returns:
-            The metadata, or None when the file is unreadable or malformed.
-        """
+        """Read one ``.json`` sidecar: its metadata, or None when unreadable or malformed."""
         try:
             return BackupMetadata.from_dict(json.loads(path.read_text()))
         except (OSError, ValueError, KeyError, TypeError) as exc:

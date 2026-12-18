@@ -455,6 +455,15 @@ applications you see.
 A table another area adds for something an application or a database owns has to say how the scope
 reaches it: `tests/test_scope_architecture.py` fails until it does.
 
+A domain is not an application. When one is deleted, its backups, its deployments and its jobs stay,
+to read and to restore it from, and its name is free. The next application made on that name, by any
+team, is another one: its rollback points, drills, deployments and jobs are its own, and what the one
+before left is read only by a principal that sees every team (`GET /api/backups`, the history unfiltered)
+and restored by the server's administrator into the application they name (`noust backup restore ID
+--target-domain DOMAIN`). A backup says which application it was taken of; one that does not (an
+older one) or that another server took counts as the application's when it was taken after the
+application was made. A team still reads the failed first deployments it queued, whatever became of their name.
+
 ## Where a team's code comes from
 
 A source a team's member chooses (creating an application, changing its source) is fetched from public

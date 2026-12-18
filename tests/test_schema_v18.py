@@ -44,6 +44,7 @@ AREAS = [
     "LANGUAGE",
     "COMPOSE",
     "SOURCE_REACH",
+    "HISTORY",
 ]
 
 

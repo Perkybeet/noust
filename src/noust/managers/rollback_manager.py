@@ -28,7 +28,7 @@ from noust.core.utils import domain_to_app_name
 from noust.deployers.recorder import CapturingLogger, DeploymentRecorder
 from noust.managers.app_identity import ensure_service_account
 from noust.managers.backup_manager import BackupManager, BackupMetadata, _deployed_at, _row_of
-from noust.managers.backup_ownership import backup_of
+from noust.managers.backup_ownership import backup_of, backups_of
 from noust.managers.service_manager import ServiceManager
 
 
@@ -234,7 +234,7 @@ class RollbackManager:
         """
         if backup_id:
             return backup_of(self.backup_manager, domain, backup_id)
-        all_backups = self.backup_manager.list_backups(domain=domain)
+        all_backups = backups_of(self.backup_manager, domain)
         for backup in all_backups:
             # Skip auto-generated safety backups.
             if "auto" not in backup.tags and "pre-deploy" not in backup.tags:
@@ -587,6 +587,6 @@ class RollbackManager:
             domain: Domain name.
 
         Returns:
-            The available backups, newest first.
+            The available backups of the application on the domain now, newest first.
         """
-        return self.backup_manager.list_backups(domain=domain)
+        return backups_of(self.backup_manager, domain)
