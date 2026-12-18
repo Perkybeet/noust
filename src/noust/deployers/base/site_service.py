@@ -42,6 +42,7 @@ from noust.deployers.helpers.unit_launch import (
 from noust.managers.apache_manager import ApacheManager
 from noust.managers.nginx_manager import NginxManager
 from noust.managers.service_manager import ResourceLimits
+from noust.managers.siteconf.links import usable_tree
 from noust.validators.environment import validate_environment, validate_unit_value
 
 
@@ -84,6 +85,9 @@ class SiteServiceMixin(BuildMixin):
         context = self.get_template_context()
         # Override SSL setting based on parameter
         context["ssl"] = with_ssl
+        # The application's directory, not the release it serves: the web server checks every
+        # link from there down, ``current`` and a release's ``public`` included.
+        context["app_tree"] = usable_tree(str(self.app_path))
 
         template = (
             self.get_nginx_template() if self.webserver == "nginx" else self.get_apache_template()

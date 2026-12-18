@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from noust.core.appdir.layout import app_root
 from noust.core.exceptions import NoustError, ValidationError
 from noust.core.notification_state import NotificationState
 from noust.core.server_text import ServerText, say
@@ -43,6 +44,7 @@ from noust.managers.apache_manager import ApacheManager
 from noust.managers.nginx_manager import NginxManager
 from noust.managers.server_provision import ServerProvisioner
 from noust.managers.site_policy import AUTH_DIR_NAME
+from noust.managers.siteconf.links import bind_links
 from noust.managers.siteconf.translate import Finding, Translation, kind_of, translate
 from noust.managers.webserver import HASH_ANCHOR_SITE, INTERNAL_SITES, WebServerManager
 
@@ -391,6 +393,9 @@ class _Planner:
             http2_directive=target.http2_as_directive(),
         )
         body = self._repointed(translation.text) if translation.text else ""
+        if body and app is not None:
+            # What a template says for the application's directory: links are checked from there.
+            body = bind_links(body, kind_of(self.target), str(app_root(app)))
         return self._plan(
             domain,
             kind,

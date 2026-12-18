@@ -61,7 +61,7 @@ server {
     # the next request without nginx being reloaded. A link under it is followed only to what
     # the link's owner owns: another application's files are not served through one.
     root {{ document_root }};
-    disable_symlinks if_not_owner from=$document_root;
+    disable_symlinks if_not_owner from={{ app_tree or '$document_root' }};
     index index.php index.html;
 
     # Uploads (WordPress media, CMS attachments) are held in PHP too.

@@ -60,7 +60,7 @@ server {
     # application's account writes this tree, and a link there to another application's files
     # (or to the system's) must not serve them.
     root {{ static_dir | default(app_path) }};
-    disable_symlinks if_not_owner from=$document_root;
+    disable_symlinks if_not_owner from={{ app_tree or '$document_root' }};
     index index.html index.htm;
 
     # Logging
