@@ -713,6 +713,7 @@ python scripts/generate_command_summaries.py  # regenerate cli/command_summaries
 python scripts/compose_spec_keys.py --check  # the guard of Compose files has decided about every key of the specification (reads it from the network; run it before a release, and without --check after classifying a new key in compose_keys.py)
 python scripts/generate_secret_shapes.py  # regenerate panel/src/api/secretShapes.gen.ts after changing a shape of core/secret_detection.py (the console masks its report with the same shapes; a test fails until you have)
 python scripts/generate_packaged_docs.py  # regenerate src/noust/docs after editing a page of docs/ or docs/site.yaml (the package carries a copy for the assistant; a test fails until you have)
+python scripts/generate_central_image_lock.py  # rewrite packaging/container/requirements.txt, the hashed list the central's image installs from, after changing a dependency or the image's Python (uv and the network; a test fails until you have)
 ```
 
 The integration harness deploys for real (nginx, systemd, Docker, a database) inside one privileged
