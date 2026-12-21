@@ -17,8 +17,109 @@ Changes since Noust 4.3.0. What to do before updating is in [UPGRADING-4.4.md](U
   (`--token-file FILE` or `NOUST_TOKEN_FILE` chooses another place, with or without `--json`).
   [UPGRADING-4.4.md](UPGRADING-4.4.md#the-access-key-under-json) says what to change in a
   template that read the key from the log.
+- **This is a security release** ([below](#security)). Some of its corrections change what a role, a token, a
+  scheduled task or a restore could do:
+  [UPGRADING-4.4.md](UPGRADING-4.4.md#what-the-security-corrections-ask-of-you) says, by who you are, what to look at.
 - **On Debian 12 and Ubuntu 22.04 the console runs after an install from the package** (item 206).
   [Below](#the-console-on-debian-12-and-ubuntu-2204).
+
+## Security
+
+Before this release the whole of Noust was read against what [SECURITY-MODEL.md](SECURITY-MODEL.md) promises:
+who may do what, on a server and through a central, what runs as root, where data goes, and how a release is
+made. What did not hold is corrected here, each point with a test that fails without it. Most of it affects a
+server where **more than one person has an account, teams are used, or an application is not trusted with the
+server**; on a server used by one person who trusts what it deploys, the points about what runs as root and
+about copies still apply. 4.3.0 is affected, and so are earlier releases that have the function a point
+names. Update, read
+[what you will have to decide](UPGRADING-4.4.md#what-the-security-corrections-ask-of-you), and run
+`noust health`.
+
+**Who may do what**
+
+- What a person may change of the server itself is read from their role on the server, never from a role in a
+  team, on the server and through a central. Every permission a request needs is checked where the application,
+  database or server it names lives: log streams, terminals, deploy freezes, first deployments, jobs and the
+  copies a central gives back included.
+- Through a central, a team's people read what is their team's and no longer the server's own databases, jobs
+  and sites. What is of no team is the server's.
+- An application made on a name another one left behind no longer inherits its backups, deployments or jobs. A
+  team goes on reading its own, and what the earlier application left is the server administrator's.
+- A database account is given to an application only by somebody who may read the secrets of everything it
+  opens, and a database that exists already only to the application it belongs to, on every engine. What
+  `connect` says of an account is about the accounts of that database.
+- A team publishes DNS records and orders certificates only for the names of its applications, takes no name
+  under another team's application, and points a site, a prefix or an alias only at ports its applications
+  answer on. A route of `noust.nginx.yaml` and a health check go only to a port of their own application.
+- A new application cannot take the name of a unit of Noust or of the system.
+- Deleting an application with its databases needs `databases.manage`. Importing or restoring a database waits
+  for a second person where approvals are on, and as the superuser it is root-equivalent.
+
+**Signing in, accounts and tokens**
+
+- Changing what a sign-in source is believed by (a SAML certificate, a directory's address, an OpenID Connect
+  issuer, a SCIM token) waits for a second person where approvals are on.
+- A SCIM source switches back on only the accounts it switched off, and attaches by e-mail only accounts it
+  could have created.
+- Recovering an account with an invitation ends its sessions, API tokens and passkeys, and says so before.
+- An API token changes or revokes only itself unless it holds `accounts.manage`, and never widens the networks
+  it is accepted from. One issued with another token keeps that token's networks and expires no later.
+- Reading what a terminal session printed takes `secrets.reveal` besides `audit.read`, and the server's own
+  shell hides the secrets of every application.
+
+**The console, its webhooks and a central**
+
+- The console decides who is calling in one place, and believes a forwarding header only from a proxy that was
+  declared.
+- Deploy and registry webhooks check the signature before anything else, and a signed delivery is honoured
+  once.
+- A central stops asking a server only when the server's own fleet admission refuses its token, and no longer
+  passes SCIM calls on. A server no longer counts a console credential sent to SCIM as a guess, which could
+  lock a central out for a while.
+- The assistant asks before it looks up a name that only a log or another outside text gave it. The webhook
+  addresses of Slack and Discord are masked as the credentials they are.
+- The log of the console in the background is never written through a link, and `/var/log/noust` is root's.
+
+**What runs as root**
+
+- Nothing that loads an application's variables runs as root, a scheduled task that runs as root included. Two
+  builds at once no longer see each other's environment.
+- An application's `.env` is loaded through a copy read as the account that owns its directory, so a link in
+  its place loads nothing its owner could not read.
+- The sites Noust writes follow a link under an application's directory only to what the link's owner owns.
+  The update brings the sites there are up to date; `noust health` names those you wrote yourself that lack
+  the rule.
+- A Compose stack starts from the model its check judged, kept outside its tree, so a container that writes the
+  stack's files cannot change what starts. Stopping one does not read its tree either, mounts inside mounts are
+  judged where they lead, and a preview's mounts are those Compose resolves with the preview's variables.
+- On a server that gives builds no user namespace of their own, builds of different applications run one at a
+  time, and `noust health` says so.
+
+**Copies and databases**
+
+- A copy Noust took of a PostgreSQL database is loaded by the database's owner and not by the superuser, on
+  every way back there is. A MySQL dump that the client and the server would read as different statements is
+  refused.
+- A read in the database console stays a read to its end: PostgreSQL rolls it back, and MySQL and MariaDB
+  receive it as one prepared statement.
+- Restoring an archive stops before the filesystem fills, and a MongoDB dump is unpacked without owners, setuid
+  bits or links that leave it.
+- The deployments that changed a database's schema are kept by every prune, so going back always asks. The
+  copies a central holds of Noust itself, and of what is of no application, are the server's.
+
+**What leaves the server**
+
+- A source somebody of a team chooses is fetched from public addresses only. Who administers the server still
+  deploys from a code host on its own network; this machine and the metadata address of a cloud need
+  `security.allow_private_hosts` for everybody.
+- The server's GitHub App, a central's leased token and its GitLab connection sign only for repositories an
+  administrator chose.
+- A request to an address somebody typed connects to the addresses that were checked.
+- An uploaded certificate, and the application a push key serves, are named only to who may see them.
+- A plan and `--dry-run` send no request that changes something outside the server (a notice, a code host, a DNS
+  or cloud provider, a node, another Noust) and say what a real run would have sent. Asking for the plan of an
+  update no longer leaves a GitLab connection unable to sign in.
+- A value built from a shared variable that is a secret is treated as a secret.
 
 ## The start of a Compose stack
 

@@ -5,7 +5,9 @@ first. The whole list of changes is in [CHANGELOG-4.4.md](CHANGELOG-4.4.md).
 
 The short version: 4.4 does not touch what serves your applications. No site, application or Compose stack is
 restarted or recreated by the update. The units of the Compose stacks may be written once more
-(a `daemon-reload` and nothing else), and `noust health` says more about how they start.
+(a `daemon-reload` and nothing else), and `noust health` says more about how they start. It is a security release:
+[what its corrections ask of you](#what-the-security-corrections-ask-of-you) goes by who you are, and most servers
+need nothing.
 
 ## What you will notice
 
@@ -68,6 +70,75 @@ Three more things, outside the stacks:
 Check: run `noust setup compose-gate`, then `noust health`. Every stack is under the check
 (`grep -c "app compose gate" /etc/systemd/system/<app>.service` says 2) or named, with the reason, in
 `Compose stacks`.
+
+## What the security corrections ask of you
+
+4.4 corrects permissions, what runs as root and how copies are loaded
+([Security](CHANGELOG-4.4.md#security)). Most servers need nothing. Read the group that is yours.
+
+**With a central.** Update the central first, then its servers. Until a server is updated, a team's
+administrator is refused, through the central, the calls that can change the server itself (`node_too_old`), and
+a team sees the copies of its databases as the server's; the central's administrators notice nothing. A server
+the central already shows as refused stays so until `noust node test <server>`.
+
+**With teams or several accounts.**
+
+- An account that changed the server through a role in a team needs a role on the server.
+- Replacing a DNS record Noust did not make, pointing a name elsewhere, a certificate webroot of your own and a
+  port none of your applications answers on need `server.manage` or `apps.manage` on the server.
+- A custom role that deletes applications with their databases needs `databases.manage` as well; one that loads
+  dumps as the superuser needs `root_equivalent`; one that reads terminal recordings needs `secrets.reveal`
+  besides `audit.read`. Recordings made before keep what they captured, in clear.
+- A team that deployed from a private repository through the server's GitHub App or GitLab connection asks an
+  administrator to save the source again (`noust app source change DOMAIN SOURCE`), or gives the application a
+  deploy key or a token of its own.
+- What an earlier application left under a name that is used again is seen and restored only by the server's
+  administrator (`--target-domain`).
+
+**With SAML, OpenID Connect, LDAP or SCIM.** A SCIM source with link-by-email and `viewer` as its default role no
+longer adopts operator or admin accounts: raise its default role or its group mapping, or link them by hand.
+
+**With scripts.** One that rotates other tokens with an API token needs `accounts.manage`. One that signs the
+same webhook body every time adds something that changes, such as a date. `--json --dry-run` on a command sent to
+another server no longer asks for `--yes` and prints `{dry_run, sent, said, plan}`; a 4.3 client given
+`--dry-run` still sends the call, so upgrade the client.
+
+**With a proxy of your own on the same machine in front of the console.** Declare it before you update,
+`noust web enable --trusted-proxy 127.0.0.1`: otherwise everyone is seen as 127.0.0.1 and `--allow-ip` closes them
+out. `FORWARDED_ALLOW_IPS` is no longer read. A console published with `noust console expose` needs nothing. If
+`web.log` is a link you made, replace it with a file: the console does not start in the background over a link.
+
+**Applications.**
+
+- The update writes the units again (`noust setup units`) and restarts nothing; an application loads its `.env`
+  through a copy from its next start. `noust health` and `noust setup units` name a `.env` that cannot be loaded
+  this way, whose application will not start until it is put right.
+- A scheduled task of an application that runs as root no longer loads the application's `.env`, variables or
+  tools, which are files the application writes itself. `noust health` names such tasks: edit and save each one
+  again, or run it as the application's account if it needs them.
+- A site you wrote yourself needs `disable_symlinks if_not_owner from=<app directory>;` (nginx): `noust health`
+  prints the line.
+- An application deployed by `git push`: run `noust push refresh DOMAIN` once.
+- A new application whose source is on this machine (a Gitea on loopback) needs
+  `noust config set security.allow_private_hosts <host> --list`. Applications already deployed go on updating.
+- A route of `noust.nginx.yaml` to a port of something else is given by who runs the server:
+  `noust app policy route add DOMAIN PATH --proxy-port PORT`.
+
+**Compose stacks.** The first start of a stack from its judged model recreates containers with Docker Compose
+2.0.1 (every service) and 2.17.3 (services with an `env_file`); with 2.40.3 and 5.8.1 it recreates nothing. The
+update names the stacks this affects: run `noust restart DOMAIN` in a quiet window to choose the moment. A stack
+stopped by its project's name (its model has a `provider`) does not run its `pre_stop` hooks.
+
+**Restoring.**
+
+- A restore needs the archive's size plus a margin free (a twentieth of the filesystem, at most 1 GiB), and a
+  database a few times its archive's size.
+- A PostgreSQL copy that uses an extension the server lacks, or holds what only a superuser creates (event
+  triggers, foreign data wrappers), is refused before anything is dropped, saying why;
+  `noust db restore --as-superuser` stays for files you trust. Privileges on the server's own objects are no
+  longer put back and are named, and objects of other owners go to the database's owner.
+- A MySQL dump with an object created under `ANSI_QUOTES` whose quoted name ends in a backslash is refused:
+  recreate the object and take the dump again. `SHOW WARNINGS` is no longer accepted in the console on MySQL.
 
 ## Compose stacks Noust could not take over
 
@@ -147,6 +218,10 @@ named: its certbot (1.21) could not renew them with the setting in place. A cert
 snap, lifts that ([domains.md](domains.md#a-long-domain-name)).
 
 ## Rolling back
+
+**Run `noust setup units --remove` before you install 4.3.x again.** It gives the units back the way 4.3 writes
+them: an application then loads its `.env` directly, and its site follows links as it did. 4.3 brings back what the
+[security corrections](CHANGELOG-4.4.md#security) close, so make it a short stay.
 
 Going back to 4.3.0 needs nothing from the console's copy of its web packages: 4.3 does not read it, and it is
 a directory under `/opt/noust` that `rm -rf /opt/noust/web-env` removes. Going back to 4.3.0 needs nothing from the
