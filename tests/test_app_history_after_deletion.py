@@ -183,6 +183,21 @@ class TestTheHistoryOfAnEarlierApplicationOnTheName:
         everything = ScopedStore(Scope.everything(), world.store)
         assert everything.get_latest_deployments([NAME]) != {}
 
+    def test_a_principal_of_every_team_without_the_servers_rows_reads_none_of_it(
+        self, world: World, tmp_path: Path
+    ) -> None:
+        # A person of a team speaking through a central: every team's, not the server's. What an
+        # application that went left behind is no team's any more, so it is the server's.
+        earlier = world.deployments[NAME]
+        recreate(world, tmp_path)
+        central = ScopedStore(Scope(sees_all=True, server_rows=False), world.store)
+
+        assert earlier not in [d.id for d in central.list_deployments(domain=NAME)]
+        assert central.get_job("job-shop") is None
+        assert [j.id for j in central.list_jobs(domain=NAME)] == []
+        everything = ScopedStore(Scope.everything(), world.store)
+        assert everything.get_job("job-shop") is not None
+
 
 def copy_of(
     folder: Path, domain: str, backup_id: str, created_at: str, **fields: Any

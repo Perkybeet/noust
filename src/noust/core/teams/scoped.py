@@ -509,8 +509,9 @@ class ScopedStore:
             deployment queued for a visible project, which are its team's whatever became of it.
         """
         if self.scope.sees_all:
-            # Every team's but not the server's: a row that names no application is the server's.
-            return "domain IS NOT NULL AND domain != ''", []
+            # Every team's but not the server's: a row that names no application is the server's,
+            # and so is what an application that went left behind, which is no team's any more.
+            return f"domain IS NOT NULL AND domain != '' AND {app_history.unmarked(table)}", []
         domains, params = self._domains_clause()
         owner, owner_params = self._clause()
         job = "job_id" if table == "deployments" else "id"
@@ -552,12 +553,12 @@ class ScopedStore:
 
         Returns:
             The records. A deleted application's history outlives it and
-            belongs to no project, so only a principal that sees everything
-            reads it, also once another application has its name.
+            belongs to no project, so only a principal that sees everything,
+            the server's rows too, reads it, also once another application has its name.
         """
         from noust.core.store import DeploymentRecord
 
-        if self.scope.sees_all:
+        if not self.scope.restricted:
             return self.store.list_deployments(domain=domain, limit=limit)
         where, params = self._history_clause("deployments")
         if domain:
@@ -654,7 +655,7 @@ class ScopedStore:
         Returns:
             The newest deployment of each visible one that is of the application on it now.
         """
-        if self.scope.sees_all:
+        if not self.scope.restricted:
             return self.store.get_latest_deployments(domains)
         visible = [d for d in domains if self.sees_domain(d)]
         latest = {}
