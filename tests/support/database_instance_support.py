@@ -78,6 +78,8 @@ class DockerHost(FakeRunner):
         self.fail: dict[tuple[str, ...], str] = {}
         self.enabled: set[str] = set()
         self.started: list[str] = []
+        #: What ``pg_restore -f -`` writes: the SQL an archive holds, never the archive itself.
+        self.rendered = "--\n-- PostgreSQL database dump\n--\n\nSET statement_timeout = 0;\n"
         self.log = "database system is ready to accept connections\n"
 
     # ------------------------------------------------------------- helpers
@@ -171,6 +173,18 @@ class DockerHost(FakeRunner):
         return scripted.pop(0) if len(scripted) > 1 else scripted[0]
 
     # ----------------------------------------------------------- the runner
+
+    def capture_to_file(  # type: ignore[override]
+        self, argv: Sequence[str], destination: Path, **kwargs: Any
+    ) -> CommandResult:
+        result = super().capture_to_file(argv, destination, **kwargs)
+        command = [str(part) for part in argv]
+        if result.success and "pg_restore" in command:
+            rest = command[command.index("pg_restore") :]
+            if "-f" in rest and rest[rest.index("-f") + 1 :][:1] == ["-"]:
+                # pg_restore renders an archive to SQL: what a script of a dump scripted is not.
+                destination.write_text(self.rendered)
+        return result
 
     def run(self, argv: Sequence[str], **kwargs: Any) -> CommandResult:  # type: ignore[override]
         result = super().run(argv, **kwargs)
