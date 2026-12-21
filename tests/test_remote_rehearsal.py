@@ -21,8 +21,8 @@ from noust.client.errors import RemoteRehearsal
 from noust.core.fs import DryRunFileSystem, set_fs
 from noust.core.plans.registry import PLANNED, plan_for_call
 from noust.core.rehearsal_egress import reading
+from tests.support.cli_remote import URL, home, run, token_file, wire  # noqa: F401  (fixtures)
 from tests.support.client_support import Answer, Wire
-from tests.test_cli_remote import URL, home, run, token_file, wire  # noqa: F401  (fixtures)
 
 PLAN = {
     "operation": "app.update",
