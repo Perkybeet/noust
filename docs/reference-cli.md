@@ -15707,7 +15707,7 @@ noust setup [OPTIONS] COMMAND [ARGS]...
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
 
-Subcommands: [`completions`](#noust-setup-completions), [`compose-gate`](#noust-setup-compose-gate), [`doctor`](#noust-setup-doctor), [`init`](#noust-setup-init), [`move-store`](#noust-setup-move-store), [`permissions`](#noust-setup-permissions), [`railpack`](#noust-setup-railpack), [`rename`](#noust-setup-rename), [`retire-links`](#noust-setup-retire-links), [`ssh`](#noust-setup-ssh)
+Subcommands: [`completions`](#noust-setup-completions), [`compose-gate`](#noust-setup-compose-gate), [`doctor`](#noust-setup-doctor), [`init`](#noust-setup-init), [`move-store`](#noust-setup-move-store), [`permissions`](#noust-setup-permissions), [`railpack`](#noust-setup-railpack), [`rename`](#noust-setup-rename), [`retire-links`](#noust-setup-retire-links), [`ssh`](#noust-setup-ssh), [`units`](#noust-setup-units)
 
 ### noust setup completions
 
@@ -15866,6 +15866,22 @@ noust setup ssh [OPTIONS]
 | `-t`, `--type` | Algorithm to generate the key with. | `ed25519` |
 | `-T`, `--test` | Try to connect to a Git host. |  |
 | `-S`, `--show` | Print the public key to add to your Git host. |  |
+| `-v`, `--verbose` | Show the detail of each step. |  |
+| `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
+| `--no-color` | Never emit colour. |  |
+| `--reason` | Why this change is made (a change reference, a ticket). Recorded with the command in the audit log; required only where the control change_reasons is on, because a framework you turned on asks for it or security.change_reasons is set. |  |
+
+### noust setup units
+
+Write again, without starting or stopping anything, what an earlier version left in its units.
+
+```bash
+noust setup units [OPTIONS]
+```
+
+| Option | What it does | Default |
+|---|---|---|
+| `--remove` | Load each application's .env directly again and check a site's links from the directory it serves down (before going back to a version before 4.4). |  |
 | `-v`, `--verbose` | Show the detail of each step. |  |
 | `--dry-run` | Rehearse without changing anything. Read-only checks still run. |  |
 | `--no-color` | Never emit colour. |  |
