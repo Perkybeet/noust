@@ -432,8 +432,10 @@ def make_sandbox_filesystem(sandbox: Sandbox) -> Any:
             if self._inside("chown", path) and os.path.lexists(path):
                 super().chmod(path, mode, follow_symlinks=False)
 
-        def symlink(self, target: Path, link: Path) -> None:
+        def symlink(
+            self, target: Path, link: Path, *, owner: tuple[int, int] | None = None
+        ) -> None:
             if self._inside("symlink", link):
-                super().symlink(target, link)
+                super().symlink(target, link, owner=owner)
 
     return SandboxFileSystem()
