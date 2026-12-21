@@ -84,14 +84,17 @@ async function open(page: Page, link: { name: string; href: string }, within: Lo
 async function openArea(page: Page, area: { name: string; href: string }): Promise<boolean> {
   await bar(page).locator(`a[href="${area.href}"]`).first().click();
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  // Either answer has arrived: until then the heading on screen is the page before's, and neither is there yet.
+  const kind = areaOf(area.href.split("?")[0] ?? "")?.id ?? "";
+  const itsColumn = page.locator(`aside[data-frame="column"][data-column="${kind}"]`);
+  await expect(explanation(page).or(itsColumn).first(), `neither the column of ${area.name} nor why it is not here arrived`).toBeAttached();
   await settle(page);
   if ((await explanation(page).count()) > 0) {
     await expectExplains(page, area, REFUSAL);
     return true;
   }
   await expect(page.getByText(REFUSAL), `${area.name} (${area.href}) ends in a refusal`).toHaveCount(0);
-  const kind = areaOf(area.href.split("?")[0] ?? "")?.id;
-  await expect(page.locator('aside[data-frame="column"]'), `the column of ${area.name} did not arrive`).toHaveAttribute("data-column", kind ?? "");
+  await expect(itsColumn, `the column of ${area.name} did not arrive`).toBeVisible();
   return false;
 }
 

@@ -285,13 +285,11 @@ class TestTheContainerImage:
             for command in line.split("&&")
             if "pip install" in command
         ]
-        # pip itself is brought up to date first (a fix it carries is published after the base
-        # image); everything else that goes in is the release's own wheel.
-        noust = [command for command in installs if "--upgrade pip" not in command]
+        # What comes from PyPI is the list of versions and hashes (tests/test_central_image.py);
+        # everything else that goes in is the release's own wheel, which looks for nothing more.
+        noust = [command for command in installs if "--require-hashes" not in command]
         assert noust, "the Dockerfile installs nothing"
-        assert all(
-            command.endswith("--upgrade pip") for command in installs if command not in noust
-        )
+        assert all("--no-deps" in command for command in noust)
         assert all("/tmp/noust-${NOUST_VERSION}-py3-none-any.whl" in command for command in noust)
 
     def test_it_does_not_carry_pip_once_the_wheel_is_installed(self):
