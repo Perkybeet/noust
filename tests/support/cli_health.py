@@ -184,6 +184,8 @@ def server(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any:
     # The hardening checks have their own tests (test_server_security_checks.py);
     # here they must not probe the machine running the suite.
     monkeypatch.setattr(health_module, "run_checks", lambda **_kw: None)
+    # Nor read a report an earlier test of the same process left in the checks' memory.
+    monkeypatch.setattr(health_module, "cached_report", lambda: None)
     # How certbot renews has its own tests (test_cert_renewal.py); the machine running the suite
     # must not be asked about its timer.
     monkeypatch.setattr(health_module, "read_renewal", lambda runner: RenewalStatus())
