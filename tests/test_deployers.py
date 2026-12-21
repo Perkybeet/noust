@@ -1564,8 +1564,9 @@ PATH_MUTATORS = frozenset(
     }
 )
 
-#: Expressions that *are* the seam, so a mutating name on them is the point.
-SEAM_RECEIVERS = frozenset({"self.fs", "fs", "filesystem", "self._fs"})
+#: Expressions that *are* the seam, so a mutating name on them is the point. A helper that is
+#: handed the deployer writes through the deployer's own seam.
+SEAM_RECEIVERS = frozenset({"self.fs", "fs", "filesystem", "self._fs", "deployer.fs"})
 
 #: Modules owned by another part of this refactor, checked by its own tests.
 NOT_SCANNED = frozenset({"env_manager.py"})
