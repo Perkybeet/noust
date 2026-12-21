@@ -28,6 +28,7 @@ from noust.core.store import App, AppStatus, MonorepoWorkspace, NoustStore
 from noust.deployers.auto import AutoDeployer
 from noust.deployers.container import ContainerDeployer
 from noust.deployers.docker_compose import DockerComposeDeployer, compose_project_name
+from noust.deployers.helpers import compose_model
 from noust.deployers.interface import AppDeployer, UpdateResult
 from noust.deployers.monorepo import MonorepoDeployer
 from noust.deployers.nextjs import NextJSDeployer
@@ -1480,13 +1481,19 @@ def test_docker_compose_update_rebuilds_and_recreates(
         "Recreating containers",
     ]
     assert runner.calls_to("git") == []
+    # The containers are recreated from the model the stack's judgement kept, not from its file.
+    project = compose_project_name(app_path, deployer.compose_path)
     assert runner.ran(
         "docker",
         "compose",
         "-p",
-        compose_project_name(app_path, deployer.compose_path),
+        project,
         "-f",
-        str(app_path / "docker-compose.yml"),
+        str(compose_model.model_path(project)),
+        "--project-directory",
+        str(app_path),
+        "--env-file",
+        str(compose_model.env_path(project)),
         "up",
         "-d",
         "--remove-orphans",

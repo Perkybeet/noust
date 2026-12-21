@@ -25,6 +25,7 @@ from typing import Any
 
 import pytest
 
+from noust.core.compose_yaml import load_compose
 from noust.core.exceptions import DeploymentError, DockerError, NoustError
 from noust.core.runner import CommandResult, FakeRunner
 from noust.core.store import App, NoustStore, Service
@@ -36,6 +37,7 @@ from noust.deployers.docker_compose import (
 )
 from noust.deployers.interface import UpdateResult
 from noust.deployers.monorepo import MonorepoDeployer
+from tests.support.compose_model import resolve_like_compose, resolving
 
 DOMAIN = "stack.example.com"
 PREVIOUS = "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b"
@@ -155,6 +157,11 @@ class Stack(FakeRunner):
     def _lookup(self, argv: Any, user: str | None = None, env: Any = None) -> CommandResult:
         result = super()._lookup(argv, user, env)
         args = result.argv
+        if args[:2] == ("docker", "compose") and "config" in args and "-f" in args:
+            # The stack starts from the model Compose resolves its file to.
+            compose = Path(args[args.index("-f") + 1])
+            model = resolve_like_compose(load_compose(compose.read_text()), compose.parent, {})
+            return resolving(result, model)
 
         def answer(stdout: str = "", stderr: str = "", code: int = 0) -> CommandResult:
             return replace(result, stdout=stdout, stderr=stderr, exit_code=code)
