@@ -2447,8 +2447,9 @@ def create_api_token(
 
     A person's token belongs to them and acts with at most their role, checked
     on every use. One issued with a token belongs to that token's owner and
-    holds no more than the token it was issued with. The master token's belongs
-    to nobody until the first admin account adopts it.
+    holds no more than the token it was issued with: no more permissions, no
+    network that one is not accepted from, and no later expiry. The master
+    token's belongs to nobody until the first admin account adopts it.
 
     Args:
         request: The incoming request.
@@ -2493,6 +2494,7 @@ def create_api_token(
         bound=bound,
         # Never None here: a route that left the issuer out would be asking as root.
         issuer_permissions=frozenset(session.get("permissions") or ()),
+        issued_with=int(session["token_id"]) if session.get("type") == "api_token" else None,
     )
 
     audit_event(
@@ -2538,7 +2540,7 @@ def restrict_api_token(
     itself unless it holds ``accounts.manage``. Taking addresses away needs nothing
     more; widening the reach (lifting the restriction, adding a network) needs sudo
     mode, like issuing a token does for the person who holds it, and a token never
-    widens itself.
+    widens itself nor gives another a network outside its own.
 
     Args:
         token_id: The record's id, as listed by ``GET /api/auth/tokens``.

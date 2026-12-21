@@ -3943,9 +3943,21 @@ export const serverText = {
       text: "The web signing key {secret_file} exists but is empty",
       hint: "Noust refuses to invent a new key silently, because that logs every operator out and hides whatever truncated the file. Restore the file from backup, or delete it with 'rm {secret_file}' to start over, which revokes all existing sessions on purpose.",
     },
+    child_outlives_parent: {
+      text: "A token issued with another expires no later than it",
+      hint: "Leave the expiry out to take what the issuing token has left, or ask for at most {hours} hours.",
+    },
+    child_wider_networks: {
+      text: "A token issued with another is accepted only from that one's networks",
+      hint: "Leave the networks out to take the issuing token's, or name networks inside them: {networks}.",
+    },
     token_acts_on_itself: {
       text: "A token changes and revokes only itself",
       hint: "Sign in to change the rest of your tokens, or use a token that holds accounts.manage.",
+    },
+    token_gives_beyond_itself: {
+      text: "A token gives no token a network it is not accepted from itself",
+      hint: "Sign in to give it those networks, or name networks inside this token's.",
     },
     token_widens_itself: {
       text: "A token cannot widen the networks it is accepted from",

@@ -907,6 +907,7 @@ class TokenManager:
         issuer_permissions: frozenset[str] | None = None,
         preset: str | None = None,
         caller: str | None = None,
+        issued_with: int | None = None,
     ) -> dict[str, Any]:
         """
         Issue a named, scoped API token.
@@ -955,6 +956,9 @@ class TokenManager:
                 ``assistant`` for the built-in assistant's, which is only for an account, is
                 never asked for sudo mode and is not issued by any route of the tokens API
                 (:mod:`noust.web.assistant.identity` is its one issuer).
+            issued_with: The id of the token asking for this one, when a token asks: the new one
+                is accepted from no network that one is not, and expires no later. Left out, its
+                networks and its expiry are that one's.
 
         Returns:
             The record, including the one and only clear copy of the token
@@ -1000,6 +1004,10 @@ class TokenManager:
             if permissions is not None:
                 raise SecurityError.from_text(say("tokens.token_takes_preset_list"))
             permissions = sorted(preset_permissions(preset))
+        if issued_with is not None:
+            allowed_cidrs, expires_hours = self._held_to_issuer(
+                issued_with, allowed_cidrs, expires_hours
+            )
         policy = self.policy()
         if owner is None and policy.requires("restricted_tokens"):
             raise SecurityError.from_text(say("tokens.server_api_token_belongs"))
@@ -1091,6 +1099,48 @@ class TokenManager:
             bound_id=bound[1] if bound is not None else None,
             caller=None if caller == "token" else caller,
         )
+
+    def _held_to_issuer(
+        self, issuer_id: int, allowed_cidrs: list[str] | None, expires_hours: float | None
+    ) -> tuple[list[str] | None, float | None]:
+        """
+        Hold a token asked for by another token to that one's networks and expiry.
+
+        A token that issues tokens would otherwise hand out what it does not have: one accepted
+        from anywhere, or one that outlives it.
+
+        Args:
+            issuer_id: The id of the token asking.
+            allowed_cidrs: The networks asked for; None for the issuer's.
+            expires_hours: The lifetime asked for; None for what the issuer has left.
+
+        Returns:
+            The networks and the lifetime to issue with.
+
+        Raises:
+            SecurityError: A network outside the issuer's, or a lifetime past its expiry.
+        """
+        issuer = self.sessions.get_api_token_by_id(issuer_id)
+        if issuer is None:
+            raise SecurityError.from_text(say("tokens.child_outlives_parent", hours="0"))
+        held = list(issuer.get("allowed_cidrs") or [])
+        if held:
+            asked = _validated_networks(allowed_cidrs)
+            if asked is None:
+                allowed_cidrs = held
+            elif not narrows(held, asked):
+                raise SecurityError.from_text(
+                    say("tokens.child_wider_networks", networks=", ".join(held))
+                )
+        if issuer.get("expires_at") is not None:
+            left = (float(issuer["expires_at"]) - time.time()) / 3600
+            if expires_hours is None:
+                expires_hours = left
+            elif expires_hours > left:
+                raise SecurityError.from_text(
+                    say("tokens.child_outlives_parent", hours=f"{max(left, 0):.1f}")
+                )
+        return allowed_cidrs, expires_hours
 
     def _owned(self, owner: Account, bound: tuple[str, int] | None) -> dict[str, Any]:
         """
@@ -1366,23 +1416,29 @@ class TokenManager:
             token_id: The record's id, as listed.
             entries: Addresses or CIDRs; None or empty for any.
             by: The payload of whoever asks, when it is not root: a token changes only itself
-                unless it holds ``accounts.manage``, and never widens the networks it is
-                accepted from.
+                unless it holds ``accounts.manage``, never widens the networks it is accepted
+                from, and gives no token a network outside its own.
 
         Returns:
             The record as it is now, or None when there is no live token with that id.
 
         Raises:
             SecurityError: When an entry is not an address or a network.
-            PermissionError: 403 for a token asking beyond itself, or widening itself.
+            PermissionError: 403 for a token asking beyond itself, widening itself, or giving
+                another token a network outside its own.
         """
         networks = _validated_networks(entries)
         _refuse_beyond_itself(by, token_id)
-        if by is not None and by.get("type") == "api_token" and by.get("token_id") == token_id:
-            record = self.sessions.get_api_token_by_id(token_id)
-            before = list(record.get("allowed_cidrs") or []) if record is not None else []
-            if not narrows(before, networks):
-                raise NoustPermissionError.from_text(say("tokens.token_widens_itself"))
+        if by is not None and by.get("type") == "api_token":
+            # A token reaches no further than itself, and gives no token more than it has: the
+            # networks it leaves must lie inside its own, whichever token it changes.
+            own = by.get("token_id") == token_id
+            caller = self.sessions.get_api_token_by_id(int(by["token_id"]))
+            held = list(caller.get("allowed_cidrs") or []) if caller is not None else []
+            if not narrows(held, networks):
+                raise NoustPermissionError.from_text(
+                    say("tokens.token_widens_itself" if own else "tokens.token_gives_beyond_itself")
+                )
         if not self.sessions.set_api_token_networks(token_id, networks):
             return None
         return self.sessions.get_api_token_by_id(token_id)

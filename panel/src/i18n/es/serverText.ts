@@ -3932,9 +3932,21 @@ export const serverText: Catalog<typeof en> = {
       text: "La clave de firma web {secret_file} existe pero está vacía",
       hint: "Noust se niega a inventar una clave nueva en silencio, porque eso cierra la sesión de todos los operadores y oculta lo que truncó el archivo. Restaura el archivo desde una copia, o elimínalo con 'rm {secret_file}' para empezar de cero, lo que revoca todas las sesiones existentes a propósito.",
     },
+    child_outlives_parent: {
+      text: "Un token emitido con otro no caduca después que él",
+      hint: "Deja la caducidad vacía para tomar lo que le queda al token que lo emite, o pide como mucho {hours} horas.",
+    },
+    child_wider_networks: {
+      text: "Un token emitido con otro solo se acepta desde las redes de ese",
+      hint: "Deja las redes vacías para tomar las del token que lo emite, o indica redes dentro de ellas: {networks}.",
+    },
     token_acts_on_itself: {
       text: "Un token solo se cambia y se revoca a sí mismo",
       hint: "Inicia sesión para cambiar el resto de tus tokens, o usa un token que tenga accounts.manage.",
+    },
+    token_gives_beyond_itself: {
+      text: "Un token no da a otro una red desde la que él mismo no se acepta",
+      hint: "Inicia sesión para darle esas redes, o indica redes dentro de las de este token.",
     },
     token_widens_itself: {
       text: "Un token no puede ampliar las redes desde las que se acepta",
