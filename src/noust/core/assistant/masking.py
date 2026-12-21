@@ -33,7 +33,7 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from noust.core.redact import Scrubber, known_credentials
+from noust.core.redact import Scrubber, server_secret_values
 from noust.core.scrubbing import hide_secrets, scrub_text
 
 __all__ = ["DATA_TAG", "Masker", "mark_as_data", "server_secret_values"]
@@ -47,31 +47,6 @@ _EMAIL = re.compile(
 _IPV4 = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?!\w|\.\d)")
 _IPV6 = re.compile(r"(?<![\w:.])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:.])")
 _MARKER = re.compile(r"<(?P<kind>ip|email)-(?P<number>\d+)>")
-
-
-def server_secret_values(api_key: str = "") -> list[str]:
-    """
-    Collect every secret value this server knows.
-
-    Args:
-        api_key: The provider's key, which the model must never be sent back.
-
-    Returns:
-        Noust's own credentials, the private half of every deploy key, the password of every
-        registry account and the secret variables of every application, whoever may see the
-        application: this only removes, it discloses nothing. An application whose secrets
-        cannot be read is skipped (logged by the reader); the shapes still apply to its text.
-    """
-    from noust.core.redact import app_secret_values, stored_secret_values
-    from noust.core.store import get_store
-
-    values = list(known_credentials())
-    values.extend(stored_secret_values())
-    if api_key:
-        values.append(api_key)
-    for app in get_store().list_apps():
-        values.extend(app_secret_values(app.domain))
-    return values
 
 
 class Masker:

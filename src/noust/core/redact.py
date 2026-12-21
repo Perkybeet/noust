@@ -366,6 +366,31 @@ def app_secret_values(domain: str) -> list[str]:
     return values
 
 
+def server_secret_values(api_key: str = "") -> list[str]:
+    """
+    Collect every secret value this server knows.
+
+    Args:
+        api_key: The provider's key, which the model must never be sent back.
+
+    Returns:
+        Noust's own credentials, the private half of every deploy key, the password of every
+        registry account and the secret variables of every application, whoever may see the
+        application: this only removes, it discloses nothing. An application whose secrets
+        cannot be read is skipped (logged by the reader); the shapes still apply to its text.
+    """
+    # Deferred for the same reason as in app_secret_values.
+    from noust.core.store import get_store
+
+    values = list(known_credentials())
+    values.extend(stored_secret_values())
+    if api_key:
+        values.append(api_key)
+    for app in get_store().list_apps():
+        values.extend(app_secret_values(app.domain))
+    return values
+
+
 def _marks_for(domain: str) -> dict[str, bool]:
     """
     Read an application's operator-set secret marks, best effort.

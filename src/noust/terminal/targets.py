@@ -40,10 +40,9 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from noust.core.assistant.masking import server_secret_values
 from noust.core.docker.gate import DockerGate
 from noust.core.exceptions import DeploymentError, NoustError, ValidationError
-from noust.core.redact import Scrubber, known_credentials, scrubber_for
+from noust.core.redact import Scrubber, known_credentials, scrubber_for, server_secret_values
 from noust.core.runner import SANDBOX_PATH, CommandRunner, SandboxSpec
 from noust.core.store import App, is_compose_backed
 
