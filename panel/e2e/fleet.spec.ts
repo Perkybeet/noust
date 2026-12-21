@@ -52,6 +52,25 @@ const NODE_APP = "node-only.example.net";
 const NODE_APP_RE = NODE_APP.replace(/\./g, "\\.");
 
 /** The node's own local port, as `--fleet-node` wants it. */
+/**
+ * Start a node and ask it for its description before any page does.
+ *
+ * The central reads from a server's description what that server asks to confirm, and a server
+ * builds it on the first request for it: seconds of work, longer on a loaded machine. Asked here,
+ * that work is the fixture's and no page's assertion waits on it.
+ *
+ * @returns The node, described.
+ */
+async function startDescribedNode(): Promise<RunningServer> {
+  const node = await startConsoleServer([], { env: { NOUST_E2E_FLEET_APP: NODE_APP } });
+  const described = await fetch(`${node.url}/api/openapi.json`, { headers: { Authorization: `Bearer ${node.token}` } });
+  if (described.status !== 200) {
+    await node.stop();
+    throw new Error(`the node answered ${String(described.status)} for its description`);
+  }
+  return node;
+}
+
 function portOf(server: ConsoleServer): string {
   return new URL(server.url).port;
 }
@@ -71,7 +90,7 @@ const withFleet = test.extend<object, FleetWorkerFixtures>({
   node: [
     // eslint-disable-next-line no-empty-pattern -- Playwright requires the destructuring form
     async ({}, use) => {
-      const node = await startConsoleServer([], { env: { NOUST_E2E_FLEET_APP: NODE_APP } });
+      const node = await startDescribedNode();
       try {
         await use(node);
       } finally {
@@ -513,7 +532,7 @@ test("a node that stops answering says so, on its own pages and the Fleet page's
   // Two servers of its own, each building the API's description before it answers (seconds on a loaded runner), and
   // one stopped under the page: the time is the servers' start and stop, not a wait on what the test asserts.
   test.setTimeout(150_000);
-  const node = await startConsoleServer([], { env: { NOUST_E2E_FLEET_APP: NODE_APP } });
+  const node = await startDescribedNode();
   const central = await startConsoleServer([
     "--totp",
     "--backup-codes",
@@ -596,7 +615,9 @@ test("a hub starts on All servers, and says once what it does not have instead o
     await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
     await expect(page.getByText(/Choose another server in the selector/)).toHaveCount(0);
     await page.getByRole("main").getByRole("link", { name: "Add a server" }).click();
-    await expect(page).toHaveURL(/\/fleet\/servers\?add=true$/);
+    // The link opens the form and its part of the address goes with it, so what is waited for is the form.
+    await expect(page.getByRole("dialog", { name: "Add a server" })).toBeVisible();
+    await expect(page).toHaveURL(/\/fleet\/servers(\?|$)/);
   } finally {
     await page.close();
     await central.stop();

@@ -4,6 +4,7 @@
  * the axe and CSP gates hold with the dialogs of the lazily loaded runner on screen.
  */
 
+import { csrf } from "./apps-cleanup";
 import { expect, expectNoA11yViolations, settle, signIn, test, toasts } from "./fixtures";
 
 const SEARCH = "Search apps, databases, domains, servers, settings and actions";
@@ -42,6 +43,10 @@ test("a stop typed in the palette asks the page's question first, and stops only
   expect((await stopped).status()).toBe(200);
   await expect(toasts(page).getByText("Stopped shop.example.net")).toBeVisible();
   await expect(dialog).toBeHidden();
+
+  // The tests after this one, on the same server, find the application running, as it was.
+  const started = await page.request.post("/api/apps/shop.example.net/start", { headers: await csrf(page) });
+  expect(started.ok(), await started.text()).toBe(true);
 });
 
 test("going back typed in the palette opens the dialog the Roll back button opens", async ({ page, consoleServer }) => {

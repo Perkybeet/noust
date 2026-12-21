@@ -318,7 +318,7 @@ off.describe("a hub that was not told to deploy is what it was, plus the way in 
     await expect(page.getByText("Off", { exact: true })).toBeVisible();
     await expect(page.getByText(/Docker access is root access on this machine/)).toBeVisible();
     await expect(page.getByText(/not from this console/)).toBeVisible();
-    await expect(page.getByRole("group", { name: "Lines to add to Noust's compose.yaml" })).toContainText("NOUST_DEPLOY_HERE: containers");
+    await expect(page.getByRole("region", { name: "Lines to add to Noust's compose.yaml" })).toContainText("NOUST_DEPLOY_HERE: containers");
     await settle(page);
     await expectNoA11yViolations(page, "Deploy on this machine, before it is turned on");
 

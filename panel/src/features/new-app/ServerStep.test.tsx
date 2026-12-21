@@ -67,6 +67,22 @@ describe("the New application wizard on a fleet", () => {
     });
   });
 
+  it("says that a folder of the server is for its own console, before anything is asked of it", { timeout: 30_000 }, async () => {
+    const calls = backend();
+    const { user } = renderConsole("/n/web-2/apps/new?start=manual");
+    // On a fleet the wizard asks which server first, and begins on the one on screen.
+    await screen.findByRole("heading", { level: 2, name: "Which server deploys it" });
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    const box = await screen.findByRole("textbox", { name: "What to deploy" });
+    expect(box).toHaveAccessibleDescription("A repository or an image, or the name of what you want to install.");
+    await user.type(box, "/srv/storefront");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => {
+      expect(box).toHaveAccessibleDescription(/can only be deployed from its own console/);
+    });
+    expect(calls.callsTo("POST /api/nodes/web-2/api/apps/inspect")).toHaveLength(0);
+  });
+
   it("asks the server before it opens a recipe the link named, and keeps the link through the choice (Use, from the catalog)", { timeout: 40_000 }, async () => {
     const wizardReads = {
       "GET /api/apps": () => json(200, { total: 0, apps: [] }),

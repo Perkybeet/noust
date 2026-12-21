@@ -1,0 +1,1 @@
+import{n as e}from"./TextLink-CtOPai2d.js";var t=e(`inline`);export{t};

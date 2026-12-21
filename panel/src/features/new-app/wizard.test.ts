@@ -90,6 +90,13 @@ describe("the source", () => {
     expect(sourceProblems({ source: "https://github.com/you/app.git", branch: "release/1.4" })).toEqual({});
   });
 
+  it("refuses a folder of a server that is driven from its central, and nothing else of it", () => {
+    expect(sourceProblems({ source: "/srv/app", branch: "" })).toEqual({});
+    expect(sourceProblems({ source: "/srv/app", branch: "" }, true)).toEqual({ source: expect.stringMatching(/from its own console/) as string });
+    expect(sourceProblems({ source: `upload:${"a".repeat(32)}`, branch: "" }, true)).toEqual({});
+    expect(sourceProblems({ source: "https://github.com/you/app.git", branch: "" }, true)).toEqual({});
+  });
+
   it("shortens a source to its last two parts", () => {
     expect(shortSource("/tmp/noust-console-x/var/www/src/storefront/")).toBe("src/storefront");
     expect(shortSource("https://github.com/you/app.git")).toBe("you/app");

@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 """
-``noust health`` and ``noust setup doctor`` say when the console's own packages are behind.
+``noust health`` and ``noust setup doctor`` say when the console's own packages are not this Noust's list.
 
 The console shows what these two report (the Server page's health card and the doctor's list), so a
-sentence said here reaches it without a screen of its own. Both read what the daily look learned
+sentence said here reaches it without a screen of its own. Both read the copy and the list
 (``noust.core.web_stack_freshness``) and ask nothing, and both give the command that mends it.
 """
 
@@ -20,16 +20,20 @@ from noust.managers import health, setup_doctor
 from tests.support.web_stacks import serve_on_the_own_copy
 
 NEWER = (
-    web_stack_freshness.Newer("fastapi", "0.115.11", "0.124.1", 1_790_000_000.0),
-    web_stack_freshness.Newer("starlette", "0.46.1", "0.50.0", 1_790_100_000.0),
+    web_stack_freshness.Newer("fastapi", "0.115.11", "0.124.1"),
+    web_stack_freshness.Newer("starlette", "0.46.1", "0.50.0"),
 )
 
 
 @pytest.fixture
 def behind(monkeypatch: pytest.MonkeyPatch) -> list[web_stack_freshness.Newer]:
-    """What the daily look found; a test empties it for a server that is up to date."""
+    """How the copy differs from the list; a test empties it for a copy that is the list."""
     found = list(NEWER)
-    monkeypatch.setattr(web_stack_freshness, "behind", lambda **_kw: tuple(found))
+    monkeypatch.setattr(
+        web_stack_freshness,
+        "behind",
+        lambda: web_stack_freshness.Behind(tuple(found), True) if found else None,
+    )
     return found
 
 
@@ -88,12 +92,13 @@ class TestHealth:
     def test_it_asks_nobody(
         self, behind: list[web_stack_freshness.Newer], monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from noust.core import package_index
+        import urllib.request
 
         def never(*_a: object, **_k: object) -> None:
             raise AssertionError("the report must not read the network")
 
-        monkeypatch.setattr(package_index, "pypi_project", never)
+        monkeypatch.setattr(urllib.request, "urlopen", never)
+        monkeypatch.setattr(urllib.request, "build_opener", never)
 
         assert health._check_console_packages([]) is not None
 
@@ -125,17 +130,17 @@ class TestDoctor:
         assert warning.fix == "noust web install --renew"
         assert warning.counted
         assert "fastapi 0.115.11 -> 0.124.1" in warning.text
-        assert any("advisories" in note for note in warning.notes)
+        assert "not the list this Noust carries" in warning.text
 
-    def test_the_note_says_what_the_comparison_does_not_read(
+    def test_the_note_says_where_the_list_comes_from_and_what_renews_the_copy(
         self, served: Path, behind: list[web_stack_freshness.Newer]
     ) -> None:
         section = setup_doctor.web_stack_section()
 
         assert section is not None
         note = " ".join(section.items[-1].notes)
-        assert f"{web_stack_freshness.GRACE_DAYS} days" in note
-        assert "does not read security advisories" in note
+        assert "Each release of Noust carries the versions" in note
+        assert "an update by the package manager alone does not" in note
 
     def test_a_copy_that_is_not_used_is_never_said_to_be_behind(
         self, served: Path, behind: list[web_stack_freshness.Newer], monkeypatch: pytest.MonkeyPatch

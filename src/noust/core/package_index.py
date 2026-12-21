@@ -69,7 +69,6 @@ GITHUB_LATEST = "https://api.github.com/repos/Perkybeet/noust/releases/latest"
 #: The recent releases, newest first: where a security release is told apart.
 GITHUB_RELEASES = "https://api.github.com/repos/Perkybeet/noust/releases?per_page=30"
 PYPI_JSON = f"https://pypi.org/pypi/{PYPI_PACKAGE}/json"
-PYPI_SIMPLE = "https://pypi.org/simple"
 
 #: The OBS project that builds the distribution packages. A repository whose
 #: URL names it serves Noust whatever else it is called.
@@ -577,38 +576,6 @@ def pypi_latest() -> str | None:
     info = data.get("info") if isinstance(data, dict) else None
     version = info.get("version") if isinstance(info, dict) else None
     return version if isinstance(version, str) else None
-
-
-def pypi_project(name: str, *, timeout: float | None = None) -> Any:
-    """
-    Read the releases PyPI has of a project, with the day each was uploaded.
-
-    The index PyPI serves as JSON (PEP 691, with the upload time of PEP 700): the project's own
-    JSON still carries a ``releases`` key that PyPI has said it will drop. What is sent is the
-    name of a public package in the path, and nothing else.
-
-    Args:
-        name: A project's name, which becomes one segment of the path.
-        timeout: Seconds the transfer may take; the index of a large project is a few megabytes.
-
-    Returns:
-        The decoded document, whatever it holds: the caller reads only what it expects.
-
-    Raises:
-        ValueError: When the name cannot be one segment of a path, or the body is not JSON.
-        OSError: When the request fails or answers with an error status.
-        http.client.HTTPException: When the response is malformed.
-    """
-    try:
-        segment = outbound.path_segment(name)
-    except outbound.UnsafePath as exc:
-        raise ValueError(str(exc)) from exc
-    body = fetch(
-        f"{PYPI_SIMPLE}/{segment}/",
-        accept="application/vnd.pypi.simple.v1+json",
-        timeout=timeout,
-    )
-    return json.loads(body)
 
 
 # -- apt --------------------------------------------------------------------

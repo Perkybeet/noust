@@ -41080,8 +41080,9 @@ export interface components {
              * Webserver
              * @description Certbot plugin to use
              * @default nginx
+             * @enum {string}
              */
-            webserver: string;
+            webserver: "nginx" | "apache";
         };
         /**
          * CertificateInfo

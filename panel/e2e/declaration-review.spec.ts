@@ -43,8 +43,8 @@ test("a draft starts from what runs, shows the lines that change, and puts one b
   await expect(dialog.getByRole("heading", { name: "What it changes" })).toBeVisible();
   const blocks = dialog.getByRole("list", { name: "Blocks of the declaration that change" });
   await expect(blocks).toBeVisible();
-  await expect(blocks.getByRole("group", { name: /Lines of How it runs/ })).toContainText("/e2e-review");
-  await expect(blocks.getByRole("group", { name: /Lines of Variables/ })).toContainText("E2E_REVIEW_NOTE");
+  await expect(blocks.getByRole("region", { name: /Lines of How it runs/ })).toContainText("/e2e-review");
+  await expect(blocks.getByRole("region", { name: /Lines of Variables/ })).toContainText("E2E_REVIEW_NOTE");
   await stillness(page);
   await expectNoA11yViolations(page, "the declaration dialog with its blocks reviewed");
 
@@ -52,8 +52,8 @@ test("a draft starts from what runs, shows the lines that change, and puts one b
   await dialog.getByRole("button", { name: /^Put How it runs .* back$/ }).click();
   await expect(editor).not.toHaveValue(/e2e-review/);
   await expect(editor).toHaveValue(/E2E_REVIEW_NOTE: hello/);
-  await expect(blocks.getByRole("group", { name: /Lines of How it runs/ })).toHaveCount(0);
-  await expect(blocks.getByRole("group", { name: /Lines of Variables/ })).toBeVisible();
+  await expect(blocks.getByRole("region", { name: /Lines of How it runs/ })).toHaveCount(0);
+  await expect(blocks.getByRole("region", { name: /Lines of Variables/ })).toBeVisible();
 
   // Going back and checking applied nothing.
   const environment = await (await page.request.get(`/api/apps/${APP}/env`)).text();

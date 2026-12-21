@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from noust.core import paths, web_stack
+from noust.core import paths, web_stack, web_stack_lock
 from noust.core.exceptions import DependencyError
 from noust.core.fs import RealFileSystem
 from tests.support.web_stacks import (
@@ -31,6 +31,8 @@ from tests.support.web_stacks import (
     DEBIAN_13,
     PipRunner,
     make_ready_copy,
+    use_lists,
+    write_list,
     write_stack,
 )
 
@@ -42,6 +44,7 @@ def environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Noust's own copy, where nothing is made yet, and a pip that is there."""
     root = tmp_path / "web-env"
     monkeypatch.setattr(paths, "WEB_ENV_DIR", root)
+    use_lists(monkeypatch, tmp_path)
     monkeypatch.setattr(web_stack, "_pip_available", lambda: True)
     monkeypatch.setattr(web_stack, "_PROC", tmp_path / "proc")
     return root
@@ -256,18 +259,38 @@ class TestRenewing:
         assert _marker(environment)["made_at"] == before["made_at"]
         assert not list(environment.glob(".building-*"))
 
-    def test_a_copy_made_by_a_noust_with_other_requirements_is_replaced_even_at_the_same_versions(
-        self, environment: Path
+    @pytest.mark.parametrize("lock", [None, "f" * 64], ids=["without-a-list", "another-list"])
+    def test_a_copy_not_installed_from_this_list_is_replaced_even_at_the_same_versions(
+        self, environment: Path, lock: str | None
     ) -> None:
+        """A copy of an earlier build installed what PyPI resolved; its files were never checked."""
         web_stack.build_environment(runner=PipRunner(DEBIAN_13))
         marker = _marker(environment)
-        marker["requirements"] = ["fastapi>=0.101.0,<1"]
+        marker.pop("lock")
+        if lock is not None:
+            marker["lock"] = lock
         (environment / web_stack.MARKER_NAME).write_text(json.dumps(marker))
 
-        renewal = web_stack.renew_environment(runner=PipRunner(DEBIAN_13))
+        runner = PipRunner(DEBIAN_13)
+        renewal = web_stack.renew_environment(runner=runner)
 
         assert renewal.changed
-        assert _marker(environment)["requirements"] == [r.pip for r in web_stack.REQUIREMENTS]
+        assert any("--require-hashes" in call for call in runner.calls)
+        assert _marker(environment)["lock"] == web_stack_lock.read().digest  # type: ignore[union-attr]
+
+    def test_a_copy_installed_from_this_list_is_left_without_running_pip(
+        self, environment: Path
+    ) -> None:
+        """What the update of Noust runs after itself costs no download when the list is the same."""
+        web_stack.build_environment(runner=PipRunner(DEBIAN_13))
+        site = web_stack.environment_site()
+
+        runner = PipRunner(DEBIAN_13)
+        renewal = web_stack.renew_environment(runner=runner)
+
+        assert not renewal.changed
+        assert runner.calls == []
+        assert web_stack.environment_site() == site
 
     def test_without_a_copy_renewing_makes_one(self, environment: Path) -> None:
         renewal = web_stack.renew_environment(runner=PipRunner(DEBIAN_13))
@@ -459,6 +482,8 @@ class TestThePromiseThatTheOldOneServes:
         def after_another(root: Path, command: str = web_stack.RENEW_COMMAND) -> Iterator[None]:
             monkeypatch.setattr(web_stack, "exclusive", real)
             others.append(web_stack.renew_environment(runner=PipRunner(NEWER)).site)
+            # The list of the Noust this run belongs to, which is read once the turn is its own.
+            write_list(newest)
             with real(root, command):
                 yield
 
@@ -466,7 +491,7 @@ class TestThePromiseThatTheOldOneServes:
         monkeypatch.setattr(web_stack, "exclusive", after_another)
         newest = {**NEWER, "fastapi": "0.125.0"}
 
-        renewal = web_stack.renew_environment(runner=PipRunner(newest))
+        renewal = web_stack.renew_environment(runner=PipRunner(newest, listed=False))
 
         assert renewal.previous == others[0].name
         assert renewal.changes == (("fastapi", "0.124.1", "0.125.0"),)

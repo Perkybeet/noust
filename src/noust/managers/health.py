@@ -965,11 +965,10 @@ def _check_names(warnings: list[str]) -> HealthCheck | None:
 
 def _check_console_packages(warnings: list[str]) -> HealthCheck | None:
     """
-    Say when the copy of the console's packages Noust keeps is behind (item 231).
+    Say when the copy of the console's packages Noust keeps is not the list it carries (item 231).
 
-    Reads what the daily look at PyPI learned, through the update check, and asks nobody: a
-    report is made on a request. Where the console runs on the system's own packages, or the
-    copy is as new as it can be, there is nothing to say.
+    Reads the copy and the list, both on disk, and asks nobody. Where the console runs on the
+    system's own packages, or the copy is the list, there is nothing to say.
 
     Args:
         warnings: Warning list to append the sentence to.
@@ -980,11 +979,13 @@ def _check_console_packages(warnings: list[str]) -> HealthCheck | None:
     from noust.core import web_stack_freshness
     from noust.core.server_text import say
 
-    newer = web_stack_freshness.behind()
-    if not newer:
+    behind = web_stack_freshness.behind()
+    if behind is None:
         return None
-    found = "; ".join(item.describe() for item in newer)
-    value = f"{say('web_stack.behind', found=found).text}. Renew it: noust web install --renew"
+    value = (
+        f"{say('web_stack.behind', found=behind.describe()).text}. "
+        "Renew it: noust web install --renew"
+    )
     warnings.append(value)
     return HealthCheck("Console packages", value, "warning")
 

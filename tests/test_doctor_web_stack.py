@@ -31,6 +31,7 @@ from tests.support.web_stacks import (
     UBUNTU_24_04,
     make_ready_copy,
     pretend_system,
+    use_lists,
 )
 
 
@@ -38,6 +39,7 @@ from tests.support.web_stacks import (
 def machine(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, Any]:
     """A server of Debian 12, whose own packages are too old, and whose directory for the copy is empty."""
     monkeypatch.setattr(paths, "WEB_ENV_DIR", tmp_path / "web-env")
+    use_lists(monkeypatch, tmp_path)
     monkeypatch.setattr(web_stack, "in_virtualenv", lambda: False)
     return pretend_system(monkeypatch, DEBIAN_12)
 

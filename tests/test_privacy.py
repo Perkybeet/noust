@@ -179,10 +179,6 @@ CLIENTS: dict[str, tuple[str, str]] = {
 UNASKED_READERS: dict[str, str] = {
     "core/release_notes.py": "release notes, read only while updates.check is on",
     "core/update_checker.py": "the update check, off with updates.check",
-    "core/web_stack_freshness.py": (
-        "the releases PyPI has of the console's own packages: asked once a day from the update "
-        "check, only where Noust keeps a copy of them, off with updates.check"
-    ),
     "managers/server/publication.py": CI,
 }
 
@@ -335,7 +331,6 @@ RELEASE_READERS = frozenset(
         "github_latest",
         "github_security_releases",
         "pypi_latest",
-        "pypi_project",
         "offer",
         "installable_version",
         "apt_latest",
@@ -418,45 +413,3 @@ def test_the_privacy_statement_names_every_kind_of_destination_the_table_declare
     statement = (REPO / "docs" / "PRIVACY.md").read_text(encoding="utf-8")
     for needle in ("updates.check", "tests/test_privacy.py", "api.github.com", "pypi.org"):
         assert needle in statement, f"docs/PRIVACY.md does not mention {needle}"
-
-
-@pytest.mark.allow_sockets
-def test_the_look_at_the_consoles_packages_names_only_public_packages_and_nothing_of_the_server(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """What PyPI is asked for is the name of each of eight public packages, once a day, and no more."""
-    from noust.core import package_index, web_stack
-
-    sent: list[dict[str, str]] = []
-    asked: list[str] = []
-
-    class Opened:
-        def __init__(self) -> None:
-            self.chunks = [b"{}"]
-
-        def __enter__(self) -> Opened:
-            return self
-
-        def __exit__(self, *exc: object) -> None:
-            return None
-
-        def read(self, size: int = -1) -> bytes:
-            return self.chunks.pop() if self.chunks else b""
-
-    class Opener:
-        def open(self, request: urllib.request.Request, timeout: float) -> Opened:
-            sent.append(dict(request.header_items()))
-            asked.append(request.full_url)
-            return Opened()
-
-    monkeypatch.setattr("noust.core.outbound.judged_opener", lambda *a: Opener())
-    monkeypatch.setattr(package_index, "require_public_https", lambda url: None)
-
-    for requirement in web_stack.REQUIREMENTS:
-        package_index.pypi_project(requirement.distribution, timeout=25)
-
-    assert asked == [f"https://pypi.org/simple/{r.distribution}/" for r in web_stack.REQUIREMENTS]
-    assert all(urlsplit(url).query == "" and urlsplit(url).hostname == "pypi.org" for url in asked)
-    assert sent == [
-        {"User-agent": "noust-update-check", "Accept": "application/vnd.pypi.simple.v1+json"}
-    ] * len(asked)

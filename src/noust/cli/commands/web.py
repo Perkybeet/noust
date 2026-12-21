@@ -753,7 +753,7 @@ def _renew(
     dry_run: bool = False,
 ) -> int:
     """
-    Make Noust's own copy of the console's packages again, with the newest ones it is admitted on.
+    Make Noust's own copy of the console's packages again, from the list this Noust carries.
 
     Where this server has no copy because its own packages suffice there is nothing to renew.
     The console that runs keeps the packages it started on, and starts using the new ones when
@@ -802,7 +802,7 @@ def _renew(
         return 0
     renewal = report.renewal
     if not renewal.changed:
-        logger.success("The console's packages are already the newest it can run on")
+        logger.success("The console's packages are already the list this Noust carries")
         return 0
     logger.success(f"The console's packages were renewed: {renewal.site}")
     for name, before, after in renewal.changes:
@@ -846,7 +846,7 @@ def _install(
         verbose: Whether to log verbosely.
         dry_run: Say what would be done and do none of it.
         remove_environment: Remove Noust's own copy instead of installing.
-        renew: Make Noust's own copy again with the newest packages, instead of installing.
+        renew: Make Noust's own copy again from this Noust's list, instead of installing.
         restart: With ``renew``, restart the console on the new copy when it runs as a service.
 
     Returns:
@@ -1282,7 +1282,7 @@ def token_command(ctx: Context, issue: bool, regenerate: bool, assume_yes: bool)
     "renew",
     is_flag=True,
     help=(
-        "Make Noust's own copy again with the newest packages the console is admitted on. "
+        "Make Noust's own copy again from the list of versions and hashes this Noust carries. "
         "It is built beside the one in use and tried before it replaces it."
     ),
 )
@@ -1306,11 +1306,12 @@ def install_command(
     Install the packages the panel needs, or renew the copy Noust keeps of them.
 
     Where this system's own packages are too old for the console (Debian 12, Ubuntu 22.04),
-    they are installed into a copy of Noust's own, apart from the system's Python. Needs the
-    network and root; nothing is changed when the system's packages already suffice. With
-    --renew the copy is made again with the newest packages the console is admitted on: the
-    new one is built beside the one in use and tried before it replaces it, and the console
-    that runs keeps what it started on until it restarts.
+    they are installed into a copy of Noust's own, apart from the system's Python, from the list
+    of versions and hashes this Noust carries. Needs the network and root; nothing is changed
+    when the system's packages already suffice. With --renew the copy is made again from that
+    list (nothing is downloaded when it already is the list): the new one is built beside the
+    one in use and tried before it replaces it, and the console that runs keeps what it started
+    on until it restarts.
     """
     if use_apt and use_pip:
         raise click.UsageError("Choose one of --apt or --pip, not both.")

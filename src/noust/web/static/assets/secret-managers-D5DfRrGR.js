@@ -1,0 +1,1 @@
+import{i as e}from"./OwnSections-DyDRUbXn.js";var t=e;export{t as component};

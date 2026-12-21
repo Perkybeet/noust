@@ -21042,7 +21042,6 @@
   "serverText.web_stack.no_pip.text": "O pip não está disponível para {python}, e os pacotes do console são instalados com ele",
   "serverText.web_stack.no_pip.hint": "Instale-o com: {command}. Depois execute 'noust web install' de novo.",
   "serverText.web_stack.build_failed.text": "Não foi possível instalar os pacotes próprios do console para {python}",
-  "serverText.web_stack.build_failed.hint": "Nada foi alterado: a cópia que existia, se havia, está como estava. O pip precisa da rede (PyPI) e dos pacotes compilados para este sistema. O que o pip disse está abaixo; execute '{command}' de novo depois de resolver.",
   "serverText.web_stack.build_incomplete.text": "O pip terminou, mas o que ele deixou não basta: {found}",
   "serverText.web_stack.build_incomplete.hint": "Nada foi alterado. Execute '{command}' de novo; se se repetir, execute-o com -v para ver o que o pip faz.",
   "serverText.web_stack.stale.text": "A cópia própria do Noust dos pacotes do console não pode ser usada: {detail}",

@@ -198,6 +198,24 @@ class TestPinning:
             ):
                 assert SHA.match(ref), f"{name}: {use} is pinned by a tag, not a commit"
 
+    @pytest.mark.parametrize("path", sorted(WORKFLOWS.glob("*.yml")), ids=lambda p: p.name)
+    def test_every_action_is_pinned_by_commit_with_its_version_beside_it(self, path: Path) -> None:
+        """A tag or a branch can be moved under a release; a commit cannot. The comment is what
+        Dependabot reads to propose the next one, and what a person reads to know which it is."""
+        workflow = load(path.name)
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for use in uses_of(workflow) + [
+            job["uses"] for job in workflow["jobs"].values() if isinstance(job.get("uses"), str)
+        ]:
+            if use.startswith("./"):
+                continue
+            action, _, ref = use.partition("@")
+            assert SHA.match(ref), f"{path.name}: {use} is not pinned by a commit"
+            written = [line for line in lines if f"uses: {use}" in line]
+            assert written and all(
+                re.search(r"@[0-9a-f]{40} # v\d+(\.\d+){1,2}$", line) for line in written
+            ), f"{path.name}: {action} has no version comment (# vX.Y.Z) beside its commit"
+
     def test_dependabot_keeps_the_pins_current(self) -> None:
         config = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
 

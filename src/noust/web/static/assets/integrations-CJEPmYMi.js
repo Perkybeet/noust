@@ -1,1 +1,0 @@
-import{n as e}from"./OwnSections-BG6CUnuy.js";var t=e;export{t as component};

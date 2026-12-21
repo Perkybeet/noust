@@ -1632,13 +1632,16 @@ class NoustStore:
 
     _instance: Optional["NoustStore"] = None
     _lock = threading.Lock()
+    _initialized: bool = False
+    _connections: ThreadConnections
 
     def __new__(cls, db_path: Path | None = None, fs: FileSystem | None = None) -> "NoustStore":
         """Singleton pattern with thread safety."""
         with cls._lock:
             if cls._instance is None:
                 cls._instance = super().__new__(cls)
-                cls._instance._initialized = False
+                # Another thread can drop it, which closes its connections, before __init__ has run.
+                cls._instance._connections = ThreadConnections()
             return cls._instance
 
     def __init__(self, db_path: Path | None = None, fs: FileSystem | None = None):
@@ -1652,13 +1655,10 @@ class NoustStore:
                 ``--dry-run`` and the test doubles work without every call site
                 knowing about them.
         """
-        # __new__ only guarantees one Python object exists; __init__ still runs
-        # once per call to NoustStore(...), on that same object, uncoordinated.
-        # Without the lock here, every thread that arrives while the first is
-        # still inside _ensure_schema() reads _initialized as False and runs
-        # the migrations again itself - harmless by accident (CREATE TABLE IF
-        # NOT EXISTS), but the general shape is not: it is the same
-        # check-and-set race __new__ already had to be given a lock for.
+        # __new__ only guarantees one Python object exists; __init__ still runs once per call
+        # to NoustStore(...), on that same object, uncoordinated. Without the lock here, every
+        # thread that arrives while the first is still inside _ensure_schema() reads
+        # _initialized as False and runs the migrations again itself.
         with self._lock:
             if self._initialized:
                 return

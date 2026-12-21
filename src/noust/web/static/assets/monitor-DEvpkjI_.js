@@ -1,0 +1,1 @@
+import{t as e}from"./SystemTab-Dbug7PUg.js";import{Ir as t}from"./routes-work-BSbFtq64.js";var n=t();function r(){return(0,n.jsx)(e,{view:`monitor`})}export{r as component};

@@ -24,7 +24,7 @@ import pytest
 from packaging.requirements import Requirement
 from packaging.version import Version
 
-from noust.core import paths, web_stack
+from noust.core import paths, web_stack, web_stack_lock
 from noust.core.exceptions import DependencyError
 from noust.core.runner import FakeRunner
 from noust.core.web_stack import REQUIREMENTS, judge, parse_version
@@ -36,7 +36,9 @@ from tests.support.web_stacks import (
     PipRunner,
     make_ready_copy,
     pretend_system,
+    use_lists,
     write_dist_info,
+    write_list,
     write_stack,
 )
 
@@ -206,6 +208,7 @@ def environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Noust's own copy, where nothing is made yet."""
     root = tmp_path / "web-env"
     monkeypatch.setattr(paths, "WEB_ENV_DIR", root)
+    use_lists(monkeypatch, tmp_path)
     return root
 
 
@@ -297,6 +300,7 @@ class TestTheCopy:
         parent.mkdir()
         parent.chmod(0o777)
         monkeypatch.setattr(paths, "WEB_ENV_DIR", parent / "web-env")
+        use_lists(monkeypatch, tmp_path)
         _make_ready(parent / "web-env")
 
         report = web_stack.environment_state()
@@ -418,12 +422,72 @@ class TestMakingTheCopy:
         assert argv[argv.index("--target") + 1] == str(
             environment / f".building-{web_stack.python_tag()}"
         )
-        for requirement in REQUIREMENTS:
-            assert requirement.pip in argv
         assert "--disable-pip-version-check" in argv and "--no-input" in argv
         assert report.ready
         assert report.site.parent == environment
         assert report.site.name.startswith(f"{web_stack.python_tag()}-")
+
+    def test_pip_is_given_this_nousts_list_by_hash_and_wheels_only(self, environment: Path) -> None:
+        """Nothing PyPI publishes after the release is installed, and nothing is built as root."""
+        runner = PipRunner()
+
+        web_stack.build_environment(runner=runner)
+
+        argv = runner.calls[0]
+        assert "--require-hashes" in argv
+        assert argv[argv.index("--only-binary") + 1] == ":all:"
+        assert argv[argv.index("--requirement") + 1] == str(web_stack_lock.lock_path())
+        assert "--no-binary" not in argv and "--no-deps" not in argv
+        # Only the list says what is installed: no specifier of the table reaches pip by itself.
+        for requirement in REQUIREMENTS:
+            assert requirement.pip not in argv
+        assert not [arg for arg in argv if "==" in arg or ">=" in arg]
+
+    def test_the_marker_says_which_list_the_copy_was_installed_from(
+        self, environment: Path
+    ) -> None:
+        web_stack.build_environment(runner=PipRunner())
+
+        lock = web_stack_lock.read()
+        assert lock is not None
+        assert web_stack.installed_from_lock() == lock.digest
+
+    @pytest.mark.parametrize(
+        ("python", "machine"),
+        [("3.9", "x86_64"), ("3.16", "x86_64"), (None, "riscv64"), (None, "ppc64le")],
+    )
+    def test_without_a_list_for_this_python_and_processor_nothing_is_installed_or_made(
+        self,
+        environment: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        python: str | None,
+        machine: str,
+    ) -> None:
+        runner = PipRunner()
+        if python is not None:
+            monkeypatch.setattr(web_stack_lock, "python_version", lambda: python)
+        monkeypatch.setattr(web_stack_lock, "machine", lambda: machine)
+
+        with pytest.raises(DependencyError) as raised:
+            web_stack.build_environment(runner=runner)
+
+        assert raised.value.coded is not None
+        assert raised.value.coded.code == "web_stack.no_list"
+        assert runner.calls == []
+        assert not environment.exists()
+
+    def test_what_pip_leaves_must_be_exactly_the_list(self, environment: Path) -> None:
+        """A pip.conf or a PIP_ variable that adds or holds back a package is not taken silently."""
+        write_list(DEBIAN_13)
+        runner = PipRunner({**DEBIAN_13, "extra-package": "1.0"}, listed=False)
+
+        with pytest.raises(DependencyError) as raised:
+            web_stack.build_environment(runner=runner)
+
+        assert raised.value.coded is not None
+        assert raised.value.coded.code == "web_stack.not_the_list"
+        assert "extra-package - -> 1.0" in raised.value.message
+        assert not web_stack.environment_state().ready
 
     def test_the_directory_of_waiting_is_gone_and_the_marker_says_noust_made_it(
         self, environment: Path

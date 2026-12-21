@@ -26,7 +26,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
@@ -138,7 +138,9 @@ class CertRequest(BaseModel):
 
     domain: str = Field(..., description="Domain for the certificate")
     email: str | None = Field(default=None, description="Registration email")
-    webserver: str = Field(default="nginx", description="Certbot plugin to use")
+    webserver: Literal["nginx", "apache"] = Field(
+        default="nginx", description="Certbot plugin to use"
+    )
     include_www: bool = Field(default=False, description="Also cover the www subdomain")
 
 
@@ -1047,7 +1049,7 @@ def create_cert_job(
         kwargs={
             "domain": domain,
             "email": request.email,
-            "webserver": request.webserver,
+            "method": request.webserver,
             "include_www": request.include_www,
         },
         metadata={"domain": domain},

@@ -28,6 +28,32 @@ permissions:
   contents: read
 
 jobs:
+  # Nothing is built before this says the tag is one a release is published from: named vX.Y.Z,
+  # annotated, signed with SSH by a key of .github/release-signers, and on a commit main contains
+  # (and, for a push, the commit this run was started for). The checker and the signers are read
+  # from main, never from the tree of the tag being judged. Whoever can rewrite this workflow can
+  # remove this job, so it is not the only guard: the repository's rule for v* tags and the pypi
+  # environment's list of allowed tags are (docs/SECURITY-MODEL.md).
+  tag:
+    name: The tag is signed and on main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+          # A push names its commit; a manual run is judged by the tag alone.
+          EXPECTED: ${{ github.event_name == 'push' && github.sha || '' }}
+        run: |
+          python3 scripts/verify_release_tag.py "${TAG}" \
+            --signers .github/release-signers --fetch origin --main origin/main \
+            --expect-commit "${EXPECTED}"
+
   # Nothing is published until this passes.
   #
   # This job exists because it did not. Release triggers on the tag and every
@@ -37,6 +63,7 @@ jobs:
   # evidence that publishing is safe.
   verify:
     name: Verify before publishing (${{ matrix.python-version }}, ${{ matrix.shard }}/6)
+    needs: tag
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
@@ -48,11 +75,11 @@ jobs:
         # to the suite (tests/test_ci_shards.py holds the two numbers together).
         shard: [1, 2, 3, 4, 5, 6]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -90,13 +117,14 @@ jobs:
 
   quality:
     name: Lint and types before publishing
+    needs: tag
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -120,13 +148,14 @@ jobs:
   # installed and says nothing.
   clean-install:
     name: Install as a user would
+    needs: tag
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -180,6 +209,7 @@ jobs:
   # target, on every architecture, with ModuleNotFoundError.
   deb-in-a-clean-container:
     name: Build the .debs as OBS would
+    needs: tag
     runs-on: ubuntu-latest
     container: ${{ matrix.image }}
     strategy:
@@ -196,7 +226,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends devscripts equivs git ca-certificates
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
 
@@ -295,6 +325,7 @@ jobs:
   # openSUSE target at once.
   rpm-in-a-clean-container:
     name: Build the RPMs as OBS would
+    needs: tag
     runs-on: ubuntu-latest
     container: ${{ matrix.image }}
     strategy:
@@ -331,7 +362,7 @@ jobs:
       - name: Install only what a build host has
         run: ${{ matrix.install }}
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
 
@@ -445,13 +476,14 @@ jobs:
   # unprivileged user, from the wheel of this tag.
   container-image:
     name: Build and start the container image
+    needs: tag
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -515,7 +547,7 @@ jobs:
       tag: ${{ steps.get_version.outputs.tag }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
 
@@ -568,23 +600,25 @@ jobs:
       # release created with GITHUB_TOKEN fires no other workflow, so that
       # trigger never ran and no release had its SBOM.
       - name: Set up Python for the SBOM
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Write the SBOM
         id: sbom
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
         run: |
           python -m pip install --upgrade pip build
           python -m build --wheel
           python -m pip install "$(ls dist/*.whl)[web]"
-          SBOM="noust-${{ steps.get_version.outputs.version }}.cdx.json"
+          SBOM="noust-${VERSION}.cdx.json"
           python scripts/sbom.py dist/*.whl --extras web -o "$SBOM"
           echo "file=${SBOM}" >> "$GITHUB_OUTPUT"
 
       - name: Create Release
         id: create_release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: ${{ steps.sbom.outputs.file }}
           tag_name: v${{ steps.get_version.outputs.version }}
@@ -644,12 +678,12 @@ jobs:
     needs: release
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.release.outputs.tag || github.ref }}
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
@@ -662,7 +696,7 @@ jobs:
         run: python scripts/reproducible_build.py build --ref HEAD --output dist
 
       - name: Upload to Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: v${{ needs.release.outputs.version }}
           files: |
@@ -685,7 +719,7 @@ jobs:
     needs: release
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.release.outputs.tag || github.ref }}
 
@@ -728,7 +762,7 @@ jobs:
             SHA256SUMS
 
       - name: Upload to Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: v${{ needs.release.outputs.version }}
           files: |
@@ -747,7 +781,7 @@ jobs:
     needs: release
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.release.outputs.tag || github.ref }}
 
@@ -762,7 +796,7 @@ jobs:
           packaging/obs/build.sh deb /tmp/obs/noust dist-deb
 
       - name: Upload to Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: v${{ needs.release.outputs.version }}
           files: dist-deb/*.deb
@@ -849,7 +883,7 @@ jobs:
           done
 
       - name: Upload to Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: v${{ needs.release.outputs.version }}
           files: |
@@ -873,12 +907,12 @@ jobs:
       id-token: write  # Required for trusted publishing
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.release.outputs.tag || github.ref }}
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
@@ -890,7 +924,7 @@ jobs:
 
       # skip-existing: re-running this job must not fail on files already uploaded.
       - name: Publish noust
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: dist/noust/
           skip-existing: true
@@ -916,11 +950,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 170
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.release.outputs.tag || github.ref }}
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -928,7 +962,9 @@ jobs:
         run: pip install -e .
 
       - name: Wait until every required repository serves the version
-        run: python scripts/obs_published.py "${{ needs.release.outputs.tag }}" --wait 160 --interval 120
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+        run: python scripts/obs_published.py "${TAG}" --wait 160 --interval 120
 
   # Nothing is announced before this: the release becomes the latest (what servers' update
   # checks, `releases/latest/download/install.sh` and the fleet's target version read) only
@@ -971,12 +1007,12 @@ jobs:
       attestations: write   # provenance and SBOM attestations, pushed beside it
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.release.outputs.tag || github.ref }}
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
 
@@ -986,11 +1022,11 @@ jobs:
           python -m build --wheel --outdir packaging/container/dist
           cp packaging/install.sh packaging/container/dist/install.sh
 
-      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -998,7 +1034,7 @@ jobs:
 
       - name: Build and push
         id: push
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: packaging/container
           platforms: linux/amd64,linux/arm64

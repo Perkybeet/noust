@@ -552,47 +552,6 @@ def test_an_unreadable_source_is_none_not_an_error(monkeypatch: pytest.MonkeyPat
     assert package_index.github_latest() is None
 
 
-# -- the releases of a package the console runs on
-
-
-def test_a_project_is_asked_of_pypis_simple_index_as_json_with_a_longer_wait(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    asked: list[tuple[str, object, object]] = []
-
-    def fetch(url: str, *, accept: str | None = None, timeout: float | None = None) -> bytes:
-        asked.append((url, accept, timeout))
-        return b'{"name": "fastapi", "files": []}'
-
-    monkeypatch.setattr(package_index, "fetch", fetch)
-
-    document = package_index.pypi_project("fastapi", timeout=20)
-
-    assert document == {"name": "fastapi", "files": []}
-    assert asked == [
-        ("https://pypi.org/simple/fastapi/", "application/vnd.pypi.simple.v1+json", 20)
-    ]
-
-
-@pytest.mark.parametrize("name", ["", ".", "..", "x\ny"])
-def test_a_name_that_cannot_be_a_segment_asks_nothing(
-    monkeypatch: pytest.MonkeyPatch, name: str
-) -> None:
-    asked = serve(monkeypatch, {})
-
-    with pytest.raises(ValueError):
-        package_index.pypi_project(name)
-
-    assert asked == []
-
-
-def test_a_slash_in_a_name_stays_inside_its_one_segment(monkeypatch: pytest.MonkeyPatch) -> None:
-    asked = serve(monkeypatch, {"https://pypi.org/simple/a%2Fb/": b"{}"})
-
-    assert package_index.pypi_project("a/b") == {}
-    assert asked == ["https://pypi.org/simple/a%2Fb/"]
-
-
 def test_fetch_waits_the_time_it_is_given_and_three_seconds_otherwise(
     resolve, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -22,7 +22,7 @@ from noust.core import paths, web_stack
 from noust.core.exceptions import DependencyError, ServiceError
 from noust.managers import console_packages
 from tests.support.console_patch_support import patch_console
-from tests.support.web_stacks import DEBIAN_13, PipRunner
+from tests.support.web_stacks import DEBIAN_13, PipRunner, use_lists
 
 NEWER = {**DEBIAN_13, "fastapi": "0.124.1"}
 
@@ -31,6 +31,7 @@ NEWER = {**DEBIAN_13, "fastapi": "0.124.1"}
 def environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     root = tmp_path / "web-env"
     monkeypatch.setattr(paths, "WEB_ENV_DIR", root)
+    use_lists(monkeypatch, tmp_path)
     monkeypatch.setattr(web_stack, "_pip_available", lambda: True)
     monkeypatch.setattr(web_stack, "_PROC", tmp_path / "proc")
     web_stack.build_environment(runner=PipRunner(DEBIAN_13))

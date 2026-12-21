@@ -6229,11 +6229,19 @@ export const serverText: Catalog<typeof en> = {
     },
     build_failed: {
       text: "No se pudieron instalar los paquetes propios de la consola para {python}",
-      hint: "No se ha cambiado nada: la copia que hubiera sigue como estaba. pip necesita red (PyPI) y los paquetes compilados para este sistema. Debajo está lo que dijo pip; vuelve a ejecutar '{command}' cuando lo arregles.",
+      hint: "No se ha cambiado nada: la copia que hubiera sigue como estaba. pip necesita red (PyPI, o el índice que diga su configuración) y solo instala los ficheros que esta versión de Noust lleva en su lista, con sus hashes: rechaza un fichero con otro hash y un paquete que habría que compilar. Debajo está lo que dijo pip; vuelve a ejecutar '{command}' cuando lo arregles.",
     },
     build_incomplete: {
       text: "pip terminó, pero lo que dejó no basta: {found}",
       hint: "No se ha cambiado nada. Vuelve a ejecutar '{command}'; si se repite, ejecútalo con -v para ver qué hace pip.",
+    },
+    no_list: {
+      text: "Esta versión de Noust no lleva lista de los paquetes de la consola para Python {python} en {machine}",
+      hint: "Noust solo instala su copia propia con las versiones y los hashes que lleva, hechos para Python {pythons} en {machines}. Instala los paquetes de la consola de la distribución, o ejecuta Noust con uno de esos Python, y después vuelve a ejecutar '{command}'.",
+    },
+    not_the_list: {
+      text: "pip terminó, pero lo que dejó no es la lista de esta versión de Noust: {found}",
+      hint: "No se ha cambiado nada. Puede que una configuración de pip (pip.conf, una variable PIP_) haya añadido o retenido un paquete; vuelve a ejecutar '{command}' cuando la quites.",
     },
     busy: {
       text: "Otra ejecución está haciendo ahora los paquetes propios de la consola",
@@ -6245,7 +6253,7 @@ export const serverText: Catalog<typeof en> = {
     },
     probe_failed: {
       text: "La consola no arranca con los paquetes que se acaban de instalar",
-      hint: "No se ha cambiado nada: la copia que había sigue sirviendo. Debajo está lo que dijo la consola. Una versión de alguno de los paquetes con la que Noust no se ha probado puede causarlo: vuelve a ejecutar '{command}' más adelante y, si se repite, avísanos con lo que hay debajo.",
+      hint: "No se ha cambiado nada: la copia que había sigue sirviendo. Debajo está lo que dijo la consola. Los paquetes son las versiones que lleva la lista de esta versión de Noust, así que no debería pasar: vuelve a ejecutar '{command}' y, si se repite, avísanos con lo que hay debajo.",
     },
     not_written: {
       text: "La copia nueva de los paquetes de la consola no se pudo dejar en su sitio: {reason}",
@@ -6260,10 +6268,13 @@ export const serverText: Catalog<typeof en> = {
       hint: "La consola funciona con lo que tenía antes. Debajo está lo que dijo; el diario tiene el resto: journalctl -u {unit} -n 100. Vuelve a ejecutar 'noust web install --renew' cuando esté arreglado.",
     },
     behind: {
-      text: "La consola funciona con la copia propia de Noust de sus paquetes, y la copia se ha quedado atrás: {found}",
+      text: "La consola funciona con la copia propia de Noust de sus paquetes, y la copia no es la lista que lleva esta versión de Noust: {found}",
     },
     behind_note: {
-      text: "Se compara la copia con las versiones de PyPI que son más nuevas que ella, salieron después de hacerla y tienen al menos {days} días; no se leen avisos de seguridad. La renovación se prepara junto a la copia en uso y se prueba antes de sustituirla: la consola sigue funcionando mientras tanto y empieza a usar los paquetes nuevos cuando se reinicie.",
+      text: "Cada versión de Noust lleva las versiones de los paquetes de la consola con las que se probó, y sus hashes; una actualización de Noust hecha desde Noust las instala, una hecha solo con el gestor de paquetes no. La renovación se prepara junto a la copia en uso y se prueba antes de sustituirla: la consola sigue funcionando mientras tanto y empieza a usar los paquetes nuevos cuando se reinicie.",
+    },
+    unlisted: {
+      text: "se instaló sin una lista de versiones y hashes",
     },
     stale: {
       text: "La copia propia de Noust de los paquetes de la consola no se puede usar: {detail}",

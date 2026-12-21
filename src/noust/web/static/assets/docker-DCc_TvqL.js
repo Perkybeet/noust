@@ -1,1 +1,0 @@
-import{r as e}from"./SummaryPage-3iM-E8Hs.js";var t=e;export{t as component};

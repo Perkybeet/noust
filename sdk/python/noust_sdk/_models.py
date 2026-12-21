@@ -1771,7 +1771,7 @@ CertRequest = TypedDict("CertRequest", {
     "domain": Required[str],
     "email": NotRequired[Union[str, None]],
     "include_www": NotRequired[bool],
-    "webserver": NotRequired[str],
+    "webserver": NotRequired[Literal["nginx", "apache"]],
 })
 
 CertificateInfo = TypedDict("CertificateInfo", {

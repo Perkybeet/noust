@@ -29,7 +29,13 @@ from noust.core.runner import FakeRunner
 from noust.managers import console_packages
 from noust.managers.self_update import SelfUpdate
 from noust.managers.upgrade_preflight import PreflightReport
-from tests.support.web_stacks import DEBIAN_12, DEBIAN_13, make_ready_copy, pretend_system
+from tests.support.web_stacks import (
+    DEBIAN_12,
+    DEBIAN_13,
+    make_ready_copy,
+    pretend_system,
+    use_lists,
+)
 
 PYTHON = "/usr/bin/python3"
 
@@ -222,6 +228,7 @@ class TestWhichServersRenew:
     @pytest.fixture
     def old_system(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, Any]:
         monkeypatch.setattr(paths, "WEB_ENV_DIR", tmp_path / "web-env")
+        use_lists(monkeypatch, tmp_path)
         monkeypatch.setattr(web_stack, "in_virtualenv", lambda: False)
         return pretend_system(monkeypatch, DEBIAN_12)
 

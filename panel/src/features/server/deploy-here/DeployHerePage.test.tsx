@@ -78,7 +78,7 @@ describe("Deploy on this machine, on a hub that was not told to (item 188)", () 
     // switch, and no button that turns it on.
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Turn on/ })).not.toBeInTheDocument();
-    const lines = screen.getByRole("group", { name: "Lines to add to Noust's compose.yaml" });
+    const lines = screen.getByRole("region", { name: "Lines to add to Noust's compose.yaml" });
     expect(within(lines).getByText("NOUST_DEPLOY_HERE: containers")).toBeInTheDocument();
     expect(within(lines).getByText(`- /var/run/docker.sock:/var/run/docker.sock`)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy the lines" })).toBeInTheDocument();
@@ -103,7 +103,7 @@ describe("Deploy on this machine, on a hub that was not told to (item 188)", () 
     expect(screen.getByText("With a problem")).toBeInTheDocument();
     expect(screen.getByText("Noust does not deploy here until this is fixed")).toBeInTheDocument();
     // Nothing is promised while something fails; the way to turn it on is still there.
-    expect(screen.getByRole("group", { name: "Lines to add to Noust's compose.yaml" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Lines to add to Noust's compose.yaml" })).toBeInTheDocument();
   });
 
   it("does not give Run again to a role that may not ask the machine, and says why", { timeout: 60_000 }, async () => {
@@ -123,7 +123,7 @@ describe("Deploy on this machine, on a central that deploys containers", () => {
     expect(screen.getByText("On")).toBeInTheDocument();
     expect(backend.callsTo("POST /api/central/container-host/check")).toHaveLength(1);
     // It is on: what it means and how to turn it on are not repeated.
-    expect(screen.queryByRole("group", { name: "Lines to add to Noust's compose.yaml" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Lines to add to Noust's compose.yaml" })).not.toBeInTheDocument();
     expect(screen.queryByText("Docker access is root access on this machine")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "What Noust does here, and what it does not" })).toBeInTheDocument();
     expect(screen.getByText(/Applications directly on the machine/)).toBeInTheDocument();

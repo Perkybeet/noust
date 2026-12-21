@@ -188,6 +188,8 @@ const ORIGIN_ICON: Readonly<Record<Origin, typeof Upload>> = {
 
 export interface SourceStepProps {
   form: SourceForm;
+  /** The application is for a server of the fleet, which takes no folder of its own from its central. */
+  throughCentral: boolean;
   errors: SourceErrors;
   onChange: (form: SourceForm) => void;
   /** Enter in a field: the same as the wizard's Continue. */
@@ -271,6 +273,7 @@ export function SourceStep({
   importer,
   composer,
   adopter,
+  throughCentral,
 }: SourceStepProps) {
   const t = useT();
   const [workspaces, setWorkspaces] = useState(false);
@@ -478,7 +481,7 @@ export function SourceStep({
   return frame(
     <div className="flex flex-col gap-6">
       <form id={SOURCE_FORM} onSubmit={submit} noValidate className="flex flex-col gap-5">
-        <Field label={t("newApp.box.label")} error={mode === "image" ? image.error : pickerOwnsError ? undefined : errors.source} description={t("newApp.box.description")}>
+        <Field label={t("newApp.box.label")} error={mode === "image" ? image.error : pickerOwnsError ? undefined : errors.source} description={t(throughCentral ? "newApp.box.descriptionThroughCentral" : "newApp.box.description")}>
           <Input
             icon={entry === "image" ? <OBJECT_ICONS.container /> : entry === "source" ? KIND_ICON[kind] : <Search />}
             value={text}

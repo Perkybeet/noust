@@ -298,11 +298,16 @@ export function inspectBody(form: SourceForm): InspectBody {
 
 export type SourceErrors = Partial<Record<"source" | "branch", string>>;
 
-export function sourceProblems(form: SourceForm): SourceErrors {
+/**
+ * What is wrong with a source as it is written. `throughCentral` is a server of the fleet, driven from its central: it refuses a
+ * folder of its own to whoever is not in its own console, so the step says it before anything is asked.
+ */
+export function sourceProblems(form: SourceForm, throughCentral = false): SourceErrors {
   const errors: SourceErrors = {};
   const locale = getLocale();
   if (form.source.trim() === "") errors.source = translate(locale, "newApp.validation.sourceEmpty");
   else if (sourceKind(form.source) === "unknown") errors.source = translate(locale, "newApp.validation.sourceUnknown");
+  else if (throughCentral && sourceKind(form.source) === "local") errors.source = translate(locale, "newApp.validation.folderThroughCentral");
   if (form.branch.trim() !== "" && !/^[\w./-]+$/.test(form.branch.trim())) {
     errors.branch = translate(locale, "newApp.validation.branch");
   }

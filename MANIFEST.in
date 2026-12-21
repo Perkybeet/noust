@@ -27,6 +27,8 @@ recursive-include src/noust/web/static *
 # The documentation the assistant searches: a copy of the pages the site publishes, written from
 # docs/ by scripts/generate_packaged_docs.py (item 171).
 recursive-include src/noust/docs *.md
+# The lists of the console's packages, with their hashes (scripts/generate_web_stack_lock.py).
+recursive-include src/noust/core/web_stack_locks *.txt
 
 # Include documentation
 recursive-include docs *.md *.png *.jpg *.svg

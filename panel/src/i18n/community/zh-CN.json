@@ -20606,7 +20606,6 @@
   "serverText.web_stack.no_pip.text": "{python} 无法使用 pip，而控制台的软件包是用它安装的",
   "serverText.web_stack.no_pip.hint": "请用以下命令安装：{command}。然后再次运行 'noust web install'。",
   "serverText.web_stack.build_failed.text": "无法为 {python} 安装控制台自己的软件包",
-  "serverText.web_stack.build_failed.hint": "没有做任何更改：原有的副本（如果有）保持原样。pip 需要网络（PyPI）以及为此系统构建的软件包。pip 的输出见下方；问题解决后请再次运行 '{command}'。",
   "serverText.web_stack.build_incomplete.text": "pip 已完成，但它留下的内容不够用：{found}",
   "serverText.web_stack.build_incomplete.hint": "没有做任何更改。请再次运行 '{command}'；如果再次出现，请加上 -v 运行，查看 pip 做了什么。",
   "serverText.web_stack.stale.text": "Noust 自己保留的控制台软件包副本无法使用：{detail}",
