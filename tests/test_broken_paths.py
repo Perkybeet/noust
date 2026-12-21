@@ -323,6 +323,9 @@ class FakeStore(NetworkTables):
         # holds its application's lock.
         self.db_path = db_path or Path("/nonexistent/wasm.db")
 
+    def close(self) -> None:
+        """Close nothing: there is no connection (the singleton's reset asks)."""
+
     def list_deployments(self, domain: str | None = None, limit: int = 50) -> list[Any]:
         """
         List deployment history.
@@ -433,8 +436,13 @@ def fake_store(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeStore:
         The fake store shared by every manager built during the test.
     """
     store = FakeStore(db_path=tmp_path / "store" / "wasm.db")
+    # The one store every caller reaches, however it imported ``get_store``: a module first imported
+    # while the name itself was replaced kept the fake after this test, for every later test of the
+    # worker.
+    from noust.core.store import NoustStore
+
+    monkeypatch.setattr(NoustStore, "_instance", store)
     modules = (
-        "noust.core.store",
         "noust.managers.service_manager",
         "noust.managers.cert_manager",
         "noust.managers.backup_manager",
