@@ -13,12 +13,14 @@ every caller handles.
 The token travels in the ``Authorization`` header and nowhere else: never in
 a URL (which ends up in access logs), never in argv, never in a message.
 
-A node that answers 401 to the token is recorded as ``refused`` and is not
-presented the token again - by the console's polling, the proxy or ``noust
-fleet status`` - until the operator asks for it explicitly with ``noust node
-test`` (or re-adds the node). Every refused presentation is an audited
+A node whose fleet admission refuses the token is recorded as ``refused`` and
+is not presented the token again - by the console's polling, the proxy or
+``noust fleet status`` - until the operator asks for it explicitly with ``noust
+node test`` (or re-adds the node). Every refused presentation is an audited
 failure on the node, and a central that kept retrying a revoked token would
-only fill the node's audit log.
+only fill the node's audit log. A 401 is not that word by itself: a route can
+answer 401 about a credential of its own, so the central asks the admission
+(:data:`ADMISSION_CHECK_PATH`) before it records anything.
 """
 
 from __future__ import annotations
@@ -115,6 +117,12 @@ HEARTBEAT_HEADER = "X-Noust-Heartbeat"
 #: Who approved a call on this central, and the number of that approval. Must match
 #: ``noust.web.api.approvals.APPROVAL_HEADER`` and ``APPROVED_BY_HEADER``.
 APPROVAL_HEADERS = ("X-Noust-Approval", "X-Noust-Approved-By")
+
+#: What a central asks a node to learn whether its fleet admission still takes the token: the call
+#: ``noust node test`` makes (``noust.fleet.nodes.VERSION_PATH``), which every node since 3.0
+#: answers and which checks nothing but the credential. Its 401 is the admission's; a 401 from any
+#: other route may be that route's own, about a credential it asks for itself.
+ADMISSION_CHECK_PATH = "/api/system/version"
 
 #: What an actor label may look like; the node refuses anything else with 400.
 #: Mirrors ``noust.web.auth.FLEET_ACTOR_PATTERN``.
@@ -252,6 +260,89 @@ class NodeClient:
     def mark_refused(self) -> None:
         """Record that the node refused the token, so it is not asked again."""
         self.store.set_node_status(self.node, "refused")
+
+    def admission_check_headers(self) -> dict[str, str]:
+        """
+        The headers of the call to :data:`ADMISSION_CHECK_PATH`: the token, and no person.
+
+        Nothing a person sent travels with it, so nothing a person sent can make the node refuse it.
+
+        Returns:
+            ``Authorization`` with the fleet token, and the ``read`` scope.
+
+        Raises:
+            NodeError: As :meth:`auth_headers`.
+            NodeRefusedError: When the node is already recorded as refused.
+        """
+        return self.auth_headers(actor_scope="read")
+
+    def settle_refusal(self, status: int | None) -> bool:
+        """
+        Record the node as refused when its admission refused the token, and only then.
+
+        This is the one place a node's HTTP answer makes the central stop asking it.
+
+        Args:
+            status: What the node answered to :data:`ADMISSION_CHECK_PATH`, or None when it did
+                not answer.
+
+        Returns:
+            True when the admission refused the token (401), now recorded; False for any other
+            answer, or none: the token still works, or nothing says it does not.
+        """
+        if status != 401:
+            return False
+        self.mark_refused()
+        return True
+
+    def confirm_refused(self) -> bool:
+        """
+        Ask the node's fleet admission whether it still takes the token, after a 401.
+
+        Returns:
+            True when it refused the token, now recorded (:meth:`settle_refusal`).
+
+        Raises:
+            NodeRefusedError: When the node was recorded as refused meanwhile.
+        """
+        http = load_httpx()
+        try:
+            status: int | None = self._send(
+                http, "GET", self.base_url() + ADMISSION_CHECK_PATH, self.admission_check_headers()
+            ).status_code
+        except (http.TransportError, NodeUnreachableError):
+            status = None
+        return self.settle_refusal(status)
+
+    def _send(
+        self, http: ModuleType, method: str, url: str, headers: dict[str, str], **kw: Any
+    ) -> httpx.Response:
+        """
+        Send one request through the tunnel, with no proxy of the environment on the way.
+
+        Args:
+            http: The httpx module.
+            method: HTTP method.
+            url: The node's address and the path.
+            headers: The headers, the token among them.
+            **kw: The body and the query, as httpx takes them.
+
+        Returns:
+            The answer, whatever its status.
+
+        Raises:
+            httpx.TransportError: When the connection fails.
+        """
+        # trust_env=False: an HTTP(S)_PROXY in the central's environment
+        # must never see a request, or a token, meant for a tunnel.
+        with http.Client(
+            transport=self._transport,
+            timeout=self.timeout,
+            trust_env=False,
+            follow_redirects=False,
+        ) as client:
+            response: httpx.Response = client.request(method, url, headers=headers, **kw)
+        return response
 
     def base_url(self) -> str:
         """
@@ -422,14 +513,16 @@ class NodeClient:
                 :data:`APPROVAL_HEADERS`.
 
         Returns:
-            The response, whatever its status, except 401 and 403.
+            The response, whatever its status, except 403 and a 401 of the node's fleet admission.
+            A 401 the admission did not give (:meth:`confirm_refused`) is a route's own, and is
+            returned as it came.
 
         Raises:
             NodeError: When the path is not a path on the node.
             NodeUnreachableError: When the tunnel or the connection fails.
-            NodeRefusedError: When the node answers 401 or 403 to the token (a
-                401 is recorded, and the node is not asked again until
-                ``noust node test``), or already refused it.
+            NodeRefusedError: When the node answers 403, or its admission refuses the token (a
+                401 it confirms is recorded, and the node is not asked again until
+                ``noust node test``), or it already refused it.
         """
         if not path.startswith("/") or path.startswith("//") or any(c in path for c in "\r\n"):
             raise NodeError(f"Not a path on the node: {path!r}")
@@ -446,27 +539,23 @@ class NodeClient:
         url = self.base_url() + path
         http = load_httpx()
         try:
-            # trust_env=False: an HTTP(S)_PROXY in the central's environment
-            # must never see a request, or a token, meant for a tunnel.
-            with http.Client(
-                transport=self._transport,
-                timeout=self.timeout,
-                trust_env=False,
-                follow_redirects=False,
-            ) as client:
-                response: httpx.Response = client.request(
-                    method, url, json=json, content=content, params=params, headers=headers
-                )
+            response = self._send(
+                http, method, url, headers, json=json, content=content, params=params
+            )
         except http.TransportError as exc:
             tunnel = self.tunnels.status(self.node).get("last_error") or ""
             raise NodeUnreachableError(
                 f"{self.node} did not answer through its tunnel ({type(exc).__name__})",
                 details="\n".join(part for part in (str(exc), tunnel) if part),
             ) from exc
+        if response.status_code == 401:
+            # The check itself needs no second asking; any other route's 401 may be about a
+            # credential of its own, which is that request's answer and not the node's word on
+            # this central: the admission says which.
+            checked = method.upper() == "GET" and path == ADMISSION_CHECK_PATH
+            if not (self.settle_refusal(401) if checked else self.confirm_refused()):
+                return response
         if response.status_code in (401, 403):
-            if response.status_code == 401:
-                # 401 is about the token itself; a 403 is about one request.
-                self.mark_refused()
             refused = NodeRefusedError(
                 f"{self.node} refused the fleet token (HTTP {response.status_code})",
                 details=(

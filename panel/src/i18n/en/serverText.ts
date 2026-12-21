@@ -1351,6 +1351,10 @@ export const serverText = {
         hint: "Ask a security officer of each of them for an account with a role that holds it, or have that permission added to your role there.",
       },
     },
+    route_credential: {
+      text: "{node} refused this call: it asks for a credential of its own, which a central does not carry",
+      hint: "Make the call on {node} itself, with the credential it asks for. Everything else on {node} goes on working through the central.",
+    },
   },
   fleet_job: {
     apps_restart: {

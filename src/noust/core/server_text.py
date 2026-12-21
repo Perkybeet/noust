@@ -252,6 +252,16 @@ CATALOG: dict[str, str] = {
         "has the limit from before 4.3 (1024 files)."
     ),
     "fleet.options_object": "The options of a fleet action are an object",
+    # A route of a server that checks a credential of its own refused a call the central passed
+    # on; the server still takes the central's token, so nothing else changes.
+    "fleet.route_credential": (
+        "{node} refused this call: it asks for a credential of its own, which a central does not "
+        "carry"
+    ),
+    "fleet.route_credential.hint": (
+        "Make the call on {node} itself, with the credential it asks for. Everything else on "
+        "{node} goes on working through the central."
+    ),
     # -- The plain HTTP port that only redirects to the console (noust.central.redirect) -------
     # None of these reaches a browser, which gets an empty 400 for a request that fails: they are
     # what the log says when one of the port's two settings is wrong or the port cannot be opened.

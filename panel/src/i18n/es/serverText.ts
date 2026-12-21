@@ -1340,6 +1340,10 @@ export const serverText: Catalog<typeof en> = {
         hint: "Pide a un responsable de seguridad de cada uno una cuenta con un rol que lo tenga, o que añadan ese permiso a tu rol allí.",
       },
     },
+    route_credential: {
+      text: "{node} ha rechazado esta llamada: pide una credencial propia, que una central no lleva",
+      hint: "Haz la llamada en el propio {node}, con la credencial que pide. Todo lo demás de {node} sigue funcionando a través de la central.",
+    },
   },
   fleet_job: {
     apps_restart: {

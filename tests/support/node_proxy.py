@@ -11,7 +11,7 @@ import threading
 import time
 from collections.abc import AsyncIterator
 from dataclasses import replace
-from typing import Any
+from typing import Any, cast
 
 import uvicorn
 from fastapi import FastAPI, Request, WebSocket
@@ -20,7 +20,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from noust.core.exceptions import NodeError, NodeUnreachableError
 from noust.core.store import NodeRecord
-from noust.fleet.client import NodeClient
+from noust.fleet.client import ADMISSION_CHECK_PATH, NodeClient
 from noust.fleet.tunnels import CONSOLE
 from noust.web.api.openapi import ELEVATION_EXTENSION
 
@@ -37,6 +37,11 @@ class FakeNode:
         schema_fetches: How many times the central read the schema.
         handshakes: Headers of every WebSocket handshake.
         frames: What its event stream carries before the machine's.
+        revoked: When set, its fleet admission refuses the token: every request and handshake is
+            answered 401, the check a central makes after a 401 included.
+        admission_checks: How many times a central asked the admission whether it takes the token.
+        own_credential: Paths that answer 401 themselves, as a route that checks a credential of
+            its own does, while the admission still takes the token.
     """
 
     def __init__(self) -> None:
@@ -47,11 +52,35 @@ class FakeNode:
         #: When set, /api/openapi.json serves this many bytes of padding
         #: instead of a real schema, to exercise the central's size cap.
         self.oversized_schema_bytes: int | None = None
+        self.revoked = False
+        self.admission_checks = 0
+        self.own_credential: set[str] = set()
         self.app = self._build()
 
     def _build(self) -> FastAPI:
         app = FastAPI()
         node = self
+
+        @app.middleware("http")
+        async def admission(request: Request, call_next: Any) -> Response:
+            if node.revoked:
+                if request.url.path == ADMISSION_CHECK_PATH:
+                    node.admission_checks += 1
+                return JSONResponse(
+                    {"error": "unauthorized", "detail": "Invalid or expired authentication token"},
+                    status_code=401,
+                )
+            if request.url.path in node.own_credential:
+                return JSONResponse(
+                    {"error": "unauthorized", "detail": "A credential of its own was expected"},
+                    status_code=401,
+                )
+            return cast(Response, await call_next(request))
+
+        @app.get(ADMISSION_CHECK_PATH)
+        def version() -> Response:
+            node.admission_checks += 1
+            return JSONResponse({"current_version": "3.0.0"})
 
         @app.get("/api/openapi.json")
         def schema() -> Response:
@@ -144,8 +173,9 @@ class FakeNode:
 
         @app.get("/api/revoked")
         def revoked() -> Response:
+            # A route that checks a credential of its own: the token is still admitted.
             return JSONResponse(
-                {"error": "unauthorized", "detail": "Invalid or expired authentication token"},
+                {"error": "unauthorized", "detail": "A credential of its own was expected"},
                 status_code=401,
             )
 

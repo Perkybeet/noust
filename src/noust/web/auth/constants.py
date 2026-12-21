@@ -273,10 +273,27 @@ FLEET_AUTH_PATHS = frozenset(
     {"/api/auth/session", "/api/auth/verify", "/api/auth/fleet/revoke", "/api/auth/fleet/self"}
 )
 
+#: Paths whose endpoints authenticate a bearer token of their own, which is none of the
+#: console's credentials: a provisioning source's. The limiter must not take that token for a
+#: wrong credential of the console (every request would then count against the lockout, and a
+#: provider's first sync would lock its own address out), and the endpoints count their own
+#: wrong tokens (:func:`noust.web.auth.audit.record_auth_failure`).
+SELF_AUTHENTICATING_PREFIXES = ("/api/scim", "/api/v1/scim")
+
 #: Path prefixes a fleet token never reaches, whatever the method: the node's
 #: own credentials, and fleet enrollment - a central must not be able to use a
-#: node as a hop to the node's own nodes, nor enroll it anywhere else.
-FLEET_REFUSED_PREFIXES = ("/api/auth", "/api/nodes", "/api/fleet", "/api/central", "/ws/nodes")
+#: node as a hop to the node's own nodes, nor enroll it anywhere else. The
+#: endpoints that check a credential of their own are among them: what they
+#: ask for is the node's, never the person's behind the central, and their
+#: refusal of the fleet token is no word on whether the node still admits it.
+FLEET_REFUSED_PREFIXES = (
+    "/api/auth",
+    "/api/nodes",
+    "/api/fleet",
+    "/api/central",
+    "/ws/nodes",
+    *SELF_AUTHENTICATING_PREFIXES,
+)
 
 #: Exact writes a fleet token is refused: replacing the whole configuration
 #: (which carries the ``web`` block) and the console's own bind settings.

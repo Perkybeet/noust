@@ -851,6 +851,7 @@ export const SERVER_TEXT = {
   "fleet.node_descriptors_exhausted": { text: ["node"], hint: ["command", "node"], commands: ["command"] },
   "fleet.options_object": { text: [], hint: null, commands: [] },
   "fleet.refused.permission": { text: ["permission", "role"], hint: [], commands: [] },
+  "fleet.route_credential": { text: ["node"], hint: ["node"], commands: [] },
   "fleet_job.apps_restart.several": { text: ["count"], hint: null, commands: [] },
   "fleet_job.apps_restart.single": { text: [], hint: null, commands: [] },
   "fleet_job.apps_update.several": { text: ["count"], hint: null, commands: [] },
