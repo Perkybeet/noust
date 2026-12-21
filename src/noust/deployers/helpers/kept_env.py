@@ -28,11 +28,17 @@ def kept_env_file(env_file: Path) -> Iterator[None]:
         Nothing; the tree changes inside. When that fails the file is left as it is.
     """
     link = os.readlink(env_file) if env_file.is_symlink() else None
+    # The same link, its owner included: a web server that checks a link's owner sees it as before.
+    status = os.lstat(env_file) if link is not None else None
     content = env_file.read_text() if link is None and env_file.is_file() else None
     yield
     fs = get_fs()
     if link is not None:
-        fs.symlink(Path(link), env_file)
+        fs.symlink(
+            Path(link),
+            env_file,
+            owner=None if status is None else (status.st_uid, status.st_gid),
+        )
     elif content is not None:
         fs.write_text(env_file, content, mode=SECRET_MODE)
 

@@ -1197,6 +1197,8 @@ def _migrate(domain: str, plan: MigrationPlan, *, trigger: str, log: Logger) -> 
                 )
 
             _hand_over([release, *created_dirs], log, app)
+            # current was made while the release was still the old directory's owner's.
+            releases.own_links(plan.persistent)
             unit_rewritten = _rewrite_unit(app, root, plan, services, store, journal, log)
             site_rewritten = _rewrite_site(app, root, webserver, store, journal, log)
 

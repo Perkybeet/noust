@@ -102,6 +102,31 @@ def hand_over_tree(
         if env_file.is_file():
             fs.chmod(env_file, SECRET_MODE, follow_symlinks=False)
 
+    _settle_links_into(app_path, fs, logger)
+
+
+def _settle_links_into(tree: Path, fs: FileSystem, logger: Logger) -> None:
+    """
+    Give the links Noust made into a release it has just handed over the release's new owner.
+
+    ``current``, ``workers`` and the colours belong to the owner of what they lead into, and the
+    web server follows them only while that holds: a release handed over after it was activated (a
+    restore, a deploy hook run in the sandbox) would otherwise be served by none of them.
+
+    Args:
+        tree: What was handed over.
+        fs: Filesystem the links are made through.
+        logger: Logger for a link that could not be made again.
+    """
+    from noust.core.appdir.releases import RELEASES_DIR, ReleaseManager
+
+    if tree.parent.name != RELEASES_DIR or tree.is_symlink():
+        return
+    try:
+        ReleaseManager(tree.parent.parent, fs=fs, logger=logger).own_links()
+    except OSError as exc:
+        logger.warning(f"The links into {tree} keep their owner: {exc}")
+
 
 def escapes(path: Path, root: Path) -> bool:
     """

@@ -216,6 +216,7 @@ class ExecutionMixin(ProjectMixin):
             yield
             return
         target = Path(os.readlink(link))
+        status = os.lstat(link)
         content = ""
         if not sandboxed:
             try:
@@ -229,7 +230,7 @@ class ExecutionMixin(ProjectMixin):
         finally:
             self._require_own_directory()
             self.fs.remove(link)
-            self.fs.symlink(target, link)
+            self.fs.symlink(target, link, owner=(status.st_uid, status.st_gid))
 
     @contextlib.contextmanager
     def _in_phase(self, phase: BuildPhase) -> Iterator[None]:
@@ -375,7 +376,7 @@ class ExecutionMixin(ProjectMixin):
             return None
         user, group = self._build_account()
         if self._sandbox_cache is None:
-            build_sandbox.require_working_sandbox(self.runner, self.domain, self.fs)
+            build_sandbox.require_working_sandbox(self.runner, self.domain, self.fs, self.logger)
             self._sandbox_cache = build_sandbox.ensure_cache_dir(
                 self.app_name, user=user, group=group, runner=self.runner, fs=self.fs
             )

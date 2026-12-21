@@ -203,7 +203,8 @@ def test_a_sandbox_that_does_not_hold_stops_a_monorepo_build_instead_of_running_
 
     assert "instead of running as root" in raised.value.message
     assert not runner.ran("pnpm", "install")
-    assert not runner.sandboxed
+    # Only the check of the build's user namespace ran in a sandbox: it reads, it builds nothing.
+    assert [inner for inner, _spec in runner.sandboxed] == [("cat", "/proc/self/uid_map")]
 
 
 # ---------------------------------------------------------------------------

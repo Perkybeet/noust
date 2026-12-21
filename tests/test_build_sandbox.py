@@ -174,7 +174,8 @@ def test_the_sandbox_failing_its_self_test_stops_the_build_instead_of_running_as
     assert "FAILED: it cannot write /root" in (raised.value.details or "")
     assert f"noust app sandbox disable {DOMAIN}" in (raised.value.details or "")
     assert not machine.runner.ran("npm", "ci")
-    assert not machine.runner.sandboxed
+    # Only the check of the build's user namespace ran in a sandbox: it reads, it builds nothing.
+    assert [inner for inner, _spec in machine.runner.sandboxed] == [("cat", "/proc/self/uid_map")]
 
 
 # ---------------------------------------------------------------------------

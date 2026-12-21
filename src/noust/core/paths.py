@@ -175,6 +175,15 @@ COMPOSE_MODELS_DIR = (
 #: while it runs: on tmpfs, root only.
 SANDBOX_RUNTIME_DIR = Path("/run/noust/sandbox")
 
+#: What the last build found when it had no user namespace of its own (noust health reads it), and
+#: the lock such builds take one at a time: on tmpfs, so a reboot checks again, and in root's own
+#: directory, so no other account can make the file first or hold the lock.
+BUILD_ISOLATION_FILE = Path("/run/noust/build-isolation")
+BUILD_LOCK_FILE = Path("/run/noust/builds.lock")
+
+#: The account every sandboxed build runs as.
+BUILD_ACCOUNT = "noust-build"
+
 #: The store's file name inside the state directory.
 STORE_NAME = "noust.db"
 

@@ -50,6 +50,13 @@ ServerSignature Off
 {% include "_log_format.j2" %}    CustomLog ${APACHE_LOG_DIR}/{{ domain }}.access.log noust_{{ domain }}
 
     # Directory options
+{# From the application's directory down, the links above the served directory too
+    (``current``, a release's public): see siteconf/links.py, which writes the same. #}
+{% if app_tree and app_tree != (static_dir | default(app_path) | string).rstrip('/') %}
+    <Directory {{ app_tree }}>
+        Options +SymLinksIfOwnerMatch
+    </Directory>
+{% endif %}
     <Directory {{ static_dir | default(app_path) }}>
         # A link is followed only when it and what it points to have one owner: the
         # application's account writes this tree, and another application's files are not
