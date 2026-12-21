@@ -66,7 +66,7 @@ def nginx(
         ),
     )
     manager.sites_available.mkdir(parents=True)
-    monkeypatch.setattr(served_links, "_managers", lambda installed: {"nginx": manager})
+    monkeypatch.setattr(served_links, "_managers", lambda: {"nginx": manager})
     yield manager
 
 
@@ -110,6 +110,8 @@ def test_noust_s_sites_are_written_tested_and_reloaded_and_the_operator_s_are_no
     again = served_links.bring_sites_up_to_date(store=store)
 
     assert again.sites == [] and not any("reload" in " ".join(call) for call in runner.calls)
+    # A pass with nothing to write (every console start) asks nothing of the machine.
+    assert runner.calls == []
     assert theirs.is_dir()
 
 
@@ -170,3 +172,22 @@ def test_going_back_writes_the_sites_back_and_leaves_the_links(
     assert written.sites == ["shop.example.com"] and written.links == []
     now = nginx.config_path("shop.example.com").read_text()
     assert "disable_symlinks if_not_owner from=$document_root;" in now and f"from={tree}" not in now
+
+
+def test_a_pass_with_no_site_to_write_asks_the_machine_nothing(tmp_path: Path) -> None:
+    """Every console start makes the pass: with nothing to write it runs no process at all."""
+    from noust.core.runner import set_runner
+
+    store = get_store()
+    tree = tmp_path / "apps" / "shop-example-com"
+    (tree / "releases").mkdir(parents=True)
+    store.create_app(App(domain="shop.example.com", app_type="static", app_path=str(tree)))
+    machine = FakeRunner()
+    set_runner(machine)
+    try:
+        written = served_links.bring_sites_up_to_date(store=store)
+    finally:
+        set_runner(None)
+
+    assert written.sites == [] and not written.refused
+    assert machine.calls == []

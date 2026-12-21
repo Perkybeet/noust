@@ -75,23 +75,16 @@ class _Site:
     noust: bool
 
 
-def _managers(*, installed: bool) -> dict[str, WebServerManager]:
+def _managers() -> dict[str, WebServerManager]:
     """
-    Args:
-        installed: Only the web servers installed here (asking systemd), for a pass that tests
-            and reloads; False for a reading of the site files, which asks nothing.
-
     Returns:
-        The managers of the web servers, by name.
+        The managers of the web servers, by name; whether each is installed is asked only of one
+        with a site to write, so reading the site files asks nothing.
     """
     from noust.managers.apache_manager import ApacheManager
     from noust.managers.nginx_manager import NginxManager
 
-    found: dict[str, WebServerManager] = {}
-    for manager in (NginxManager(), ApacheManager()):
-        if not installed or manager.is_installed():
-            found[manager.backend.name] = manager
-    return found
+    return {manager.backend.name: manager for manager in (NginxManager(), ApacheManager())}
 
 
 def _apps(store: NoustStore) -> list[App]:
@@ -181,7 +174,9 @@ def bring_sites_up_to_date(
     apps = _apps(store)
     written = SitesWritten(links=[] if remove else _own_links(apps, store))
     write = unbind_links if remove else bind_links
-    managers = _managers(installed=True)
+    # The files are read first and systemd is asked only about a web server with a site to write: a
+    # pass with nothing to change (every console start) runs nothing.
+    managers = _managers()
     pending: dict[str, list[tuple[_Site, str]]] = {}
     for server, site in _sites(apps, managers):
         if not site.noust:
@@ -194,6 +189,8 @@ def bring_sites_up_to_date(
         if text != site.text:
             pending.setdefault(server, []).append((site, text))
     for server, changes in pending.items():
+        if not managers[server].is_installed():
+            continue
         refused = _write_tested(managers[server], changes)
         if refused is None:
             written.sites += [site.domain for site, _text in changes]
@@ -265,7 +262,7 @@ def unbound_sites(*, store: NoustStore | None = None) -> tuple[list[str], list[s
     store = store or get_store()
     noust: list[str] = []
     operator: list[str] = []
-    for server, site in _sites(_apps(store), _managers(installed=False)):
+    for server, site in _sites(_apps(store), _managers()):
         try:
             bound = (
                 bind_links(site.text, "nginx" if server == "nginx" else "apache", site.tree)
