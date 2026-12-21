@@ -9126,6 +9126,9 @@ export interface paths {
          * Accept Invitation
          * @description Finish an invitation: set the password, confirm the authenticator.
          *
+         *     An invitation that recovers an existing account signs out its sessions, revokes its tokens and
+         *     removes its passkeys, as opening it said (``recovery``).
+         *
          *     Args:
          *         request: The incoming request.
          *         body: The code, the password, a code from the authenticator and the
@@ -55115,6 +55118,8 @@ export interface components {
          *         totp_uri: The ``otpauth://`` URI for the QR code.
          *         password_min_length: The shortest password accepted.
          *         notice: The usage notice to accept, when one is configured.
+         *         recovery: For an invitation that recovers an existing account, what finishing it ends;
+         *             null for a new account.
          */
         InvitationOpened: {
             /** Display Name */
@@ -55122,6 +55127,7 @@ export interface components {
             notice?: components["schemas"]["InvitationNotice"] | null;
             /** Password Min Length */
             password_min_length: number;
+            recovery?: components["schemas"]["InvitationRecovery"] | null;
             /** Role */
             role: string;
             /** Totp Secret */
@@ -55130,6 +55136,23 @@ export interface components {
             totp_uri: string;
             /** Username */
             username: string;
+        };
+        /**
+         * InvitationRecovery
+         * @description What finishing an invitation that recovers an existing account ends, told before it is finished.
+         *
+         *     Attributes:
+         *         sessions: How many of the account's sessions are signed out.
+         *         tokens: The names of its tokens that are revoked.
+         *         passkeys: How many of its passkeys are removed.
+         */
+        InvitationRecovery: {
+            /** Passkeys */
+            passkeys: number;
+            /** Sessions */
+            sessions: number;
+            /** Tokens */
+            tokens: string[];
         };
         /**
          * InviteBody

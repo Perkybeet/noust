@@ -226,6 +226,16 @@ export const auth: Catalog<typeof en> = {
     openFailed: "No se pudo abrir la invitación",
     accountTitle: "Configura tu cuenta",
     accountDescription: "Te invitan como {name}, con el rol {role}. Elige tu contraseña y añade este servidor a tu app de autenticación.",
+    recoveryTitle: "Esta cuenta ya existe: al activarla, quien esté dentro ahora se queda fuera",
+    recoverySessions: {
+      one: "Se cierra {count} sesión abierta.",
+      other: "Se cierran {count} sesiones abiertas.",
+    },
+    recoveryPasskeys: {
+      one: "Se borra {count} llave de acceso.",
+      other: "Se borran {count} llaves de acceso.",
+    },
+    recoveryTokens: "Dejan de funcionar estos tokens:",
     passwordLegend: "Tu contraseña",
     password: "Contraseña",
     passwordHint: {

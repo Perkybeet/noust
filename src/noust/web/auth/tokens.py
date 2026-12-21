@@ -23,7 +23,7 @@ from typing import Any
 
 from noust.core import paths, totp
 from noust.core.accounts import AccountManager, AuthPolicy
-from noust.core.accounts.model import Account
+from noust.core.accounts.model import STATUS_INVITED, Account
 from noust.core.console_exposure_store import console_published
 from noust.core.exceptions import SecurityError
 from noust.core.fleet_tokens import is_reserved_name
@@ -1276,6 +1276,64 @@ class TokenManager:
             How many tokens it adopted.
         """
         return self.sessions.adopt_unowned_tokens(account_id)
+
+    def what_a_recovery_ends(self, account: Account) -> dict[str, Any] | None:
+        """
+        Say what accepting an invitation ends of the account it recovers, before it is accepted.
+
+        Args:
+            account: The account the invitation is for (:meth:`AccountManager.invitation_account`).
+
+        Returns:
+            None for a new account; for one recovered, ``sessions`` and ``passkeys`` (how many) and
+            ``tokens`` (the names of its live tokens), all of which stop working when it is accepted.
+        """
+        if account.status == STATUS_INVITED or account.id is None:
+            return None
+        now = time.time()
+        live = [
+            str(record["name"])
+            for record in self.sessions.list_api_tokens(owner_account_id=account.id)
+            if record.get("revoked_at") is None
+            and (record.get("expires_at") is None or float(record["expires_at"]) > now)
+        ]
+        return {
+            "sessions": self.sessions.count_account_sessions(account.id),
+            "tokens": live,
+            "passkeys": account.passkeys,
+        }
+
+    def accept_invitation(
+        self, code: str, password: str, totp_code: str, *, notice_version: str | None = None
+    ) -> tuple[Account, list[str], dict[str, Any] | None]:
+        """
+        Finish an invitation; one that recovers an account ends every way into it there was.
+
+        Whoever held the account until now (the reason it is recovered) loses its sessions, its
+        tokens and its passkeys: what :meth:`what_a_recovery_ends` told the person beforehand.
+
+        Args:
+            code: The invitation code.
+            password: The password the person chose.
+            totp_code: A current code from the authenticator they enrolled.
+            notice_version: The version of the usage notice they accepted.
+
+        Returns:
+            The account, its backup codes in clear (exactly once), and what the recovery ended (None
+            for a new account).
+
+        Raises:
+            AuthenticationFailed: When the code is not a live invitation.
+            ValidationError: When the password or the authenticator code is refused; nothing ends.
+        """
+        before = self.accounts.invitation_account(code)
+        ends = self.what_a_recovery_ends(before)
+        account, codes = self.accounts.accept_invitation(
+            code, password, totp_code, notice_version=notice_version
+        )
+        if ends is not None and account.id is not None:
+            self.end_account_access(account.id)
+        return account, codes, ends
 
     def end_account_access(self, account_id: int) -> tuple[int, int]:
         """

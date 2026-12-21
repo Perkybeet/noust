@@ -35233,7 +35233,7 @@
         "type": "object"
       },
       "InvitationOpened": {
-        "description": "What an invited person needs to finish: who they are, and their authenticator.\n\nAttributes:\n    username: The account's name.\n    display_name: Its display name.\n    role: Its role.\n    totp_secret: The authenticator secret to enrol, shown here only.\n    totp_uri: The ``otpauth://`` URI for the QR code.\n    password_min_length: The shortest password accepted.\n    notice: The usage notice to accept, when one is configured.",
+        "description": "What an invited person needs to finish: who they are, and their authenticator.\n\nAttributes:\n    username: The account's name.\n    display_name: Its display name.\n    role: Its role.\n    totp_secret: The authenticator secret to enrol, shown here only.\n    totp_uri: The ``otpauth://`` URI for the QR code.\n    password_min_length: The shortest password accepted.\n    notice: The usage notice to accept, when one is configured.\n    recovery: For an invitation that recovers an existing account, what finishing it ends;\n        null for a new account.",
         "properties": {
           "display_name": {
             "title": "Display Name",
@@ -35252,6 +35252,16 @@
           "password_min_length": {
             "title": "Password Min Length",
             "type": "integer"
+          },
+          "recovery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InvitationRecovery"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "role": {
             "title": "Role",
@@ -35279,6 +35289,33 @@
           "password_min_length"
         ],
         "title": "InvitationOpened",
+        "type": "object"
+      },
+      "InvitationRecovery": {
+        "description": "What finishing an invitation that recovers an existing account ends, told before it is finished.\n\nAttributes:\n    sessions: How many of the account's sessions are signed out.\n    tokens: The names of its tokens that are revoked.\n    passkeys: How many of its passkeys are removed.",
+        "properties": {
+          "passkeys": {
+            "title": "Passkeys",
+            "type": "integer"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          },
+          "tokens": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tokens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sessions",
+          "tokens",
+          "passkeys"
+        ],
+        "title": "InvitationRecovery",
         "type": "object"
       },
       "InviteBody": {
@@ -96555,7 +96592,7 @@
     },
     "/api/auth/invitations/accept": {
       "post": {
-        "description": "Finish an invitation: set the password, confirm the authenticator.\n\nArgs:\n    request: The incoming request.\n    body: The code, the password, a code from the authenticator and the\n        notice accepted.\n\nReturns:\n    The account's name and its backup codes, shown exactly once.\n\nRaises:\n    HTTPException: 401 ``invalid_invitation`` for a code that is not a\n        live invitation.\n    ValidationError: When the password is refused or the authenticator\n        code does not match; the invitation stays usable.",
+        "description": "Finish an invitation: set the password, confirm the authenticator.\n\nAn invitation that recovers an existing account signs out its sessions, revokes its tokens and\nremoves its passkeys, as opening it said (``recovery``).\n\nArgs:\n    request: The incoming request.\n    body: The code, the password, a code from the authenticator and the\n        notice accepted.\n\nReturns:\n    The account's name and its backup codes, shown exactly once.\n\nRaises:\n    HTTPException: 401 ``invalid_invitation`` for a code that is not a\n        live invitation.\n    ValidationError: When the password is refused or the authenticator\n        code does not match; the invitation stays usable.",
         "operationId": "accept_invitation_api_auth_invitations_accept_post",
         "requestBody": {
           "content": {

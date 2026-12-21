@@ -161,6 +161,26 @@ export function InvitePage() {
         ) : step === "account" && opened !== null ? (
           <form noValidate onSubmit={submitAccount} className="flex flex-col gap-6">
             {acceptErrors.form !== null ? <ErrorBlock live compact error={acceptErrors.form} title={t("auth.invite.acceptFailed")} /> : null}
+            {opened.recovery ? (
+              // A recovery is for an account somebody else may hold: what it ends is said before it ends.
+              <Notice tone="warning" title={t("auth.invite.recoveryTitle")}>
+                <ul className="flex flex-col gap-1">
+                  <li>{t("auth.invite.recoverySessions", { count: opened.recovery.sessions })}</li>
+                  <li>{t("auth.invite.recoveryPasskeys", { count: opened.recovery.passkeys })}</li>
+                  {opened.recovery.tokens.length > 0 ? (
+                    <li>
+                      {t("auth.invite.recoveryTokens")}{" "}
+                      {opened.recovery.tokens.map((name, index) => (
+                        <span key={name}>
+                          {index > 0 ? ", " : null}
+                          <Mono>{name}</Mono>
+                        </span>
+                      ))}
+                    </li>
+                  ) : null}
+                </ul>
+              </Notice>
+            ) : null}
             <fieldset className="flex flex-col gap-5">
               <legend className="mb-3 text-14 font-medium text-fg">{t("auth.invite.passwordLegend")}</legend>
               {/* A password manager files the new password under the name it signs in with. */}

@@ -230,6 +230,16 @@ export const auth = {
     openFailed: "Could not open the invitation",
     accountTitle: "Set up your account",
     accountDescription: "You are invited as {name}, with the role {role}. Choose your password and add this server to your authenticator app.",
+    recoveryTitle: "This account already exists: activating it shuts out whoever is in it now",
+    recoverySessions: {
+      one: "{count} open session is signed out.",
+      other: "{count} open sessions are signed out.",
+    },
+    recoveryPasskeys: {
+      one: "{count} passkey is removed.",
+      other: "{count} passkeys are removed.",
+    },
+    recoveryTokens: "These tokens stop working:",
     passwordLegend: "Your password",
     password: "Password",
     passwordHint: {

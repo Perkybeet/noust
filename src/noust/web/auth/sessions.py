@@ -312,6 +312,20 @@ class SessionStore:
         with self._lock, self._conn:
             self._conn.execute("UPDATE sessions SET last_activity = ? WHERE sid = ?", (at, sid))
 
+    def count_account_sessions(self, account_id: int) -> int:
+        """
+        Args:
+            account_id: The account.
+
+        Returns:
+            How many of its sessions are not revoked.
+        """
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COUNT(*) FROM sessions WHERE account_id = ? AND revoked = 0", (account_id,)
+            ).fetchone()
+        return int(row[0])
+
     def revoke_account(self, account_id: int) -> int:
         """
         Revoke every session of one account and drop their tickets.

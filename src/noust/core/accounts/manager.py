@@ -794,6 +794,20 @@ class AccountManager:
             raise AuthenticationFailed("bad_invitation")
         return invitation, account
 
+    def invitation_account(self, code: str) -> Account:
+        """
+        Args:
+            code: The invitation code.
+
+        Returns:
+            The account a live invitation is for; ``invited`` when it is a new one, any other
+            status when the invitation recovers an existing account.
+
+        Raises:
+            AuthenticationFailed: When the code is not a live invitation.
+        """
+        return _account(self._invitation(code)[1])
+
     def open_invitation(self, code: str) -> tuple[Account, str]:
         """
         Start accepting an invitation: hand out the authenticator secret to enrol.
@@ -826,6 +840,10 @@ class AccountManager:
     ) -> tuple[Account, list[str]]:
         """
         Finish an invitation: set the password and the authenticator.
+
+        An invitation that recovers an existing account also removes its passkeys: whoever held the
+        account may have enrolled one. Its sessions and tokens are the console's to end
+        (:meth:`noust.web.auth.tokens.TokenManager.accept_invitation`, the one caller).
 
         Args:
             code: The invitation code.
@@ -896,6 +914,10 @@ class AccountManager:
                 "UPDATE account_invitations SET used_at = ? WHERE id = ?",
                 (now, int(invitation["id"])),
             )
+            if row["status"] != STATUS_INVITED:
+                cursor.execute(
+                    "DELETE FROM account_passkeys WHERE account_id = ?", (int(row["id"]),)
+                )
         return self.require(str(row["username"])), shown
 
     # ------------------------------------------------- single sign-in (SSO)
