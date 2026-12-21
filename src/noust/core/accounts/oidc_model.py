@@ -367,7 +367,7 @@ _MAPPING_KEYS = frozenset({"group", "role", "team", "team_role", "bind", "projec
 NARROW_TEAM_ROLES: tuple[str, ...] = (TEAM_ROLE_VIEWER, TEAM_ROLE_OPERATOR, TEAM_ROLE_ADMIN)
 
 #: Built-in roles whose names a custom role cannot take, and a claim never gives.
-_PERSON_GIVEN_ROLES = frozenset({"security", "auditor", "owner"})
+PERSON_GIVEN_ROLES = frozenset({"security", "auditor", "owner"})
 
 
 def _mapping_bind(group: str, entry: dict[str, Any]) -> GroupMapping:
@@ -384,7 +384,7 @@ def _mapping_bind(group: str, entry: dict[str, Any]) -> GroupMapping:
             environment out of order, or gives a role a claim may not give.
     """
     role = str(entry["bind"]).strip().lower()
-    if role in _PERSON_GIVEN_ROLES:
+    if role in PERSON_GIVEN_ROLES:
         raise ValidationError(
             f"A group cannot give the role {role!r}",
             details="Those roles are given by a person, so that no claim can grant itself power.",
