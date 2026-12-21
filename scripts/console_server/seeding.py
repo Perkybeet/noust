@@ -97,6 +97,27 @@ def seed_overview_failed_worker(
     )
 
 
+def make_older_than(domain: str, oldest: datetime) -> None:
+    """
+    Date an application from before the first thing seeded for it.
+
+    The store dates a row when it is written, which here is today, and a backup taken before the
+    application was made is an earlier one's (:mod:`noust.managers.backup_ownership`): the
+    application would show none of its own.
+
+    Args:
+        domain: The application; nothing happens when the store has none on the domain.
+        oldest: When its oldest backup was taken.
+    """
+    from noust.core.store import get_store
+
+    with get_store()._transaction() as cursor:
+        cursor.execute(
+            "UPDATE apps SET created_at = ? WHERE domain = ? AND created_at > ?",
+            ((oldest - timedelta(days=30)).isoformat(), domain, oldest.isoformat()),
+        )
+
+
 def seed_backups(sandbox: Sandbox, domains: list[str], *, root: Path | None = None) -> None:
     """
     Write backups the way :class:`~noust.managers.backup_manager.BackupManager` lists them.
@@ -144,6 +165,7 @@ def seed_backups(sandbox: Sandbox, domains: list[str], *, root: Path | None = No
             (directory / f"{backup_id}.json").write_text(
                 json.dumps(metadata.to_dict(), indent=2), encoding="utf-8"
             )
+        make_older_than(domain, now - timedelta(days=index + 8, hours=index))
 
 
 def seed_misplaced_backups(sandbox: Sandbox) -> None:

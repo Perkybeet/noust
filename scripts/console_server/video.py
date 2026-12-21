@@ -33,6 +33,7 @@ from typing import Any
 from .backup_destinations import _destinations_copy_backups, _destinations_rclone_model
 from .code_hosts import CodeHost, _code_host_commit, _code_host_tree, model_code_host
 from .sandbox import Sandbox
+from .seeding import make_older_than
 
 #: The organisation the agency's repositories live under (tests.support.showcase.GITHUB_ORG).
 _ORG = "kelmoor-labs"
@@ -450,6 +451,7 @@ def seed_nightly_backups(sandbox: Sandbox, store: Any, domains: list[str]) -> No
             (directory / f"{backup_id}.json").write_text(
                 json.dumps(metadata.to_dict(), indent=2), encoding="utf-8"
             )
+        make_older_than(domain, today - timedelta(days=2))
         _destinations_copy_backups(sandbox, domain, remotes / sftp / "srv/backups/fra-1", link=True)
         _destinations_copy_backups(sandbox, domain, remotes / f"{vault}crypt", link=True)
         BackupScheduler(verbose=False).create_schedule(
