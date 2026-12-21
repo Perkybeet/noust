@@ -29,8 +29,12 @@ on both sides.
 
 What the proxy removes: the central's own cookies and ``Authorization`` on
 the way in, anything a node sets as a cookie on the way out, and a ``401``
-from the node - which is about the central's token, not the operator's
-session, and would otherwise sign the operator out of the central.
+from the node - which is never about the operator's session here, and would
+otherwise sign the operator out of the central. A ``401`` is the node's word
+that it no longer takes the central's token only when its fleet admission
+says so (:func:`admission_refuses`): a route that checks a credential of its
+own answers ``401`` too, and that is the answer to one call, not a reason to
+stop speaking to the node.
 """
 
 from __future__ import annotations
@@ -55,10 +59,11 @@ from starlette.websockets import WebSocketDisconnect
 from noust.core import rehearsal_egress
 from noust.core.exceptions import NodeError, NodeRefusedError
 from noust.core.sealing import SealError
+from noust.core.server_text import say
 from noust.core.store import NodeRecord
 from noust.core.teams import ScopedStore, Target
 from noust.fleet import expected as expected_outages
-from noust.fleet.client import load_httpx
+from noust.fleet.client import ADMISSION_CHECK_PATH, load_httpx
 from noust.web.api import nodes as nodes_api
 from noust.web.api.deps import NoustErrorRoute, elevation_satisfied, ensure_elevated
 from noust.web.api.openapi import ELEVATION_EXTENSION
@@ -90,6 +95,7 @@ from noust.web.permissions.websockets import (
     names_a_noust_unit,
     stream_template,
 )
+from noust.web.refusal import refusal
 from noust.web.versioning import API_PREFIX, canonical_api_path
 
 if TYPE_CHECKING:
@@ -321,23 +327,54 @@ def open_upstream(node: NodeRecord, session: dict[str, Any], *, hold: bool = Fal
     return Upstream(base_url=f"http://{host}:{port}", headers=dict(headers), release=release)
 
 
-async def refused_by(node: NodeRecord, body: str) -> HTTPException:
+async def admission_refuses(node: NodeRecord, upstream: Upstream) -> bool:
     """
-    Record that a node refused the fleet token, and build the error for it.
+    After a 401, ask the node's fleet admission whether it still takes the token.
 
-    The node is not presented the token again - by this proxy, the console's
-    polling or ``noust fleet status`` - until ``noust node test``: each
-    refusal is an audited failure on the node.
+    Asked through the same tunnel the call went through, with the token and nothing a person
+    sent; :meth:`~noust.fleet.client.NodeClient.settle_refusal` decides, and records the node as
+    refused only when the admission refused it. The node is then not presented the token again -
+    by this proxy, the console's polling or ``noust fleet status`` - until ``noust node test``.
 
     Args:
         node: The node.
+        upstream: Where the node answers.
+
+    Returns:
+        True when the node no longer takes the token, now recorded.
+    """
+    client = nodes_api.node_client(node)
+    try:
+        headers = await run_in_threadpool(client.admission_check_headers)
+    except NodeRefusedError:
+        return True
+    status: int | None = None
+    http = _new_client(upstream)
+    try:
+        status = (await http.get(ADMISSION_CHECK_PATH, headers=headers)).status_code
+    except httpx.HTTPError as exc:
+        logger.info("Node %s did not say whether it still takes the token: %s", node.name, exc)
+    finally:
+        await http.aclose()
+    return bool(await run_in_threadpool(client.settle_refusal, status))
+
+
+async def refused_by(node: NodeRecord, upstream: Upstream, body: str) -> HTTPException:
+    """
+    The error for a node's 401, once its admission has said whose refusal it was.
+
+    Args:
+        node: The node.
+        upstream: Where the node answers.
         body: The node's answer, verbatim.
 
     Returns:
-        The 502 ``node_refused`` to raise.
+        The 502 ``node_refused`` when the node no longer takes the token; otherwise the 403 of
+        a route that asks for a credential of its own (:func:`route_refused`).
     """
-    await run_in_threadpool(lambda: nodes_api.node_client(node).mark_refused())
-    return node_refused(node, body)
+    if await admission_refuses(node, upstream):
+        return node_refused(node, body)
+    return route_refused(node, body)
 
 
 def _new_client(upstream: Upstream, timeout: httpx.Timeout = HTTP_TIMEOUT) -> httpx.AsyncClient:
@@ -426,6 +463,23 @@ def node_refused(node: NodeRecord, body: str) -> HTTPException:
         "authorize` on the node again and register it with the new join code.",
         output=body,
     )
+
+
+def route_refused(node: NodeRecord, body: str) -> HTTPException:
+    """
+    The error for a route of a node that refused the call itself, while the node takes the token.
+
+    Args:
+        node: The node.
+        body: The node's answer, verbatim.
+
+    Returns:
+        A 403 ``forbidden``: never a 401, which the console would read as its own session having
+        ended, nor ``node_refused``, which would say the node stopped taking the token.
+    """
+    refused = refusal(403, say("fleet.route_credential", node=node.name))
+    cast(dict[str, Any], refused.detail)["output"] = body
+    return refused
 
 
 # -------------------------------------------------------- elevation map
@@ -607,9 +661,9 @@ class NodeSchemas:
         request = client.build_request("GET", "/api/openapi.json", headers=upstream.headers)
         response = await client.send(request, stream=True)
         try:
-            if response.status_code == 401:
+            if response.status_code == 401 and await admission_refuses(node, upstream):
                 body = (await response.aread()).decode("utf-8", "replace")[:_MAX_ERROR_BODY]
-                raise await refused_by(node, body)
+                raise node_refused(node, body)
             if response.status_code != 200:
                 body = (await response.aread()).decode("utf-8", "replace")[:_MAX_ERROR_BODY]
                 raise _error(
@@ -928,7 +982,7 @@ async def proxy_api(
     if response.status_code == 401:
         body = (await response.aread()).decode("utf-8", "replace")[:_MAX_ERROR_BODY]
         await _close(response, client)
-        raise await refused_by(record, body)
+        raise await refused_by(record, upstream, body)
 
     if expected_outages.watches(method, target):
         # A reboot asked of the node, or cancelled: the fleet must expect its
@@ -1105,9 +1159,11 @@ async def proxy_events(
     if response.status_code != 200:
         body = (await response.aread()).decode("utf-8", "replace")[:_MAX_ERROR_BODY]
         await _close(response, client)
-        upstream.release()
-        if response.status_code == 401:
-            raise await refused_by(record, body)
+        try:
+            if response.status_code == 401:
+                raise await refused_by(record, upstream, body)
+        finally:
+            upstream.release()
         return Response(
             content=body,
             status_code=response.status_code,
@@ -1552,7 +1608,7 @@ async def _relay_websocket(
             return
         _audit_stream(websocket, session, resource, f"error:{status}")
         if status == 401:
-            await refused_by(record, "")
+            await admission_refuses(record, upstream)
         reason = f"Node {record.name} refused the stream (HTTP {status})"
         await _close_browser(websocket, _close_code_for_status(status), reason)
         return

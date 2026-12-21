@@ -340,7 +340,8 @@ class TestCancellingAJob:
         path = "/api/jobs/a4/cancel"
         assert world.client.post(path, headers=world.as_("alice")).status_code == 404
         assert world.client.post(path, headers=world.as_("dora")).status_code == 403
-        assert bridge("alice", "POST", path)[1].status_code == 403
+        # A person of a team is answered as on the server's own console: there is no such job.
+        assert bridge("alice", "POST", path)[1].status_code == 404
         assert bridge("dora", "POST", path)[1].status_code == 403
         assert waiting == []
         assert bridge("admin", "POST", path)[1].status_code == 200
@@ -368,7 +369,8 @@ class TestCancellingAJob:
         path = "/api/jobs/a4/cancel"
         with bridge.central_without(FLEET_ACTOR_INSTANCE_PERMISSIONS_HEADER.lower()):
             assert bridge("admin", "POST", path)[1].status_code == 200
-            assert bridge("olivia", "POST", path)[1].status_code == 403
+            # Told apart from a person of a team by nothing, she is answered as one: no such job.
+            assert bridge("olivia", "POST", path)[1].status_code == 404
             assert bridge("olivia", "POST", "/api/jobs/a1/cancel")[1].status_code == 200
         assert bridge("olivia", "POST", path)[1].status_code == 200
 

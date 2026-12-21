@@ -6112,10 +6112,17 @@ InvitationOpened = TypedDict("InvitationOpened", {
     "display_name": Required[str],
     "notice": NotRequired[Union["InvitationNotice", None]],
     "password_min_length": Required[int],
+    "recovery": NotRequired[Union["InvitationRecovery", None]],
     "role": Required[str],
     "totp_secret": Required[str],
     "totp_uri": Required[str],
     "username": Required[str],
+})
+
+InvitationRecovery = TypedDict("InvitationRecovery", {
+    "passkeys": Required[int],
+    "sessions": Required[int],
+    "tokens": Required[list[str]],
 })
 
 InviteBody = TypedDict("InviteBody", {

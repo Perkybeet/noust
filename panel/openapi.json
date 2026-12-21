@@ -4369,7 +4369,7 @@
         "type": "object"
       },
       "ApprovalInfo": {
-        "description": "One request for a second person's approval.\n\nAttributes:\n    id: Its id; the value of ``X-Noust-Approval``.\n    action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,\n        ``db.query.write``, ``db.query.analyze``, ``db.rows.write``, ``db.restore``,\n        ``db.restore.superuser``,\n        ``apps.local_source``, ``apps.host_access``, ``user.role_change``,\n        ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,\n        ``access.role_widen`` or ``auth.source_roles``.\n    kind: ``infrastructure`` or ``role_change``.\n    description: What the action is, in one sentence.\n    method: The call's method.\n    path: The call's path.\n    parameters: What the call carries, secrets redacted: ``method``,\n        ``path``, ``query`` and ``body``.\n    fingerprint: SHA-256 of the exact call the approval allows.\n    reason: Why the requester asked.\n    state: ``requested``, ``approved``, ``rejected``, ``expired`` or\n        ``executed``.\n    requester: Who asked.\n    created_at: When, UNIX seconds.\n    expires_at: When it expires undecided.\n    decided_at: When it was decided.\n    decider: Who decided.\n    decision_comment: What they said.\n    execute_by: Until when an approval allows the call.\n    executed_at: When the call ran.\n    mine: Whether the caller asked for it.\n    can_decide: Whether the caller may approve or reject it now.\n    origin: What made it wait: ``rule`` (the second-person rule), ``policy`` (the approval policy for\n        a token or the built-in assistant) or ``both``. A request of the policy can be decided by\n        a person who holds what the call needs, the token's owner included; one the rule holds\n        asks for another person.\n    caller: The class of caller that made the call: ``token`` or ``assistant``; None when a\n        person asked.\n    environment: ``production`` or ``other``: where the resource the call names lives, read by the\n        server and never from what the caller sent; None when a person asked.\n    domain: The application the call names, when it names one.\n    needs: The permissions the call needs, which a person holds to decide a request of the policy.\n    client: What the token's client said of itself, labelled as what it said; None when nobody was\n        seen.\n    credential: The token that made the call, when a token did.\n    owned: Whether the caller is the account the token acts for.",
+        "description": "One request for a second person's approval.\n\nAttributes:\n    id: Its id; the value of ``X-Noust-Approval``.\n    action: ``root_equivalent``, ``fleet.node.add``, ``fleet.node.remove``,\n        ``db.query.write``, ``db.query.analyze``, ``db.rows.write``, ``db.restore``,\n        ``db.restore.superuser``,\n        ``apps.local_source``, ``apps.host_access``, ``user.role_change``,\n        ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,\n        ``access.role_widen``, ``auth.source_roles`` or ``auth.source_trust``.\n    kind: ``infrastructure`` or ``role_change``.\n    description: What the action is, in one sentence.\n    method: The call's method.\n    path: The call's path.\n    parameters: What the call carries, secrets redacted: ``method``,\n        ``path``, ``query`` and ``body``.\n    fingerprint: SHA-256 of the exact call the approval allows.\n    reason: Why the requester asked.\n    state: ``requested``, ``approved``, ``rejected``, ``expired`` or\n        ``executed``.\n    requester: Who asked.\n    created_at: When, UNIX seconds.\n    expires_at: When it expires undecided.\n    decided_at: When it was decided.\n    decider: Who decided.\n    decision_comment: What they said.\n    execute_by: Until when an approval allows the call.\n    executed_at: When the call ran.\n    mine: Whether the caller asked for it.\n    can_decide: Whether the caller may approve or reject it now.\n    origin: What made it wait: ``rule`` (the second-person rule), ``policy`` (the approval policy for\n        a token or the built-in assistant) or ``both``. A request of the policy can be decided by\n        a person who holds what the call needs, the token's owner included; one the rule holds\n        asks for another person.\n    caller: The class of caller that made the call: ``token`` or ``assistant``; None when a\n        person asked.\n    environment: ``production`` or ``other``: where the resource the call names lives, read by the\n        server and never from what the caller sent; None when a person asked.\n    domain: The application the call names, when it names one.\n    needs: The permissions the call needs, which a person holds to decide a request of the policy.\n    client: What the token's client said of itself, labelled as what it said; None when nobody was\n        seen.\n    credential: The token that made the call, when a token did.\n    owned: Whether the caller is the account the token acts for.",
         "properties": {
           "action": {
             "title": "Action",
@@ -35237,7 +35237,7 @@
         "type": "object"
       },
       "InvitationOpened": {
-        "description": "What an invited person needs to finish: who they are, and their authenticator.\n\nAttributes:\n    username: The account's name.\n    display_name: Its display name.\n    role: Its role.\n    totp_secret: The authenticator secret to enrol, shown here only.\n    totp_uri: The ``otpauth://`` URI for the QR code.\n    password_min_length: The shortest password accepted.\n    notice: The usage notice to accept, when one is configured.",
+        "description": "What an invited person needs to finish: who they are, and their authenticator.\n\nAttributes:\n    username: The account's name.\n    display_name: Its display name.\n    role: Its role.\n    totp_secret: The authenticator secret to enrol, shown here only.\n    totp_uri: The ``otpauth://`` URI for the QR code.\n    password_min_length: The shortest password accepted.\n    notice: The usage notice to accept, when one is configured.\n    recovery: For an invitation that recovers an existing account, what finishing it ends;\n        null for a new account.",
         "properties": {
           "display_name": {
             "title": "Display Name",
@@ -35256,6 +35256,16 @@
           "password_min_length": {
             "title": "Password Min Length",
             "type": "integer"
+          },
+          "recovery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InvitationRecovery"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "role": {
             "title": "Role",
@@ -35283,6 +35293,33 @@
           "password_min_length"
         ],
         "title": "InvitationOpened",
+        "type": "object"
+      },
+      "InvitationRecovery": {
+        "description": "What finishing an invitation that recovers an existing account ends, told before it is finished.\n\nAttributes:\n    sessions: How many of the account's sessions are signed out.\n    tokens: The names of its tokens that are revoked.\n    passkeys: How many of its passkeys are removed.",
+        "properties": {
+          "passkeys": {
+            "title": "Passkeys",
+            "type": "integer"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          },
+          "tokens": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tokens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sessions",
+          "tokens",
+          "passkeys"
+        ],
+        "title": "InvitationRecovery",
         "type": "object"
       },
       "InviteBody": {
@@ -96559,7 +96596,7 @@
     },
     "/api/auth/invitations/accept": {
       "post": {
-        "description": "Finish an invitation: set the password, confirm the authenticator.\n\nArgs:\n    request: The incoming request.\n    body: The code, the password, a code from the authenticator and the\n        notice accepted.\n\nReturns:\n    The account's name and its backup codes, shown exactly once.\n\nRaises:\n    HTTPException: 401 ``invalid_invitation`` for a code that is not a\n        live invitation.\n    ValidationError: When the password is refused or the authenticator\n        code does not match; the invitation stays usable.",
+        "description": "Finish an invitation: set the password, confirm the authenticator.\n\nAn invitation that recovers an existing account signs out its sessions, revokes its tokens and\nremoves its passkeys, as opening it said (``recovery``).\n\nArgs:\n    request: The incoming request.\n    body: The code, the password, a code from the authenticator and the\n        notice accepted.\n\nReturns:\n    The account's name and its backup codes, shown exactly once.\n\nRaises:\n    HTTPException: 401 ``invalid_invitation`` for a code that is not a\n        live invitation.\n    ValidationError: When the password is refused or the authenticator\n        code does not match; the invitation stays usable.",
         "operationId": "accept_invitation_api_auth_invitations_accept_post",
         "requestBody": {
           "content": {
@@ -96764,7 +96801,7 @@
         "x-noust-requires-approval": {
           "action": "auth.source_roles",
           "kind": "role_change",
-          "when": "the source is new, or would hand out different roles than it does"
+          "when": "the source is new, or would hand out different roles than it does, or the source answers for somebody here, and who answers for them would change"
         },
         "x-noust-requires-elevation": true
       }
@@ -97251,7 +97288,7 @@
         "x-noust-requires-approval": {
           "action": "auth.source_roles",
           "kind": "role_change",
-          "when": "the source is new, or would hand out different roles than it does"
+          "when": "the source is new, or would hand out different roles than it does, or the source answers for somebody here, and who answers for them would change"
         },
         "x-noust-requires-elevation": true
       }
@@ -98264,7 +98301,7 @@
         "x-noust-requires-approval": {
           "action": "auth.source_roles",
           "kind": "role_change",
-          "when": "the source is new, or would hand out different roles than it does"
+          "when": "the source is new, or would hand out different roles than it does, or the source answers for somebody here, and who answers for them would change"
         },
         "x-noust-requires-elevation": true
       }
@@ -98534,7 +98571,7 @@
         "x-noust-requires-approval": {
           "action": "auth.source_roles",
           "kind": "role_change",
-          "when": "the source is new, or would hand out different roles than it does"
+          "when": "the source is new, or would hand out different roles than it does, or the source answers for somebody here, and who answers for them would change"
         },
         "x-noust-requires-elevation": true
       }
@@ -98878,7 +98915,7 @@
         "x-noust-permission": "self"
       },
       "post": {
-        "description": "Issue a named, scoped API token, returned in clear exactly once.\n\nA person's token belongs to them and acts with at most their role, checked\non every use. One issued with a token belongs to that token's owner and\nholds no more than the token it was issued with. The master token's belongs\nto nobody until the first admin account adopts it.\n\nArgs:\n    request: The incoming request.\n    body: Name, scope, optional expiry, permissions and networks.\n    session: The authenticated session, elevated (D5): issuing a token is\n        a standing credential, the same category of action as deleting\n        something.\n\nReturns:\n    The record, including the one and only clear copy of the token.\n\nRaises:\n    SecurityError: When the name is taken, the scope is not a scope, or a\n        permission, network or expiry is refused. The audit record names\n        the token; the token itself never reaches the audit log.\n    HTTPException: 403 with ``error: \"elevation_required\"`` per\n        :func:`noust.web.api.deps.require_elevated`, or\n        ``notice_required`` before the owner accepted the usage notice.",
+        "description": "Issue a named, scoped API token, returned in clear exactly once.\n\nA person's token belongs to them and acts with at most their role, checked\non every use. One issued with a token belongs to that token's owner and\nholds no more than the token it was issued with: no more permissions, no\nnetwork that one is not accepted from, and no later expiry. The master\ntoken's belongs to nobody until the first admin account adopts it.\n\nArgs:\n    request: The incoming request.\n    body: Name, scope, optional expiry, permissions and networks.\n    session: The authenticated session, elevated (D5): issuing a token is\n        a standing credential, the same category of action as deleting\n        something.\n\nReturns:\n    The record, including the one and only clear copy of the token.\n\nRaises:\n    SecurityError: When the name is taken, the scope is not a scope, or a\n        permission, network or expiry is refused. The audit record names\n        the token; the token itself never reaches the audit log.\n    HTTPException: 403 with ``error: \"elevation_required\"`` per\n        :func:`noust.web.api.deps.require_elevated`, or\n        ``notice_required`` before the owner accepted the usage notice.",
         "operationId": "create_api_token_api_auth_tokens_post",
         "requestBody": {
           "content": {
@@ -98922,7 +98959,7 @@
     },
     "/api/auth/tokens/{token_id}": {
       "delete": {
-        "description": "Revoke one API token. Requests presenting it stop authenticating at once.\n\nA person revokes their own tokens; whoever governs accounts, any.\n\nArgs:\n    token_id: The record's id, as listed by ``GET /api/auth/tokens``.\n    request: The incoming request.\n    session: The authenticated session.\n\nReturns:\n    A confirmation payload naming the revoked token.\n\nRaises:\n    HTTPException: 404 when the caller has no token with that id.",
+        "description": "Revoke one API token. Requests presenting it stop authenticating at once.\n\nA person revokes their own tokens; whoever governs accounts, any; a token, only\nitself unless it holds ``accounts.manage``.\n\nArgs:\n    token_id: The record's id, as listed by ``GET /api/auth/tokens``.\n    request: The incoming request.\n    session: The authenticated session.\n\nReturns:\n    A confirmation payload naming the revoked token.\n\nRaises:\n    HTTPException: 404 when the caller has no token with that id.",
         "operationId": "revoke_api_token_api_auth_tokens__token_id__delete",
         "parameters": [
           {
@@ -98964,7 +99001,7 @@
         "x-noust-permission": "self"
       },
       "patch": {
-        "description": "Change the networks an API token is accepted from, without issuing another.\n\nA person changes their own tokens; whoever governs accounts, any. Taking\naddresses away needs nothing more; widening the reach (lifting the\nrestriction, adding a network) needs sudo mode, like issuing a token does\nfor the person who holds it.\n\nArgs:\n    token_id: The record's id, as listed by ``GET /api/auth/tokens``.\n    body: The networks; empty lifts the restriction.\n    request: The incoming request.\n    session: The authenticated session.\n\nReturns:\n    The token as it is now.\n\nRaises:\n    HTTPException: 404 when the caller has no live token with that id; 400\n        for a fleet token or an entry that is not a network; 403\n        ``elevation_required`` when the change widens it.",
+        "description": "Change the networks an API token is accepted from, without issuing another.\n\nA person changes their own tokens; whoever governs accounts, any; a token, only\nitself unless it holds ``accounts.manage``. Taking addresses away needs nothing\nmore; widening the reach (lifting the restriction, adding a network) needs sudo\nmode, like issuing a token does for the person who holds it, and a token never\nwidens itself nor gives another a network outside its own.\n\nArgs:\n    token_id: The record's id, as listed by ``GET /api/auth/tokens``.\n    body: The networks; empty lifts the restriction.\n    request: The incoming request.\n    session: The authenticated session.\n\nReturns:\n    The token as it is now.\n\nRaises:\n    HTTPException: 404 when the caller has no live token with that id; 400\n        for a fleet token or an entry that is not a network; 403\n        ``elevation_required`` when the change widens it.",
         "operationId": "restrict_api_token_api_auth_tokens__token_id__patch",
         "parameters": [
           {

@@ -204,7 +204,7 @@ def scope_of(payload: Mapping[str, Any] | None) -> Scope:
     in hand does (a token may be narrower than its owner), and nothing while a team is hidden from
     it. For the master token, and a token nobody owns, it is what that credential holds. For a central's token it is what the central was admitted with for whoever it speaks for
     (:func:`noust.web.auth.fleet.admit_fleet`): a central sees every application here, and the
-    person behind it may be a team's.
+    person behind it may be a team's, who is not shown what belongs to no team.
 
     Args:
         payload: An authenticated payload, or None.
@@ -216,12 +216,10 @@ def scope_of(payload: Mapping[str, Any] | None) -> Scope:
         return Scope.everything()
     if payload.get("fleet"):
         admitted = payload.get("fleet_instance_permissions")
-        return Scope(
-            sees_all=True,
-            instance_permissions=(
-                permissions_of(payload) if admitted is None else frozenset(admitted)
-            ),
-        )
+        on_server = permissions_of(payload) if admitted is None else frozenset(admitted)
+        # A person of a team holds nothing on the server: what is no team's here is not theirs. Each
+        # route narrows it further to what it reads (noust.web.api.scope.enforce_scope).
+        return Scope(sees_all=True, instance_permissions=on_server, server_rows=bool(on_server))
     roles = payload.get("team_roles")
     account = payload.get("account_id")
     if account is None:

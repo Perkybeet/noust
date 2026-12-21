@@ -592,7 +592,8 @@ class NodeSource:
             content: Body, sent as raw bytes.
 
         Returns:
-            The node's answer, whatever its status except 401 and 403.
+            The node's answer, whatever its status except 403 and a 401 of its fleet admission
+            (a route's own 401 is returned as it came, and decoded as any other error).
 
         Raises:
             Failure: ``unreachable``, ``refused`` or ``forbidden``.

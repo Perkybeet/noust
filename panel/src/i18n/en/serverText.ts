@@ -1351,6 +1351,10 @@ export const serverText = {
         hint: "Ask a security officer of each of them for an account with a role that holds it, or have that permission added to your role there.",
       },
     },
+    route_credential: {
+      text: "{node} refused this call: it asks for a credential of its own, which a central does not carry",
+      hint: "Make the call on {node} itself, with the credential it asks for. Everything else on {node} goes on working through the central.",
+    },
   },
   fleet_job: {
     apps_restart: {
@@ -2054,6 +2058,10 @@ export const serverText = {
   names: {
     app_exists: {
       text: "Application already exists: {domain}",
+    },
+    unavailable: {
+      text: "{name} is not available",
+      hint: "Choose a name under one of your applications, or one nobody has. An administrator of this server can give any name.",
     },
     unit_reserved: {
       text: "{unit} is not an application's name to take",
@@ -3726,6 +3734,12 @@ export const serverText = {
       text: "Missing or invalid CSRF token. Send the {csrf_cookie_name} cookie value in the {csrf_header_name} header, or authenticate with a Bearer token.",
     },
   },
+  scim: {
+    console_credential: {
+      text: "This is a credential of the console, not a provisioning source's token",
+      hint: "Give the identity provider the token the source was made with ('noust auth scim').",
+    },
+  },
   signin: {
     account_password_credential: {
       text: "Only an account has a password; this credential is not one.",
@@ -3950,6 +3964,26 @@ export const serverText = {
     web_signing_key_exists: {
       text: "The web signing key {secret_file} exists but is empty",
       hint: "Noust refuses to invent a new key silently, because that logs every operator out and hides whatever truncated the file. Restore the file from backup, or delete it with 'rm {secret_file}' to start over, which revokes all existing sessions on purpose.",
+    },
+    child_outlives_parent: {
+      text: "A token issued with another expires no later than it",
+      hint: "Leave the expiry out to take what the issuing token has left, or ask for at most {hours} hours.",
+    },
+    child_wider_networks: {
+      text: "A token issued with another is accepted only from that one's networks",
+      hint: "Leave the networks out to take the issuing token's, or name networks inside them: {networks}.",
+    },
+    token_acts_on_itself: {
+      text: "A token changes and revokes only itself",
+      hint: "Sign in to change the rest of your tokens, or use a token that holds accounts.manage.",
+    },
+    token_gives_beyond_itself: {
+      text: "A token gives no token a network it is not accepted from itself",
+      hint: "Sign in to give it those networks, or name networks inside this token's.",
+    },
+    token_widens_itself: {
+      text: "A token cannot widen the networks it is accepted from",
+      hint: "Sign in to widen them. A token can only narrow its own networks.",
     },
     whoever_governs_accounts_issue: {
       text: "Only whoever governs accounts can issue an API token that acts in sudo mode",

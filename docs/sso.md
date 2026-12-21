@@ -362,13 +362,16 @@ What a provider can and cannot do:
   the person's first sign-in at an identity provider (OpenID Connect, SAML or a directory), whose
   verified e-mail is the account's, activates it. SCIM keeps the roster; single sign-on signs people in;
   the e-mail ties them. `--link-by-email` attaches the person to an account that already has that
-  e-mail, as a first sign-in would, with the same conditions. A person sent without an e-mail is
-  created as well (a minimal `POST` is valid SCIM) and nobody can sign in as them: the provider may
+  e-mail, as a first sign-in would, with the same conditions, and only an account the source could
+  have made: none holding a role beyond its default role and the roles its groups give, and never
+  an owner's, a security officer's or an auditor's, which only a person gives. A person sent without
+  an e-mail is created as well (a minimal `POST` is valid SCIM) and nobody can sign in as them: the provider may
   send the e-mail later, once, with the checks creating the person would have had, or an
   administrator links them by hand. A source limited to some domains refuses a person with none.
 * **It switches an account off** when the person is deactivated or deleted at the provider, which ends
-  their sessions and API tokens at once, and **back on only if it was the provider that switched it
-  off**: an administrator's own decision is never overridden.
+  their sessions and API tokens at once, and **back on only if it was this provider that switched it
+  off and nobody has switched it off since**: an administrator's own decision, or another source's, is
+  never overridden.
 * **Its groups**, pushed as they change, go through the same mapping every source has: roles, team
   memberships and roles at a project or environment. Leaving a group takes effect at once.
 * **It never** reaches an account it did not provision, changes an account's e-mail (separation of

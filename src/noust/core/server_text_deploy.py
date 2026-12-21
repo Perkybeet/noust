@@ -235,6 +235,8 @@ SENTENCES: dict[str, str] = {
     "delivery.time_limit_deploy": "The deploy of {domain} was stopped: it ran longer than this server's maximum deployment time ({limit}). Nothing that was serving was touched. Raise the limit with 'noust config set deploy.max_minutes <minutes>' (0 is no limit).",
     "delivery.time_limit_update": "The update of {domain} was stopped: it ran longer than this server's maximum deployment time ({limit}). Nothing that was serving was touched. Raise the limit with 'noust config set deploy.max_minutes <minutes>' (0 is no limit).",
     "names.app_exists": "Application already exists: {domain}",
+    "names.unavailable": "{name} is not available",
+    "names.unavailable.hint": "Choose a name under one of your applications, or one nobody has. An administrator of this server can give any name.",
     "names.unit_reserved": "{unit} is not an application's name to take",
     "names.unit_reserved.hint": "A unit of that name is Noust's or the system's, installed here or not. Create the application under another name.",
 }

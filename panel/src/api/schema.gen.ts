@@ -9126,6 +9126,9 @@ export interface paths {
          * Accept Invitation
          * @description Finish an invitation: set the password, confirm the authenticator.
          *
+         *     An invitation that recovers an existing account signs out its sessions, revokes its tokens and
+         *     removes its passkeys, as opening it said (``recovery``).
+         *
          *     Args:
          *         request: The incoming request.
          *         body: The code, the password, a code from the authenticator and the
@@ -10873,8 +10876,9 @@ export interface paths {
          *
          *     A person's token belongs to them and acts with at most their role, checked
          *     on every use. One issued with a token belongs to that token's owner and
-         *     holds no more than the token it was issued with. The master token's belongs
-         *     to nobody until the first admin account adopts it.
+         *     holds no more than the token it was issued with: no more permissions, no
+         *     network that one is not accepted from, and no later expiry. The master
+         *     token's belongs to nobody until the first admin account adopts it.
          *
          *     Args:
          *         request: The incoming request.
@@ -10915,7 +10919,8 @@ export interface paths {
          * Revoke Api Token
          * @description Revoke one API token. Requests presenting it stop authenticating at once.
          *
-         *     A person revokes their own tokens; whoever governs accounts, any.
+         *     A person revokes their own tokens; whoever governs accounts, any; a token, only
+         *     itself unless it holds ``accounts.manage``.
          *
          *     Args:
          *         token_id: The record's id, as listed by ``GET /api/auth/tokens``.
@@ -10935,10 +10940,11 @@ export interface paths {
          * Restrict Api Token
          * @description Change the networks an API token is accepted from, without issuing another.
          *
-         *     A person changes their own tokens; whoever governs accounts, any. Taking
-         *     addresses away needs nothing more; widening the reach (lifting the
-         *     restriction, adding a network) needs sudo mode, like issuing a token does
-         *     for the person who holds it.
+         *     A person changes their own tokens; whoever governs accounts, any; a token, only
+         *     itself unless it holds ``accounts.manage``. Taking addresses away needs nothing
+         *     more; widening the reach (lifting the restriction, adding a network) needs sudo
+         *     mode, like issuing a token does for the person who holds it, and a token never
+         *     widens itself nor gives another a network outside its own.
          *
          *     Args:
          *         token_id: The record's id, as listed by ``GET /api/auth/tokens``.
@@ -37732,7 +37738,7 @@ export interface components {
          *             ``db.restore.superuser``,
          *             ``apps.local_source``, ``apps.host_access``, ``user.role_change``,
          *             ``user.create``, ``user.invite``, ``user.way_in``, ``access.grant``, ``team.member``,
-         *             ``access.role_widen`` or ``auth.source_roles``.
+         *             ``access.role_widen``, ``auth.source_roles`` or ``auth.source_trust``.
          *         kind: ``infrastructure`` or ``role_change``.
          *         description: What the action is, in one sentence.
          *         method: The call's method.
@@ -55112,6 +55118,8 @@ export interface components {
          *         totp_uri: The ``otpauth://`` URI for the QR code.
          *         password_min_length: The shortest password accepted.
          *         notice: The usage notice to accept, when one is configured.
+         *         recovery: For an invitation that recovers an existing account, what finishing it ends;
+         *             null for a new account.
          */
         InvitationOpened: {
             /** Display Name */
@@ -55119,6 +55127,7 @@ export interface components {
             notice?: components["schemas"]["InvitationNotice"] | null;
             /** Password Min Length */
             password_min_length: number;
+            recovery?: components["schemas"]["InvitationRecovery"] | null;
             /** Role */
             role: string;
             /** Totp Secret */
@@ -55127,6 +55136,23 @@ export interface components {
             totp_uri: string;
             /** Username */
             username: string;
+        };
+        /**
+         * InvitationRecovery
+         * @description What finishing an invitation that recovers an existing account ends, told before it is finished.
+         *
+         *     Attributes:
+         *         sessions: How many of the account's sessions are signed out.
+         *         tokens: The names of its tokens that are revoked.
+         *         passkeys: How many of its passkeys are removed.
+         */
+        InvitationRecovery: {
+            /** Passkeys */
+            passkeys: number;
+            /** Sessions */
+            sessions: number;
+            /** Tokens */
+            tokens: string[];
         };
         /**
          * InviteBody

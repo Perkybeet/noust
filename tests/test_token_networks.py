@@ -23,8 +23,8 @@ from fastapi.testclient import TestClient
 
 from noust.cli.app import cli as root_cli
 from noust.core.config import Config
-from noust.web.api.auth import _narrows
 from noust.web.auth import CSRF_HEADER_NAME, STATE_DIR_ENV
+from noust.web.auth.tokens import narrows
 from noust.web.server import get_token_manager
 from tests.support.web_accounts import (  # noqa: F401 - the fixtures of the account tests
     accounts,
@@ -58,7 +58,7 @@ class TestNarrowing:
     def test_only_taking_addresses_away_is_narrowing(
         self, old: list[str] | None, new: list[str] | None, narrower: bool
     ) -> None:
-        assert _narrows(old, new) is narrower
+        assert narrows(old, new) is narrower
 
 
 class TestOverTheApi:

@@ -43,6 +43,8 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
+from noust.core.access.builtin import ROLE_OWNER
+from noust.core.access.roles import RoleStore
 from noust.core.accounts.federation import (
     Admission,
     apply_admission_setting,
@@ -56,7 +58,12 @@ from noust.core.accounts.model import (
     AccountError,
     clean_display_name,
 )
-from noust.core.accounts.oidc_model import IdentityClaims, OidcRefused, validate_name
+from noust.core.accounts.oidc_model import (
+    PERSON_GIVEN_ROLES,
+    IdentityClaims,
+    OidcRefused,
+    validate_name,
+)
 from noust.core.accounts.oidc_store import OidcStore
 from noust.core.accounts.scim_schema import SCHEMA_GROUP, SCHEMA_LIST, SCHEMA_USER
 from noust.core.accounts.scim_store import (
@@ -94,6 +101,9 @@ SETTINGS: tuple[str, ...] = (
     "group_sync",
     "group_mappings",
 )
+
+#: What it is believed about a person, besides its token: the addresses it may make accounts for.
+BELIEVED_SETTINGS: tuple[str, ...] = ("allowed_domains",)
 
 MAX_PAGE = 200
 MAX_MEMBERS = 5000
@@ -719,8 +729,9 @@ class ScimService:
         account = existing[0]
         if self.data.find_user(self.source.name, account_id=account.id):
             raise ScimError(409, "This account is already in the roster", "uniqueness")
+        self._refuse_more_than_it_gives(account)
         if account.status == STATUS_DISABLED:
-            if not (account.disabled_reason or "").startswith(_DISABLED_BY + self.source.name):
+            if account.disabled_reason != self._disabled_reason:
                 raise ScimError(
                     409,
                     "The account of this e-mail was disabled by an administrator",
@@ -731,6 +742,49 @@ class ScimService:
             except AccountError as exc:
                 raise ScimError(409, exc.message, "uniqueness") from exc
         return account
+
+    @property
+    def _disabled_reason(self) -> str:
+        """Why an account this source switched off is off, exactly: no other source's begins with it."""
+        return f"{_DISABLED_BY}{self.source.name}"
+
+    def _refuse_more_than_it_gives(self, account: Account) -> None:
+        """
+        Refuse taking in an account that holds more than this source could have made it.
+
+        Attached, the account's way in is the provider's: an account it could not have made
+        (an administrator's under a source that makes viewers, a security officer's, an
+        auditor's or an owner's, which only a person gives) would be handed to whoever the
+        provider says has that e-mail.
+
+        Args:
+            account: The existing account of the e-mail.
+
+        Raises:
+            ScimError: 409 ``uniqueness``.
+        """
+        if ROLE_OWNER in account.roles and not account.has_mfa:
+            raise ScimError(
+                409,
+                "The account of this e-mail is an owner's without a second factor, and is not attached",
+                "uniqueness",
+            )
+        if set(account.roles) & PERSON_GIVEN_ROLES:
+            raise ScimError(
+                409,
+                "The account of this e-mail holds a role only a person gives, and is not attached",
+                "uniqueness",
+            )
+        given = {self.source.default_role}
+        if self.source.group_sync:
+            given |= {mapping.role for mapping in self.source.group_mappings if mapping.role}
+        roles = RoleStore(self.accounts.store)
+        if not roles.permissions_for(account.roles) <= roles.permissions_for(given):
+            raise ScimError(
+                409,
+                "The account of this e-mail holds more than this provider can give, and is not attached",
+                "uniqueness",
+            )
 
     def replace_user(self, user_id: str, doc: Mapping[str, Any]) -> dict[str, Any]:
         """
@@ -905,7 +959,7 @@ class ScimService:
             user: The roster entry.
             account: Its account.
         """
-        self.accounts.disable(account.username, f"{_DISABLED_BY}{self.source.name}")
+        self.accounts.disable(account.username, self._disabled_reason)
         self.data.update_user(user.id, disabled_by_scim=True)
         self.ended.append(account.id)
         self._audit("auth.scim.deprovision", account.username, "disabled by the provider")
@@ -918,7 +972,8 @@ class ScimService:
             user: The roster entry.
             account: Its account.
         """
-        if not user.disabled_by_scim:
+        if not user.disabled_by_scim or account.disabled_reason != self._disabled_reason:
+            # Off for another reason since: whoever switched it off switches it on.
             self._audit(
                 "auth.scim.update",
                 account.username,
@@ -1275,6 +1330,37 @@ class ScimManager:
                 field="name",
             )
         return found
+
+    def changes_who_is_believed(
+        self, name: str, changes: Mapping[str, Any], *, rotate_token: bool = False
+    ) -> bool:
+        """
+        Say whether a change is one a second person decides where the server asks for one.
+
+        Whoever holds a source's token speaks for it: it makes accounts, changes their addresses and
+        gives the roles its groups mean. A new token is a new speaker for every account it made.
+
+        Args:
+            name: The source's name.
+            changes: What :meth:`configure` would be given.
+            rotate_token: Whether a new token would be issued.
+
+        Returns:
+            True for a new token of a source that exists, or a change of what it is believed
+            (:data:`BELIEVED_SETTINGS`); True for a source that does not exist yet, which makes
+            accounts for whoever it is told.
+
+        Raises:
+            ValidationError: When :meth:`configure` would refuse it.
+        """
+        existing = self.data.get_source(validate_name(name))
+        if existing is None or rotate_token:
+            return True
+        updated = existing
+        for setting, value in changes.items():
+            if setting in BELIEVED_SETTINGS:
+                updated = apply_admission_setting(updated, setting, value)
+        return any(getattr(updated, s) != getattr(existing, s) for s in BELIEVED_SETTINGS)
 
     def configure(
         self,

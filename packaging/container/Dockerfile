@@ -55,14 +55,22 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends tini openssh-client openssl git ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
+# What Noust needs from PyPI is installed from requirements.txt, which pins every package (and pip)
+# to one version with the SHA-256 of each wheel of it: what goes in is the list a release committed,
+# never what PyPI has on the day the image is built, and nothing is built from a source archive.
+# scripts/generate_central_image_lock.py writes it. The wheel then goes in without looking for
+# anything more, and pip check proves the list held all it needed.
 # pip goes out with the wheel's installation, in the same layer. It vendors its own urllib3, msgpack
 # and setuptools, which only a new pip updates, so the image would answer for their advisories
 # without being able to fix one; and a central that only runs `noust` (from a read-only root file
 # system, as an unprivileged user) has no use for an installer. Updating it is pulling the new image.
+COPY requirements.txt /tmp/requirements.txt
 COPY dist/noust-${NOUST_VERSION}-py3-none-any.whl /tmp/
-RUN pip install --no-cache-dir --no-compile --upgrade pip \
-    && pip install --no-cache-dir --no-compile "/tmp/noust-${NOUST_VERSION}-py3-none-any.whl[web]" \
-    && rm /tmp/noust-*.whl \
+RUN pip install --no-cache-dir --no-compile --require-hashes --only-binary :all: \
+        --requirement /tmp/requirements.txt \
+    && pip install --no-cache-dir --no-compile --no-deps "/tmp/noust-${NOUST_VERSION}-py3-none-any.whl" \
+    && pip check \
+    && rm /tmp/noust-*.whl /tmp/requirements.txt \
     && pip uninstall --yes pip
 
 # The installer a central sends to a server that has no Noust yet, when it enrolls

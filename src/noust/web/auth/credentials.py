@@ -19,7 +19,11 @@ from starlette.requests import HTTPConnection
 from noust.web.auth.audit import failure_key, record_auth_failure
 from noust.web.auth.config import get_audit_logger, get_global_token_manager, get_security_config
 from noust.web.auth.connection import bearer_token, get_client_ip, subprotocol_token
-from noust.web.auth.constants import API_TOKEN_PREFIXES, SESSION_COOKIE_NAME
+from noust.web.auth.constants import (
+    API_TOKEN_PREFIXES,
+    SELF_AUTHENTICATING_PREFIXES,
+    SESSION_COOKIE_NAME,
+)
 from noust.web.auth.fleet import admit_fleet
 from noust.web.auth.payload import CredentialRefused, credential_key, is_fleet, master_payload
 from noust.web.permissions.roles import GRANT_RECOVERY
@@ -166,14 +170,6 @@ def _is_guess(credential: str) -> bool:
     """
     manager = get_global_token_manager()
     return manager is None or not manager.signed_session_token(credential)
-
-
-#: Paths whose endpoints authenticate a bearer token of their own, which is none of the
-#: console's credentials: a provisioning source's. The limiter must not take that token for a
-#: wrong credential of the console (every request would then count against the lockout, and a
-#: provider's first sync would lock its own address out), and the endpoints count their own
-#: wrong tokens (:func:`record_auth_failure`).
-SELF_AUTHENTICATING_PREFIXES = ("/api/scim", "/api/v1/scim")
 
 
 def authenticates_itself(path: str) -> bool:

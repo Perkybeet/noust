@@ -1340,6 +1340,10 @@ export const serverText: Catalog<typeof en> = {
         hint: "Pide a un responsable de seguridad de cada uno una cuenta con un rol que lo tenga, o que añadan ese permiso a tu rol allí.",
       },
     },
+    route_credential: {
+      text: "{node} ha rechazado esta llamada: pide una credencial propia, que una central no lleva",
+      hint: "Haz la llamada en el propio {node}, con la credencial que pide. Todo lo demás de {node} sigue funcionando a través de la central.",
+    },
   },
   fleet_job: {
     apps_restart: {
@@ -2043,6 +2047,10 @@ export const serverText: Catalog<typeof en> = {
   names: {
     app_exists: {
       text: "Ya hay una aplicación en {domain}",
+    },
+    unavailable: {
+      text: "El nombre {name} no está disponible",
+      hint: "Elige un nombre que cuelgue de una de tus aplicaciones o que no tenga nadie. Quien administra este servidor puede dar cualquier nombre.",
     },
     unit_reserved: {
       text: "El nombre {unit} no está libre para una aplicación",
@@ -3715,6 +3723,12 @@ export const serverText: Catalog<typeof en> = {
       text: "Falta el token CSRF o no es válido. Envía el valor de la cookie {csrf_cookie_name} en la cabecera {csrf_header_name}, o autentícate con un token Bearer.",
     },
   },
+  scim: {
+    console_credential: {
+      text: "Esta es una credencial de la consola, no el token de una fuente de aprovisionamiento",
+      hint: "Dale al proveedor de identidad el token con el que se creó la fuente ('noust auth scim').",
+    },
+  },
   signin: {
     account_password_credential: {
       text: "Solo una cuenta tiene contraseña; esta credencial no es una cuenta.",
@@ -3939,6 +3953,26 @@ export const serverText: Catalog<typeof en> = {
     web_signing_key_exists: {
       text: "La clave de firma web {secret_file} existe pero está vacía",
       hint: "Noust se niega a inventar una clave nueva en silencio, porque eso cierra la sesión de todos los operadores y oculta lo que truncó el archivo. Restaura el archivo desde una copia, o elimínalo con 'rm {secret_file}' para empezar de cero, lo que revoca todas las sesiones existentes a propósito.",
+    },
+    child_outlives_parent: {
+      text: "Un token emitido con otro no caduca después que él",
+      hint: "Deja la caducidad vacía para tomar lo que le queda al token que lo emite, o pide como mucho {hours} horas.",
+    },
+    child_wider_networks: {
+      text: "Un token emitido con otro solo se acepta desde las redes de ese",
+      hint: "Deja las redes vacías para tomar las del token que lo emite, o indica redes dentro de ellas: {networks}.",
+    },
+    token_acts_on_itself: {
+      text: "Un token solo se cambia y se revoca a sí mismo",
+      hint: "Inicia sesión para cambiar el resto de tus tokens, o usa un token que tenga accounts.manage.",
+    },
+    token_gives_beyond_itself: {
+      text: "Un token no da a otro una red desde la que él mismo no se acepta",
+      hint: "Inicia sesión para darle esas redes, o indica redes dentro de las de este token.",
+    },
+    token_widens_itself: {
+      text: "Un token no puede ampliar las redes desde las que se acepta",
+      hint: "Inicia sesión para ampliarlas. Un token solo puede reducir sus propias redes.",
     },
     whoever_governs_accounts_issue: {
       text: "Solo quien gobierna las cuentas puede emitir un token de API que actúe en modo sudo",

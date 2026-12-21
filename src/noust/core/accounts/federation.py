@@ -54,6 +54,7 @@ from noust.core.accounts.model import (
 from noust.core.accounts.oidc_model import (
     PROVISIONING_AUTO,
     PROVISIONING_INVITE,
+    PROVISIONING_OFF,
     GroupMapping,
     IdentityClaims,
     OidcRefused,
@@ -103,6 +104,17 @@ ADMISSION_SETTINGS: tuple[str, ...] = (
     "require_amr",
     "group_sync",
     "group_mappings",
+)
+
+#: The settings of :data:`ADMISSION_SETTINGS` that say what a source is believed about a person: which
+#: address is theirs, which domains may come in and what the source must prove they did. Each kind of
+#: source adds its own to them in its ``BELIEVED_SETTINGS`` (who a person is, where their address and
+#: groups are read), which :func:`changes_who_is_believed` compares.
+BELIEVED_ADMISSION_SETTINGS: tuple[str, ...] = (
+    "require_email_verified",
+    "assume_email_verified",
+    "allowed_domains",
+    "require_amr",
 )
 
 
@@ -398,6 +410,57 @@ def refuse_to_answer_for_an_owner(
         account = accounts.get(account_id)
         if account is not None and ROLE_OWNER in account.roles and not account.has_mfa:
             raise AccessError.from_text(say("roles.owner_source"))
+
+
+def answers_for_people(accounts: AccountManager, source: FiledSource) -> bool:
+    """
+    Whether what a source says decides who comes in here, or as whom.
+
+    Args:
+        accounts: The account manager.
+        source: The source, as it is or as it would be.
+
+    Returns:
+        True when an account is linked to a person filed under its identities, when it makes or
+        opens accounts for the people it sends (provisioning), or when it links a first sign-in to
+        the account of the same address.
+    """
+    if source.provisioning != PROVISIONING_OFF or source.link_by_email:
+        return True
+    return bool(OidcStore(accounts.store).accounts_linked_to(source.issuer))
+
+
+def changes_who_is_believed(
+    accounts: AccountManager,
+    source: FiledSource,
+    before: FiledSource | None,
+    *,
+    trusted: Sequence[str],
+) -> bool:
+    """
+    Whether saving a source changes who answers for the people it answers for here.
+
+    Its certificate or its address, where it reads a person's identity, address and groups, and what
+    it must prove say who signs in as each of its people and what their groups give them: whoever
+    changes them speaks for everybody the source answers for, as linking an account by hand does for
+    one. The account's own second factor is still asked of whoever signs in, but the groups are read
+    before it, and a source that makes accounts makes them for whoever it is told.
+
+    Args:
+        accounts: The account manager.
+        source: The source as it would be saved.
+        before: As it is, or None for a new one.
+        trusted: The settings that say what it is believed (``BELIEVED_SETTINGS`` of its module).
+
+    Returns:
+        True when one of them changes and the source answers for somebody here
+        (:func:`answers_for_people`), as it is or as it would be.
+    """
+    if before is not None and all(getattr(before, s) == getattr(source, s) for s in trusted):
+        return False
+    return answers_for_people(accounts, source) or (
+        before is not None and answers_for_people(accounts, before)
+    )
 
 
 def link_command(source: Source) -> str:

@@ -528,6 +528,72 @@ SERVER_PARTS: dict[tuple[str, str], str] = {
 }
 
 
+#: The kinds of resource a server may hold that belong to no team: a database nobody recorded, a job that
+#: names no application, a site Noust never wrote (and a deployment, which names the application it was). A person of a team is
+#: answered as if they did not exist (:func:`noust.web.api.scope.enforce_scope`).
+KINDS_OF_NO_TEAM: frozenset[str] = frozenset({DATABASE, DEPLOYMENT, DOMAIN, JOB})
+
+#: The lists whose handler may show, beside what is a team's, what belongs to no team to a principal that
+#: sees every team. A central holds them back, with the routes addressed to one of
+#: :data:`KINDS_OF_NO_TEAM`, from a person of a team on a server that cannot tell such a person apart
+#: (:func:`noust.web.api.scope.hold_to_node_version`). ``tests/test_server_rows_through_central.py`` reads
+#: the handlers and holds this to them.
+SERVER_ROWS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("GET", "/api/backup-schedules"),
+        ("GET", "/api/central-backups"),
+        ("GET", "/api/central-backups/status"),
+        ("GET", "/api/certs"),
+        ("GET", "/api/databases/databases"),
+        ("GET", "/api/databases/public"),
+        ("GET", "/api/databases/servers"),
+        ("GET", "/api/databases/servers/{key}"),
+        ("GET", "/api/deployments"),
+        ("GET", "/api/jobs"),
+        ("GET", "/api/jobs/active"),
+        ("GET", "/api/jobs/queue"),
+        ("GET", "/api/nodes"),
+        ("GET", "/api/operations/active"),
+        ("GET", "/api/recipes/installed"),
+        ("GET", "/api/sites"),
+        ("GET", "/api/terminal/sessions"),
+        ("GET", "/api/views/activity"),
+        ("GET", "/api/views/alerts"),
+        ("GET", "/api/views/apps"),
+        ("GET", "/api/views/backups"),
+        ("GET", "/api/views/certificates"),
+        ("GET", "/api/views/cron"),
+        ("GET", "/api/views/databases"),
+        ("GET", "/api/views/deliveries"),
+        ("GET", "/api/views/logs"),
+        ("GET", "/api/views/search"),
+        ("GET", "/api/views/sites"),
+    }
+)
+
+
+def reaches_rows_of_no_team(method: str, template: str) -> bool:
+    """
+    Args:
+        method: The HTTP method.
+        template: A route's template.
+
+    Returns:
+        Whether the route, not addressed to one application, may answer with or act on something that
+        belongs to no team.
+    """
+    if (method.upper(), template) in SERVER_ROWS:
+        return True
+    rule = rule_for(method, template)
+    return (
+        rule is not None
+        and rule.scoping == RESOURCE
+        and any(ref.kind in KINDS_OF_NO_TEAM for ref in rule.refs)
+        # Under an application, the call is the team's application's, which a central tells apart.
+        and not any(ref.kind == APP for ref in rule.refs)
+    )
+
+
 def rule_for(method: str, template: str) -> Rule | None:
     """
     Find the rule that governs a route.

@@ -354,3 +354,58 @@ def source_changes_roles(protocol: str, parameter: str) -> BodyCheck:
         return _hands_out(updated) != _hands_out(current)
 
     return applies
+
+
+def source_changes_who_is_believed(protocol: str, parameter: str) -> BodyCheck:
+    """
+    Make the question, for one kind of sign-in source, of a change of who answers for its people.
+
+    The manager of each kind says it (``changes_who_is_believed``), from the source as it would be
+    saved, so a provider's metadata that brings a certificate counts as the certificate.
+
+    Args:
+        protocol: ``oidc``, ``saml``, ``ldap`` or ``scim``.
+        parameter: The route's parameter that names the source (``provider``, ``name``).
+
+    Returns:
+        A check that answers whether a ``PUT`` changes what a source that answers for somebody here
+        is believed about them: its certificate or address, where a person's identity, address and
+        groups are read, what it must prove, or a SCIM source's token.
+    """
+
+    def applies(body: Any, params: Mapping[str, str]) -> bool:
+        name = str(params.get(parameter) or "")
+        # No name is a call through a central to a server's own route, which that server judges.
+        if not isinstance(body, Mapping) or not name:
+            return False
+        from noust.core.exceptions import ValidationError
+
+        try:
+            if protocol == "scim":
+                from noust.core.accounts.scim import SETTINGS as SCIM_SETTINGS
+                from noust.core.accounts.scim import ScimManager
+
+                given = {k: v for k, v in body.items() if k in SCIM_SETTINGS and v is not None}
+                return ScimManager().changes_who_is_believed(
+                    name, given, rotate_token=body.get("rotate_token") is True
+                )
+            manager: Any
+            if protocol == "oidc":
+                from noust.core.accounts.oidc import SETTINGS, OidcManager
+
+                manager = OidcManager()
+            elif protocol == "saml":
+                from noust.core.accounts.saml import SETTINGS, SamlManager
+
+                manager = SamlManager()
+            else:
+                from noust.core.accounts.directory import SETTINGS, DirectoryManager
+
+                manager = DirectoryManager()
+            given = {k: v for k, v in body.items() if k in SETTINGS and v is not None}
+            return bool(manager.changes_who_is_believed(name, given))
+        except ValidationError:
+            # Refused by the handler too, before anything changes.
+            return False
+
+    return applies

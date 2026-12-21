@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import re
@@ -23,8 +24,9 @@ from typing import Any
 
 from noust.core import paths, totp
 from noust.core.accounts import AccountManager, AuthPolicy
-from noust.core.accounts.model import Account
+from noust.core.accounts.model import STATUS_INVITED, Account
 from noust.core.console_exposure_store import console_published
+from noust.core.exceptions import PermissionError as NoustPermissionError
 from noust.core.exceptions import SecurityError
 from noust.core.fleet_tokens import is_reserved_name
 from noust.core.fs import SECRET_MODE, get_fs
@@ -905,6 +907,7 @@ class TokenManager:
         issuer_permissions: frozenset[str] | None = None,
         preset: str | None = None,
         caller: str | None = None,
+        issued_with: int | None = None,
     ) -> dict[str, Any]:
         """
         Issue a named, scoped API token.
@@ -953,6 +956,9 @@ class TokenManager:
                 ``assistant`` for the built-in assistant's, which is only for an account, is
                 never asked for sudo mode and is not issued by any route of the tokens API
                 (:mod:`noust.web.assistant.identity` is its one issuer).
+            issued_with: The id of the token asking for this one, when a token asks: the new one
+                is accepted from no network that one is not, and expires no later. Left out, its
+                networks and its expiry are that one's.
 
         Returns:
             The record, including the one and only clear copy of the token
@@ -998,6 +1004,10 @@ class TokenManager:
             if permissions is not None:
                 raise SecurityError.from_text(say("tokens.token_takes_preset_list"))
             permissions = sorted(preset_permissions(preset))
+        if issued_with is not None:
+            allowed_cidrs, expires_hours = self._held_to_issuer(
+                issued_with, allowed_cidrs, expires_hours
+            )
         policy = self.policy()
         if owner is None and policy.requires("restricted_tokens"):
             raise SecurityError.from_text(say("tokens.server_api_token_belongs"))
@@ -1089,6 +1099,48 @@ class TokenManager:
             bound_id=bound[1] if bound is not None else None,
             caller=None if caller == "token" else caller,
         )
+
+    def _held_to_issuer(
+        self, issuer_id: int, allowed_cidrs: list[str] | None, expires_hours: float | None
+    ) -> tuple[list[str] | None, float | None]:
+        """
+        Hold a token asked for by another token to that one's networks and expiry.
+
+        A token that issues tokens would otherwise hand out what it does not have: one accepted
+        from anywhere, or one that outlives it.
+
+        Args:
+            issuer_id: The id of the token asking.
+            allowed_cidrs: The networks asked for; None for the issuer's.
+            expires_hours: The lifetime asked for; None for what the issuer has left.
+
+        Returns:
+            The networks and the lifetime to issue with.
+
+        Raises:
+            SecurityError: A network outside the issuer's, or a lifetime past its expiry.
+        """
+        issuer = self.sessions.get_api_token_by_id(issuer_id)
+        if issuer is None:
+            raise SecurityError.from_text(say("tokens.child_outlives_parent", hours="0"))
+        held = list(issuer.get("allowed_cidrs") or [])
+        if held:
+            asked = _validated_networks(allowed_cidrs)
+            if asked is None:
+                allowed_cidrs = held
+            elif not narrows(held, asked):
+                raise SecurityError.from_text(
+                    say("tokens.child_wider_networks", networks=", ".join(held))
+                )
+        if issuer.get("expires_at") is not None:
+            left = (float(issuer["expires_at"]) - time.time()) / 3600
+            if expires_hours is None:
+                expires_hours = left
+            elif expires_hours > left:
+                raise SecurityError.from_text(
+                    say("tokens.child_outlives_parent", hours=f"{max(left, 0):.1f}")
+                )
+        return allowed_cidrs, expires_hours
 
     def _owned(self, owner: Account, bound: tuple[str, int] | None) -> dict[str, Any]:
         """
@@ -1277,6 +1329,64 @@ class TokenManager:
         """
         return self.sessions.adopt_unowned_tokens(account_id)
 
+    def what_a_recovery_ends(self, account: Account) -> dict[str, Any] | None:
+        """
+        Say what accepting an invitation ends of the account it recovers, before it is accepted.
+
+        Args:
+            account: The account the invitation is for (:meth:`AccountManager.invitation_account`).
+
+        Returns:
+            None for a new account; for one recovered, ``sessions`` and ``passkeys`` (how many) and
+            ``tokens`` (the names of its live tokens), all of which stop working when it is accepted.
+        """
+        if account.status == STATUS_INVITED or account.id is None:
+            return None
+        now = time.time()
+        live = [
+            str(record["name"])
+            for record in self.sessions.list_api_tokens(owner_account_id=account.id)
+            if record.get("revoked_at") is None
+            and (record.get("expires_at") is None or float(record["expires_at"]) > now)
+        ]
+        return {
+            "sessions": self.sessions.count_account_sessions(account.id),
+            "tokens": live,
+            "passkeys": account.passkeys,
+        }
+
+    def accept_invitation(
+        self, code: str, password: str, totp_code: str, *, notice_version: str | None = None
+    ) -> tuple[Account, list[str], dict[str, Any] | None]:
+        """
+        Finish an invitation; one that recovers an account ends every way into it there was.
+
+        Whoever held the account until now (the reason it is recovered) loses its sessions, its
+        tokens and its passkeys: what :meth:`what_a_recovery_ends` told the person beforehand.
+
+        Args:
+            code: The invitation code.
+            password: The password the person chose.
+            totp_code: A current code from the authenticator they enrolled.
+            notice_version: The version of the usage notice they accepted.
+
+        Returns:
+            The account, its backup codes in clear (exactly once), and what the recovery ended (None
+            for a new account).
+
+        Raises:
+            AuthenticationFailed: When the code is not a live invitation.
+            ValidationError: When the password or the authenticator code is refused; nothing ends.
+        """
+        before = self.accounts.invitation_account(code)
+        ends = self.what_a_recovery_ends(before)
+        account, codes = self.accounts.accept_invitation(
+            code, password, totp_code, notice_version=notice_version
+        )
+        if ends is not None and account.id is not None:
+            self.end_account_access(account.id)
+        return account, codes, ends
+
     def end_account_access(self, account_id: int) -> tuple[int, int]:
         """
         Revoke every session and token of an account, for disabling or removing it.
@@ -1293,7 +1403,11 @@ class TokenManager:
         )
 
     def set_api_token_networks(
-        self, token_id: int, entries: list[str] | None
+        self,
+        token_id: int,
+        entries: list[str] | None,
+        *,
+        by: Mapping[str, Any] | None = None,
     ) -> dict[str, Any] | None:
         """
         Restrict a live API token to networks, or lift the restriction.
@@ -1301,28 +1415,50 @@ class TokenManager:
         Args:
             token_id: The record's id, as listed.
             entries: Addresses or CIDRs; None or empty for any.
+            by: The payload of whoever asks, when it is not root: a token changes only itself
+                unless it holds ``accounts.manage``, never widens the networks it is accepted
+                from, and gives no token a network outside its own.
 
         Returns:
             The record as it is now, or None when there is no live token with that id.
 
         Raises:
             SecurityError: When an entry is not an address or a network.
+            PermissionError: 403 for a token asking beyond itself, widening itself, or giving
+                another token a network outside its own.
         """
         networks = _validated_networks(entries)
+        _refuse_beyond_itself(by, token_id)
+        if by is not None and by.get("type") == "api_token":
+            # A token reaches no further than itself, and gives no token more than it has: the
+            # networks it leaves must lie inside its own, whichever token it changes.
+            own = by.get("token_id") == token_id
+            caller = self.sessions.get_api_token_by_id(int(by["token_id"]))
+            held = list(caller.get("allowed_cidrs") or []) if caller is not None else []
+            if not narrows(held, networks):
+                raise NoustPermissionError.from_text(
+                    say("tokens.token_widens_itself" if own else "tokens.token_gives_beyond_itself")
+                )
         if not self.sessions.set_api_token_networks(token_id, networks):
             return None
         return self.sessions.get_api_token_by_id(token_id)
 
-    def revoke_api_token(self, token_id: int) -> str | None:
+    def revoke_api_token(self, token_id: int, *, by: Mapping[str, Any] | None = None) -> str | None:
         """
         Revoke one API token by id.
 
         Args:
             token_id: The record's id, as listed.
+            by: The payload of whoever asks, when it is not root: a token revokes only itself
+                unless it holds ``accounts.manage``.
 
         Returns:
             The token's name, or None when no such record exists.
+
+        Raises:
+            PermissionError: 403 for a token asking beyond itself.
         """
+        _refuse_beyond_itself(by, token_id)
         return self.sessions.revoke_api_token(token_id)
 
     def verify_api_token(self, token: str, client_ip: str | None = None) -> dict[str, Any] | None:
@@ -2341,3 +2477,51 @@ class TokenManager:
         self.revoke_all_sessions()
         self.purge_expired_sessions()
         return self.generate_master_token()
+
+
+def narrows(old: list[str] | None, new: list[str] | None) -> bool:
+    """
+    Whether a change of a token's networks only takes addresses away.
+
+    Args:
+        old: The networks a token was accepted from; None or empty for any.
+        new: The networks it is to be accepted from.
+
+    Returns:
+        Whether the change only takes addresses away: a restriction is added, or every
+        new network lies inside an old one. Anything else widens the token's reach.
+    """
+    if not new:
+        return not old
+    if not old:
+        return True
+    olds = [ipaddress.ip_network(entry, strict=False) for entry in old]
+    for entry in new:
+        network = ipaddress.ip_network(entry, strict=False)
+        if not any(
+            network.version == known.version and network.subnet_of(known)  # type: ignore[arg-type]
+            for known in olds
+        ):
+            return False
+    return True
+
+
+def _refuse_beyond_itself(by: Mapping[str, Any] | None, token_id: int) -> None:
+    """
+    Refuse a token that changes another token, unless it may manage tokens.
+
+    A token is a standing credential that acts out of its owner's sight: what it may do to the
+    owner's other credentials is what managing them allows, never what being the owner's does.
+
+    Args:
+        by: The payload of whoever asks; None for root.
+        token_id: The token to change.
+
+    Raises:
+        PermissionError: 403 ``tokens.token_acts_on_itself``.
+    """
+    if by is None or by.get("type") != "api_token" or by.get("token_id") == token_id:
+        return
+    if Permission.ACCOUNTS_MANAGE in set(by.get("permissions") or ()):
+        return
+    raise NoustPermissionError.from_text(say("tokens.token_acts_on_itself"))

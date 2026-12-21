@@ -212,7 +212,8 @@ class NodeRun:
                 server a release is fetched from).
 
         Returns:
-            The answer, whatever its status except 401 and 403.
+            The answer, whatever its status except 403 and a 401 of the node's fleet admission
+            (a route's own 401 is returned as it came).
 
         Raises:
             Failure: The node could not be reached, or refused.

@@ -317,7 +317,8 @@ class TestProvisioning:
         self, scim: ScimManager, admin: Any, accounts: AccountManager
     ) -> None:
         secure(accounts, "maria", "admin", person_ref="maria@acme.test")
-        source = Source(scim, "entra", link_by_email=True)
+        # It takes in only what it could have made: an administrator, here.
+        source = Source(scim, "entra", link_by_email=True, default_role="admin")
 
         resource = source.service.create_user(user_doc())
 
@@ -780,7 +781,9 @@ class TestGroups:
 
         assert self.role() == "viewer"
 
-    def test_a_security_officer_provisioned_by_hand_is_not_touched_by_groups(self) -> None:
+    def test_a_security_officer_provisioned_by_hand_is_not_taken_in_by_a_source(self) -> None:
+        # No group gives the security role, so no source could have made this account: attached,
+        # the provider would decide who signs in as the security officer.
         secure(self.accounts, "sofia", "security", person_ref="sofia@acme.test")
         source = Source(
             self.entra.manager,
@@ -789,10 +792,11 @@ class TestGroups:
             group_mappings=[{"group": "noust-ops", "role": "operator"}],
             link_by_email=True,
         )
-        sofia = source.service.create_user(user_doc("sofia@acme.test"))["id"]
 
-        source.again().create_group({"displayName": "noust-ops", "members": [{"value": sofia}]})
+        with pytest.raises(ScimError) as caught:
+            source.service.create_user(user_doc("sofia@acme.test"))
 
+        assert caught.value.status == 409
         assert self.role("sofia") == "security"
 
     def test_filtering_groups(self) -> None:

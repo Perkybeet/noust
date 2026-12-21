@@ -294,7 +294,6 @@ def clone_app(
     app = scoped.get_app(source)
     if app is None:
         raise HTTPException(status_code=404, detail=f"Application not found: {source}")
-    require_free_name(new)
     if body.source:
         require_local_source_privilege(request, session, body.source, deploys=True)
     # Where it goes: the original's project and environment, or what is named.
@@ -311,6 +310,7 @@ def clone_app(
         ownership = (target.project_id, target.environment_id)
     else:
         ownership = (app.project_id or 0, app.environment_id or 0)
+    require_free_name(new, scoped.team_of_project(ownership[0]))
     plan = plan_clone(
         source,
         new,

@@ -74,6 +74,7 @@ from noust.web.auth import (
     verify_credential,
 )
 from noust.web.auth.records import TOKEN_NEVER_HOLDS
+from noust.web.auth.tokens import narrows
 from noust.web.permissions import ALL_PERMISSIONS, DESCRIPTIONS, Permission
 from noust.web.permissions.access import AccessManager
 from noust.web.permissions.enforce import ensure_notice_accepted, has_permission
@@ -2446,8 +2447,9 @@ def create_api_token(
 
     A person's token belongs to them and acts with at most their role, checked
     on every use. One issued with a token belongs to that token's owner and
-    holds no more than the token it was issued with. The master token's belongs
-    to nobody until the first admin account adopts it.
+    holds no more than the token it was issued with: no more permissions, no
+    network that one is not accepted from, and no later expiry. The master
+    token's belongs to nobody until the first admin account adopts it.
 
     Args:
         request: The incoming request.
@@ -2492,6 +2494,7 @@ def create_api_token(
         bound=bound,
         # Never None here: a route that left the issuer out would be asking as root.
         issuer_permissions=frozenset(session.get("permissions") or ()),
+        issued_with=int(session["token_id"]) if session.get("type") == "api_token" else None,
     )
 
     audit_event(
@@ -2523,31 +2526,6 @@ class ApiTokenNetworks(BaseModel):
     allowed_cidrs: list[str] = Field(max_length=64)
 
 
-def _narrows(old: list[str] | None, new: list[str] | None) -> bool:
-    """
-    Args:
-        old: The networks a token was accepted from; None or empty for any.
-        new: The networks it is to be accepted from.
-
-    Returns:
-        Whether the change only takes addresses away: a restriction is added, or every
-        new network lies inside an old one. Anything else widens the token's reach.
-    """
-    if not new:
-        return False
-    if not old:
-        return True
-    olds = [ipaddress.ip_network(entry, strict=False) for entry in old]
-    for entry in new:
-        network = ipaddress.ip_network(entry, strict=False)
-        if not any(
-            network.version == known.version and network.subnet_of(known)  # type: ignore[arg-type]
-            for known in olds
-        ):
-            return False
-    return True
-
-
 @router.patch("/tokens/{token_id}", response_model=ApiTokenInfo)
 def restrict_api_token(
     token_id: int,
@@ -2558,10 +2536,11 @@ def restrict_api_token(
     """
     Change the networks an API token is accepted from, without issuing another.
 
-    A person changes their own tokens; whoever governs accounts, any. Taking
-    addresses away needs nothing more; widening the reach (lifting the
-    restriction, adding a network) needs sudo mode, like issuing a token does
-    for the person who holds it.
+    A person changes their own tokens; whoever governs accounts, any; a token, only
+    itself unless it holds ``accounts.manage``. Taking addresses away needs nothing
+    more; widening the reach (lifting the restriction, adding a network) needs sudo
+    mode, like issuing a token does for the person who holds it, and a token never
+    widens itself nor gives another a network outside its own.
 
     Args:
         token_id: The record's id, as listed by ``GET /api/auth/tokens``.
@@ -2595,9 +2574,9 @@ def restrict_api_token(
         ]
     except ValueError as exc:
         raise refusal(400, say("signin.address_network_use_203", exc=str(exc))) from exc
-    if not _narrows(before, wanted):
+    if not narrows(before, wanted):
         ensure_elevated(request, session)
-    changed = token_manager.set_api_token_networks(token_id, wanted or None)
+    changed = token_manager.set_api_token_networks(token_id, wanted or None, by=session)
     if changed is None:
         raise refusal(404, say("signin.api_token_id", token_id=token_id))
     audit_event(
@@ -2628,7 +2607,8 @@ def revoke_api_token(
     """
     Revoke one API token. Requests presenting it stop authenticating at once.
 
-    A person revokes their own tokens; whoever governs accounts, any.
+    A person revokes their own tokens; whoever governs accounts, any; a token, only
+    itself unless it holds ``accounts.manage``.
 
     Args:
         token_id: The record's id, as listed by ``GET /api/auth/tokens``.
@@ -2646,7 +2626,7 @@ def revoke_api_token(
     record = token_manager.get_api_token(token_id) if allowed else None
     if record is None or (owner is not None and record.get("owner_account_id") != owner):
         raise refusal(404, say("signin.api_token_id", token_id=token_id))
-    name = token_manager.revoke_api_token(token_id)
+    name = token_manager.revoke_api_token(token_id, by=session)
     if name is None:
         raise refusal(404, say("signin.api_token_id", token_id=token_id))
 
@@ -2685,7 +2665,7 @@ def revoke_own_fleet_token(
     """
     if not is_fleet(session) or session.get("token_id") is None:
         raise refusal(403, say("signin.central_fleet_token_revokes"))
-    name = get_token_manager().revoke_api_token(int(session["token_id"]))
+    name = get_token_manager().revoke_api_token(int(session["token_id"]), by=session)
     # What the central managed stays here as this server's own; it only stops being managed.
     from noust.fleet.central_calls import CentralCalls
     from noust.fleet.settings.managed import ManagedSettings

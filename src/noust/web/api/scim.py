@@ -39,8 +39,17 @@ from noust.core.accounts.scim_schema import (
     schema_documents,
 )
 from noust.core.accounts.scim_store import ScimSource
+from noust.core.server_text import say
 from noust.web.api.sso_flow import origin_of
-from noust.web.auth import audit_event, bearer_token, get_client_ip, record_auth_failure
+from noust.web.auth import (
+    CredentialRefused,
+    audit_event,
+    bearer_token,
+    check_credential,
+    get_client_ip,
+    record_auth_failure,
+)
+from noust.web.refusal import refusal
 from noust.web.server import get_token_manager
 
 MEDIA_TYPE = "application/scim+json"
@@ -122,12 +131,26 @@ def scim_source(request: Request) -> ScimSource:
 
     Raises:
         HTTPException: 401 for a token that is absent, unknown or belongs to a source that is
-            switched off. The provider is not told which; the audit trail is.
+            switched off. The provider is not told which; the audit trail is. 403 for a
+            credential of the console's own, which is not counted against the address.
     """
     client_ip = get_client_ip(request)
     scim = manager()
     token = bearer_token(request)
     source = scim.authenticate(token)
+    if source is None and token and _console_credential(token, client_ip, request):
+        # A credential of the console here is no guess at a source's token: a central passing
+        # on a call through its tunnel, or a token given to the wrong client. It is not counted
+        # against the address (the tunnel's is the central's, and every server's own), and the
+        # answer is not 401, which says the credential is no good.
+        audit_event(
+            "auth.scim.denied",
+            "failure",
+            client_ip=client_ip,
+            target="/api/scim/v2",
+            detail="a credential of the console, not a source's token",
+        )
+        raise refusal(403, say("scim.console_credential"))
     if source is None:
         known = scim.data.source_by_token(hash_token(token or ""))
         audit_event(
@@ -149,6 +172,23 @@ def scim_source(request: Request) -> ScimSource:
         )
     scim.data.touch_source(source.name, client_ip, min_interval=_TOUCH_EVERY)
     return source
+
+
+def _console_credential(token: str, client_ip: str, request: Request) -> bool:
+    """
+    Args:
+        token: The bearer token a SCIM call presented, which is no source's.
+        client_ip: Where it came from.
+        request: The call.
+
+    Returns:
+        Whether it is a credential the console itself takes: a session, an API or fleet token,
+        the master token, including one this request may not carry.
+    """
+    try:
+        return check_credential(token, client_ip, request) is not None
+    except CredentialRefused:
+        return True
 
 
 def service_for(request: Request, source: ScimSource) -> ScimService:

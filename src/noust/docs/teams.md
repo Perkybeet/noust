@@ -387,6 +387,12 @@ What a member does on a team's server is held twice, by the central, before the 
   the server answers a team's member as it would answer one of its own teams'. A server before 4.4 does
   not read it: a call that needs it is answered `403` with `"error": "node_too_old"` and the version to
   update that server to. An administrator of the central is not affected.
+- **What belongs to no team there is not a team's.** A database nobody recorded, a job that names no
+  application (an update of the server) and a site Noust did not write are answered as the server's own console answers a member of one of its teams: lists leave them out
+  and a call that names one gets the `404` of one that does not exist, unless the member's role on the
+  central holds the call's permission. A server before 4.4 cannot tell them apart, so the lists that may
+  show them, the SQL console and the routes addressed to a job, a deployment, a site or a database that
+  is not under an application answer `403` with `node_too_old` until it is updated.
 - **What is followed live** is held to the same: a member follows the journals and the jobs of the
   applications of its team's server and hears of them in its event stream, and what is the server's (the
   log of a container, the journal of a unit by its name, the machine's figures) is for who reads the server.
@@ -435,6 +441,7 @@ holds the permission in brackets names anything; a team's member names what its 
 | Asked for | A team's member may name |
 |---|---|
 | The account an application signs in to a database with (`secrets.reveal`) | One of its own, or one whose secrets it may read where it is used |
+| The name of a new application, a site or an alias (`apps.manage`) | One nobody has, or one under a name of its own team's. One that is, or hangs under, a name of another team's (or of something of no team) is answered `409` with `names.unavailable`, whose it is unsaid, before any record is made or published |
 | A DNS record (`server.manage`) | A name of the application or a free one under them, pointed at this server. A record that was already there is replaced by the server's administrator |
 | A certificate's names and webroot (`apps.manage`) | The names of the application or free ones under them, proven in Noust's own webroot |
 | The port of a site, of a prefix or of a name (`apps.manage`) | One that an application it manages answers on; for a name, the application's own |

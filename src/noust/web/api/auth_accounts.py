@@ -380,6 +380,21 @@ class InvitationNotice(BaseModel):
     version: str
 
 
+class InvitationRecovery(BaseModel):
+    """
+    What finishing an invitation that recovers an existing account ends, told before it is finished.
+
+    Attributes:
+        sessions: How many of the account's sessions are signed out.
+        tokens: The names of its tokens that are revoked.
+        passkeys: How many of its passkeys are removed.
+    """
+
+    sessions: int
+    tokens: list[str]
+    passkeys: int
+
+
 class InvitationOpened(BaseModel):
     """
     What an invited person needs to finish: who they are, and their authenticator.
@@ -392,6 +407,8 @@ class InvitationOpened(BaseModel):
         totp_uri: The ``otpauth://`` URI for the QR code.
         password_min_length: The shortest password accepted.
         notice: The usage notice to accept, when one is configured.
+        recovery: For an invitation that recovers an existing account, what finishing it ends;
+            null for a new account.
     """
 
     username: str
@@ -401,6 +418,7 @@ class InvitationOpened(BaseModel):
     totp_uri: str
     password_min_length: int
     notice: InvitationNotice | None = None
+    recovery: InvitationRecovery | None = None
 
 
 class InvitationAccept(BaseModel):
@@ -592,6 +610,7 @@ def open_invitation(request: Request, body: InvitationCode) -> InvitationOpened:
 
     policy = token_manager.policy()
     version = policy.notice_version
+    ends = token_manager.what_a_recovery_ends(account)
     return InvitationOpened(
         username=account.username,
         display_name=account.display_name,
@@ -602,6 +621,7 @@ def open_invitation(request: Request, body: InvitationCode) -> InvitationOpened:
         notice=InvitationNotice(text=policy.notice_text.strip(), version=version)
         if version
         else None,
+        recovery=InvitationRecovery(**ends) if ends is not None else None,
     )
 
 
@@ -609,6 +629,9 @@ def open_invitation(request: Request, body: InvitationCode) -> InvitationOpened:
 def accept_invitation(request: Request, body: InvitationAccept) -> InvitationAccepted:
     """
     Finish an invitation: set the password, confirm the authenticator.
+
+    An invitation that recovers an existing account signs out its sessions, revokes its tokens and
+    removes its passkeys, as opening it said (``recovery``).
 
     Args:
         request: The incoming request.
@@ -627,20 +650,26 @@ def accept_invitation(request: Request, body: InvitationAccept) -> InvitationAcc
     token_manager = get_token_manager()
     client_ip = get_client_ip(request)
     try:
-        account, codes = token_manager.accounts.accept_invitation(
+        account, codes, ended = token_manager.accept_invitation(
             body.code, body.password, body.totp_code, notice_version=body.notice_version
         )
     except AuthenticationFailed as exc:
         record_auth_failure(client_ip, "/api/auth/invitations/accept", "invitation")
         raise _invalid_invitation() from exc
     _after_role_granted(account)
+    detail = "invitation accepted, password and authenticator set"
+    if ended is not None:
+        detail += (
+            f"; account recovered: {ended['sessions']} session(s) signed out, "
+            f"{len(ended['tokens'])} token(s) revoked, {ended['passkeys']} passkey(s) removed"
+        )
     audit_event(
         "user.activate",
         "success",
         client_ip=client_ip,
         session={"account_id": account.id, "username": account.username},
         target=f"account:{account.username}",
-        detail="invitation accepted, password and authenticator set",
+        detail=detail,
     )
     return InvitationAccepted(username=account.username, backup_codes=codes)
 

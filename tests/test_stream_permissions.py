@@ -218,7 +218,8 @@ class TestThroughACentral:
         sent, _ = bridge.follow("alice", f"logs/{SHOP}")
         assert sent is not None
         server, headers = bridge.as_server(sent)
-        assert "whole server" in first(server, f"/ws/{DOCKER}", headers)["message"]
+        # A container is told as not there, as the server's own console tells a person of a team.
+        assert "No container" in first(server, f"/ws/{DOCKER}", headers)["message"]
         assert "whole server" in first(server, "/ws/events", headers)["message"]
         assert "not found" in first(server, f"/ws/{JOURNAL}", headers)["message"]
         assert first(server, f"/ws/logs/{SHOP}", headers)["message"] == f"reached {SHOP}"
@@ -234,12 +235,7 @@ class TestThroughACentral:
             manager._jobs[job_id] = Job(
                 id=job_id, type=JobType.DEPLOY, name="Job", description="", metadata=metadata
             )
-        for who, job_id in (
-            ("alice", "server"),
-            ("alice", "app"),
-            ("alice", "new"),
-            ("admin", "server"),
-        ):
+        for who, job_id in (("alice", "app"), ("alice", "new"), ("admin", "server")):
             sent, _ = bridge.follow(who, f"jobs/{job_id}")
             assert sent is not None
             server, headers = bridge.as_server(sent)
@@ -247,6 +243,11 @@ class TestThroughACentral:
                 assert socket.receive_json()["type"] == "connected"
                 socket.send_json({"type": "cancel"})
                 socket.receive_json()
+        # The server's own is not there for a person of a team, as on the server's own console.
+        sent, _ = bridge.follow("alice", "jobs/server")
+        assert sent is not None
+        server, headers = bridge.as_server(sent)
+        assert first(server, "/ws/jobs/server", headers)["message"] == "Job server not found"
         assert cancelled == ["app", "new", "server"]
 
     def test_what_a_central_that_does_not_say_it_still_opens(self, bridge: Bridge) -> None:

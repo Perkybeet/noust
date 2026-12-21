@@ -30,6 +30,7 @@ from starlette.websockets import WebSocketDisconnect
 from noust.core.exceptions import NodeUnreachableError
 from noust.core.runner import FakeRunner
 from noust.fleet import tunnels as tunnels_module
+from noust.fleet.client import ADMISSION_CHECK_PATH
 from noust.web import server as server_module
 from noust.web.api import node_proxy
 from noust.web.api import nodes as nodes_api
@@ -67,6 +68,9 @@ def node(fake_node: tuple[FakeNode, int]) -> FakeNode:
     fake.handshakes.clear()
     fake.schema_fetches = 0
     fake.oversized_schema_bytes = None
+    fake.revoked = False
+    fake.admission_checks = 0
+    fake.own_credential = set()
     node_proxy.node_schemas.forget()
     return fake
 
@@ -336,18 +340,58 @@ class TestForwarding:
         assert response.json()["error"] == "sitererror"
 
     def test_a_node_401_is_never_the_operators_401(
-        self, central: TestClient, master: dict[str, str]
+        self, central: TestClient, master: dict[str, str], node: FakeNode
     ) -> None:
-        response = proxied(central, "GET", "revoked", headers=master)
+        node.revoked = True
+
+        response = proxied(central, "GET", "echo/x", headers=master)
 
         assert response.status_code == 502
         assert response.json()["error"] == "node_refused"
         assert "Invalid or expired" in response.json()["output"]
 
+    def test_a_routes_own_401_leaves_the_node_in_use(
+        self, central: TestClient, master: dict[str, str], node: FakeNode, manager: FakeManager
+    ) -> None:
+        response = proxied(central, "GET", "revoked", headers=master)
+
+        assert response.status_code == 403
+        assert response.json()["coded"]["code"] == "fleet.route_credential"
+        assert "A credential of its own" in response.json()["output"]
+        assert node.admission_checks == 1
+        assert manager.records["web-2"].status == "reachable"
+        assert proxied(central, "GET", "echo/x", headers=master).status_code == 200
+
+    def test_the_admission_is_asked_with_the_token_and_no_person(
+        self, central: TestClient, master: dict[str, str], node: FakeNode
+    ) -> None:
+        asked: list[dict[str, str]] = []
+        original = node_proxy._new_client
+
+        def noting(upstream: Any, timeout: Any = node_proxy.HTTP_TIMEOUT) -> Any:
+            client = original(upstream, timeout)
+
+            async def note(request: Any) -> None:
+                if request.url.path == ADMISSION_CHECK_PATH:
+                    asked.append(dict(request.headers))
+
+            client.event_hooks["request"].append(note)
+            return client
+
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(node_proxy, "_new_client", noting)
+            proxied(central, "GET", "revoked", headers=master)
+
+        (headers,) = asked
+        assert headers["authorization"] == f"Bearer {FLEET_TOKEN}"
+        assert headers["x-noust-actor-scope"] == "read"
+        assert not {"x-noust-actor", "x-noust-actor-permissions", "x-noust-elevated"} & set(headers)
+
     def test_a_node_401_is_recorded_and_the_node_left_alone(
         self, central: TestClient, master: dict[str, str], node: FakeNode, manager: FakeManager
     ) -> None:
-        proxied(central, "GET", "revoked", headers=master)
+        node.revoked = True
+        proxied(central, "GET", "echo/x", headers=master)
         assert manager.records["web-2"].status == "refused"
         seen = len(node.seen)
 
@@ -401,7 +445,13 @@ class TestForwarding:
     def test_what_no_node_accepts_is_refused_here(
         self, central: TestClient, master: dict[str, str], node: FakeNode
     ) -> None:
-        for method, path in (("POST", "auth/tokens"), ("POST", "auth/login"), ("GET", "nodes")):
+        for method, path in (
+            ("POST", "auth/tokens"),
+            ("POST", "auth/login"),
+            ("GET", "nodes"),
+            ("GET", "scim/v2/Users"),
+            ("GET", "v1/scim/v2/Users"),
+        ):
             response = proxied(central, method, path, json={}, headers=master)
             assert response.status_code == 403, path
         assert node.seen == []
@@ -506,6 +556,29 @@ class TestElevation:
         assert all(schema is schemas[0] for schema in schemas)
         assert node.schema_fetches == 1
 
+    @pytest.mark.parametrize("revoked", [False, True])
+    def test_a_schema_answered_401_asks_the_admission(
+        self,
+        central: TestClient,
+        master: dict[str, str],
+        node: FakeNode,
+        manager: FakeManager,
+        revoked: bool,
+    ) -> None:
+        node.own_credential = {"/api/openapi.json"}
+        node.revoked = revoked
+
+        response = proxied(central, "GET", "echo/x", headers=master)
+
+        assert response.status_code == 502
+        assert node.admission_checks == 1
+        if revoked:
+            assert response.json()["error"] == "node_refused"
+            assert manager.records["web-2"].status == "refused"
+        else:
+            assert response.json()["error"] == "node_unreachable"
+            assert manager.records["web-2"].status == "reachable"
+
     def test_a_schema_over_the_size_cap_is_a_clean_502_not_a_memory_blowout(
         self, central: TestClient, master: dict[str, str], node: FakeNode
     ) -> None:
@@ -581,6 +654,30 @@ class TestEvents:
         response = central.get("/api/nodes/web-2/events", headers=master)
 
         assert response.status_code == 502
+
+    def test_a_streams_own_401_leaves_the_node_in_use(
+        self, central: TestClient, master: dict[str, str], node: FakeNode, manager: FakeManager
+    ) -> None:
+        node.own_credential = {"/events"}
+
+        response = central.get("/api/nodes/web-2/events", headers=master)
+
+        assert response.status_code == 403
+        assert response.json()["coded"]["code"] == "fleet.route_credential"
+        assert manager.records["web-2"].status == "reachable"
+        assert manager.tunnels.leases == 0
+
+    def test_a_revoked_token_on_the_stream_is_recorded(
+        self, central: TestClient, master: dict[str, str], node: FakeNode, manager: FakeManager
+    ) -> None:
+        node.revoked = True
+
+        response = central.get("/api/nodes/web-2/events", headers=master)
+
+        assert response.status_code == 502
+        assert response.json()["error"] == "node_refused"
+        assert manager.records["web-2"].status == "refused"
+        assert manager.tunnels.leases == 0
 
     def test_the_stream_leases_the_tunnel_while_it_runs(
         self, central: TestClient, master: dict[str, str], manager: FakeManager
@@ -680,6 +777,34 @@ class TestWebSockets:
                 ws.receive_text()
 
         assert closed.value.code == 4403
+
+    @pytest.mark.parametrize("revoked", [False, True])
+    def test_a_handshake_answered_401_asks_the_admission(
+        self,
+        central: TestClient,
+        master: dict[str, str],
+        node: FakeNode,
+        manager: FakeManager,
+        monkeypatch: pytest.MonkeyPatch,
+        revoked: bool,
+    ) -> None:
+        from websockets.exceptions import InvalidHandshake
+
+        class Refused(InvalidHandshake):
+            status_code = 401
+
+        async def refuses(url: str, headers: dict[str, str]) -> Any:
+            raise Refused()
+
+        monkeypatch.setattr(node_proxy, "connect_node_websocket", refuses)
+        node.revoked = revoked
+
+        with pytest.raises(WebSocketDisconnect):
+            with central.websocket_connect("/ws/nodes/web-2/echo", headers=master) as ws:
+                ws.receive_text()
+
+        assert node.admission_checks == 1
+        assert manager.records["web-2"].status == ("refused" if revoked else "reachable")
 
     @pytest.mark.filterwarnings("ignore::DeprecationWarning")
     def test_the_legacy_client_debian_ships_relays_too(
