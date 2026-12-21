@@ -98955,7 +98955,7 @@
     },
     "/api/auth/tokens/{token_id}": {
       "delete": {
-        "description": "Revoke one API token. Requests presenting it stop authenticating at once.\n\nA person revokes their own tokens; whoever governs accounts, any.\n\nArgs:\n    token_id: The record's id, as listed by ``GET /api/auth/tokens``.\n    request: The incoming request.\n    session: The authenticated session.\n\nReturns:\n    A confirmation payload naming the revoked token.\n\nRaises:\n    HTTPException: 404 when the caller has no token with that id.",
+        "description": "Revoke one API token. Requests presenting it stop authenticating at once.\n\nA person revokes their own tokens; whoever governs accounts, any; a token, only\nitself unless it holds ``accounts.manage``.\n\nArgs:\n    token_id: The record's id, as listed by ``GET /api/auth/tokens``.\n    request: The incoming request.\n    session: The authenticated session.\n\nReturns:\n    A confirmation payload naming the revoked token.\n\nRaises:\n    HTTPException: 404 when the caller has no token with that id.",
         "operationId": "revoke_api_token_api_auth_tokens__token_id__delete",
         "parameters": [
           {
@@ -98997,7 +98997,7 @@
         "x-noust-permission": "self"
       },
       "patch": {
-        "description": "Change the networks an API token is accepted from, without issuing another.\n\nA person changes their own tokens; whoever governs accounts, any. Taking\naddresses away needs nothing more; widening the reach (lifting the\nrestriction, adding a network) needs sudo mode, like issuing a token does\nfor the person who holds it.\n\nArgs:\n    token_id: The record's id, as listed by ``GET /api/auth/tokens``.\n    body: The networks; empty lifts the restriction.\n    request: The incoming request.\n    session: The authenticated session.\n\nReturns:\n    The token as it is now.\n\nRaises:\n    HTTPException: 404 when the caller has no live token with that id; 400\n        for a fleet token or an entry that is not a network; 403\n        ``elevation_required`` when the change widens it.",
+        "description": "Change the networks an API token is accepted from, without issuing another.\n\nA person changes their own tokens; whoever governs accounts, any; a token, only\nitself unless it holds ``accounts.manage``. Taking addresses away needs nothing\nmore; widening the reach (lifting the restriction, adding a network) needs sudo\nmode, like issuing a token does for the person who holds it, and a token never\nwidens itself.\n\nArgs:\n    token_id: The record's id, as listed by ``GET /api/auth/tokens``.\n    body: The networks; empty lifts the restriction.\n    request: The incoming request.\n    session: The authenticated session.\n\nReturns:\n    The token as it is now.\n\nRaises:\n    HTTPException: 404 when the caller has no live token with that id; 400\n        for a fleet token or an entry that is not a network; 403\n        ``elevation_required`` when the change widens it.",
         "operationId": "restrict_api_token_api_auth_tokens__token_id__patch",
         "parameters": [
           {

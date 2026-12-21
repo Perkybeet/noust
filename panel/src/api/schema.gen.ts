@@ -10918,7 +10918,8 @@ export interface paths {
          * Revoke Api Token
          * @description Revoke one API token. Requests presenting it stop authenticating at once.
          *
-         *     A person revokes their own tokens; whoever governs accounts, any.
+         *     A person revokes their own tokens; whoever governs accounts, any; a token, only
+         *     itself unless it holds ``accounts.manage``.
          *
          *     Args:
          *         token_id: The record's id, as listed by ``GET /api/auth/tokens``.
@@ -10938,10 +10939,11 @@ export interface paths {
          * Restrict Api Token
          * @description Change the networks an API token is accepted from, without issuing another.
          *
-         *     A person changes their own tokens; whoever governs accounts, any. Taking
-         *     addresses away needs nothing more; widening the reach (lifting the
-         *     restriction, adding a network) needs sudo mode, like issuing a token does
-         *     for the person who holds it.
+         *     A person changes their own tokens; whoever governs accounts, any; a token, only
+         *     itself unless it holds ``accounts.manage``. Taking addresses away needs nothing
+         *     more; widening the reach (lifting the restriction, adding a network) needs sudo
+         *     mode, like issuing a token does for the person who holds it, and a token never
+         *     widens itself.
          *
          *     Args:
          *         token_id: The record's id, as listed by ``GET /api/auth/tokens``.

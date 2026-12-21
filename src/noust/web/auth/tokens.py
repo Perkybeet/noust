@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import re
@@ -25,6 +26,7 @@ from noust.core import paths, totp
 from noust.core.accounts import AccountManager, AuthPolicy
 from noust.core.accounts.model import STATUS_INVITED, Account
 from noust.core.console_exposure_store import console_published
+from noust.core.exceptions import PermissionError as NoustPermissionError
 from noust.core.exceptions import SecurityError
 from noust.core.fleet_tokens import is_reserved_name
 from noust.core.fs import SECRET_MODE, get_fs
@@ -1351,7 +1353,11 @@ class TokenManager:
         )
 
     def set_api_token_networks(
-        self, token_id: int, entries: list[str] | None
+        self,
+        token_id: int,
+        entries: list[str] | None,
+        *,
+        by: Mapping[str, Any] | None = None,
     ) -> dict[str, Any] | None:
         """
         Restrict a live API token to networks, or lift the restriction.
@@ -1359,28 +1365,44 @@ class TokenManager:
         Args:
             token_id: The record's id, as listed.
             entries: Addresses or CIDRs; None or empty for any.
+            by: The payload of whoever asks, when it is not root: a token changes only itself
+                unless it holds ``accounts.manage``, and never widens the networks it is
+                accepted from.
 
         Returns:
             The record as it is now, or None when there is no live token with that id.
 
         Raises:
             SecurityError: When an entry is not an address or a network.
+            PermissionError: 403 for a token asking beyond itself, or widening itself.
         """
         networks = _validated_networks(entries)
+        _refuse_beyond_itself(by, token_id)
+        if by is not None and by.get("type") == "api_token" and by.get("token_id") == token_id:
+            record = self.sessions.get_api_token_by_id(token_id)
+            before = list(record.get("allowed_cidrs") or []) if record is not None else []
+            if not narrows(before, networks):
+                raise NoustPermissionError.from_text(say("tokens.token_widens_itself"))
         if not self.sessions.set_api_token_networks(token_id, networks):
             return None
         return self.sessions.get_api_token_by_id(token_id)
 
-    def revoke_api_token(self, token_id: int) -> str | None:
+    def revoke_api_token(self, token_id: int, *, by: Mapping[str, Any] | None = None) -> str | None:
         """
         Revoke one API token by id.
 
         Args:
             token_id: The record's id, as listed.
+            by: The payload of whoever asks, when it is not root: a token revokes only itself
+                unless it holds ``accounts.manage``.
 
         Returns:
             The token's name, or None when no such record exists.
+
+        Raises:
+            PermissionError: 403 for a token asking beyond itself.
         """
+        _refuse_beyond_itself(by, token_id)
         return self.sessions.revoke_api_token(token_id)
 
     def verify_api_token(self, token: str, client_ip: str | None = None) -> dict[str, Any] | None:
@@ -2399,3 +2421,51 @@ class TokenManager:
         self.revoke_all_sessions()
         self.purge_expired_sessions()
         return self.generate_master_token()
+
+
+def narrows(old: list[str] | None, new: list[str] | None) -> bool:
+    """
+    Whether a change of a token's networks only takes addresses away.
+
+    Args:
+        old: The networks a token was accepted from; None or empty for any.
+        new: The networks it is to be accepted from.
+
+    Returns:
+        Whether the change only takes addresses away: a restriction is added, or every
+        new network lies inside an old one. Anything else widens the token's reach.
+    """
+    if not new:
+        return not old
+    if not old:
+        return True
+    olds = [ipaddress.ip_network(entry, strict=False) for entry in old]
+    for entry in new:
+        network = ipaddress.ip_network(entry, strict=False)
+        if not any(
+            network.version == known.version and network.subnet_of(known)  # type: ignore[arg-type]
+            for known in olds
+        ):
+            return False
+    return True
+
+
+def _refuse_beyond_itself(by: Mapping[str, Any] | None, token_id: int) -> None:
+    """
+    Refuse a token that changes another token, unless it may manage tokens.
+
+    A token is a standing credential that acts out of its owner's sight: what it may do to the
+    owner's other credentials is what managing them allows, never what being the owner's does.
+
+    Args:
+        by: The payload of whoever asks; None for root.
+        token_id: The token to change.
+
+    Raises:
+        PermissionError: 403 ``tokens.token_acts_on_itself``.
+    """
+    if by is None or by.get("type") != "api_token" or by.get("token_id") == token_id:
+        return
+    if Permission.ACCOUNTS_MANAGE in set(by.get("permissions") or ()):
+        return
+    raise NoustPermissionError.from_text(say("tokens.token_acts_on_itself"))

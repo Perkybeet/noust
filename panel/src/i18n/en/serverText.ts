@@ -3943,6 +3943,14 @@ export const serverText = {
       text: "The web signing key {secret_file} exists but is empty",
       hint: "Noust refuses to invent a new key silently, because that logs every operator out and hides whatever truncated the file. Restore the file from backup, or delete it with 'rm {secret_file}' to start over, which revokes all existing sessions on purpose.",
     },
+    token_acts_on_itself: {
+      text: "A token changes and revokes only itself",
+      hint: "Sign in to change the rest of your tokens, or use a token that holds accounts.manage.",
+    },
+    token_widens_itself: {
+      text: "A token cannot widen the networks it is accepted from",
+      hint: "Sign in to widen them. A token can only narrow its own networks.",
+    },
     whoever_governs_accounts_issue: {
       text: "Only whoever governs accounts can issue an API token that acts in sudo mode",
       hint: "Ask an administrator to issue it, or issue the token without allow_elevated and do what needs confirming from the console, as a person.",
