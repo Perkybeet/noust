@@ -13,6 +13,7 @@ update's function replaced by a gate the test opens.
 
 from __future__ import annotations
 
+import json
 import threading
 import time
 from collections.abc import Iterator
@@ -120,19 +121,26 @@ def updates(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     return ran
 
 
-def push(client: TestClient, secret: str) -> Any:
+def push(client: TestClient, secret: str, after: str | None = None) -> Any:
     """
     Deliver a signed push to the seeded application's webhook.
 
     Args:
         client: The anonymous client.
         secret: The webhook secret.
+        after: The commit the push brings; a delivery is known by what it signs, so pushes of
+            different commits are different deliveries.
 
     Returns:
         The response.
     """
+    body = (
+        PUSH_MAIN
+        if after is None
+        else json.dumps({"ref": "refs/heads/main", "after": after}).encode()
+    )
     return client.post(
-        f"/hooks/deploy/{DOMAIN}", content=PUSH_MAIN, headers=github_headers(secret, PUSH_MAIN)
+        f"/hooks/deploy/{DOMAIN}", content=body, headers=github_headers(secret, body)
     )
 
 
@@ -192,9 +200,9 @@ def test_several_pushes_while_it_builds_are_one_update(
     queue_work(manager, running, DOMAIN, JobType.DEPLOY)
     assert running.started.wait(20)
 
-    first = push(client, secret).json()
-    second = push(client, secret).json()
-    third = push(client, secret).json()
+    first = push(client, secret, after="1" * 40).json()
+    second = push(client, secret, after="2" * 40).json()
+    third = push(client, secret, after="3" * 40).json()
 
     assert first["merged"] is False
     assert (second["merged"], third["merged"]) == (True, True)
