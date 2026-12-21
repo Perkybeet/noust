@@ -422,7 +422,7 @@ export const SERVER_TEXT = {
   "backups.backup_found": { text: ["file_name"], hint: [], commands: [] },
   "backups.backup_found_2": { text: ["validated"], hint: null, commands: [] },
   "backups.backup_run_origin": { text: ["origin"], hint: ["items"], commands: [] },
-  "backups.copy_extension_missing": { text: ["names"], hint: [], commands: [] },
+  "backups.copy_extension_missing": { text: ["names"], hint: ["database", "engine"], commands: [] },
   "backups.copy_extension_order": { text: ["line"], hint: [], commands: [] },
   "backups.copy_prepare_failed": { text: ["name"], hint: ["place"], commands: [] },
   "backups.copy_privilege_unread": { text: ["line"], hint: [], commands: [] },

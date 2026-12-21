@@ -5381,7 +5381,7 @@ export const serverText = {
     },
     copy_extension_missing: {
       text: "The copy uses extensions this PostgreSQL does not have: {names}",
-      hint: "Nothing was dropped. Install them on the server ('noust db extensions' lists the ones it offers), or restore into an engine that has them.",
+      hint: "Nothing was dropped. Install them on the server ('noust db extension list {database} -e {engine} --all' lists the ones it offers), or restore into an engine that has them.",
     },
     copy_extension_order: {
       text: "The copy was not restored: line {line} does not create an extension where pg_dump does",

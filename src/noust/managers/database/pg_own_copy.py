@@ -265,7 +265,12 @@ def _require_loadable(
     missing = [name for name, _ in plan.extensions if name not in offered]
     if missing:
         raise DatabaseBackupError.from_text(
-            say("backups.copy_extension_missing", names=", ".join(missing)),
+            say(
+                "backups.copy_extension_missing",
+                names=", ".join(missing),
+                database=database,
+                engine=manager.ENGINE_NAME,
+            ),
             output="\n".join(_extension_statements(manager, plan.extensions)),
         )
 

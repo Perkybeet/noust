@@ -5370,7 +5370,7 @@ export const serverText: Catalog<typeof en> = {
     },
     copy_extension_missing: {
       text: "La copia usa extensiones que este PostgreSQL no tiene: {names}",
-      hint: "No se ha borrado nada. Instálalas en el servidor ('noust db extensions' lista las que ofrece) o restaura en un motor que las tenga.",
+      hint: "No se ha borrado nada. Instálalas en el servidor ('noust db extension list {database} -e {engine} --all' lista las que ofrece) o restaura en un motor que las tenga.",
     },
     copy_extension_order: {
       text: "La copia no se ha restaurado: la línea {line} no crea una extensión donde lo hace pg_dump",

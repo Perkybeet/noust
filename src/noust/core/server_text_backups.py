@@ -372,7 +372,7 @@ SENTENCES: dict[str, str] = {
     "backups.backup_run_origin": "A backup run cannot have the origin {origin}",
     "backups.backup_run_origin.hint": "Use one of: {items}.",
     "backups.copy_extension_missing": "The copy uses extensions this PostgreSQL does not have: {names}",
-    "backups.copy_extension_missing.hint": "Nothing was dropped. Install them on the server ('noust db extensions' lists the ones it offers), or restore into an engine that has them.",
+    "backups.copy_extension_missing.hint": "Nothing was dropped. Install them on the server ('noust db extension list {database} -e {engine} --all' lists the ones it offers), or restore into an engine that has them.",
     "backups.copy_extension_order": "The copy was not restored: line {line} does not create an extension where pg_dump does",
     "backups.copy_extension_order.hint": "Noust creates the extensions of its copies itself, after their schemas and before anything else, and this copy has something else first. If you trust the file, load it as the superuser with 'noust db restore --as-superuser'.",
     "backups.copy_prepare_failed": "Could not prepare the copy {name} for loading",
