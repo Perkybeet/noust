@@ -432,8 +432,9 @@ GUARANTEES: tuple[Guarantee, ...] = (
         "`-e PGPASSWORD=...` and S3 keys to `mc alias set` "
         "(`app/Jobs/DatabaseBackupJob.php:687` and `:892`).",
         "A secret is never in a command line or a log: it travels in the environment or on "
-        "standard input, and a value Noust knows is scrubbed from build output, job logs and "
-        "the audit trail. Files that hold one are `0600`. A central can seal its keys and "
+        "standard input, and a value Noust knows is scrubbed from build output, job logs, "
+        "terminal recordings and the audit trail; reading what a terminal session printed "
+        "takes `secrets.reveal` besides `audit.read`. Files that hold one are `0600`. A central can seal its keys and "
         "tokens under a passphrase that is never stored (scrypt, then AES-256-CBC with an "
         "HMAC). A remote destination made with `noust backup destination add` is encrypted "
         "unless `--no-encrypt` says otherwise; with `backup.encryption: required` or a framework "
@@ -454,6 +455,8 @@ GUARANTEES: tuple[Guarantee, ...] = (
             "tests/test_security_posture.py::TestTheCentralsKeys",
             "tests/test_backup_destination_hosts.py::TestConfiguringADestination",
             "tests/test_runner.py::TestSecrets::test_the_secret_never_appears_in_argv",
+            "tests/test_web_terminal.py::TestTheRecordings::test_an_auditor_who_may_not_reveal_secrets_lists_them_and_does_not_read_them",
+            "tests/test_web_terminal.py::TestTheRecordings::test_the_server_s_shell_records_no_application_s_secret",
         ),
         "The scrubber works by value: it does not recognise a secret it was not told, and it "
         "leaves values shorter than six characters alone. `config.yaml` holds SMTP and "

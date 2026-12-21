@@ -45,7 +45,7 @@ addresses it blocks now and whether a password opens a session there.
 | SSH | **Keys that can sign in** (who they enter as, when each was last seen, **Add a key**, **Remove**), and **How people sign in**: two switches (a password, root) that ask for the host's name to be typed before they take a way in away, with sshd's effective settings and the other recommended changes. The server's own SSH key for code hosts is here as well. Every change reverts unless confirmed from a new SSH login |
 | Blocks | fail2ban: what is blocked **now** first, with a search by address and **Unblock** on each row; what each jail watches and how much it has done; watching nginx as well. When fail2ban is not installed the page says so with the same notice every missing piece uses, and installs it |
 | Web firewall (WAF) | Whether the server can run ModSecurity and, for each site, the level it was given (block, log only, off) and what the rules refused today, with the way to the site's protection settings, where the level is chosen |
-| Access and sessions | Who has entered, by SSH (from the server's journal, with who is there now) or through the console's terminal, with the terminal's recordings (they take `audit.read`) opened in a panel |
+| Access and sessions | Who has entered, by SSH (from the server's journal, with who is there now) or through the console's terminal, with the terminal's recordings (the list takes `audit.read`, what one holds `secrets.reveal` as well) opened in a panel |
 
 The 4.0 addresses go to where each thing is now: `/server/updates` to Updates, `/server/storage` to Files,
 `/server/security?view=firewall` to Network (Firewall), `/server/security?view=bans` to Security > Blocks,

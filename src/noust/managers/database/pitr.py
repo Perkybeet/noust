@@ -56,6 +56,7 @@ from noust.core.exceptions import (
 )
 from noust.core.fs import FileSystem, get_fs, is_rehearsal
 from noust.core.store import get_store
+from noust.managers import archive_room
 from noust.managers.backup_destination_files import DestinationFileManager, file_sha256
 from noust.managers.backup_scheduler import BackupScheduler
 from noust.managers.database.cluster_swap import (
@@ -1738,6 +1739,8 @@ class PitrManager:
         self.fs.make_dir(data, mode=0o700)
         self.fs.set_owner(data, user=ENGINE_ACCOUNT, group=ENGINE_ACCOUNT, mode=0o700)
         with open_backup(self.base_path(policy.system_id, plan.base)) as readable:
+            # A base backup fetched from a destination is whatever was put there.
+            archive_room.require_room_for(readable, data, error=DatabaseBackupError)
             result = self.manager._exec(
                 ["tar", "-xzf", "-", "-C", str(data)],
                 stdin_path=readable,

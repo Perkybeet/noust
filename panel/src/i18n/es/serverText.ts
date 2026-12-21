@@ -4936,6 +4936,12 @@ export const serverText: Catalog<typeof en> = {
       hint: "Las claves tienen {passphrase_length} caracteres; esto tiene {count}.",
     },
   },
+  archive_room: {
+    does_not_fit: {
+      text: "El archivo no cabe: en {name} necesita más de los {room} bytes libres que tiene su destino",
+      hint: "Noust deja libre una parte de ese sistema de archivos y se detiene antes de llenarlo. No se escribe nada más; libera espacio ahí y vuelve a intentarlo.",
+    },
+  },
   backup_manager: {
     already_backup_directory: {
       text: "{source} ya es el directorio de copias",

@@ -35,12 +35,14 @@ from __future__ import annotations
 import logging
 import re
 import shutil
+import sqlite3
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
+from noust.core.assistant.masking import server_secret_values
 from noust.core.docker.gate import DockerGate
-from noust.core.exceptions import DeploymentError, ValidationError
+from noust.core.exceptions import DeploymentError, NoustError, ValidationError
 from noust.core.redact import Scrubber, known_credentials, scrubber_for
 from noust.core.runner import SANDBOX_PATH, CommandRunner, SandboxSpec
 from noust.core.store import App, is_compose_backed
@@ -607,8 +609,26 @@ def plan_server_terminal(*, shell_name: str | None) -> SessionPlan:
         argv=(program, "-l") if program.endswith("bash") else (program,),
         cwd=Path("/root"),
         env=env,
-        scrubber=Scrubber(known_credentials()),
+        scrubber=Scrubber(_server_secrets()),
     )
+
+
+def _server_secrets() -> list[str]:
+    """
+    Every secret value the server's own shell is to scrub from its recording.
+
+    The server's shell reaches every application, so it knows every secret this server knows, as
+    an application's shell knows its application's. It is also the way into a broken server, so a
+    store that cannot be read leaves Noust's own credentials to scrub and opens the shell anyway.
+
+    Returns:
+        The values; Noust's own credentials alone when the store cannot be read (logged).
+    """
+    try:
+        return server_secret_values()
+    except (NoustError, OSError, sqlite3.Error) as exc:
+        logger.warning("The server's shell scrubs only Noust's own credentials: %s", exc)
+        return list(known_credentials())
 
 
 @dataclass(frozen=True)

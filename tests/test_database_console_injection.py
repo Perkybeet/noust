@@ -236,7 +236,7 @@ class TestPsqlNeverParsesTheConsoleText:
         run(database="app", query="SELECT n FROM t", read_only=True)
 
         (call,) = _psql_console_calls(runner)
-        assert _command_strings(call) == ["BEGIN READ ONLY", "SELECT n FROM t", "COMMIT"]
+        assert _command_strings(call) == ["BEGIN READ ONLY", "SELECT n FROM t", "ROLLBACK"]
         assert "-q" in call
 
     @pytest.mark.parametrize("structured", [True, False])
@@ -300,9 +300,10 @@ class TestMysqlNeverRunsClientCommands:
 
         run(database="app", query="SELECT status FROM orders", read_only=read_only)
 
-        index = next(
-            i for i, sent in enumerate(runner.inputs) if "SELECT status FROM orders" in (sent or "")
-        )
+        # A read reaches the server as the statement's bytes (read_transaction.my_statement).
+        text = "SELECT status FROM orders"
+        shown = text.encode().hex() if read_only else text
+        index = next(i for i, sent in enumerate(runner.inputs) if shown in (sent or ""))
         assert "--binary-mode" in runner.calls[index]
         # Passed as data on stdin, never on the command line.
         assert not any("SELECT status" in arg for arg in runner.calls[index])
@@ -317,10 +318,11 @@ class TestMysqlNeverRunsClientCommands:
     def test_the_read_only_wrapper_survives_a_trailing_comment(self, mysql, runner):
         mysql.execute_query(database="app", query="SELECT 1 -- note", read_only=True)
 
-        sent = next(s for s in runner.inputs if s and "SELECT 1 -- note" in s)
-        # The statement's terminator is on its own line, where the comment
-        # cannot swallow it.
-        assert "SELECT 1 -- note\n;\nCOMMIT;" in sent
+        sent = next(s for s in runner.inputs if s and b"SELECT 1 -- note".hex() in s)
+        # The statement travels as bytes the server prepares, so its comment
+        # cannot swallow what follows it, and the terminator is on its own line.
+        assert "SELECT 1 -- note" not in sent
+        assert sent.endswith("\n;\nROLLBACK;\n")
 
     def test_read_mode_refuses_a_second_statement_at_the_manager(self, mysql, runner):
         with pytest.raises(DatabaseQueryError, match="one statement"):
@@ -534,7 +536,7 @@ class TestPostgresReadModeSignsInAsTheRole:
         assert call[call.index("-d") + 1] == "app"
         # Never prompt, never read psqlrc, stop at the first error.
         assert {"-w", "-X", "ON_ERROR_STOP=1"} <= set(call)
-        assert _command_strings(call) == ["BEGIN READ ONLY", "SELECT n FROM t", "COMMIT"]
+        assert _command_strings(call) == ["BEGIN READ ONLY", "SELECT n FROM t", "ROLLBACK"]
 
     def test_the_password_travels_in_the_environment_only(self, read_only_postgres, console_runner):
         read_only_postgres.execute_query(database="app", query="SELECT 1", read_only=True)

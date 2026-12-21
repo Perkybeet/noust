@@ -119,3 +119,38 @@ def to_iso_offset(value: str | datetime | None) -> str | None:
         moment = moment.astimezone()
 
     return moment.isoformat()
+
+
+def moment(text: object) -> datetime | None:
+    """
+    Read a stored time as a moment.
+
+    Args:
+        text: A time as a row keeps it: ISO 8601, with an offset or in this machine's local time.
+
+    Returns:
+        The moment, comparable with any other (never as text: a time with an offset and a local one
+        sort as text in an order that is not theirs); None when there is none or it cannot be read.
+    """
+    if not isinstance(text, str) or not text:
+        return None
+    try:
+        read = datetime.fromisoformat(text.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return read.astimezone()
+
+
+def started_after(started: object, since: object) -> bool:
+    """
+    Tell whether something started after a moment.
+
+    Args:
+        started: When it started, as a row keeps it.
+        since: The moment, as a row or a backup keeps it.
+
+    Returns:
+        True when it started later, or when either cannot be read: a guard that asks is the safe side.
+    """
+    first, then = moment(started), moment(since)
+    return first is None or then is None or first > then

@@ -23,13 +23,14 @@ from typing import Any
 import pytest
 
 from noust.core.runner import FakeRunner
-from noust.core.store import App, Database, NoustStore
+from noust.core.store import App, Database, NoustStore, get_store
 from noust.managers.backup_manager import (
     MANIFEST_NAME,
     PAYLOAD_DIR,
     BackupError,
     BackupManager,
     BackupMetadata,
+    server_id,
 )
 from noust.managers.database.records import DatabaseLink, DatabaseRecords
 from noust.managers.docker_volumes import docker_merge_argv, docker_restore_argv
@@ -156,6 +157,9 @@ def signed(manager: BackupManager, archive: Path, domain: str = DOMAIN) -> Backu
         includes_env=True,
         includes_node_modules=False,
         checksum=manager._calculate_checksum(archive),
+        # Taken here, of the application the store holds, as a backup this server takes says.
+        origin=server_id(),
+        app_id=getattr(get_store().get_app(domain), "id", None),
     )
     return BackupMetadata.from_dict(json.loads(manager._sidecar_text(metadata)))
 

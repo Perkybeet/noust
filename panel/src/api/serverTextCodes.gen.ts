@@ -101,6 +101,7 @@ export const SERVER_TEXT = {
   "apps.not_found_bare": { text: ["domain"], hint: null, commands: [] },
   "apps.not_found_here": { text: ["domain"], hint: ["app_path", "domain"], commands: [] },
   "apps.not_found_to_delete": { text: ["domain"], hint: [], commands: [] },
+  "archive_room.does_not_fit": { text: ["name", "room"], hint: [], commands: [] },
   "assistant.act.activate_release": { text: ["domain", "release_id"], hint: null, commands: [] },
   "assistant.act.cancel_job": { text: ["job_id"], hint: null, commands: [] },
   "assistant.act.create_backup": { text: ["domain"], hint: null, commands: [] },

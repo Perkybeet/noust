@@ -447,7 +447,26 @@ class TestTheServer:
 
     def test_the_recording_of_it_knows_noust_own_credentials(self, monkeypatch):
         monkeypatch.setattr(targets, "known_credentials", lambda: ["smtp-password-value"])
+        monkeypatch.setattr(targets, "server_secret_values", lambda: ["smtp-password-value"])
 
         plan = plan_server_terminal(shell_name=None)
 
         assert "smtp-password-value" not in plan.scrubber.scrub("smtp-password-value")
+
+    def test_a_store_that_cannot_be_read_still_opens_it(self, monkeypatch, caplog):
+        import sqlite3
+
+        from noust.core import store
+
+        class Unreadable:
+            def list_apps(self) -> list[object]:
+                raise sqlite3.DatabaseError("database disk image is malformed")
+
+        monkeypatch.setattr(store, "get_store", Unreadable)
+        monkeypatch.setattr("noust.core.redact.stored_secret_values", lambda: [])
+        monkeypatch.setattr(targets, "known_credentials", lambda: ["smtp-password-value"])
+
+        plan = plan_server_terminal(shell_name=None)
+
+        assert plan.scrubber.scrub("smtp-password-value") == "***"
+        assert "scrubs only Noust's own credentials" in caplog.text

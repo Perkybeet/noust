@@ -45,6 +45,7 @@ from noust.core.exceptions import (
     DatabaseNotFoundError,
     DatabaseQueryError,
     DatabaseUserError,
+    SourceError,
 )
 from noust.core.sealing import SealError
 from noust.core.secrets import SecretStore
@@ -68,6 +69,11 @@ from noust.managers.database.flavours import InstallPlan, distribution, plan_ins
 from noust.managers.database.instances import PASSWORD_SOURCES
 from noust.managers.database.mongo_archive import ArchiveError, read_prelude
 from noust.managers.database.registry import DatabaseRegistry
+from noust.managers.source_manager import extract_archive
+
+#: What a dump's tarball may hold when it is unpacked to be loaded: a backup's limits.
+_DUMP_MAX_ENTRIES = 2_000_000
+_DUMP_MAX_BYTES = 256 * 1024**3
 
 #: A database name mongorestore reads literally in ``--nsInclude``/``--nsTo``.
 _LITERAL_NAMESPACE = re.compile(r"[A-Za-z0-9_-]+")
@@ -1151,15 +1157,22 @@ class MongoDBManager(BaseDatabaseManager):
             if backup_path.is_dir():
                 dump_dir = backup_path
             else:
-                result = self._exec(
-                    ["tar", "-xzf", str(backup_path), "-C", workdir],
-                    timeout=TRANSFER_TIMEOUT,
-                )
-                if not result.success:
+                # The extractor every restore uses: no owner or setuid bit kept, no link out of
+                # the directory (mongorestore would read the file it names), within the room
+                # the filesystem has. A dump may come from another server or a destination.
+                try:
+                    extract_archive(
+                        backup_path,
+                        Path(workdir),
+                        archive_format="tar.gz",
+                        max_entries=_DUMP_MAX_ENTRIES,
+                        max_total_bytes=_DUMP_MAX_BYTES,
+                    )
+                except SourceError as exc:
                     raise DatabaseBackupError(
                         "Failed to extract the backup",
-                        details=result.stderr.strip() or f"{backup_path} is not a gzipped tar.",
-                    )
+                        details=f"{exc.message} {exc.details or ''}".strip(),
+                    ) from exc
                 extracted = sorted(Path(workdir).iterdir())
                 dump_dir = extracted[0] if extracted else Path(workdir)
 

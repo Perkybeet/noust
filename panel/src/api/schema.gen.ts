@@ -33470,6 +33470,9 @@ export interface paths {
          * Read Recording
          * @description Read one recording: what was printed, what was typed, and whether it is intact.
          *
+         *     Besides the audit's permission, it takes ``secrets.reveal``: a session prints whatever it
+         *     reaches, a secret Noust does not know to mask among it.
+         *
          *     Reading it is itself on record. Escape sequences of the programs are kept in
          *     ``events`` as they were and are removed from ``transcript``, which is what
          *     to print in a terminal.
@@ -33482,6 +33485,7 @@ export interface paths {
          *         The recording.
          *
          *     Raises:
+         *         PermissionDenied: 403 without ``secrets.reveal``.
          *         ValidationError: 400 for an id that is not one.
          *         NoustError: 400 when there is no such recording or it is damaged.
          */

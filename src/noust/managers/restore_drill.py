@@ -49,7 +49,7 @@ from noust.core.store import NoustStore, get_store
 from noust.core.timeutil import utc_now_iso
 from noust.managers import sqlite_files
 from noust.managers.backup_manager import BackupManager
-from noust.managers.backup_ownership import backup_of
+from noust.managers.backup_ownership import backup_of, backups_of
 from noust.managers.database.redis_drill import redis_restore_test
 from noust.managers.stack_databases import StackDatabase
 from noust.managers.stack_drill import restore_test_stack_dump
@@ -202,7 +202,7 @@ class RestoreDrill:
             chosen = (
                 backup_of(self.backups, report.domain, report.backup_id)
                 if report.backup_id
-                else self.backups.get_latest_backup(report.domain)
+                else next(iter(backups_of(self.backups, report.domain)), None)
             )
         except BackupError:
             chosen = None

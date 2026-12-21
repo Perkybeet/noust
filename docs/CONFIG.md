@@ -89,7 +89,7 @@ upgrade runs `noust config upgrade` and then `noust config clean`.
 | `dns.public_addresses` | empty | This server's public addresses when it cannot see them itself (behind NAT, or a cloud's 1:1 address). The DNS check compares with them, and the records Noust creates point at them. |
 | `backup.directory` | `/var/backups/noust` | Where backups are written. Empty means the default; a relative path is refused. Not in the defaults: it is read with its default in place. |
 | `backup.max_per_app` | `10` | Backups kept per application by rotation, 1 to 100. A schedule with its own retention ignores it. |
-| `backup.max_bytes` | 256 GiB | Largest total size a backup archive may extract to; one past it is refused instead of filling the disk during a restore. Not in the defaults. |
+| `backup.max_bytes` | 256 GiB | Largest total size a backup archive may extract to; one past it is refused. Whatever this says, a restore also stops before the filesystem it unpacks on fills: it leaves a twentieth of it free, at most 1 GiB, counting each file by its declared size before writing it. Not in the defaults. |
 | `backup.max_entries` | `2000000` | Most files a backup archive may hold when it is extracted; one past it is refused. Not in the defaults. |
 | `backup.encrypt_new_destinations` | `true` | Whether a backup destination made without a word about encryption is wrapped in rclone's crypt backend. What the operator said wins. Not in the defaults. |
 | `backup.drill_days` | `30` | A scheduled backup rehearses restoring itself when the last good drill is older than this many days; `0` turns it off. A framework that asks for restores that were tried (the GDPR, ISO/IEC 27001, NIS2, ENS MEDIA and ALTA) holds it to 30 and does not let it be turned off (the control `restore_drill_days`); `noust ens check` and `noust ens report` show the last restore tried, its result and how long it took. Not in the defaults. |
@@ -182,7 +182,7 @@ used, with their default in the code, so a file that lacks them behaves as docum
 | `audit.checkpoint_minutes` | `5` | How often the chain writes a signed checkpoint. |
 | `audit.sink_lag_minutes` | `15` | How far a destination may fall behind before it is reported. |
 | `retention.jobs_days` | `90` | Days finished background jobs and their logs are kept. |
-| `retention.deployments_days` | `365` | Days deployment records are kept. |
+| `retention.deployments_days` | `365` | Days deployment records are kept; one that changed the database schema is kept past them. |
 | `retention.sessions_days` | `30` | Days ended sessions are kept. |
 | `retention.terminal_days` | `90` | Days the recordings of console terminals are kept. Where a framework has the audit trail kept for longer (the control `audit_retention_days`), at least `audit.retention_days`: a recording is evidence. |
 | `retention.assistant_days` | `30` | Days what people said to the built-in assistant is kept, by the last time the conversation was used (see [assistant.md](assistant.md)). Their author can delete it sooner. |

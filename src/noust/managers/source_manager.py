@@ -65,7 +65,7 @@ from noust.core.github_host import configured_host
 from noust.core.package_family import install_hint
 from noust.core.repositories import repository_key
 from noust.core.runner import CommandResult, CommandRunner
-from noust.managers import source_reach
+from noust.managers import archive_room, source_reach
 from noust.managers.base_manager import BaseManager
 from noust.managers.local_source import NOT_COPIED, links_out_of
 from noust.validators.source import (
@@ -1472,6 +1472,7 @@ class _ExtractionBudget:
     Attributes:
         max_entries: Members allowed in the archive.
         max_total_bytes: Bytes allowed out of the archive.
+        room: What its destination may take (:mod:`noust.managers.archive_room`), if measured.
         entries: Members seen so far.
         declared_bytes: Bytes the archive headers claim so far.
         written_bytes: Bytes actually written to disk so far.
@@ -1479,6 +1480,7 @@ class _ExtractionBudget:
 
     max_entries: int
     max_total_bytes: int
+    room: int | None = None
     entries: int = 0
     declared_bytes: int = 0
     written_bytes: int = 0
@@ -1539,8 +1541,9 @@ class _ExtractionBudget:
             name: Member name, for the error message.
 
         Raises:
-            SourceError: When the total exceeds the budget.
+            SourceError: When the total exceeds the budget or the room.
         """
+        archive_room.refuse_past(total, self.room, name)
         if total > self.max_total_bytes:
             raise SourceError(
                 f"Archive expands past {self.max_total_bytes} bytes at entry '{name}'",
@@ -1947,9 +1950,8 @@ def _extract_zip_members(
     """
     Extract a zip archive one validated member at a time.
 
-    ``ZipFile.extractall`` sanitises ``..`` silently and writes unix symlinks
-    out as plain files; neither is acceptable here, so members are handled
-    directly and a traversal attempt fails loudly.
+    ``ZipFile.extractall`` sanitises ``..`` silently and writes unix symlinks out as plain files;
+    neither is acceptable here, so members are handled directly and a traversal fails loudly.
 
     Args:
         archive: Open zip archive.
@@ -2018,9 +2020,9 @@ def extract_archive(
     """
     Extract an archive into a directory without letting it escape.
 
-    Every member is validated before anything is written: no absolute paths, no
-    ``..``, no writing through symlinks, no links pointing outside, no device
-    nodes or FIFOs, no setuid bits, and hard caps on member count and size.
+    Every member is validated before anything is written: no absolute paths, no ``..``, no
+    writing through symlinks, no links pointing outside, no device nodes or FIFOs, no setuid
+    bits, and hard caps on member count and size, the destination's free space among them.
 
     Args:
         archive: Path to the archive on disk.
@@ -2028,14 +2030,12 @@ def extract_archive(
         archive_format: Format override. Detected from the file name when None.
         max_entries: Maximum number of members.
         max_total_bytes: Maximum number of bytes to write.
-        fs: Filesystem the destination is created through. Defaults to the
-            process-wide one. A filesystem that does not change this machine
-            makes the whole extraction a no-op: nothing is created, nothing is
-            written.
+        fs: Filesystem the destination is created through, the process-wide one by default.
+            One that does not change this machine makes the extraction a no-op.
 
     Raises:
-        SourceError: If the archive is malformed, of an unsupported format, or
-            contains any member that is unsafe to extract.
+        SourceError: If the archive is malformed, of an unsupported format, holds an unsafe
+            member or does not fit.
     """
     filesystem = fs if fs is not None else get_fs()
     if not _writes_directly(filesystem):
@@ -2043,7 +2043,7 @@ def extract_archive(
 
     resolved_format = archive_format or detect_archive_format(archive.name)
     root = _prepare_destination(destination, filesystem)
-    budget = _ExtractionBudget(max_entries=max_entries, max_total_bytes=max_total_bytes)
+    budget = _ExtractionBudget(max_entries, max_total_bytes, archive_room.room(root))
 
     if resolved_format == "zip":
         try:

@@ -27,6 +27,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any, TypeVar
 
+from noust.core import app_history
 from noust.core.teams.model import ResourceNotFoundError, Target
 from noust.core.teams.scope import Scope, current_scope, visible_clause
 
@@ -496,6 +497,46 @@ class ScopedStore:
         )
         return sql, [*params, *params, *params]
 
+    def _history_clause(self, table: str) -> tuple[str, list[Any]]:
+        """
+        Args:
+            table: ``deployments`` or ``jobs``.
+
+        Returns:
+            A condition over the table that keeps what the principal sees of the history: the
+            rows of the visible applications' names written while they held them (an earlier
+            holder's are marked, :mod:`noust.core.app_history`), and the rows of a first
+            deployment queued for a visible project, which are its team's whatever became of it.
+        """
+        domains, params = self._domains_clause()
+        owner, owner_params = self._clause()
+        job = "job_id" if table == "deployments" else "id"
+        # The table, the columns and the clauses are code; nothing typed is spliced in.
+        sql = (
+            f"(({app_history.unmarked(table)} AND {domains}) OR {job} IN "  # noqa: S608
+            f"(SELECT job_id FROM first_deploys WHERE {owner}))"
+        )
+        return sql, [*params, *owner_params]
+
+    def _sees_row(self, table: str, row_id: object) -> bool:
+        """
+        Args:
+            table: ``deployments`` or ``jobs``.
+            row_id: The row's id.
+
+        Returns:
+            Whether :meth:`_history_clause` keeps it.
+        """
+        if self.scope.sees_all:
+            return True
+        clause, params = self._history_clause(table)
+        with self.store._transaction() as cursor:
+            cursor.execute(
+                f"SELECT 1 FROM {table} WHERE id = ? AND {clause}",  # noqa: S608 - code
+                [row_id, *params],
+            )
+            return cursor.fetchone() is not None
+
     def list_deployments(
         self, domain: str | None = None, limit: int = 50
     ) -> list[DeploymentRecord]:
@@ -509,14 +550,13 @@ class ScopedStore:
         Returns:
             The records. A deleted application's history outlives it and
             belongs to no project, so only a principal that sees everything
-            reads it.
+            reads it, also once another application has its name.
         """
         from noust.core.store import DeploymentRecord
 
         if self.scope.sees_all:
             return self.store.list_deployments(domain=domain, limit=limit)
-        clause, params = self._domains_clause()
-        where = clause
+        where, params = self._history_clause("deployments")
         if domain:
             where += " AND domain = ?"
             params = [*params, domain]
@@ -539,13 +579,13 @@ class ScopedStore:
         Returns:
             The records. A job that acts on no domain (an update of the
             server itself) belongs to nobody, and only a principal that sees
-            everything reads it.
+            everything reads it; so does a job of a deleted application.
         """
         from noust.core.store import JobRecord
 
         if self.scope.sees_all:
             return self.store.list_jobs(limit=limit, status=status, domain=domain)
-        where, params = self._domains_clause()
+        where, params = self._history_clause("jobs")
         if status:
             where += " AND status = ?"
             params = [*params, status]
@@ -563,13 +603,31 @@ class ScopedStore:
             job_id: A job's id.
 
         Returns:
-            The record, or None when there is none or the job acts on nothing
-            the principal sees.
+            The record, or None when there is none or it is not in what
+            :meth:`list_jobs` would show the principal.
         """
         record = self.store.get_job(job_id)
         if record is None:
             return None
-        return record if self.scope.sees_all or self.sees_domain(record.domain) else None
+        return record if self._sees_row("jobs", job_id) else None
+
+    def sees_job(self, job_id: str, domain: str | None) -> bool:
+        """
+        Whether a job the job manager holds is the principal's to follow.
+
+        Args:
+            job_id: The job.
+            domain: The domain it acts on, as the manager holds it.
+
+        Returns:
+            What :meth:`get_job` answers for a job the store keeps; for one it does not keep
+            (yet), whether its domain is visible.
+        """
+        if self.scope.sees_all:
+            return True
+        if self.store.get_job(job_id) is None:
+            return self.sees_domain(domain)
+        return self._sees_row("jobs", job_id)
 
     def get_deployment(self, deployment_id: int) -> DeploymentRecord | None:
         """
@@ -577,13 +635,13 @@ class ScopedStore:
             deployment_id: A deployment's id.
 
         Returns:
-            The record, or None when there is none or its application is not
-            visible.
+            The record, or None when there is none or it is not in what
+            :meth:`list_deployments` would show the principal.
         """
         record = self.store.get_deployment(deployment_id)
         if record is None:
             return None
-        return record if self.sees_domain(record.domain) else None
+        return record if self._sees_row("deployments", deployment_id) else None
 
     def get_latest_deployments(self, domains: Iterable[str]) -> dict[str, DeploymentRecord]:
         """
@@ -591,9 +649,17 @@ class ScopedStore:
             domains: Domains to look up.
 
         Returns:
-            The newest deployment of each visible one.
+            The newest deployment of each visible one that is of the application on it now.
         """
-        return self.store.get_latest_deployments([d for d in domains if self.sees_domain(d)])
+        if self.scope.sees_all:
+            return self.store.get_latest_deployments(domains)
+        visible = [d for d in domains if self.sees_domain(d)]
+        latest = {}
+        for domain in dict.fromkeys(visible):
+            rows = self.list_deployments(domain=domain, limit=1)
+            if rows:
+                latest[domain] = rows[0]
+        return latest
 
     # ------------------------------------------------------------------ nodes
 

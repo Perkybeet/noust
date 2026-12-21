@@ -823,6 +823,14 @@ OWNED_TABLES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("GET", "/api/recipes/installed/{domain}", RESOURCE),
         ("POST", "/api/recipes/installed/{domain}/update", RESOURCE),
     ),
+    # Which rows of history an application that was deleted left under its name: read only as the
+    # filter of the history's routes (ScopedStore), which keeps a marked row from the next one.
+    "retired_history": (
+        ("GET", "/api/deployments", SCOPED),
+        ("GET", "/api/deployments/{deployment_id}", RESOURCE),
+        ("GET", "/api/jobs", SCOPED),
+        ("GET", "/api/jobs/{job_id}", RESOURCE),
+    ),
     # Asked to stop through the job, which is the application's.
     "delivery_cancel_requests": (("POST", "/api/jobs/{job_id}/cancel", RESOURCE),),
     "deployments": (

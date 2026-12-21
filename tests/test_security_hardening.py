@@ -442,7 +442,7 @@ class TestPostgresReadOnlyRole:
         # switch back (set_config('role', ...)): the login is the role.
         call = runner.calls[-1]
         sent = [call[i + 1] for i, arg in enumerate(call[:-1]) if arg == "-c"]
-        assert sent == ["BEGIN READ ONLY", "SELECT 1", "COMMIT"]
+        assert sent == ["BEGIN READ ONLY", "SELECT 1", "ROLLBACK"]
         assert call[0] == "psql"
         assert call[call.index("-U") + 1] == "noust_ro_shop"
         assert call[call.index("-h") + 1] == "127.0.0.1"
@@ -507,8 +507,8 @@ class TestMySQLReadOnlyAccount:
         final_call = runner.calls[-1]
         assert any(arg.startswith("--defaults-extra-file=") for arg in final_call)
         sent = runner.inputs[-1]
-        assert sent.startswith("START TRANSACTION READ ONLY;")
-        assert sent.rstrip().endswith("COMMIT;")
+        assert sent.startswith("SET SESSION TRANSACTION READ ONLY;\nSTART TRANSACTION READ ONLY;")
+        assert sent.rstrip().endswith("ROLLBACK;")
 
     def test_the_account_is_provisioned_least_privilege(
         self, mysql: Any, runner: FakeRunner

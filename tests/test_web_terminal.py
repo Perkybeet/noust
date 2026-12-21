@@ -79,6 +79,10 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, runner: FakeRunner, k
     built.people["ada"] = make_person(
         built.teams, "ada", "auditor", permissions=["audit.read", "apps.read"]
     )
+    # Where no framework keeps the duties apart, an administrator holds the audit's and the secrets'.
+    built.people["olga"] = make_person(
+        built.teams, "olga", "admin", permissions=["audit.read", "secrets.reveal"]
+    )
     try:
         yield built
     finally:
@@ -727,12 +731,12 @@ class TestTheRecordings:
             receive_until(ws, "ended")
         return ready["recording"]
 
-    def test_an_auditor_lists_and_reads_them(self, world, runner):
+    def test_who_reads_the_audit_and_may_reveal_secrets_lists_and_reads_them(self, world, runner):
         identifier = self.record_one(world, runner)
 
-        listed = world.client.get("/api/terminal/recordings", headers=world.as_("ada")).json()
+        listed = world.client.get("/api/terminal/recordings", headers=world.as_("olga")).json()
         read = world.client.get(
-            f"/api/terminal/recordings/{identifier}", headers=world.as_("ada")
+            f"/api/terminal/recordings/{identifier}", headers=world.as_("olga")
         ).json()
 
         assert [r["id"] for r in listed["recordings"]] == [identifier]
@@ -743,6 +747,67 @@ class TestTheRecordings:
         assert "> ls<enter>" in read["transcript"]
         assert ["o", "i"] == [event[1] for event in read["events"]][:2]
         assert audit.get_log().read(action="terminal.recording.read")[0]["sensitive"] is True
+
+    def test_an_auditor_who_may_not_reveal_secrets_lists_them_and_does_not_read_them(
+        self, world, runner
+    ):
+        identifier = self.record_one(world, runner)
+
+        listed = world.client.get("/api/terminal/recordings", headers=world.as_("ada"))
+        read = world.client.get(f"/api/terminal/recordings/{identifier}", headers=world.as_("ada"))
+
+        assert [r["id"] for r in listed.json()["recordings"]] == [identifier]
+        assert read.status_code == 403
+        assert read.json()["error"] == "permission_denied"
+        assert "secrets.reveal" in str(read.json())
+        assert "red output" not in read.text
+        assert not audit.get_log().read(action="terminal.recording.read")
+
+    @pytest.mark.parametrize(
+        ("ceiling", "claimed", "status"),
+        [
+            ("admin", "audit.read,secrets.reveal", 200),
+            ("admin", "audit.read", 403),
+            ("read", "audit.read,secrets.reveal", 403),
+        ],
+    )
+    def test_through_a_central_the_node_asks_the_same(
+        self, world, runner, ceiling, claimed, status
+    ):
+        from fastapi.testclient import TestClient
+
+        from noust.web.server import get_token_manager
+
+        identifier = self.record_one(world, runner)
+        world.store.set_fleet_access(ceiling, False)
+        token = get_token_manager().create_fleet_token("fleet-nas")["token"]
+        tunnel = TestClient(world.client.app, client=("127.0.0.1", 50000))
+
+        read = tunnel.get(
+            f"/api/terminal/recordings/{identifier}",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "X-Noust-Actor": "sara",
+                "X-Noust-Actor-Permissions": claimed,
+                # The recordings are the server's: what the person holds over it, as a 4.4
+                # central says it.
+                "X-Noust-Actor-Instance-Permissions": claimed,
+            },
+        )
+
+        assert read.status_code == status, read.text
+        assert ("red output" in read.text) is (status == 200)
+
+    def test_the_server_s_shell_records_no_application_s_secret(self, world, tmp_path):
+        secret = "Xq7pLm2Rt9Vw4Kz8Nb3Hc6JdQe5"
+        app = world.store.get_app(ACME)
+        assert app is not None
+        Path(app.app_path).mkdir(parents=True, exist_ok=True)
+        (Path(app.app_path) / ".env").write_text(f"DB_PASSWORD={secret}\n")
+
+        plan = targets.plan_server_terminal(shell_name=None)
+
+        assert plan.scrubber.scrub(f"{secret}\r\n") == "***\r\n"
 
     def test_a_team_admin_does_not_read_what_the_server_recorded(self, world, runner):
         identifier = self.record_one(world, runner)
@@ -774,14 +839,14 @@ class TestTheRecordings:
 
     def test_an_id_that_is_a_path_is_refused(self, world):
         response = world.client.get(
-            "/api/terminal/recordings/..%2F..%2Fetc%2Fpasswd", headers=world.as_("ada")
+            "/api/terminal/recordings/..%2F..%2Fetc%2Fpasswd", headers=world.as_("olga")
         )
 
         assert response.status_code in (400, 404)
 
     def test_a_recording_that_does_not_exist_is_an_error_with_a_way_forward(self, world):
         response = world.client.get(
-            f"/api/terminal/recordings/20260101T000000Z-{'a' * 16}", headers=world.as_("ada")
+            f"/api/terminal/recordings/20260101T000000Z-{'a' * 16}", headers=world.as_("olga")
         )
 
         assert response.status_code == 404
@@ -946,3 +1011,37 @@ class TestTheSchemaAndTheFleet:
         assert Permission.APPS_TERMINAL in TEAM_ADMIN
         assert Permission.APPS_TERMINAL not in TEAM_OPERATOR
         assert Permission.SERVER_TERMINAL not in TENANT_PERMISSIONS
+
+
+def test_what_reads_a_recording_s_content_for_the_console_asks_for_secrets_reveal() -> None:
+    """A route that gives back what a session printed checks ``secrets.reveal`` before reading it."""
+    import ast
+
+    web = Path(__file__).resolve().parent.parent / "src" / "noust" / "web"
+    readers = []
+    for path in sorted(web.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for function in ast.walk(tree):
+            if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            called = {
+                node.func.attr
+                if isinstance(node.func, ast.Attribute)
+                else getattr(node.func, "id", "")
+                for node in ast.walk(function)
+                if isinstance(node, ast.Call)
+            }
+            if called & {"read_recording", "transcript"}:
+                checks = [
+                    node
+                    for node in ast.walk(function)
+                    if isinstance(node, ast.Call)
+                    and getattr(node.func, "id", "") == "check_permission"
+                    and any(
+                        isinstance(arg, ast.Attribute) and arg.attr == "SECRETS_REVEAL"
+                        for arg in node.args
+                    )
+                ]
+                readers.append((f"{path.relative_to(web)}:{function.name}", bool(checks)))
+
+    assert readers == [("api/terminal.py:read_recording", True)]

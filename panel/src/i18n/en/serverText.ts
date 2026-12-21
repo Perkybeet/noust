@@ -4947,6 +4947,12 @@ export const serverText = {
       hint: "Keys are {passphrase_length} characters; this has {count}.",
     },
   },
+  archive_room: {
+    does_not_fit: {
+      text: "The archive does not fit: at {name} it needs more than the {room} bytes its destination has free",
+      hint: "Noust keeps part of that filesystem free and stops before it fills. Nothing more is written; free some space there and try again.",
+    },
+  },
   backup_manager: {
     already_backup_directory: {
       text: "{source} is already the backup directory",

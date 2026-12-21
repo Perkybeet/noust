@@ -147,11 +147,16 @@ They live in `terminal-recordings/` beside the store, `0600`, and are kept for
   and is replaced by one marker while what was typed keeps being recorded.
 - **Scrubbed.** Every secret value Noust knows of the application (its marked variables, URLs with
   passwords) and Noust's own credentials are replaced by `***` before anything is written, including
-  a value split across two reads.
+  a value split across two reads. The server's own shell reaches every application, so its recording
+  is scrubbed of the secrets of all of them, the deploy keys and the registry passwords too.
 - **Passwords are not recorded.** What is typed while the program has echo off in line mode (a
   password prompt) is replaced by `<hidden: the program asked for a secret>`.
 - **What Noust does not know to be a secret is recorded as it was.** A recording is an audit
-  trail, not a vault: reading one needs `audit.read`, and is itself audited.
+  trail, not a vault: listing them needs `audit.read`, and reading what one holds needs
+  `secrets.reveal` as well, because whoever may not see a secret may not read a session that printed
+  one. Reading it is itself audited. Where a framework keeps the duties apart, an auditor sees who
+  opened which session, when, for how long and how it ended, and the content is read by someone who
+  holds both.
 
 ```bash
 noust audit recordings                       # newest first; --app, --actor, --kind app|server
@@ -298,7 +303,7 @@ op.exp.8 (records of activity) are met by the terminal as they are by the consol
 | `POST /api/apps/{domain}/exec` | `apps.terminal`, sudo mode | Queues a one-off command (`argv`, `service`, `timeout`) and answers 202 with the job. |
 | `GET /api/terminal/status` | `apps.read` | The switches and limits, which the console reads to offer a terminal or say why there is none. |
 | `GET /api/terminal/sessions`, `DELETE /api/terminal/sessions/{id}` | `apps.terminal` | Open sessions in the caller's teams; end one. |
-| `GET /api/terminal/recordings`, `GET /api/terminal/recordings/{id}` | `audit.read` | Recordings and one with its events and verdict. |
+| `GET /api/terminal/recordings`, `GET /api/terminal/recordings/{id}` | `audit.read` (one, with `secrets.reveal` too) | Recordings and one with its events and verdict. |
 | `WS /ws/terminal?terminal_ticket=...` | `apps.terminal` | The session. Authenticated like every WebSocket of the console. |
 
 The socket speaks JSON text frames. The client sends `input` (`data`), `resize` (`rows`, `cols`),

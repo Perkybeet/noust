@@ -137103,7 +137103,7 @@
     },
     "/api/terminal/recordings/{recording_id}": {
       "get": {
-        "description": "Read one recording: what was printed, what was typed, and whether it is intact.\n\nReading it is itself on record. Escape sequences of the programs are kept in\n``events`` as they were and are removed from ``transcript``, which is what\nto print in a terminal.\n\nArgs:\n    recording_id: The recording's id.\n    session: The authenticated session.\n\nReturns:\n    The recording.\n\nRaises:\n    ValidationError: 400 for an id that is not one.\n    NoustError: 400 when there is no such recording or it is damaged.",
+        "description": "Read one recording: what was printed, what was typed, and whether it is intact.\n\nBesides the audit's permission, it takes ``secrets.reveal``: a session prints whatever it\nreaches, a secret Noust does not know to mask among it.\n\nReading it is itself on record. Escape sequences of the programs are kept in\n``events`` as they were and are removed from ``transcript``, which is what\nto print in a terminal.\n\nArgs:\n    recording_id: The recording's id.\n    session: The authenticated session.\n\nReturns:\n    The recording.\n\nRaises:\n    PermissionDenied: 403 without ``secrets.reveal``.\n    ValidationError: 400 for an id that is not one.\n    NoustError: 400 when there is no such recording or it is damaged.",
         "operationId": "read_recording_api_terminal_recordings__recording_id__get",
         "parameters": [
           {
