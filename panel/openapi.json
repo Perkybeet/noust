@@ -141072,7 +141072,7 @@
     },
     "/hooks/deploy/{domain}": {
       "post": {
-        "description": "Accept a signed push notification and queue the update it asks for.\n\nAsync because the raw body has to be awaited before anything can be\nverified: the HMAC covers the bytes on the wire, not a parsed view of\nthem.\n\nArgs:\n    domain: Domain of the application to update.\n    request: The incoming delivery.\n\nReturns:\n    202 with the queued job id; 200 when the delivery is authentic but\n    ignored (wrong branch, a replayed delivery id, a ping); for a pull\n    request, what :func:`_deliver_pull_request` answers; 202 ``ignored``\n    for any other event.\n\nRaises:\n    HTTPException: A generic 404 when the domain has no webhook configured\n        or does not exist - the two are indistinguishable on purpose - and\n        401 with no details when no presented credential verifies.",
+        "description": "Accept a signed push notification and queue the update it asks for.\n\nWho may ask, and whether it was asked before, is :func:`admit`'s answer.\n\nArgs:\n    domain: Domain of the application to update.\n    request: The incoming delivery.\n\nReturns:\n    202 with the queued job id; 200 when the delivery is authentic but\n    ignored (wrong branch, a repeat, a ping); for a pull\n    request, what :func:`_deliver_pull_request` answers; 202 ``ignored``\n    for any other event.\n\nRaises:\n    HTTPException: A generic 404 when the domain has no webhook configured\n        or does not exist - the two are indistinguishable on purpose - and\n        401 with no details when no presented credential verifies.",
         "operationId": "deliver_hooks_deploy__domain__post",
         "parameters": [
           {
@@ -141135,7 +141135,7 @@
     },
     "/hooks/registry/{domain}": {
       "post": {
-        "description": "Accept a registry's notification that an image was pushed and queue the update it asks for.\n\nAsync because the raw body has to be awaited before anything can be verified: GitHub's HMAC\ncovers the bytes on the wire.\n\nArgs:\n    domain: Domain of the application.\n    request: The incoming delivery.\n    token: The token of the address Docker Hub is given; GitHub's deliveries carry a signature\n        instead.\n\nReturns:\n    202 with the queued job's id; 200 when the delivery is authentic but there is nothing to\n    do (a ping, another image, another tag, a digest that already runs, an application\n    that does not run a registry image).\n\nRaises:\n    HTTPException: A generic 404 when the domain has no webhook configured or does not\n        exist, and 401 with no details when no credential verifies.",
+        "description": "Accept a registry's notification that an image was pushed and queue the update it asks for.\n\nArgs:\n    domain: Domain of the application.\n    request: The incoming delivery.\n    token: The token of the address Docker Hub is given; GitHub's deliveries carry a signature\n        instead.\n\nReturns:\n    202 with the queued job's id; 200 when the delivery is authentic but there is nothing to\n    do (a ping, another image, another tag, a digest that already runs, an application\n    that does not run a registry image).\n\nRaises:\n    HTTPException: A generic 404 when the domain has no webhook configured or does not\n        exist, and 401 with no details when no credential verifies.",
         "operationId": "deliver_registry_hooks_registry__domain__post",
         "parameters": [
           {
@@ -141193,7 +141193,7 @@
     },
     "/hooks/registry/{domain}/{token}": {
       "post": {
-        "description": "Accept a registry's notification that an image was pushed and queue the update it asks for.\n\nAsync because the raw body has to be awaited before anything can be verified: GitHub's HMAC\ncovers the bytes on the wire.\n\nArgs:\n    domain: Domain of the application.\n    request: The incoming delivery.\n    token: The token of the address Docker Hub is given; GitHub's deliveries carry a signature\n        instead.\n\nReturns:\n    202 with the queued job's id; 200 when the delivery is authentic but there is nothing to\n    do (a ping, another image, another tag, a digest that already runs, an application\n    that does not run a registry image).\n\nRaises:\n    HTTPException: A generic 404 when the domain has no webhook configured or does not\n        exist, and 401 with no details when no credential verifies.",
+        "description": "Accept a registry's notification that an image was pushed and queue the update it asks for.\n\nArgs:\n    domain: Domain of the application.\n    request: The incoming delivery.\n    token: The token of the address Docker Hub is given; GitHub's deliveries carry a signature\n        instead.\n\nReturns:\n    202 with the queued job's id; 200 when the delivery is authentic but there is nothing to\n    do (a ping, another image, another tag, a digest that already runs, an application\n    that does not run a registry image).\n\nRaises:\n    HTTPException: A generic 404 when the domain has no webhook configured or does not\n        exist, and 401 with no details when no credential verifies.",
         "operationId": "deliver_registry_hooks_registry__domain___token__post",
         "parameters": [
           {

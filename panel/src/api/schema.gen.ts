@@ -35346,9 +35346,7 @@ export interface paths {
          * Deliver
          * @description Accept a signed push notification and queue the update it asks for.
          *
-         *     Async because the raw body has to be awaited before anything can be
-         *     verified: the HMAC covers the bytes on the wire, not a parsed view of
-         *     them.
+         *     Who may ask, and whether it was asked before, is :func:`admit`'s answer.
          *
          *     Args:
          *         domain: Domain of the application to update.
@@ -35356,7 +35354,7 @@ export interface paths {
          *
          *     Returns:
          *         202 with the queued job id; 200 when the delivery is authentic but
-         *         ignored (wrong branch, a replayed delivery id, a ping); for a pull
+         *         ignored (wrong branch, a repeat, a ping); for a pull
          *         request, what :func:`_deliver_pull_request` answers; 202 ``ignored``
          *         for any other event.
          *
@@ -35419,9 +35417,6 @@ export interface paths {
          * Deliver Registry
          * @description Accept a registry's notification that an image was pushed and queue the update it asks for.
          *
-         *     Async because the raw body has to be awaited before anything can be verified: GitHub's HMAC
-         *     covers the bytes on the wire.
-         *
          *     Args:
          *         domain: Domain of the application.
          *         request: The incoming delivery.
@@ -35456,9 +35451,6 @@ export interface paths {
         /**
          * Deliver Registry
          * @description Accept a registry's notification that an image was pushed and queue the update it asks for.
-         *
-         *     Async because the raw body has to be awaited before anything can be verified: GitHub's HMAC
-         *     covers the bytes on the wire.
          *
          *     Args:
          *         domain: Domain of the application.
