@@ -272,6 +272,7 @@ OWN_UNITS: frozenset[str] = frozenset(
         WEB_UNIT,
         MONITOR_UNIT,
         PREVIEWS_UNIT,
+        CRON_SETTLE_UNIT,
         STORAGE_CLEAN_UNIT,
         AUTO_UPDATE_UNIT,
         SECURITY_CHECKS_UNIT,
