@@ -3722,6 +3722,12 @@ export const serverText = {
       text: "Missing or invalid CSRF token. Send the {csrf_cookie_name} cookie value in the {csrf_header_name} header, or authenticate with a Bearer token.",
     },
   },
+  scim: {
+    console_credential: {
+      text: "This is a credential of the console, not a provisioning source's token",
+      hint: "Give the identity provider the token the source was made with ('noust auth scim').",
+    },
+  },
   signin: {
     account_password_credential: {
       text: "Only an account has a password; this credential is not one.",

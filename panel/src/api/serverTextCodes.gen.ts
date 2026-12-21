@@ -1369,6 +1369,7 @@ export const SERVER_TEXT = {
   "roles.separation_role": { text: ["subject"], hint: ["governing", "running"], commands: [] },
   "roles.too_many": { text: ["max"], hint: ["command"], commands: ["command"] },
   "roles.unknown": { text: ["name"], hint: ["command"], commands: ["command"] },
+  "scim.console_credential": { text: [], hint: [], commands: [] },
   "scope.database_account": { text: ["username"], hint: [], commands: [] },
   "scope.health_port_not_here": { text: ["domain", "port"], hint: [], commands: [] },
   "scope.name_not_of_app": { text: ["domain", "name"], hint: [], commands: [] },

@@ -20,7 +20,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from noust.core.accounts.scim import SCHEMA_GROUP, SCHEMA_PATCH, SCHEMA_USER, ScimManager
-from noust.web.auth import CSRF_HEADER_NAME
+from noust.web.auth import CSRF_HEADER_NAME, SELF_AUTHENTICATING_PREFIXES
 from noust.web.server import get_token_manager
 from tests.support.web_accounts import (  # noqa: F401 - the fixtures of the account tests
     accounts,
@@ -163,7 +163,27 @@ class TestTheProviderIsAuthenticatedByItsOwnToken:
             f"{SCIM}/Users", headers={"Authorization": f"Bearer {issued['token']}"}
         )
 
-        assert response.status_code == 401
+        # Refused, and not as a credential that is no good: it is one, of the console's.
+        assert response.status_code == 403
+        assert response.headers["content-type"].startswith("application/scim+json")
+        denied = [e for e in read_audit(self.sandbox) if e["action"] == "auth.scim.denied"]
+        assert "credential of the console" in json.dumps(denied[-1])
+
+    @pytest.mark.parametrize("prefix", SELF_AUTHENTICATING_PREFIXES)
+    def test_a_credential_of_the_console_is_no_guess(self, prefix: str) -> None:
+        from noust.web.server import get_brute_force
+
+        # A central passes calls on from the far end of its tunnel, the server's own loopback:
+        # counting its token against that address would lock every central call out with it.
+        fleet = get_token_manager().create_fleet_token("fleet-hub")["token"]
+        tunnel = TestClient(self.client.app, client=("127.0.0.1", 50001))
+        headers = {"Authorization": f"Bearer {fleet}"}
+
+        answers = {tunnel.get(f"{prefix}/v2/Users", headers=headers).status_code for _ in range(12)}
+
+        assert answers == {403}
+        assert not get_brute_force().is_locked("127.0.0.1")
+        assert tunnel.get("/api/system/version", headers=headers).status_code == 200
 
     def test_a_signed_in_administrator_is_not_a_provider(self) -> None:
         codes = make_account("sofia", "security")

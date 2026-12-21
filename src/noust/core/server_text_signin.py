@@ -66,6 +66,8 @@ SENTENCES: dict[str, str] = {
     "passwords.password_repeats_too_few.hint": "Use a passphrase with more variety.",
     "passwords.password_shorter_characters": "The password is shorter than {min_length} characters",
     "passwords.password_shorter_characters.hint": "Use a longer passphrase: several unrelated words are easy to remember.",
+    "scim.console_credential": "This is a credential of the console, not a provisioning source's token",
+    "scim.console_credential.hint": "Give the identity provider the token the source was made with ('noust auth scim').",
     "session.authentication_system_initialized": "Authentication system not initialized",
     "session.missing_invalid_csrf_token": "Missing or invalid CSRF token. Send the {csrf_cookie_name} cookie value in the {csrf_header_name} header, or authenticate with a Bearer token.",
     "signin.account_password_credential": "Only an account has a password; this credential is not one.",

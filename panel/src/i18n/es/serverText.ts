@@ -3711,6 +3711,12 @@ export const serverText: Catalog<typeof en> = {
       text: "Falta el token CSRF o no es válido. Envía el valor de la cookie {csrf_cookie_name} en la cabecera {csrf_header_name}, o autentícate con un token Bearer.",
     },
   },
+  scim: {
+    console_credential: {
+      text: "Esta es una credencial de la consola, no el token de una fuente de aprovisionamiento",
+      hint: "Dale al proveedor de identidad el token con el que se creó la fuente ('noust auth scim').",
+    },
+  },
   signin: {
     account_password_credential: {
       text: "Solo una cuenta tiene contraseña; esta credencial no es una cuenta.",
