@@ -126,9 +126,13 @@ def make_runner(
         The port an instance listens on: PORT in ``<colors dir>/<instance>.env``.
 
         The template names that file (``EnvironmentFile=<colors>/%i.env``); systemd expands
-        ``%i`` to the instance, and the application reads PORT from it.
+        ``%i`` to the instance, and the application reads PORT from it. On disk the line names
+        the copy read as the file's owner, which nothing makes here: the unit is read as Noust
+        rendered it.
         """
-        for line in template.read_text(encoding="utf-8").splitlines():
+        from noust.core.unit_env_guard import unguard
+
+        for line in unguard(template.read_text(encoding="utf-8")).splitlines():
             if line.startswith("EnvironmentFile=") and line.endswith("/%i.env"):
                 env_file = Path(line.split("=", 1)[1].lstrip("-").replace("%i", instance))
                 try:

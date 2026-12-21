@@ -457,11 +457,16 @@ def model_code_host(sandbox: Sandbox, code_host: CodeHost | None = None) -> None
         return rest
 
     def port_of(unit: str) -> int | None:
+        from noust.core.unit_env_guard import unguard
+
         prefix, at, instance = unit.partition("@")
         try:
-            text = (
-                sandbox.systemd_dir / (f"{prefix}@.service" if at else f"{unit}.service")
-            ).read_text(encoding="utf-8")
+            # Read as Noust rendered it: on disk its environment files are named by their copies.
+            text = unguard(
+                (
+                    sandbox.systemd_dir / (f"{prefix}@.service" if at else f"{unit}.service")
+                ).read_text(encoding="utf-8")
+            )
             if at:
                 # A zero-downtime instance (blue/green) reads its port from the file the template names
                 # for it: EnvironmentFile=<dir>/%i.env.

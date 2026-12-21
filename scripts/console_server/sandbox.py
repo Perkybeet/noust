@@ -10,6 +10,7 @@ import asyncio
 import os
 import sys
 from collections import deque
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -394,6 +395,10 @@ def make_sandbox_filesystem(sandbox: Sandbox) -> Any:
             if self._inside("write", path):
                 super().write_text(path, content, mode=mode)
 
+        def write_bytes(self, path: Path, content: bytes, *, mode: int = 0o644) -> None:
+            if self._inside("write", path):
+                super().write_bytes(path, content, mode=mode)
+
         def make_dir(
             self, path: Path, *, mode: int = 0o755, parents: bool = True, exist_ok: bool = True
         ) -> None:
@@ -416,9 +421,9 @@ def make_sandbox_filesystem(sandbox: Sandbox) -> Any:
             if self._inside("rename", source, destination):
                 super().rename(source, destination)
 
-        def copy_tree(self, source: Path, destination: Path) -> None:
+        def copy_tree(self, source: Path, destination: Path, *, skip: Collection[str] = ()) -> None:
             if self._inside("copy_tree", destination):
-                super().copy_tree(source, destination)
+                super().copy_tree(source, destination, skip=skip)
 
         def chmod(self, path: Path, mode: int, *, follow_symlinks: bool = True) -> None:
             if self._inside("chmod", path):
