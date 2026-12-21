@@ -645,7 +645,7 @@ class Harness:
         if wheel.returncode != 0:
             raise SystemExit(f"the wheel did not build: {wheel.stderr[-600:]}")
         shutil.copy(REPO_ROOT / "packaging" / "install.sh", context / "dist" / "install.sh")
-        for item in ("Dockerfile", "install_docker_client.py"):
+        for item in ("Dockerfile", "install_docker_client.py", "requirements.txt"):
             shutil.copy(REPO_ROOT / "packaging" / "container" / item, context / item)
         if self.options.client_pair:
             self.pin_client_pair(context / "install_docker_client.py", self.options.client_pair)
