@@ -1,0 +1,1 @@
+import{t as e}from"./SystemTab-Cbps_RIT.js";import{Ir as t}from"./routes-work-ChoIQbtz.js";var n=t();function r(){return(0,n.jsx)(e,{view:`machine`})}export{r as component};

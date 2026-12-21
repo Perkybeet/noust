@@ -1,1 +1,0 @@
-import{t as e}from"./GeneralSettings-exfCH1fK.js";import{Ir as t}from"./routes-work-BSbFtq64.js";var n=t();function r(){return(0,n.jsx)(e,{part:`folders`})}export{r as component};

@@ -42,10 +42,14 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-import tomllib
 from packaging.requirements import Requirement
 from packaging.tags import Tag, compatible_tags, cpython_tags
 from packaging.utils import canonicalize_name, parse_wheel_filename
+
+if sys.version_info >= (3, 11):
+    import tomllib
+else:  # pragma: no cover - only on 3.10
+    import tomli as tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCKERFILE = ROOT / "packaging" / "container" / "Dockerfile"

@@ -1,1 +1,0 @@
-import{n as e}from"./MachinePage-Cy78YpSP.js";var t=e;export{t as component};

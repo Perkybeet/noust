@@ -1,0 +1,1 @@
+import{t as e}from"./TeamLayout-De82oDLW.js";import{Ct as t,Ir as n}from"./routes-work-ChoIQbtz.js";var r=n();function i(){let{team:n}=t.useParams();return(0,r.jsx)(e,{team:n},n)}export{i as component};

@@ -1,0 +1,1 @@
+import{t as e}from"./InvitePage-BllITkNl.js";var t=e;export{t as component};

@@ -1,0 +1,1 @@
+import{t as e}from"./ConfigPage-s0wlcKHl.js";import{Ir as t,it as n}from"./routes-work-ChoIQbtz.js";var r=t();function i(){let{domain:t}=n.useParams();return(0,r.jsx)(e,{page:`triggers`,domain:t})}export{i as component};
