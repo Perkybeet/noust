@@ -1,8 +1,9 @@
-> **Noust 4.3** looks after all of Docker on a server, lets a machine that only has Docker deploy, and fixes a
-> vulnerability in the check on Docker Compose files that affects 3.1.0 to 4.2.1
-> ([Security](https://noust.dev/docs/releases/changelog-4.3/#security)): update, then run `noust health`. Read
-> [docs/UPGRADING-4.3.md](https://noust.dev/docs/releases/upgrading-4.3/) before updating; what changed is in
-> [docs/CHANGELOG-4.3.md](https://noust.dev/docs/releases/changelog-4.3/), and every earlier release has its own changelog in [docs/](https://github.com/Perkybeet/noust/tree/main/docs).
+> **Noust 4.4** is a security release: the whole of Noust was read against what its security model promises, and
+> what did not hold is corrected, above all on servers where more than one person has an account, teams are used
+> or an application is not trusted with the server ([Security](https://noust.dev/docs/releases/changelog-4.4/#security)).
+> The console also runs on Debian 12 and Ubuntu 22.04 from the package. Read
+> [docs/UPGRADING-4.4.md](https://noust.dev/docs/releases/upgrading-4.4/) before updating, then run `noust health`; what changed is in
+> [docs/CHANGELOG-4.4.md](https://noust.dev/docs/releases/changelog-4.4/), and every earlier release has its own changelog in [docs/](https://github.com/Perkybeet/noust/tree/main/docs).
 
 <h1 align="center">
   <picture>
