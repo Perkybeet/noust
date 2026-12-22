@@ -73,6 +73,26 @@ def forget_upload(source: str | None, failed: Callable[[str, BaseException], Non
         failed("The archive it was deployed from was not removed", exc)
 
 
+def _names(source: str | None, directory: Path) -> bool:
+    """
+    Whether an application's source is a directory, or something inside it.
+
+    Args:
+        source: The source the application records.
+        directory: The directory.
+
+    Returns:
+        False for a source that is not a path here.
+    """
+    text = (source or "").strip().removeprefix("file://")
+    if not text.startswith("/"):
+        return False
+    try:
+        return Path(text).resolve().is_relative_to(directory.resolve())
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
 def remove_leavings(
     domain: str,
     source: str | None,
@@ -90,10 +110,14 @@ def remove_leavings(
     """
     forget_upload(source, failed)
     name = domain_to_app_name(domain)
-    if any(domain_to_app_name(app.domain) == name for app in store.list_apps()):
+    others = store.list_apps()
+    if any(domain_to_app_name(app.domain) == name for app in others):
         # Two domains gave one name before that was refused: what is there is the other's too.
         return
-    for directory in (cache_dir_for(name), recipe_source_dir(name, store)):
+    kept = recipe_source_dir(name, store)
+    # An application imported from this one is deployed from the same folder.
+    named = any(_names(app.source, kept) for app in others)
+    for directory in (cache_dir_for(name), *(() if named else (kept,))):
         try:
             _remove(directory)
         except OSError as exc:

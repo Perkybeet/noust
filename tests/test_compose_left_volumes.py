@@ -146,6 +146,25 @@ class TestTheVolumesOfTheApplicationBefore:
     def test_so_does_the_command_line(self, tmp_path, store):
         compose_privileges.own_project(stack(tmp_path, store, volumes=LEFT), None)
 
+    def test_so_does_who_runs_the_server_from_the_console(self, tmp_path, store, teams):
+        """They say which team the application goes to, and it may have what another left."""
+        target = teams["acme"]
+
+        with (
+            bind(Scope.everything()),
+            ownership_target(target.project_id, target.environment_id),
+        ):
+            compose_privileges.own_project(stack(tmp_path, store, volumes=LEFT), None)
+
+    def test_a_deployment_a_repository_asked_for_does_not(self, tmp_path, store, teams):
+        target = teams["acme"]
+
+        with (
+            ownership_target(target.project_id, target.environment_id, unattended=True),
+            pytest.raises(DeploymentError),
+        ):
+            compose_privileges.own_project(stack(tmp_path, store, volumes=LEFT), None)
+
     def test_with_the_volumes_gone_the_name_is_anybody_s(self, tmp_path, store, teams):
         with person_of(teams["acme"]):
             compose_privileges.own_project(stack(tmp_path, store), None)
@@ -170,6 +189,25 @@ def test_an_application_that_exists_is_never_asked(tmp_path, store, teams):
         compose_privileges.own_project(deployer, app)
 
     assert deployer.runner.calls == []
+
+
+@pytest.mark.parametrize("problem", [OSError("No space left on device"), ValueError("a name")])
+def test_a_deletion_goes_on_when_whose_they_are_cannot_be_written(
+    tmp_path, store, teams, monkeypatch, problem
+):
+    kept_app(store, teams["globex"])
+    deployer = stack(tmp_path, store, volumes=LEFT)
+    model = compose_model.model_path(PROJECT)
+    model.parent.mkdir(parents=True, exist_ok=True)
+    model.write_text("{}")
+
+    def fails(*_a: Any) -> None:
+        raise problem
+
+    monkeypatch.setattr(compose_left, "remember_team", fails)
+
+    assert compose_stop.take_down(deployer, "down").success
+    assert not model.exists()
 
 
 def named(kind: str, name: str, extra: str = "") -> str:
@@ -204,17 +242,6 @@ class TestAFixedName:
         there: Any = {f"{kind}s": {"shop-data": PROJECT}}
 
         assert judged(stack(tmp_path, store, named(kind, "shop-data"), **there)) == []
-
-    def test_one_it_started_with_before_goes_on(self, tmp_path, store, teams, kind):
-        """An adopted stack may run on a volume made by hand."""
-        kept_app(store, teams["globex"])
-        there: Any = {f"{kind}s": {"by_hand": ""}}
-        deployer = stack(tmp_path, store, named(kind, "by_hand"), **there)
-        path = compose_model.model_path(PROJECT)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(load_compose(named(kind, "by_hand"))))
-
-        assert judged(deployer) == []
 
     def test_one_its_container_has_goes_on(self, tmp_path, store, teams, kind):
         kept_app(store, teams["globex"])

@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from noust.core.permission_catalog import Permission
-from noust.core.teams.ownership import bound_target, new_row_owner
+from noust.core.teams.ownership import is_unattended, new_row_owner
 from noust.core.teams.scope import Scope, asked_by
 
 if TYPE_CHECKING:
@@ -69,15 +69,14 @@ def may_have(store: NoustStore, app: App | None, left_by: int | None) -> bool:
         left_by: The team that left it, or None when nothing says.
 
     Returns:
-        True for the same team, and for the command line as root when it did not say where the new
-        application goes. What nobody can say the team of is only for who runs the server to give.
+        True for the same team, and for a new application that who runs the server makes, wherever
+        they put it: theirs to give. A preview is made as the instance and by nobody, and has only
+        what its team left. What nobody can say the team of is only for who runs the server to give.
     """
-    if left_by is None or (app is None and bound_target() is None):
-        if _runs_the_server():
-            return True
-        if left_by is None:
-            return False
-    return team_of_app(store, app) == left_by
+    given = left_by is None or (app is None and not is_unattended())
+    if given and _runs_the_server():
+        return True
+    return left_by is not None and team_of_app(store, app) == left_by
 
 
 def name_seen(store: NoustStore, domain: str | None) -> str | None:

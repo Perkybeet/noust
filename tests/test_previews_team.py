@@ -25,7 +25,9 @@ from noust.deployers.helpers import databases as provisioned
 from noust.managers import preview_databases, previews
 from noust.managers.app_names import require_name_for, team_of
 from noust.managers.database import service as service_module
+from noust.managers.database.service import DatabaseService
 from noust.web import jobs as jobs_module
+from tests.support.database_service import FakeEngine
 from tests.support.previews import (  # noqa: F401
     BASE,
     PARENT,
@@ -257,3 +259,145 @@ def test_the_deploy_job_says_what_it_made_before_it_builds(monkeypatch, store, t
         )
 
     assert order == ["shop_pr7", "configure"]
+
+
+NAME = "shop_pr7"
+
+
+class TestTheDatabaseOfAnEarlierAttempt:
+    """A preview whose first deployment failed, or that was removed, is made again with its own."""
+
+    @pytest.fixture
+    def server(
+        self,
+        store: NoustStore,
+        person: Scope,
+        jobs: list[dict[str, Any]],
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> SimpleNamespace:
+        """An application of a team whose previews get a database, with the deployment's real making of it."""
+        state: dict[str, Any] = {
+            "dbs": {}, "users": {}, "calls": [], "profiles": {}, "dumps": 0, "fail_load": False,
+        }  # fmt: skip
+        engine = FakeEngine(state, tmp_path / "dumps")
+        monkeypatch.setattr(DatabaseService, "running", lambda *_a, **_k: engine)
+        monkeypatch.setattr(DatabaseService, "manager", lambda *_a, **_k: engine)
+        monkeypatch.setattr(
+            service_module,
+            "resolve_choice",
+            lambda *_a, **_k: SimpleNamespace(action="use", engine="postgresql"),
+        )
+        wish = SimpleNamespace(
+            engine="postgresql",
+            name=NAME,
+            env_var="DATABASE_URL",
+            extra_vars=False,
+            source="shop",
+            instance=None,
+        )
+        monkeypatch.setattr(preview_databases.preview_env, "database_wish", lambda *_a: wish)
+        monkeypatch.setattr(previews, "run_preview_hooks", lambda *_a: [])
+        monkeypatch.setattr(previews, "_delete", lambda *_a: ())
+        previews.enable_previews(PARENT, BASE, data_mode="empty")
+
+        def job(**given: Any) -> dict[str, Any]:
+            database = given["database"]
+            made = DatabaseService().prepare_for_new_app(
+                given["domain"], database["engine"], name=database["name"]
+            )
+            database["on_made"](made)
+            return {}
+
+        monkeypatch.setattr(jobs_module, "deploy_app_job", job)
+        return SimpleNamespace(state=state, engine=engine, store=store)
+
+    def build(self) -> None:
+        previews.handle_pull_request(event())
+        previews.preview_deploy_job(PARENT, 7, job_context=FakeContext())
+
+    def as_before(self, server: SimpleNamespace) -> None:
+        """A first deployment that failed on 4.4.1: in the default team, with nothing that says so."""
+        DatabaseService().prepare_for_new_app(child_domain(), "postgresql", name=NAME)
+        for note in SecretStore().root.rglob("*.team"):
+            note.unlink()
+        PreviewStore(server.store).save_origin(
+            PreviewOrigin(child_domain(), databases=(f"postgresql/{NAME}",))
+        )
+
+    def assert_it_is_the_parent_s(self, store: NoustStore) -> None:
+        parent, row = store.get_app(PARENT), store.get_database(NAME, "postgresql")
+        assert (row.project_id, row.environment_id) == (parent.project_id, parent.environment_id)
+        assert store.get_preview(PARENT, 7).status == "ready"
+        assert PreviewStore(store).origin(child_domain()).databases == (f"postgresql/{NAME}",)
+
+    def test_one_made_in_the_default_team_is_its_application_s(self, server, store):
+        self.as_before(server)
+        password = dict(server.state["users"])
+
+        self.build()
+
+        self.assert_it_is_the_parent_s(store)
+        assert server.state["users"] == password
+
+    def test_so_is_one_made_before_its_application_moved(self, server, store):
+        self.build()
+        TeamStore(store).move_app_to(Scope.everything(), PARENT, team="globex")
+
+        self.build()
+
+        self.assert_it_is_the_parent_s(store)
+
+    def test_one_removed_and_opened_again_gets_another(self, server, store):
+        self.as_before(server)
+        stored_preview(store)
+        previews.remove_preview(child_domain())
+        assert server.state["dbs"] == {} and server.state["users"]
+
+        self.build()
+
+        self.assert_it_is_the_parent_s(store)
+
+    def test_one_that_fails_halfway_goes_with_the_preview(self, server, store, monkeypatch):
+        def refused(*_a: Any, **_k: Any) -> None:
+            raise NoustError("the engine refused the grant")
+
+        monkeypatch.setattr(server.engine, "grant_privileges", refused)
+        monkeypatch.setattr(server.engine, "apply_profile", refused)
+
+        with pytest.raises(NoustError):
+            self.build()
+
+        assert list(server.state["dbs"]) == [NAME]
+        assert previews.remove_preview(child_domain()) == ()
+        assert server.state["dbs"] == {}
+
+    @pytest.mark.parametrize("listed", [True, False])
+    def test_one_made_for_another_application_is_neither_moved_nor_dropped(
+        self, server, store, listed
+    ):
+        DatabaseService().prepare_for_new_app("gone.example.net", "postgresql", name=NAME)
+        before = store.get_database(NAME, "postgresql")
+        if listed:
+            PreviewStore(store).save_origin(
+                PreviewOrigin(child_domain(), databases=(f"postgresql/{NAME}",))
+            )
+
+        with pytest.raises(NoustError):
+            self.build()
+        previews.remove_preview(child_domain())
+
+        assert store.get_database(NAME, "postgresql") == before
+        assert list(server.state["dbs"]) == [NAME]
+
+    def test_a_push_is_not_somebody_who_gives_what_another_team_left(self, server, store):
+        """The webhook acts as the instance, and nobody asked it for another team's account."""
+        with previews._where_it_is(store.get_app(THEIRS)):
+            made = DatabaseService().prepare_for_new_app(child_domain(), "postgresql", name="old")
+        # The one who left it still has a database it opens.
+        assert made.created_database
+
+        with pytest.raises(NoustError):
+            self.build()
+
+        assert NAME not in server.state["dbs"]

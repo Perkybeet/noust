@@ -48,6 +48,7 @@ from noust.core.compose_yaml import load_compose
 from noust.core.docker import names
 from noust.core.docker.errors import DockerUnavailableError
 from noust.core.exceptions import DeploymentError, NoustError
+from noust.core.fs import is_rehearsal
 from noust.core.server_text import say
 from noust.core.store import is_compose_backed
 from noust.core.teams.scope import Scope
@@ -65,6 +66,7 @@ from noust.deployers.helpers.compose_guard import (
     GuardContext,
     inspect_compose,
     merge_findings,
+    resolve_model,
     with_resolved,
 )
 from noust.deployers.helpers.compose_owners import Owners, declared_project
@@ -74,6 +76,10 @@ from noust.deployers.helpers.compose_verdict import Heritage
 if TYPE_CHECKING:
     from noust.core.store import App
     from noust.deployers.docker_compose import DockerComposeDeployer
+
+
+#: The attribute of a deployer that holds the fixed names of the activation it is making.
+_ACCEPTING_NAMES = "_accepting_names"
 
 
 def stack_project(pinned: str | None, app_path: Path, compose_path: Path | None) -> str | None:
@@ -201,9 +207,12 @@ def heritage_of(deployer: DockerComposeDeployer) -> Heritage:
     Returns:
         The heritage: what the stack's containers have, asked of Docker the first time it matters. A
         stack with no container has nothing: it is a new stack. Every link counts as changed, since
-        nothing says which ones are new.
+        nothing says which ones are new, and an application that was a stack already goes on with the
+        fixed names of its file.
     """
-    return Heritage(frozenset(), None, _reader(deployer))
+    app = deployer.store.get_app(deployer.domain)
+    before = app is not None and is_compose_backed(app.app_type)
+    return Heritage(frozenset(), None, _reader(deployer), names=None if before else frozenset())
 
 
 def _heritage_of_what_it_was_given(deployer: DockerComposeDeployer) -> Heritage:
@@ -231,7 +240,9 @@ def _heritage_of_what_it_was_given(deployer: DockerComposeDeployer) -> Heritage:
     # or an edit that brings in a path inside a folder the stack writes is judged on its merits, and a
     # stopped stack whose entry predates this check is refused on such an action until the pass that
     # completes its entry runs (the start gate alone keeps it starting meanwhile).
-    return Heritage(changed_links=None, running=_reader(deployer), keys=accepted.keys)
+    return Heritage(
+        changed_links=None, running=_reader(deployer), keys=accepted.keys, names=accepted.names
+    )
 
 
 def heritage_of_update(deployer: DockerComposeDeployer) -> Heritage:
@@ -321,6 +332,9 @@ class Judgement:
         exception: The exception recorded for the application, if any.
         unavailable: Docker could not say what the stack's containers have, which the verdict needed.
         undecided: Then, the sentences only a container could have vouched for.
+        names: The fixed names of volumes and networks the stack is accepted with when it passes
+            (:attr:`noust.core.compose_acceptance.Accepted.names`); None when they are not known, because
+            Compose resolved nothing or Docker did not say.
     """
 
     findings: ComposeFindings
@@ -328,6 +342,49 @@ class Judgement:
     exception: Any
     unavailable: DockerUnavailableError | None = None
     undecided: tuple[str, ...] = ()
+    names: frozenset[tuple[str, str]] | None = None
+
+
+def _found_names(
+    deployer: DockerComposeDeployer,
+    findings: ComposeFindings,
+    model: Mapping[str, Any] | None,
+    document: Any,
+    accepted: frozenset[tuple[str, str]] | None,
+) -> frozenset[tuple[str, str]] | None:
+    """
+    Judge the fixed names of a stack's volumes and networks (:func:`compose_owners.judge_found`).
+
+    Args:
+        deployer: The deployer of the stack.
+        findings: Where the findings go.
+        model: What Compose resolves the stack to, or None when it resolves to nothing.
+        document: The compose file, judged when there is no model.
+        accepted: The names the stack was accepted with; None when nothing wrote them down.
+
+    Returns:
+        The names it is accepted with once it passes, or None when they are not known.
+
+    Raises:
+        DockerUnavailableError: Docker could not be asked about a name the stack was not accepted with.
+    """
+    context = guard_context(deployer)
+    try:
+        names = compose_owners.judge_found(
+            findings,
+            document if model is None else model,
+            context,
+            accepted,
+            lambda projects, kind, wanted: compose_left.already_there(
+                deployer, projects, kind, wanted
+            ),
+        )
+    except DockerUnavailableError:
+        if accepted is not None:
+            raise
+        # It was going to be let through: it is, and what it has is written down another time.
+        return None
+    return None if model is None else names
 
 
 def _exception_command(domain: str) -> str:
@@ -363,6 +420,7 @@ def judge(
     findings = inspect_compose(document, deployer.app_path, context=context)
     exception = build_sandbox.get_compose_exception(deployer.domain, store=deployer.store)
     resolved: list[tuple[Mapping[str, Any] | None, str]] = []
+    names: frozenset[tuple[str, str]] | None = None
     if final:
         # What a refused or interrupted judgement leaves is no model: never the one of before.
         compose_model.clear(deployer)
@@ -379,12 +437,8 @@ def judge(
                 keep=lambda model, problem: resolved.append((model, problem)),
             )
             compose_writers.judge(findings, _writers_now(deployer, findings, heritage))
-            compose_owners.judge_found(
-                findings,
-                next((model for model, _problem in resolved if model is not None), document),
-                context,
-                lambda kind: compose_left.already_there(deployer, context.project, kind),
-            )
+            judged = next((model for model, _problem in resolved if model is not None), None)
+            names = _found_names(deployer, findings, judged, document, heritage.names)
             verdict = compose_verdict.decide(findings, already=heritage, exception=exception)
     except DockerUnavailableError as exc:
         return Judgement(
@@ -392,13 +446,13 @@ def judge(
             compose_verdict.Verdict(),
             exception,
             unavailable=exc,
-            undecided=tuple(heritage.undecided(findings)),
+            undecided=tuple(heritage.undecided(findings)) or (exc.message,),
         )
     if final and resolved:
         model, problem = resolved[0]
         # The stack starts from exactly what was judged, and only when the judgement lets it.
         compose_model.keep(deployer, None if verdict.stop else model, problem)
-    return Judgement(findings, verdict, exception)
+    return Judgement(findings, verdict, exception, names=names)
 
 
 def check_host_privileges(
@@ -439,7 +493,8 @@ def check_host_privileges(
         DeploymentError: The file asks for what the stack did not have, without an exception; or what it
             had could not be told because Docker did not say.
     """
-    judged = judge(deployer, document, heritage=_heritage(deployer, accepted), final=final)
+    heritage = _heritage(deployer, accepted)
+    judged = judge(deployer, document, heritage=heritage, final=final)
     findings, verdict, exception = judged.findings, judged.verdict, judged.exception
     command = _exception_command(deployer.domain)
     if judged.unavailable is not None:
@@ -469,7 +524,7 @@ def check_host_privileges(
         deployer.logger.warning(f"Compose: {problem}. {said}")
     if not verdict.stop:
         if record:
-            _remember(deployer, findings, record)
+            _remember(deployer, judged, record, new=heritage.names is not None)
         return
     lines = "\n".join(f"- {problem}" for problem in verdict.hard or verdict.stop)
     if verdict.hard:
@@ -594,7 +649,9 @@ def keys_of(findings: ComposeFindings) -> frozenset[FindingKey]:
     return compose_running.with_real_paths(keys)
 
 
-def _remember(deployer: DockerComposeDeployer, findings: ComposeFindings, source: str) -> None:
+def _remember(
+    deployer: DockerComposeDeployer, judged: Judgement, source: str, *, new: bool
+) -> None:
     """
     Write down what a stack that passed the guard is given of the server.
 
@@ -603,18 +660,77 @@ def _remember(deployer: DockerComposeDeployer, findings: ComposeFindings, source
 
     Args:
         deployer: The deployer of the stack.
-        findings: What the guard found, judged on the model that will run.
+        judged: What the guard made of the model that will run.
         source: How the activation comes to be.
+        new: The names of its volumes and networks are held to a record. The ones of a stack from before
+            there was one are written down once it serves: until then it may go back to a file whose
+            names nothing wrote down.
     """
-    keys = keys_of(findings)
+    keys = keys_of(judged.findings)
     deployer._accepting = keys
+    setattr(deployer, _ACCEPTING_NAMES, judged.names)
     compose_acceptance.record(
         deployer.domain,
         keys,
         source=source,
         actor=getattr(deployer, "trigger", "") or "",
+        names=(judged.names or frozenset()) if new else None,
         store=deployer.store,
     )
+
+
+def keep_names(
+    deployer: DockerComposeDeployer, entry: compose_acceptance.Accepted, judged: Judgement
+) -> None:
+    """
+    Add to a stack's entry the fixed names of the volumes and networks it was just let start with.
+
+    A failure to write them never holds a start back: the next one writes them.
+
+    Args:
+        deployer: The deployer of the stack.
+        entry: What it was accepted with.
+        judged: What the guard made of it now; what it says of a stack whose names nothing had written
+            down is said in the log.
+    """
+    names = judged.names
+    if names is None or is_rehearsal() or (entry.names is not None and names <= entry.names):
+        return
+    for warning in judged.findings.warned:
+        if judged.findings.keys[warning][1] in ("external_volume", "external_network"):
+            deployer.logger.warning(f"Compose: {deployer.domain}: {warning}. It goes on with it")
+    try:
+        compose_acceptance.record(
+            entry.domain,
+            (),
+            source=entry.source,
+            actor=entry.actor,
+            inherited=entry.inherited,
+            names=names,
+            store=deployer.store,
+        )
+    except (NoustError, sqlite3.Error) as exc:
+        deployer.logger.warning(f"Compose: what {deployer.domain} has was not written down: {exc}")
+
+
+def take_names(deployer: DockerComposeDeployer, entry: compose_acceptance.Accepted) -> None:
+    """
+    Write down the fixed names a stack from before 4.4.2 has today.
+
+    Args:
+        deployer: The deployer of the stack, which is not judged, started or changed. One that Compose
+            cannot resolve now, or whose Docker does not answer, is left for its next start or the next
+            pass: what is written down is never less than what it runs with.
+        entry: What it was accepted with.
+    """
+    try:
+        deployer._discover_compose_file()
+    except DeploymentError:
+        return
+    model, _problem = resolve_model(deployer.runner, resolve_commands(deployer), deployer.app_path)
+    findings = ComposeFindings()
+    names = _found_names(deployer, findings, model, None, None)
+    keep_names(deployer, entry, Judgement(findings, compose_verdict.Verdict(), None, names=names))
 
 
 def forget_rolled_back(deployer: DockerComposeDeployer) -> None:
@@ -652,6 +768,7 @@ def settle(deployer: DockerComposeDeployer) -> None:
             source=entry.source,
             actor=entry.actor,
             replace=True,
+            names=getattr(deployer, _ACCEPTING_NAMES, None),
             store=deployer.store,
         )
 

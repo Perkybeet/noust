@@ -84,6 +84,9 @@ class Heritage:
         not_judged: The kinds of finding (the second element of a key) that nothing looked for when the
             entry was written: a stack that started with one goes on starting until the entry says which it
             had (:mod:`noust.deployers.compose_upgrade`).
+        names: The fixed names of volumes and networks the stack was accepted with
+            (:attr:`noust.core.compose_acceptance.Accepted.names`); none for a new stack. None for one from
+            before they were written down: what its file names is let through and said.
     """
 
     sentences: frozenset[str] = frozenset()
@@ -91,6 +94,7 @@ class Heritage:
     running: Callable[[], compose_running.Running] | None = None
     keys: frozenset[FindingKey] = frozenset()
     not_judged: frozenset[str] = frozenset()
+    names: frozenset[tuple[str, str]] | None = frozenset()
     _read: compose_running.Running | None = field(default=None, init=False, repr=False)
 
     def containers(self) -> compose_running.Running | None:
