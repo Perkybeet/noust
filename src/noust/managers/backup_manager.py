@@ -875,7 +875,7 @@ class BackupManager:
         Returns:
             An identifier of the form ``<domain-with-dashes>_<timestamp>``.
         """
-        app_name = domain.replace(".", "-")
+        app_name = domain_to_app_name(domain)
         directory = self._get_app_backup_dir(app_name)
         moment = datetime.now().replace(microsecond=0)
         # Never behind the newest id this application already had: retention

@@ -12,7 +12,12 @@ from unittest import mock
 
 import pytest
 
-from noust.managers.backup_manager import BackupError, BackupManager, BackupMetadata
+from noust.managers.backup_manager import (
+    BackupError,
+    BackupManager,
+    BackupMetadata,
+    app_name_of_backup_id,
+)
 from noust.managers.rollback_manager import RollbackManager
 
 
@@ -237,6 +242,25 @@ class TestBackupManager:
 
         assert first == "test-example-com_20260926_120000"
         assert second == "test-example-com_20260926_120001"
+
+    def test_the_id_of_an_internationalised_domain_names_the_folder_it_is_in(
+        self, tmp_path, monkeypatch
+    ):
+        """The folder has one dash where the domain has two, so a taken id was never seen."""
+        manager = BackupManager(verbose=False)
+        manager.backup_dir = tmp_path
+        frozen = datetime(2026, 9, 26, 12, 0, 0)
+        monkeypatch.setattr(
+            "noust.managers.backup_manager.datetime",
+            type("FrozenDatetime", (datetime,), {"now": classmethod(lambda cls, tz=None: frozen)}),
+        )
+        first = manager._generate_backup_id("xn--caf-dma.example")
+        folder = tmp_path / "xn-caf-dma-example"
+        folder.mkdir()
+        (folder / f"{first}.tar.gz").write_bytes(b"")
+
+        assert app_name_of_backup_id(first) == folder.name
+        assert manager._generate_backup_id("xn--caf-dma.example") != first
 
     def test_detect_app_type_nextjs(self, manager):
         """Test Next.js app detection."""

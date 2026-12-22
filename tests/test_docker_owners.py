@@ -243,6 +243,15 @@ class TestAnImage:
         assert owned == Owner(OwnerKind.APP, "shop.example.com")
         assert index().is_way_back(image) is True
 
+    def test_the_image_of_an_internationalised_domain_is_its_applications(self) -> None:
+        # What an application is called on the server has no two dashes in a row.
+        registry = Registry(apps=(AppRecord(domain="xn--caf-dma.example", path=SHOP),))
+        image = Image(id="sha256:1", tags=(f"noust-xn-caf-dma-example:{RELEASE}",))
+
+        owned = index(registry=registry).of_image(image)
+
+        assert owned == Owner(OwnerKind.APP, "xn--caf-dma.example")
+
     def test_the_image_a_stack_keeps_for_a_release_is_its_way_back(self) -> None:
         image = Image(id="sha256:1", tags=(f"shop-example-com-web:noust-{RELEASE}",))
 
