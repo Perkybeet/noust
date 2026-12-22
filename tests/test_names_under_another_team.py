@@ -44,7 +44,9 @@ def test_a_base_for_previews_writes_no_record_in_its_zone(world, monkeypatch):
         json={"base_domain": "blog.globex.example"},
     )
 
-    assert answer.status_code == 200, answer.text
+    assert answer.status_code == 409, answer.text
+    assert "names.unavailable" in answer.text
+    assert "globex" not in answer.text.replace("blog.globex.example", "")
     assert provider.calls == []
 
 
