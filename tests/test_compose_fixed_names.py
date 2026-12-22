@@ -344,6 +344,7 @@ def test_a_stack_that_names_its_own_project_makes_things_in_it(machine, kind, st
 
     server.there |= {"shop_data": "shop", "own": "shop"}
 
+    server.update()
     assert server.start()
     server.there["by_hand"] = ""
     server.write("by_hand", extra="name: shop\n")
