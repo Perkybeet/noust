@@ -22,6 +22,7 @@ from noust.core.utils import domain_to_app_name
 from noust.deployers.helpers.sandbox import cache_dir_for
 from noust.deployers.helpers.target import claim_deploy_target
 from noust.deployers.lifecycle import delete_app
+from noust.managers.source_manager import SourceManager
 from tests.support.app_deletion import (  # noqa: F401  (pytest resolves fixtures by name)
     DOMAIN,
     apps_directory,
@@ -99,3 +100,36 @@ def test_a_redeploy_and_an_adoption_leave_it(
     claim_deploy_target(tmp_path / "new", domain=DOMAIN, existing=app, replace=False)
 
     assert (cache / "npm" / "package.tgz").is_file()
+
+
+@pytest.mark.parametrize("inside", ["", "/web"])
+def test_the_folder_another_application_is_deployed_from_stays(
+    tmp_path: Path, store: NoustStore, machine: Any, cache: Path, inside: str
+) -> None:
+    """One imported or cloned from it reads the same recipe's folder on each update."""
+    compose_app(store, tmp_path / "apps" / NAME)
+    source = recipe_source_dir(NAME, store)
+    (source / "web").mkdir(parents=True)
+    (source / "web" / "compose.yml").write_text("services: {}")
+    store.create_app(App(domain="copy.example.net", source=f"{source}{inside}"))
+
+    outcome = delete_app(DOMAIN, remove_files=True)
+
+    assert outcome.warnings == ()
+    assert not cache.exists()
+    SourceManager().fetch(source=f"{source}{inside}", destination=tmp_path / "update")
+    assert list((tmp_path / "update").rglob("compose.yml"))
+
+
+def test_a_source_that_only_looks_like_the_folder_does_not_keep_it(
+    tmp_path: Path, store: NoustStore, machine: Any, cache: Path
+) -> None:
+    compose_app(store, tmp_path / "apps" / NAME)
+    source = recipe_source_dir(NAME, store)
+    source.mkdir(parents=True)
+    for number, other in enumerate((f"{source}-2", "https://git.example.com/a/b.git", None)):
+        store.create_app(App(domain=f"copy{number}.example.net", source=other))
+
+    delete_app(DOMAIN, remove_files=True)
+
+    assert not source.exists()
