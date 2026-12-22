@@ -304,9 +304,12 @@ class Spy:
 
     def __init__(self) -> None:
         self.configured: dict[str, Any] = {}
+        self.refuse: Exception | None = None
         self.fail: Exception | None = None
 
     def configure(self, **kwargs: Any) -> None:
+        if self.refuse is not None:
+            raise self.refuse
         self.configured = kwargs
 
     def deploy(self) -> bool:
@@ -497,10 +500,15 @@ class TestCreate:
         assert "SECRETVALUE" not in str(spy.configured)
         assert secrets.read(build_secret_name(APP, "npmrc")) == "//registry:_authToken=SECRETVALUE"
 
-    def test_what_was_given_is_forgotten_when_the_application_never_came_to_exist(
-        self, store, spy, secrets
+    @pytest.mark.parametrize("stage", ["refuse", "fail"])
+    def test_what_was_given_is_forgotten_before_the_deployment_and_by_it_after(
+        self, store, spy, secrets, stage
     ):
-        spy.fail = DeploymentError("The image could not be pulled")
+        """
+        A deployment forgets what it was given by itself (``test_container_deployer.py``), unless its
+        name was refused: what is under it is another application's, and stays.
+        """
+        setattr(spy, stage, DeploymentError("It could not be deployed"))
 
         result = invoke(
             [
@@ -519,7 +527,7 @@ class TestCreate:
         )
 
         assert result.exit_code != 0
-        assert secrets.read(registry_secret_name(APP)) is None
+        assert (secrets.read(registry_secret_name(APP)) is None) == (stage == "refuse")
 
     def test_nothing_to_deploy_from_is_said_with_the_three_ways(self, store, spy):
         result = invoke(["create", "-d", DOMAIN])
