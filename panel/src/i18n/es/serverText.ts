@@ -537,8 +537,24 @@ export const serverText: Catalog<typeof en> = {
     },
   },
   databases: {
+    account_taken: {
+      text: "El usuario {user} de {engine} ya es de {owner}",
+      hint: "Elige otro nombre de usuario: una aplicación nunca recibe las credenciales de otra.",
+    },
+    account_unavailable: {
+      text: "El usuario {user} de {engine} no está disponible",
+      hint: "El usuario de una base de datos se llama como el dominio de la aplicación, y en este servidor ya hay uno con ese nombre. Usa otro dominio o pide a quien administra el servidor que lo borre si ya no lo usa nada: {command}",
+    },
     already_added: {
       text: "La base de datos {name} de {engine} ya está añadida a Noust",
+    },
+    database_taken: {
+      text: "La base de datos {name} de {engine} ya es de {owner}",
+      hint: "Elige otro nombre o crea la base de datos para esa aplicación.",
+    },
+    database_unavailable: {
+      text: "La base de datos {name} de {engine} no está disponible",
+      hint: "Elige otro nombre para la base de datos.",
     },
   },
   deploy_failure: {

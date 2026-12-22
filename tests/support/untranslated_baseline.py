@@ -150,7 +150,7 @@ UNTRANSLATED: dict[str, int] = {
     "deployers/helpers/container_compose.py": 1,
     "deployers/helpers/container_image.py": 17,
     "deployers/helpers/container_settings.py": 7,
-    "deployers/helpers/databases.py": 12,
+    "deployers/helpers/databases.py": 9,
     "deployers/helpers/env_manager.py": 6,
     "deployers/helpers/env_sync.py": 2,
     "deployers/helpers/env_variables.py": 2,

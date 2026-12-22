@@ -64,10 +64,11 @@ from noust.core.store import App, Database, NoustStore, get_store
 from noust.core.utils import domain_to_app_name
 from noust.deployers.helpers.databases import (
     SUPPORTED_ENGINES,
-    _owner_secret,
     _password_secret,
     claim_database,
     database_identifiers,
+    forget_account,
+    forget_database,
     provision_database,
 )
 from noust.managers.database.adoption import record_database
@@ -1530,7 +1531,7 @@ class DatabaseService:
         except DatabaseError:
             self.audit("db.drop", target, "failure", safety_copy=safety)
             raise
-        self.store.delete_database(name, engine_name)
+        forget_database(self.store, self.secrets, engine_name, name)
         self.records.delete_links_to(engine_name, name)
         manager.drop_read_only_account(name)
         self.audit("db.drop", target, safety_copy=safety, unlinked=",".join(users) or None)
@@ -1640,7 +1641,7 @@ class DatabaseService:
                     f"The database '{name}' still exists",
                     details="Drop it instead; forgetting is for a database that is gone.",
                 )
-        removed = self.store.delete_database(name, key)
+        removed = forget_database(self.store, self.secrets, key, name)
         self.records.delete_links_to(key, name)
         self.audit("db.forget", f"{key}/{name}")
         return removed
@@ -1868,8 +1869,7 @@ class DatabaseService:
                 details="Unlink its databases from those applications first.",
             )
         manager.drop_user(username, host=host)
-        self.secrets.delete(_password_secret(engine_name, username))
-        self.secrets.delete(_owner_secret(engine_name, username))
+        forget_account(self.secrets, engine_name, username)
         self.records.delete_account(engine_name, username, host)
         self.audit("db.user.drop", f"{engine_name}/{username}", host=host)
 

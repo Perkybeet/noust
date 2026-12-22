@@ -26,6 +26,11 @@ names, belongs to; a record beside each password
 (``databases/<engine>/<user>.owner``) names the owning domain for the cases
 the store cannot: a recipe provisions before its application row exists, and
 a failed new deploy deletes its row.
+
+A domain is not an application: once one is deleted, another team may create
+its own on the same name. So an account is also its team's, which the databases
+that name it say, and once none is left a record beside its password
+(``databases/<engine>/<user>.team``).
 """
 
 from __future__ import annotations
@@ -38,11 +43,12 @@ from dataclasses import dataclass
 from noust.core.exceptions import DatabaseError
 from noust.core.logger import Logger
 from noust.core.secrets import SecretStore
-from noust.core.store import Database, NoustStore, get_store
-from noust.core.teams import Scope, ScopedStore
-from noust.core.teams.ownership import bound_target
+from noust.core.server_text import say
+from noust.core.store import App, Database, NoustStore, get_store
+from noust.core.teams.leftovers import may_have, name_seen, team_of_project
 from noust.managers.database.base import BaseDatabaseManager
 from noust.managers.database.instances import engine_of, storage_name
+from noust.managers.database.records import DatabaseRecords
 from noust.managers.database.registry import DatabaseRegistry
 from noust.managers.database.urls import connection_url
 
@@ -297,10 +303,163 @@ def _owner_key(domain: str | None) -> str:
     return domain or ""
 
 
-def _domain_of(store: NoustStore, app_id: int) -> str:
+def _team_secret(engine: str, user: str) -> str:
+    """Name the record of which team a provisioned user belongs to, beside its password."""
+    return f"databases/{storage_name(engine)}/{user}.team"
+
+
+def is_account_of(secret_store: SecretStore, engine: str, user: str | None, domain: str) -> bool:
+    """
+    Whether an account was made for an application of a domain, whatever became of it.
+
+    Args:
+        secret_store: Where the account's owner is kept.
+        engine: Canonical engine name.
+        user: The account, or None for a database that has none.
+        domain: The domain.
+
+    Returns:
+        True when the record beside its password names the domain.
+    """
+    return bool(user) and secret_store.read(_owner_secret(engine, str(user))) == _owner_key(domain)
+
+
+def forget_account(secret_store: SecretStore, engine: str, user: str) -> None:
+    """
+    Remove what is kept of an account that is gone: its password, whose it was and its team.
+
+    Args:
+        secret_store: Where they are kept.
+        engine: Canonical engine name.
+        user: The account.
+    """
+    for name in (_password_secret, _owner_secret, _team_secret):
+        secret_store.delete(name(engine, user))
+
+
+def forget_database(store: NoustStore, secret_store: SecretStore, engine: str, name: str) -> bool:
+    """
+    Take a database out of the store, keeping the team of its account, which outlives it.
+
+    Args:
+        store: The store.
+        secret_store: Where the account's team is kept.
+        engine: Canonical engine name.
+        name: The database.
+
+    Returns:
+        Whether it was recorded.
+    """
+    remember_team(store, secret_store, engine, name)
+    return store.delete_database(name, engine)
+
+
+def remember_team(store: NoustStore, secret_store: SecretStore, engine: str, name: str) -> None:
+    """
+    Keep the team of a database's account where it outlives the database.
+
+    Args:
+        store: The store.
+        secret_store: Where the account's owner is kept.
+        engine: Canonical engine name.
+        name: The database, which is still recorded. Nothing is written for one whose account was
+            not made for an application.
+    """
+    row = store.get_database(name, engine)
+    if row is None or not row.username:
+        return
+    if secret_store.read(_owner_secret(engine, row.username)) is not None:
+        write_team(store, secret_store, engine, row.username, row.project_id)
+
+
+def write_team(
+    store: NoustStore, secret_store: SecretStore, engine: str, user: str, project_id: int | None
+) -> None:
+    """
+    Write down the team an account was made in.
+
+    Args:
+        store: The store.
+        secret_store: Where the account's owner is kept.
+        engine: Canonical engine name.
+        user: The account.
+        project_id: The project of what it was made for; nothing is written for none.
+    """
+    team = team_of_project(store, project_id)
+    if team is not None:
+        secret_store.write(_team_secret(engine, user), str(team))
+
+
+def is_another_team_s_account(
+    store: NoustStore, secret_store: SecretStore, engine: str, user: str, app: App | None
+) -> bool:
+    """
+    Whether an account made for an application of this domain was made in another team.
+
+    Args:
+        store: The store.
+        secret_store: Where the account's team is kept.
+        engine: Canonical engine name.
+        user: The account.
+        app: The application that would have it, or None while it has no row.
+
+    Returns:
+        False for the account the application already signs in as, whoever gave it. Otherwise what
+        the databases the account opens say; the record beside its password when there is none left;
+        and when nothing says, True unless who asks runs the server.
+    """
+    rows = {row.name: row for row in store.list_databases(engine=engine)}
+    named = [row for row in rows.values() if row.username == user]
+    records = DatabaseRecords(store)
+    if app is not None and app.id is not None:
+        if any(row.app_id == app.id for row in named):
+            return False
+        if records.links(app_id=app.id, engine=engine, username=user):
+            return False
+    opened = {a.db_name for a in records.accounts(engine) if a.username == user and a.db_name}
+    named += [rows[name] for name in opened if name in rows]
+    teams = {team_of_project(store, row.project_id) for row in named} - {None}
+    if teams:
+        return not all(may_have(store, app, team) for team in teams)
+    kept = secret_store.read(_team_secret(engine, user))
+    return not may_have(store, app, int(kept) if kept and kept.isdigit() else None)
+
+
+def _user_taken(
+    store: NoustStore, engine: str, display: str, user: str, owner: str | None
+) -> DatabaseError:
+    """
+    Refuse an account, saying whose it is only to somebody who sees that application.
+
+    Args:
+        store: The store.
+        engine: Canonical engine name.
+        display: The engine's display name.
+        user: The account.
+        owner: The domain it belongs to, or None when that is not to be said.
+
+    Returns:
+        The error to raise.
+    """
+    seen = name_seen(store, owner)
+    if seen is not None:
+        return DatabaseError.from_text(
+            say("databases.account_taken", engine=display, user=user, owner=seen)
+        )
+    return DatabaseError.from_text(
+        say(
+            "databases.account_unavailable",
+            engine=display,
+            user=user,
+            command=f"noust db user-delete {user} --engine {engine}",
+        )
+    )
+
+
+def _domain_of(store: NoustStore, app_id: int) -> str | None:
     """The domain of an application id, for messages."""
     owner = store.get_app_by_id(app_id)
-    return owner.domain if owner is not None else "another application"
+    return owner.domain if owner is not None else None
 
 
 def _of_another_team(store: NoustStore, row: Database, app_id: int | None) -> bool:
@@ -318,16 +477,10 @@ def _of_another_team(store: NoustStore, row: Database, app_id: int | None) -> bo
     Returns:
         False too when nobody said where the application goes, which is the command line as root.
     """
-    if app_id is not None:
-        app = store.get_app_by_id(app_id)
-        project_id = app.project_id if app is not None else None
-    else:
-        bound = bound_target()
-        project_id = bound[0] if bound is not None else None
-    if project_id is None or row.project_id is None:
+    if row.project_id is None:
         return False
-    teams = ScopedStore(Scope.everything(), store)
-    return teams.team_of_project(project_id) != teams.team_of_project(row.project_id)
+    app = store.get_app_by_id(app_id) if app_id is not None else None
+    return not may_have(store, app, team_of_project(store, row.project_id))
 
 
 def _check_database(
@@ -380,9 +533,11 @@ def _check_database(
     if row.app_id is not None:
         if app_id is not None and row.app_id == app_id:
             return row
-        raise DatabaseError(
-            f"The {engine} database {name!r} already belongs to {_domain_of(store, row.app_id)}",
-            details="Choose another name, or provision the database for that application instead.",
+        owner = name_seen(store, _domain_of(store, row.app_id))
+        raise DatabaseError.from_text(
+            say("databases.database_taken", engine=engine, name=name, owner=owner)
+            if owner is not None
+            else say("databases.database_unavailable", engine=engine, name=name)
         )
     if (
         row.username == user
@@ -406,6 +561,7 @@ def _check_user(
     domain: str | None,
     app_id: int | None,
     user_owner: str | None,
+    secret_store: SecretStore,
 ) -> bool:
     """
     Refuse a user that is not the requesting application's to use.
@@ -415,7 +571,8 @@ def _check_user(
     beside its password names this application's domain. A user linked to
     another application, or recorded for another domain, is refused even if
     it is also linked here: its password would reach this application's
-    ``.env``.
+    ``.env``. So is one that was made for an application of the same domain in
+    another team (:func:`is_another_team_s_account`).
 
     Args:
         store: The store.
@@ -425,6 +582,7 @@ def _check_user(
         domain: The requesting application's domain, or None.
         app_id: The requesting application's id, when it has a row.
         user_owner: The owner recorded for ``user``, or None when none is.
+        secret_store: Where the user's team is kept.
 
     Returns:
         Whether the user exists on the server (and is this application's).
@@ -441,27 +599,24 @@ def _check_user(
     }
     foreign = linked - {app_id}
     if foreign:
-        raise DatabaseError(
-            f"The {manager.DISPLAY_NAME} user {user!r} already belongs to "
-            f"{_domain_of(store, min(foreign))}",
-            details="Choose another user name; an application never gets another's credentials.",
+        raise _user_taken(
+            store, engine, manager.DISPLAY_NAME, user, _domain_of(store, min(foreign))
         )
     if not exists:
         # A record left by a user dropped by hand is stale, not an owner:
         # there is nothing left to take over, and a new password is generated.
         return False
     if user_owner is not None and user_owner != _owner_key(domain):
-        raise DatabaseError(
-            f"The {manager.DISPLAY_NAME} user {user!r} already belongs to "
-            f"{user_owner or 'a database provisioned without an application'}",
-            details="Choose another user name; an application never gets another's credentials.",
-        )
+        raise _user_taken(store, engine, manager.DISPLAY_NAME, user, user_owner)
     if user_owner is None and app_id not in linked:
         raise DatabaseError(
             f"The {manager.DISPLAY_NAME} user {user!r} already exists and Noust did not create it",
             details="Choose another user name; Noust does not take over a user it did not "
             "provision for this application.",
         )
+    app = store.get_app_by_id(app_id) if app_id is not None else None
+    if is_another_team_s_account(store, secret_store, engine, user, app):
+        raise _user_taken(store, engine, manager.DISPLAY_NAME, user, None)
     return True
 
 
@@ -498,7 +653,14 @@ def claim_database(
     app_id = app.id if app is not None else None
     user_owner = secret_store.read(_owner_secret(engine, user))
     _check_user(
-        store, manager, engine, user=user, domain=domain, app_id=app_id, user_owner=user_owner
+        store,
+        manager,
+        engine,
+        user=user,
+        domain=domain,
+        app_id=app_id,
+        user_owner=user_owner,
+        secret_store=secret_store,
     )
     row = _check_database(
         store,
@@ -523,6 +685,7 @@ def claim_database(
                 username=user,
             )
         )
+    remember_team(store, secret_store, engine, name)
 
 
 def provision_database(
@@ -611,7 +774,14 @@ def provision_database(
     # Every check runs before anything is created, granted or read from the
     # secret store: a refused request must not have touched the server.
     user_exists = _check_user(
-        store, manager, canonical, user=user, domain=domain, app_id=app_id, user_owner=user_owner
+        store,
+        manager,
+        canonical,
+        user=user,
+        domain=domain,
+        app_id=app_id,
+        user_owner=user_owner,
+        secret_store=secret_store,
     )
     existing_row = _check_database(
         store,
@@ -638,8 +808,12 @@ def provision_database(
     else:
         # A previous attempt by this same application may have written the
         # password and then crashed before creating the user; reuse it. One
-        # recorded for anyone else is not this application's to learn.
-        stored = secret_store.read(password_secret) if user_owner == _owner_key(domain) else None
+        # recorded for anyone else is not this application's to learn, and one
+        # another team was given on this domain is not to be used again.
+        own = user_owner == _owner_key(domain) and not is_another_team_s_account(
+            store, secret_store, canonical, user, app
+        )
+        stored = secret_store.read(password_secret) if own else None
         password = stored or generate_database_password()
         # Written before the user exists: a crash between the two must not
         # lose the only copy of a password Noust just committed to using.
@@ -663,6 +837,7 @@ def provision_database(
         )
     elif existing_row.app_id is None and app is not None and domain:
         store.link_database_to_app(name, canonical, domain)
+    remember_team(store, secret_store, canonical, name)
 
     # The user first, so the database can be created owned by it: since
     # PostgreSQL 15 only the database owner may create in its public schema,

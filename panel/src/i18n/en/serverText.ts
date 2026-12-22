@@ -548,8 +548,24 @@ export const serverText = {
     },
   },
   databases: {
+    account_taken: {
+      text: "The {engine} user {user} already belongs to {owner}",
+      hint: "Choose another user name; an application never gets another's credentials.",
+    },
+    account_unavailable: {
+      text: "The {engine} user {user} is not available",
+      hint: "A database's user is named after the application's domain, and this server already has one with that name. Use another domain, or ask whoever runs the server to remove it if nothing uses it: {command}",
+    },
     already_added: {
       text: "The database {name} on {engine} is already added to Noust",
+    },
+    database_taken: {
+      text: "The {engine} database {name} already belongs to {owner}",
+      hint: "Choose another name, or provision the database for that application instead.",
+    },
+    database_unavailable: {
+      text: "The {engine} database {name} is not available",
+      hint: "Choose another name for the database.",
     },
   },
   deploy_failure: {
