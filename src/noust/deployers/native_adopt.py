@@ -55,7 +55,9 @@ from noust.core.store import AppLayout, AppStatus, AppType, NoustStore, get_stor
 from noust.core.utils import domain_to_app_name
 from noust.deployers.compose_adopt import checked_directory, find_site, refuse_shared_directory
 from noust.deployers.helpers.registration import StoreRegistrar
+from noust.deployers.helpers.target import claim_name
 from noust.managers.apache_manager import ApacheManager
+from noust.managers.app_names import require_new_app
 from noust.managers.nginx_manager import NginxManager
 from noust.managers.service_manager import ServiceManager
 from noust.managers.site_topology import Backend, TopologyProbe, default_probe, include_reader
@@ -63,7 +65,6 @@ from noust.managers.siteconf import Kind, ParseError, SiteStructure, parse, stru
 from noust.managers.siteconf.model import Location, Server
 from noust.managers.webserver import WebServerManager, config_serves_tls, list_all_sites
 from noust.validators.domain import DOMAIN_PATTERN, validate_domain
-from noust.validators.names import validate_new_app
 
 #: The properties asked of the unit being adopted. ``WorkingDirectory`` is where its code is.
 _UNIT_FIELDS = ("Id", "ActiveState", "WorkingDirectory", "FragmentPath")
@@ -668,7 +669,7 @@ def plan_adoption(
             details=f"Adopting registers a site Noust has no record of. See it with: noust status {domain}",
             field="domain",
         )
-    validate_new_app(domain)
+    require_new_app(domain, store=store)
     manager, file_name, text, enabled = _find(
         domain, site, list(managers) if managers is not None else _managers()
     )
@@ -790,7 +791,7 @@ def adopt(
     if is_rehearsal():
         return AdoptionResult(plan=plan, adopted=False)
     store = store if store is not None else get_store()
-    with app_lock(plan.domain, "adopt"):
+    with app_lock(plan.domain, "adopt"), claim_name(plan.domain, store=store):
         if store.get_app(plan.domain) is not None:
             raise ValidationError(
                 f"{plan.domain} became an application while it was being adopted",

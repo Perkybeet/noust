@@ -112,12 +112,11 @@ from noust.core.teams import (
     TeamNotFoundError,
     scoped_store,
 )
-from noust.managers.app_names import require_name_for
+from noust.managers.app_names import require_name_for, require_new_app
 from noust.terminal.recording import RecordingNotFound
 from noust.terminal.sessions import TerminalDisabledError, TerminalGone, TerminalLimitError
 from noust.terminal.tickets import TicketRefused
 from noust.validators.domain import validate_domain, validate_server_name
-from noust.validators.names import validate_new_app
 from noust.web.auth import (
     SCOPE_RANK,
     account_id_of,
@@ -1143,13 +1142,14 @@ def require_free_name(domain: str, team_id: int | None) -> None:
     Raises:
         HTTPException: 409 when an application answers on it, whoever owns it.
         DomainConflictError: 409 ``names.unavailable`` when it is, or hangs under, a name of what
-            another team has, and the caller does not run the server.
+            another team has, and the caller does not run the server; ``names.same_on_server``
+            when it would be called on the server like another application.
         ValidationError: Its unit would be one of Noust's or of the system's.
     """
     if scoped_store().domain_is_taken(domain):
         raise refusal(409, say("names.app_exists", domain=domain))
     require_name_for(domain, team_id, Permission.APPS_MANAGE)
-    validate_new_app(domain)
+    require_new_app(domain)
 
 
 def _visible_app(domain: str) -> tuple[str, App]:

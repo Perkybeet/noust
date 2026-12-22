@@ -44,6 +44,7 @@ from noust.deployers.helpers.release_build import discard_release, stage_release
 from noust.deployers.helpers.target import (
     DeployTarget,
     claim_deploy_target,
+    claim_name,
     fetch_into_target,
 )
 from noust.deployers.how_it_runs import (
@@ -502,7 +503,11 @@ class AutoDeployer(AppDeployer):
             )
         # Taken before detection fetches anything; the deployer chosen takes
         # it again, which within this thread is the same lock.
-        with app_lock(self.domain, "deploy"), cancellation.operation_window(self.domain, "deploy"):
+        with (
+            app_lock(self.domain, "deploy"),
+            cancellation.operation_window(self.domain, "deploy"),
+            claim_name(self.domain, store=get_store()),
+        ):
             # Whatever it chose is a new application, or one that was deployed before
             # and keeps the layout it has: a build that nothing serves yet can be stopped, and
             # an existing one is judged by its row when the window opened.

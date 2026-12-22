@@ -112,7 +112,7 @@ from noust.deployers.helpers.site import (
     write_template_site,
 )
 from noust.deployers.helpers.site import has_certificate as certificate_on_disk
-from noust.deployers.helpers.target import claim_deploy_target, fetch_into_target
+from noust.deployers.helpers.target import claim_deploy_target, claim_name, fetch_into_target
 from noust.deployers.helpers.unit_launch import attach_release_env
 from noust.deployers.helpers.workspace_gates import WorkspaceGates, WorkspaceRestart
 from noust.deployers.interface import AppDeployer, StepReporter, UpdateResult
@@ -729,7 +729,7 @@ class MonorepoDeployer(AppDeployer):
             AppBusyError: Another operation is running on the application.
         """
         require_server_role("native_deploy")
-        with app_lock(self.domain, "deploy"):
+        with app_lock(self.domain, "deploy"), claim_name(self.domain, store=self.store):
             return self._deploy()
 
     def _deploy(self) -> bool:

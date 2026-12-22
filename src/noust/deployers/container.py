@@ -46,6 +46,7 @@ from typing import Any, ClassVar
 
 from noust.core import cancellation
 from noust.core.appdir.releases import ReleaseManager, release_order_key
+from noust.core.applock import app_lock
 from noust.core.container_store import (
     ContainerSettings,
     ContainerStore,
@@ -91,6 +92,7 @@ from noust.deployers.helpers.container_image import (
     exposed_port,
 )
 from noust.deployers.helpers.registration import StoreRegistrar
+from noust.deployers.helpers.target import claim_name
 from noust.deployers.interface import StepReporter, UpdateResult
 from noust.deployers.recorder import DeploymentRecorder, recorder_for
 from noust.deployers.registry import DeployerRegistry
@@ -497,25 +499,30 @@ class ContainerDeployer(DockerComposeDeployer):
                 the secrets it was given.
             AppBusyError: Another operation is running on the application.
         """
-        if not self.port:
-            # The port on 127.0.0.1 is Noust's to give: a container publishes
-            # the one the web server is told, there is no compose file to read it from.
-            first = edges.edge().first_port or self.DEFAULT_PORT_START
-            self.port = PortClaims(self.runner, self.store).choose(preferred=first, start=first)
-            if not self.port:
-                raise DeploymentError(
-                    "No available port found",
-                    details="Free a port in the range Noust allocates from, or pass --port.",
-                )
         deployed = False
-        try:
-            deployed = super().deploy()
-            return deployed
-        finally:
-            # What was given for an application that never came to exist is
-            # not kept: a password nobody can see is a password to forget.
-            if not deployed and self.store.get_app(self.domain) is None:
-                forget_secrets(self.app_name, self._secrets())
+        # Outside the cleanup: a deployment refused its name has nothing under it to forget, and
+        # what is there is the other application's.
+        with app_lock(self.domain, "deploy"), claim_name(self.domain, store=self.store):
+            try:
+                if not self.port:
+                    # The port on 127.0.0.1 is Noust's to give: a container publishes
+                    # the one the web server is told, there is no compose file to read it from.
+                    first = edges.edge().first_port or self.DEFAULT_PORT_START
+                    self.port = PortClaims(self.runner, self.store).choose(
+                        preferred=first, start=first
+                    )
+                    if not self.port:
+                        raise DeploymentError(
+                            "No available port found",
+                            details="Free a port in the range Noust allocates from, or pass --port.",
+                        )
+                deployed = super().deploy()
+                return deployed
+            finally:
+                # What was given for an application that never came to exist is
+                # not kept: a password nobody can see is a password to forget.
+                if not deployed and self.store.get_app(self.domain) is None:
+                    forget_secrets(self.app_name, self._secrets())
 
     def _fetch_source(self) -> None:
         """Fetch the repository; an image from a registry has nothing to fetch."""

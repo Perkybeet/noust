@@ -79,7 +79,7 @@ from noust.deployers.helpers import sandbox as build_sandbox
 from noust.deployers.helpers.compose_owners import declared_project
 from noust.deployers.helpers.compose_ports import loopback_only
 from noust.deployers.helpers.registration import StoreRegistrar
-from noust.deployers.helpers.target import claim_deploy_target
+from noust.deployers.helpers.target import claim_deploy_target, claim_name
 from noust.deployers.recorder import checkout_git_info, recorder_for, recording
 from noust.managers.nginx_manager import NginxManager
 from noust.managers.service_manager import ServiceManager
@@ -1379,7 +1379,11 @@ def adopt(
     services = service_control(ServiceManager, verbose=deployer.verbose, runner=runner)
     source = SourceManager(runner=runner)
 
-    with app_lock(plan.domain, "adopt"), operation("adopt"):
+    with (
+        app_lock(plan.domain, "adopt"),
+        claim_name(plan.domain, store=store),
+        operation("adopt"),
+    ):
         if store.get_app(plan.domain) is not None:
             raise DeploymentError(
                 f"{plan.domain} was deployed while it was being adopted",

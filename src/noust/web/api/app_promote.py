@@ -36,6 +36,7 @@ from noust.deployers.promote import plan_promotion, promotion_targets
 from noust.deployers.recorder import CapturingLogger
 from noust.managers.port_claims import PortClaims
 from noust.web.api.apps import DEFAULT_PORT
+from noust.web.api.arrivals import arriving
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import (
     JobAcceptedResponse,
@@ -323,21 +324,22 @@ def clone_app(
         if port is None:
             raise HTTPException(status_code=503, detail="No available port found")
         plan.plan.create = dataclasses.replace(plan.plan.create, port=port)
-    job = get_job_manager().create_job(
-        job_type=JobType.DEPLOY,
-        name=f"Clone {source} as {new}",
-        description=f"Cloning {source} as {new}",
-        func=clone_app_job,
-        kwargs={"plan": plan, "actor": actor_label(session)},
-        metadata={
-            "domain": new,
-            "source": source,
-            "app_type": plan.plan.create.app_type,
-            "clone": True,
-        },
-        actor=actor_label(session),
-        ownership=ownership if all(ownership) else None,
-    )
+    with arriving(new):
+        job = get_job_manager().create_job(
+            job_type=JobType.DEPLOY,
+            name=f"Clone {source} as {new}",
+            description=f"Cloning {source} as {new}",
+            func=clone_app_job,
+            kwargs={"plan": plan, "actor": actor_label(session)},
+            metadata={
+                "domain": new,
+                "source": source,
+                "app_type": plan.plan.create.app_type,
+                "clone": True,
+            },
+            actor=actor_label(session),
+            ownership=ownership if all(ownership) else None,
+        )
     audit_record(
         "apps.clone",
         actor=actor_of(session),

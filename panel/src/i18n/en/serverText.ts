@@ -2059,6 +2059,14 @@ export const serverText = {
     app_exists: {
       text: "Application already exists: {domain}",
     },
+    being_deployed: {
+      text: "An application called {name} on the server is being deployed",
+      hint: "Wait for that deployment to finish, then try again.",
+    },
+    same_on_server: {
+      text: "{domain} would be called {name} on the server, like an application that is already there",
+      hint: "An application's folder, service and backups are named after its domain, with its dots as dashes. Use another domain, or add this one to that application as an alias.",
+    },
     unavailable: {
       text: "{name} is not available",
       hint: "Choose a name under one of your applications, or one nobody has. An administrator of this server can give any name.",

@@ -13,17 +13,26 @@ Who runs the server may use any name; that is asked of the caller's role on it a
 A team gives a name only when what has it, or the nearest name above it, is the same team's
 (:func:`require_name_for`): an application, an alias and a site are judged before anything is recorded
 or published for them.
+
+What an application has on the server is named after its domain with the dots as dashes, so two domains
+can give one name (``shop.example.com`` and ``shop-example.com``). A new application called like
+another is refused to everybody (:func:`require_new_app`): its files, its unit, its secrets and its
+source would be the other's.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
+from pathlib import Path
 
+from noust.core.config import Config
 from noust.core.exceptions import DomainConflictError
 from noust.core.exceptions import PermissionError as NoustPermissionError
 from noust.core.server_text import say
 from noust.core.store import NoustStore, get_store
 from noust.core.teams import Scope, ScopedStore, asked_by, current_scope
+from noust.core.utils import domain_to_app_name
+from noust.validators.names import validate_new_app
 
 _WILDCARD = "*."
 
@@ -45,6 +54,58 @@ def holder_of(store: NoustStore, name: str) -> str | None:
         return None
     app = store.get_app_by_id(site.app_id) if site.app_id is not None else None
     return app.domain if app is not None else site.domain
+
+
+def _names_on_server(store: NoustStore, *, but: str) -> set[str]:
+    """
+    Args:
+        store: The store.
+        but: The domain whose own names are left out.
+
+    Returns:
+        What the applications there are called on the server: the name each one's domain gives, the
+        folder it has among the applications (one from before 0.14.1 keeps a prefix there) and its
+        units, those of its processes and workspaces included.
+    """
+    folder = Config().apps_directory
+    others = [app for app in store.list_apps() if app.domain != but]
+    names = {domain_to_app_name(app.domain) for app in others}
+    names |= {
+        Path(app.app_path).name
+        for app in others
+        if app.app_path and Path(app.app_path).parent == folder
+    }
+    ids = {app.id for app in others}
+    names |= {
+        service.name.removesuffix(".service")
+        for service in store.list_services()
+        if service.app_id in ids
+    }
+    return names
+
+
+def require_new_app(domain: str, *, store: NoustStore | None = None) -> str:
+    """
+    Judge what a new application would be called on the server, before anything is written for it.
+
+    Asked by every way an application arrives. Who asks does not matter: under another application's
+    name an administrator would break it just the same.
+
+    Args:
+        domain: The domain it is created on.
+        store: The store; the process-wide one by default.
+
+    Returns:
+        The application's name.
+
+    Raises:
+        ValidationError: Its unit would be one of Noust's or of the system's.
+        DomainConflictError: 409 ``names.same_on_server`` when another application is called that.
+    """
+    name = validate_new_app(domain)
+    if name in _names_on_server(store or get_store(), but=domain):
+        raise DomainConflictError.from_text(say("names.same_on_server", domain=domain, name=name))
+    return name
 
 
 def _recorded_under(store: NoustStore, base: str) -> set[str]:

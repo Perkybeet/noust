@@ -104,6 +104,7 @@ from noust.web.api.app_container import ContainerSettingsRequest
 from noust.web.api.app_deletion import require_may_drop_databases
 from noust.web.api.app_inspection import SourceInspectionResponse, inspection_response
 from noust.web.api.app_new import check_initial_health, database_for_job, new_container_settings
+from noust.web.api.arrivals import arriving
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import (
     JobAcceptedResponse,
@@ -1125,67 +1126,73 @@ def create_app(
             "or omit it to detect automatically from the project's lock file.",
         )
 
-    # Last of the checks, because it writes: the registry password and the
-    # build secrets go to the secret store, and only their names are queued.
-    container_settings = (
-        new_container_settings(domain, container, body.source) if app_type == "container" else None
-    )
-    pasted_source = (
-        str(write_document(domain_to_app_name(domain), body.compose_document, get_store()))
-        if body.compose_document is not None
-        else None
-    )
+    with arriving(domain):
+        # Last of the checks, because it writes: the registry password and the
+        # build secrets go to the secret store, and only their names are queued.
+        container_settings = (
+            new_container_settings(domain, container, body.source)
+            if app_type == "container"
+            else None
+        )
+        pasted_source = (
+            str(write_document(domain_to_app_name(domain), body.compose_document, get_store()))
+            if body.compose_document is not None
+            else None
+        )
 
-    job = get_job_manager().create_job(
-        job_type=JobType.DEPLOY,
-        name=f"Deploy {domain}",
-        description=(
-            f"Deploying {recipe.title} to {domain}"
-            if recipe is not None
-            else f"Deploying a {app_type} application to {domain}"
-        ),
-        func=deploy_app_job,
-        kwargs={
-            "domain": domain,
-            "source": body.source or pasted_source or (container_settings or {}).get("image") or "",
-            "app_type": app_type,
-            **({"container": container_settings} if container_settings is not None else {}),
-            "recipe": recipe.name if recipe is not None else None,
-            "default_backups": body.default_backups,
-            "install_requirements": body.install_requirements,
-            "recipe_database": body.recipe_database,
-            "port": port,
-            "branch": body.branch,
-            "env_vars": body.env_vars,
-            "webserver": body.webserver,
-            "ssl": body.ssl,
-            "subdomain_overrides": body.subdomain_overrides,
-            "workspace_filter": body.workspace_filter,
-            "skip_database": body.skip_database,
-            "compose_file": body.compose_file,
-            "compose_profiles": body.compose_profiles,
-            "layout": body.layout,
-            "include_www": body.include_www,
-            "persistent_paths": body.persistent_paths,
-            "memory_max_mb": body.memory_max_mb,
-            "cpu_quota_percent": body.cpu_quota_percent,
-            "tasks_max": body.tasks_max,
-            "package_manager": body.package_manager,
-            "github_installation_id": body.github_installation_id,
-            "health_path": body.health_path,
-            "health_expect": body.health_expect,
-            "health_timeout": body.health_timeout,
-            "database": database_for_job(body.database) if body.database is not None else None,
-        },
-        metadata={
-            "domain": domain,
-            "app_type": app_type,
-            "port": port,
-            **({"recipe": recipe.name} if recipe is not None else {}),
-        },
-        actor=actor_label(session),
-        ownership=(target.project_id, target.environment_id),
-    )
+        job = get_job_manager().create_job(
+            job_type=JobType.DEPLOY,
+            name=f"Deploy {domain}",
+            description=(
+                f"Deploying {recipe.title} to {domain}"
+                if recipe is not None
+                else f"Deploying a {app_type} application to {domain}"
+            ),
+            func=deploy_app_job,
+            kwargs={
+                "domain": domain,
+                "source": body.source
+                or pasted_source
+                or (container_settings or {}).get("image")
+                or "",
+                "app_type": app_type,
+                **({"container": container_settings} if container_settings is not None else {}),
+                "recipe": recipe.name if recipe is not None else None,
+                "default_backups": body.default_backups,
+                "install_requirements": body.install_requirements,
+                "recipe_database": body.recipe_database,
+                "port": port,
+                "branch": body.branch,
+                "env_vars": body.env_vars,
+                "webserver": body.webserver,
+                "ssl": body.ssl,
+                "subdomain_overrides": body.subdomain_overrides,
+                "workspace_filter": body.workspace_filter,
+                "skip_database": body.skip_database,
+                "compose_file": body.compose_file,
+                "compose_profiles": body.compose_profiles,
+                "layout": body.layout,
+                "include_www": body.include_www,
+                "persistent_paths": body.persistent_paths,
+                "memory_max_mb": body.memory_max_mb,
+                "cpu_quota_percent": body.cpu_quota_percent,
+                "tasks_max": body.tasks_max,
+                "package_manager": body.package_manager,
+                "github_installation_id": body.github_installation_id,
+                "health_path": body.health_path,
+                "health_expect": body.health_expect,
+                "health_timeout": body.health_timeout,
+                "database": database_for_job(body.database) if body.database is not None else None,
+            },
+            metadata={
+                "domain": domain,
+                "app_type": app_type,
+                "port": port,
+                **({"recipe": recipe.name} if recipe is not None else {}),
+            },
+            actor=actor_label(session),
+            ownership=(target.project_id, target.environment_id),
+        )
     # A first deployment that fails undoes the application's row, so what was asked for is kept
     # for the page of the domain (item 141).
     remember_attempt(

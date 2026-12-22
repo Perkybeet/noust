@@ -39,6 +39,7 @@ from noust.deployers.recorder import CapturingLogger
 from noust.managers.port_claims import PortClaims
 from noust.web.api.approvals import ensure_second_person
 from noust.web.api.apps import DEFAULT_PORT
+from noust.web.api.arrivals import arriving
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import (
     JobAcceptedResponse,
@@ -419,20 +420,21 @@ def queue_import(
         plan.create = dataclasses.replace(plan.create, port=port)
 
     summary = plan_summary(plan)
-    job = get_job_manager().create_job(
-        job_type=JobType.DEPLOY,
-        name=f"Import {plan.domain}",
-        description=f"Importing {plan.exported_domain} as {plan.domain}",
-        func=import_app_job,
-        kwargs={"plan": plan, "actor": actor_label(session)},
-        metadata={
-            "domain": plan.domain,
-            "app_type": plan.create.app_type,
-            "import": True,
-            "plan": summary,
-        },
-        actor=actor_label(session),
-    )
+    with arriving(plan.domain):
+        job = get_job_manager().create_job(
+            job_type=JobType.DEPLOY,
+            name=f"Import {plan.domain}",
+            description=f"Importing {plan.exported_domain} as {plan.domain}",
+            func=import_app_job,
+            kwargs={"plan": plan, "actor": actor_label(session)},
+            metadata={
+                "domain": plan.domain,
+                "app_type": plan.create.app_type,
+                "import": True,
+                "plan": summary,
+            },
+            actor=actor_label(session),
+        )
     return JobAcceptedResponse(
         job_id=job.id,
         status=job.status.value,

@@ -18,8 +18,7 @@ from noust.core.permission_catalog import Permission
 from noust.core.store import App, NoustStore, Service, Site
 from noust.core.teams import Scope, ScopedStore, TeamStore
 from noust.core.teams.ownership import bound_target
-from noust.managers.app_names import require_name_for
-from noust.validators.names import validate_new_app
+from noust.managers.app_names import require_name_for, require_new_app
 
 
 class StoreRegistrar:
@@ -117,11 +116,12 @@ class StoreRegistrar:
             ValidationError: A new application would take the name of a unit of Noust's or the
                 system's.
             DomainConflictError: A new application's name is, or hangs under, a name another team
-                has, and whoever asked for it does not run the server.
+                has, and whoever asked for it does not run the server; or it would be called on the
+                server like another application.
         """
         existing = self.store.get_app(domain)
         if existing is None:
-            validate_new_app(domain)
+            require_new_app(domain, store=self.store)
             # Every way an application arrives ends here, a job asked by a person of a team included.
             require_name_for(
                 domain, self._team_of_new_row(), Permission.APPS_MANAGE, store=self.store

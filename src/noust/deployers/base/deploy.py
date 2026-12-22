@@ -17,7 +17,7 @@ from noust.core.store import App, AppStatus
 from noust.deployers.base.update import UpdateMixin
 from noust.deployers.helpers import sandbox as build_sandbox
 from noust.deployers.helpers.summary import print_deployment_summary
-from noust.deployers.helpers.target import claim_deploy_target
+from noust.deployers.helpers.target import claim_deploy_target, claim_name
 from noust.deployers.pipeline import DeployStep, run_pipeline
 from noust.deployers.recorder import recording
 from noust.managers import app_identity, unit_hardening
@@ -60,7 +60,11 @@ class DeployMixin(UpdateMixin):
         # update, a migration or a second deploy of the same application
         # must not interleave with this one. The same span is what an
         # operator can cancel, until the release starts to be activated.
-        with app_lock(self.domain, "deploy"), cancellation.operation_window(self.domain, "deploy"):
+        with (
+            app_lock(self.domain, "deploy"),
+            cancellation.operation_window(self.domain, "deploy"),
+            claim_name(self.domain, store=self.store),
+        ):
             return self._deploy()
 
     def _deploy(self) -> bool:

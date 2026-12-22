@@ -39,6 +39,7 @@ from noust.core.exceptions import NoustError, ValidationError
 from noust.core.secrets import SecretStore
 from noust.core.store import AppType, NoustStore, get_store
 from noust.core.utils import domain_to_app_name
+from noust.managers.app_names import require_new_app
 from noust.validators.container import (
     METHOD_DOCKERFILE,
     METHOD_IMAGE,
@@ -199,10 +200,10 @@ def settings_for_new_app(
     Raises:
         ValidationError: A field is unknown or not valid, or the registry
             account is half given.
+        DomainConflictError: The application would be called on the server like another one,
+            whose secrets these would replace.
     """
-    settings, writes = _apply(
-        ContainerSettings(), request, domain_to_app_name(domain), creating=True
-    )
+    settings, writes = _apply(ContainerSettings(), request, require_new_app(domain), creating=True)
     _write_secrets(writes, secrets)
     return settings
 

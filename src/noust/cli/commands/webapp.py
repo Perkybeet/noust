@@ -476,6 +476,7 @@ def _create_app(
         # said it (`run_as_conflict` refused the ones that disagree).
         container_options["run_as"] = run_as
     deployer = get_deployer(app_type, verbose=logger.verbose)
+    configured = False
     try:
         deployer.configure(
             domain=domain,
@@ -495,13 +496,16 @@ def _create_app(
             **container_options,
             **options,
         )
+        configured = True
         deployer.deploy()
     except NoustError as exc:
         if databases is not None and new_database is not None:
             databases.keep_after_failed_deploy(new_database, exc)
-        if container is not None and get_store().get_app(domain) is None:
+        if container is not None and not configured and get_store().get_app(domain) is None:
             # The registry password and the build secrets it was given were
-            # kept for an application that did not come to exist.
+            # kept for an application that did not come to exist. One that got
+            # as far as deploying forgets them itself, unless it was refused its name:
+            # what is under it is then another application's.
             forget_secrets(domain_to_app_name(domain))
         raise
     if databases is not None and new_database is not None:

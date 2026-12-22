@@ -116,14 +116,52 @@ def account_name(app_name: str) -> str:
 
     Returns:
         ``noust-app-<name>``; a long name is shortened and given a hash of
-        the whole, so it stays within 32 characters and unique.
+        the whole, so it stays within 32 characters. Whether another
+        application has it already is asked by :func:`free_account_name`.
     """
     name = f"{ACCOUNT_PREFIX}{app_name}"
     if len(name) <= MAX_ACCOUNT_LENGTH:
         return name
-    digest = hashlib.sha256(app_name.encode()).hexdigest()[:6]
+    return _shortened(app_name, app_name)
+
+
+def _shortened(app_name: str, hashed: str) -> str:
+    """
+    Args:
+        app_name: The application's name.
+        hashed: What the end of the account is a hash of.
+
+    Returns:
+        An account name within the limit: the beginning of the name and the hash.
+    """
+    digest = hashlib.sha256(hashed.encode()).hexdigest()[:6]
     keep = MAX_ACCOUNT_LENGTH - len(ACCOUNT_PREFIX) - len(digest) - 1
     return f"{ACCOUNT_PREFIX}{app_name[:keep].rstrip('-')}-{digest}"
+
+
+def free_account_name(app_name: str, *, domain: str, store: NoustStore) -> str:
+    """
+    Name the account an application gets, never one another application runs as.
+
+    A long name keeps its beginning and six characters of a hash, and whoever chooses a domain can
+    look for one that ends in the same account; two applications under one account read each
+    other's files. The one that arrives second gets another hash.
+
+    Args:
+        app_name: The application's name (its directory's).
+        domain: The application, whose own account does not count.
+        store: The store.
+
+    Returns:
+        :func:`account_name` of it, or the first one after it that no application has.
+    """
+    taken = {app.identity for app in store.list_apps() if app.identity and app.domain != domain}
+    account = account_name(app_name)
+    attempt = 1
+    while account in taken:
+        attempt += 1
+        account = _shortened(app_name, f"{app_name}#{attempt}")
+    return account
 
 
 def service_account(app: App | None, config: Config | None = None) -> tuple[str, str]:
@@ -358,7 +396,7 @@ def adopt_new_app(
         return None
     if ineligible(App(domain=domain, app_type=app_type, is_static=is_static)) is not None:
         return None
-    account = account_name(app_name)
+    account = free_account_name(app_name, domain=domain, store=store)
     ensure_account(account, runner, domain=domain)
     store.set_app_identity(domain, account)
     _audit(domain, action="create", account=account)
@@ -686,7 +724,9 @@ def outside_paths(
         return []
     root = app_root(app)
     inside = (os.path.normpath(root), os.path.normpath(cache_dir_for(root.name)))
-    new_account = account_name(Path(app.app_path).name or app.domain)
+    new_account = free_account_name(
+        Path(app.app_path).name or app.domain, domain=app.domain, store=get_store()
+    )
     known = _ids(new_account)
     new_uid, new_gids = known if known is not None else (-1, frozenset())
     if shared_group is not None and (gid := _group_id(shared_group)) is not None:
@@ -919,7 +959,7 @@ def _migrate(
     services = services or ServiceManager()
     gate_builder = gate_for or (lambda row, st, lg: health_gate_for(row, st, lg))
     previous = service_account(app)
-    account = account_name(Path(app.app_path).name or domain)
+    account = free_account_name(Path(app.app_path).name or domain, domain=domain, store=store)
     old, new = _owner_spec(*previous), f"{account}:{account}"
     log.info(f"Moving {domain} from {previous[0]} to its own account, {account}")
     ensure_account(account, runner, domain=domain)
@@ -1207,9 +1247,13 @@ def status(domain: str, *, store: NoustStore | None = None) -> dict[str, Any]:
     Raises:
         ValidationError: The application is unknown.
     """
-    app = _known(store or get_store(), domain)
+    store = store or get_store()
+    app = _known(store, domain)
     user, group = service_account(app)
     reason = ineligible(app)
+    proposed = None
+    if not app.identity and reason is None:
+        proposed = free_account_name(Path(app.app_path).name, domain=app.domain, store=store)
     return {
         "domain": app.domain,
         "account": user,
@@ -1217,7 +1261,7 @@ def status(domain: str, *, store: NoustStore | None = None) -> dict[str, Any]:
         "own": bool(app.identity),
         "eligible": reason is None,
         "reason": reason,
-        "proposed": None if app.identity or reason else account_name(Path(app.app_path).name),
+        "proposed": proposed,
     }
 
 

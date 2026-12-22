@@ -114,6 +114,7 @@ from noust.deployers.helpers.site import reduce_certificate as reduce_app_certif
 from noust.deployers.helpers.target import (
     DeployTarget,
     claim_deploy_target,
+    claim_name,
     fetch_into_target,
 )
 from noust.deployers.interface import AppDeployer, StepReporter, UpdateResult
@@ -1218,7 +1219,7 @@ class DockerComposeDeployer(AppDeployer):
         require_server_role("container_deploy")
         # Held for the whole deploy, and the directory claimed before the
         # fetch, which empties it: a stack's bind-mounted data lives there.
-        with app_lock(self.domain, "deploy"):
+        with app_lock(self.domain, "deploy"), claim_name(self.domain, store=self.store):
             existing = self.store.get_app(self.domain)
             self._is_new_deployment = existing is None
             self._acceptance_source = "deploy" if existing is None else "redeploy"

@@ -46,6 +46,7 @@ from noust.deployers.helpers.databases import (
     provision_database,
 )
 from noust.deployers.helpers.edge import publish_web_port
+from noust.managers.app_names import require_new_app
 from noust.recipes import Recipe, RecipeError, get_recipe, read_asset
 from noust.recipes.model import (
     ENGINE_OF,
@@ -429,6 +430,8 @@ def plan_recipe(
             details=f"A recipe creates a new application. Update this one with: noust update "
             f"{domain}",
         )
+    # Its databases and its source are made before there is a deployer to ask.
+    require_new_app(domain, store=store)
     overrides = validate_environment(env_overrides or {})
     if recipe.schema < 2:
         return _plan_legacy(

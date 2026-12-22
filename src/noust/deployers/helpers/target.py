@@ -22,22 +22,30 @@ registers a running stack where it is and fetches nothing. Either way the
 answer records whether
 the directory was there before, so a failed deploy never removes a directory
 it did not create.
+
+A deploy of a new application also holds its *name* (:func:`claim_name`): its
+unit, its account, its images and its secrets are called that, and two domains
+can give one name.
 """
 
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from noust.core.appdir.layout import RELEASES
+from noust.core.applock import AppBusyError, app_lock
 from noust.core.exceptions import DeploymentError
 from noust.core.fs import FileSystem
 from noust.core.logger import Logger
-from noust.core.store import App
+from noust.core.store import App, NoustStore
+from noust.core.utils import domain_to_app_name
 from noust.deployers.recorder import note_source
-from noust.validators.names import validate_new_app
+from noust.managers.app_names import require_new_app
 
 if TYPE_CHECKING:
     from noust.managers.source_manager import SourceManager
@@ -97,6 +105,51 @@ class DeployTarget:
             logger.warning(f"Could not clean up {self.path}: {error}")
 
 
+def name_lock(domain: str) -> str:
+    """
+    Args:
+        domain: The domain a new application is created on.
+
+    Returns:
+        What the lock of its name on the server is called: no domain has a colon, so it is no
+        application's own lock.
+    """
+    return f"name:{domain_to_app_name(domain)}"
+
+
+@contextmanager
+def claim_name(domain: str | None, *, store: NoustStore) -> Iterator[None]:
+    """
+    Hold a new application's name on the server for as long as it is being deployed.
+
+    A Compose stack is recorded only once it runs, and a deployment that fails is undone by its
+    name, so refusing the row of the second application would come too late. An application that
+    exists has its name already and claims nothing.
+
+    Args:
+        domain: The domain being deployed.
+        store: The store.
+
+    Yields:
+        Nothing.
+
+    Raises:
+        AppBusyError: Another application of that name is being deployed.
+        DomainConflictError: Another application is called that.
+        ValidationError: The name is one of Noust's or of the system's.
+    """
+    if domain is None or store.get_app(domain) is not None:
+        yield
+        return
+    with ExitStack() as held:
+        try:
+            held.enter_context(app_lock(name_lock(domain), "first deployment"))
+        except AppBusyError as busy:
+            raise AppBusyError(domain, "deploy", busy.holder) from busy
+        require_new_app(domain, store=store)
+        yield
+
+
 def claim_deploy_target(
     path: Path,
     *,
@@ -123,11 +176,12 @@ def claim_deploy_target(
 
     Raises:
         ValidationError: A new application would take the name of a unit of Noust's or the system's.
+        DomainConflictError: A new application would be called like another one.
         DeploymentError: It holds files and the deploy would replace them,
             and replacing was not asked for.
     """
     if existing is None:
-        validate_new_app(domain)
+        require_new_app(domain)
     existed = os.path.lexists(path)
     if existed and (path.is_symlink() or not path.is_dir()):
         raise DeploymentError(
