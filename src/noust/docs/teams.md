@@ -475,7 +475,8 @@ What an application leaves in the machine under its name goes by the same rule. 
 Compose stack and the account of a deleted application's database are opened again by an application
 created on that name in the same team, and one of another team is refused before anything is fetched, with
 the command that lists what is in the way. When nothing says whose they were (they were left before 4.4.2),
-only the server's administrator can deploy over them. The build cache goes with the application.
+only the server's administrator can deploy over them. What a known team left the administrator can give
+too, by creating the application in any team. The build cache goes with the application.
 
 ## Where a team's code comes from
 

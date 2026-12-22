@@ -39,9 +39,14 @@ from noust.core.teams.model import (
 
 _target: ContextVar[tuple[int, int] | None] = ContextVar("noust_ownership_target", default=None)
 
+#: Whether nobody chose that target: a repository's event made what goes there.
+_unattended: ContextVar[bool] = ContextVar("noust_ownership_unattended", default=False)
+
 
 @contextmanager
-def ownership_target(project_id: int, environment_id: int) -> Iterator[None]:
+def ownership_target(
+    project_id: int, environment_id: int, *, unattended: bool = False
+) -> Iterator[None]:
     """
     Make what the block creates belong to a project and an environment.
 
@@ -49,15 +54,27 @@ def ownership_target(project_id: int, environment_id: int) -> Iterator[None]:
         project_id: The project.
         environment_id: One of its environments; the database refuses a pair
             that does not match.
+        unattended: Whether what is created was asked for by what happened in a repository, and
+            not by a person: it has what is its team's and nothing anybody would have to give it.
 
     Yields:
         Nothing; the rows created inside take the target.
     """
     token = _target.set((project_id, environment_id))
+    asked = _unattended.set(unattended)
     try:
         yield
     finally:
+        _unattended.reset(asked)
         _target.reset(token)
+
+
+def is_unattended() -> bool:
+    """
+    Returns:
+        Whether what is created now was asked for by no person (:func:`ownership_target`).
+    """
+    return _unattended.get()
 
 
 def bound_target() -> tuple[int, int] | None:

@@ -158,12 +158,10 @@ def test_what_a_deleted_application_left_stays_its_team_s(
     blog = app_of(store, BLOG, targets["globex"], tmp_path)
     service._provision(BLOG, engine, None, app=blog)
     store.delete_app(BLOG)
-    acme, globex = targets["acme"], targets["globex"]
-
-    with ownership_target(acme.project_id, acme.environment_id), pytest.raises(DatabaseError):
+    with team_person(targets["acme"]), pytest.raises(DatabaseError):
         service._provision(BLOG, engine, None, app=None)
 
-    with ownership_target(globex.project_id, globex.environment_id):
+    with team_person(targets["globex"]):
         _name, _user, created = service._provision(BLOG, engine, None, app=None)
     assert created is False
 
@@ -230,6 +228,21 @@ def test_an_account_nobody_can_say_the_team_of_is_only_the_server_s_to_give(
         service._provision(BLOG, engine, "other", app=None)
 
     assert service._provision(BLOG, engine, "other", app=None)[1] == user
+
+
+@pytest.mark.parametrize("database_kept", [True, False])
+def test_who_runs_the_server_gives_it_to_the_team_they_make_the_application_in(
+    service, store, targets, engine, tmp_path, database_kept
+):
+    app = app_of(store, BLOG, targets["globex"], tmp_path)
+    name, user, _ = service._provision(BLOG, engine, "orders", app=app)
+    if not database_kept:
+        helper.forget_database(store, service.secrets, engine.ENGINE_NAME, name)
+    store.delete_app(BLOG)
+    acme = targets["acme"]
+
+    with bind(Scope.everything()), ownership_target(acme.project_id, acme.environment_id):
+        assert service._provision(BLOG, engine, "other", app=None)[1] == user
 
 
 @pytest.mark.parametrize("before", ["made by an older version", "moved from another team"])

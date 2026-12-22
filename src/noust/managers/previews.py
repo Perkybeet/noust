@@ -2082,7 +2082,7 @@ def _where_it_is(parent: App) -> AbstractContextManager[None]:
     """
     if parent.project_id is None or parent.environment_id is None:
         return nullcontext()
-    return ownership_target(parent.project_id, parent.environment_id)
+    return ownership_target(parent.project_id, parent.environment_id, unattended=True)
 
 
 def _build_once(
