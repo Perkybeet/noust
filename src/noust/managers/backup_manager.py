@@ -74,7 +74,7 @@ from typing import Any, ClassVar
 
 from noust.central import require_server_role
 from noust.core import backup_hold, legacy_archive, legacy_names
-from noust.core.appdir.layout import RELEASES, env_file_in, layout_on_disk
+from noust.core.appdir.layout import KEPT_OF_THE_TREE, RELEASES, env_file_in, layout_on_disk
 from noust.core.appdir.permissions import hand_over_tree
 from noust.core.appdir.releases import (
     CURRENT_LINK,
@@ -1913,7 +1913,7 @@ class BackupManager:
         verify_checksum: bool = True,
         pre_restore_hook: str | None = None,
         post_restore_hook: str | None = None,
-        keep: Sequence[str] = (),
+        keep: Sequence[str] = KEPT_OF_THE_TREE,
         stack_databases: bool = True,
         schema_changed_ok: bool = False,
     ) -> bool:
@@ -2049,7 +2049,7 @@ class BackupManager:
         fallback: BackupMetadata | None = None,
         pre_restore_hook: str | None = None,
         post_restore_hook: str | None = None,
-        keep: Sequence[str] = (),
+        keep: Sequence[str] = KEPT_OF_THE_TREE,
         stack_databases: bool = True,
         schema_changed_ok: bool = False,
     ) -> bool:
@@ -2156,7 +2156,7 @@ class BackupManager:
         fallback: BackupMetadata | None,
         pre_restore_hook: str | None,
         post_restore_hook: str | None,
-        keep: Sequence[str] = (),
+        keep: Sequence[str] = KEPT_OF_THE_TREE,
         stack_databases: bool = True,
     ) -> bool:
         """

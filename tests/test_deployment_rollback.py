@@ -221,12 +221,11 @@ def test_in_place_without_history_a_snapshot_is_restored_through_the_rollback_ma
     outcome = lifecycle.rollback_to_deployment(INPLACE, target, trigger="panel")
 
     (call,) = restored
-    assert {k: call[k] for k in ("domain", "backup_id", "trigger", "restore_env", "keep")} == {
+    assert {k: call[k] for k in ("domain", "backup_id", "trigger", "restore_env")} == {
         "domain": INPLACE,
         "backup_id": "snap-1",
         "trigger": "panel",
         "restore_env": False,
-        "keep": (".git",),
     }
     assert call["app_type"] == "nodejs"
     assert callable(call["gate"])

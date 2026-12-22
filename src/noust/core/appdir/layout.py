@@ -41,6 +41,10 @@ INPLACE = AppLayout.INPLACE.value
 #: Every deploy builds its own directory under ``releases/``.
 RELEASES = AppLayout.RELEASES.value
 
+#: What a restore carries over from the tree it replaces: no archive holds ``.git``, and a tree
+#: that was a checkout must stay one, or the next update finds files where it would clone.
+KEPT_OF_THE_TREE: tuple[str, ...] = (".git",)
+
 #: The concrete layouts an application can be on.
 LAYOUTS: tuple[str, ...] = (INPLACE, RELEASES)
 
