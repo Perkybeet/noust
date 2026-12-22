@@ -1411,7 +1411,7 @@ def scenario_s3_backups(sc: Scenario) -> None:
             f"noust backup schedule delete {S3_DOMAIN}; "
             "noust backup destination remove itminio -f; "
             f"noust delete {S3_DOMAIN} -f; docker rm -f {S3_NAME}; "
-            "noust config set security.allow_private_hosts '' --list",
+            f"{run.ALLOW_LOOPBACK_SOURCES}",
             timeout=180,
             check=False,
             label="cleanup",

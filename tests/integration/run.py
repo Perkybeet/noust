@@ -2397,7 +2397,7 @@ def scenario_remote_backups(sc: Scenario) -> None:
             f"noust delete {BK_DOMAIN} -f; rm -rf {BK_REMOTE_DIR}; "
             # The scenario named the SFTP server's address a decision of this machine's; it ends as
             # it began, or the next run is not refused first, as it asserts.
-            "noust config set security.allow_private_hosts '' --list; "
+            f"{ALLOW_LOOPBACK_SOURCES}; "
             # The first copy that was owed made the timer that sends again what is owed, and it stays.
             "systemctl disable --now noust-backup-resend.timer; "
             "rm -f /etc/systemd/system/noust-backup-resend.timer "
