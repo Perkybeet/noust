@@ -22,6 +22,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
+import httpx
 import pytest
 from fastapi import FastAPI, WebSocket
 from fastapi.testclient import TestClient
@@ -1039,3 +1040,47 @@ def test_a_rehearsing_central_forwards_reads_and_no_change(
     assert change.status_code >= 400
     assert change.json()["error"] == "rehearsal.withheld" or "was not sent" in change.text
     assert "would send POST to 127.0.0.1" in rehearsal.skipped
+
+
+@pytest.mark.parametrize("name", ["", ".", "..", "shop\n", "shop\x00"])
+def test_a_name_that_is_not_one_part_of_a_path_is_not_asked_about(
+    name: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The node is asked only for one of its applications, never for what is beside them."""
+
+    def nobody(_upstream: object) -> None:
+        raise AssertionError("the node was asked")
+
+    monkeypatch.setattr(node_proxy, "_new_client", nobody)
+
+    assert asyncio.run(node_proxy._is_an_application(None, name)) is False  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("name", "asked"),
+    [
+        ("shop.example.com", b"/api/apps/shop.example.com"),
+        ("../system", b"/api/apps/..%2Fsystem"),
+    ],
+)
+def test_a_name_is_asked_about_as_one_part_of_the_path(
+    name: str, asked: bytes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A slash in a name does not make two parts of it."""
+    seen: list[bytes] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.raw_path)
+        return httpx.Response(200)
+
+    monkeypatch.setattr(
+        node_proxy,
+        "_new_client",
+        lambda _upstream: httpx.AsyncClient(
+            base_url="http://node", transport=httpx.MockTransport(answer)
+        ),
+    )
+    upstream = node_proxy.Upstream(base_url="http://node", headers={})
+
+    assert asyncio.run(node_proxy._is_an_application(upstream, name)) is True
+    assert seen == [asked]

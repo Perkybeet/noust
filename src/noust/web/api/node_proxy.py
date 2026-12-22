@@ -58,6 +58,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from noust.core import rehearsal_egress
 from noust.core.exceptions import NodeError, NodeRefusedError
+from noust.core.outbound import UnsafePath, path_segment
 from noust.core.sealing import SealError
 from noust.core.server_text import say
 from noust.core.store import NodeRecord
@@ -1555,9 +1556,13 @@ async def _is_an_application(upstream: Upstream, name: str) -> bool:
     Returns:
         True when the node has that application; False for anything else, its silence included.
     """
+    try:
+        path = f"/api/apps/{path_segment(name)}"
+    except UnsafePath:
+        return False
     client = _new_client(upstream)
     try:
-        answer = await client.get(f"/api/apps/{quote(name, safe='')}", headers=upstream.headers)
+        answer = await client.get(path, headers=upstream.headers)
     except httpx.HTTPError as exc:
         logger.info("A node did not say whether %s is an application: %s", name, exc)
         return False
