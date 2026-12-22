@@ -1,6 +1,25 @@
 {
  "entries": [
   {
+   "version": "4.4.1",
+   "date": "2026-12-22",
+   "action_required": false,
+   "items": [
+    {
+     "text": "SECURITY: code that runs as an application could be given the variables of another application, or a file of root's, as its own (GHSA-v275-4xfm-w5fc)",
+     "action_required": false
+    },
+    {
+     "text": "An application with an account of its own is given its variables on a server where /var/www or /var/www/apps is not root's, as the Debian packages of 1.x left it: on 4.4.0 it did not start again, a new one could not be deployed, and one variable saved left the file with that one alone",
+     "action_required": false
+    },
+    {
+     "text": "A file of variables that is there and cannot be read is an error that says how to put it right, never an empty file; the one given to --env-file is read wherever it is",
+     "action_required": false
+    }
+   ]
+  },
+  {
    "version": "4.4.0",
    "date": "2026-12-22",
    "action_required": true,
@@ -753,21 +772,6 @@
     },
     {
      "text": "A failed chown or chmod during the hand-over is now a visible warning instead of a debug line",
-     "action_required": false
-    }
-   ]
-  },
-  {
-   "version": "1.6.1",
-   "date": "2026-08-27",
-   "action_required": false,
-   "items": [
-    {
-     "text": "Fix EACCES at service start: the deploy pipeline now hands the app directory over to the service user after the build",
-     "action_required": false
-    },
-    {
-     "text": "One shared permissions implementation for the base pipeline and the monorepo deployer",
      "action_required": false
     }
    ]

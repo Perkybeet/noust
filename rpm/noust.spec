@@ -5,7 +5,7 @@
 #
 
 Name:           noust
-Version:        4.4.0
+Version:        4.4.1
 Release:        1%{?dist}
 Summary:        Deploy and manage web applications on Linux servers
 License:        AGPL-3.0-or-later
@@ -376,6 +376,10 @@ if [ -f /etc/systemd/system/noust-web.service ]; then
 fi
 
 %changelog
+* Tue Dec 22 2026 Yago López Prado <yago.lopez.adeje@gmail.com> - 4.4.1-1
+- SECURITY: code that runs as an application could be given the variables of another application, or a file of root's, as its own (GHSA-v275-4xfm-w5fc)
+- An application with an account of its own is given its variables on a server where /var/www or /var/www/apps is not root's, as the Debian packages of 1.x left it: on 4.4.0 it did not start again, a new one could not be deployed, and one variable saved left the file with that one alone
+- A file of variables that is there and cannot be read is an error that says how to put it right, never an empty file; the one given to --env-file is read wherever it is
 * Tue Dec 22 2026 Yago López Prado <yago.lopez.adeje@gmail.com> - 4.4.0-1
 - SECURITY: the whole of Noust was read against what its security model promises, and what did not hold is corrected: code of a deployed application could run as root (GHSA-q89f-7gwq-479g), a role in a team could act on the server and on other teams (GHSA-hr37-x6w5-gwgg), an account that administers security could sign in as the owner (GHSA-ggfg-jr29-pjfr) and loading a database's backup ran its contents with the engine's administrative account (GHSA-9q75-g7mw-rp2j); Noust 4.3.0 and earlier are affected, above all servers with several accounts, with teams or with applications that are not trusted with the server
 - The console runs on Debian 12 and Ubuntu 22.04 from the package; an application whose files or variables another account writes no longer reaches root through them; going back to a backup keeps the application updatable; a Compose stack starts with the server; and a central and its servers cost less when they are idle
