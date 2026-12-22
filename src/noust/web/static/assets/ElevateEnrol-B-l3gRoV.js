@@ -1,0 +1,1 @@
+import{n as e}from"./GatePage-CSdE8Mf8.js";import{Ir as t}from"./routes-work-BzUrhp7W.js";var n=t();function r({session:t,onDone:r}){return(0,n.jsx)(e,{session:t,onDone:r})}export{r as default};

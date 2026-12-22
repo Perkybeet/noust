@@ -23,6 +23,7 @@ import stat
 from collections.abc import Iterable
 from pathlib import Path
 
+from noust.core.env_reading import Refused, where_it_is
 from noust.core.fs import SECRET_MODE, FileSystem, get_fs
 from noust.core.logger import Logger
 from noust.core.runner import CommandRunner
@@ -220,11 +221,11 @@ def read_inside(path: Path, root: Path, *, limit: int) -> bytes | None:
         try:
             if not stat.S_ISREG(os.fstat(descriptor).st_mode):
                 return None
-            opened = Path(os.readlink(f"/proc/self/fd/{descriptor}"))
-            if not opened.is_relative_to(real_root):
+            opened, _ = where_it_is(descriptor)
+            if not Path(opened).is_relative_to(real_root):
                 return None
             data = handle.read(limit + 1)
-        except OSError:
+        except (OSError, Refused):
             return None
     return data if len(data) <= limit else None
 

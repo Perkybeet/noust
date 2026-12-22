@@ -378,7 +378,7 @@ class StackBringer:
             ``.env`` (Compose resolves the document with it, and an error can print a value) and whatever
             has the shape of one.
         """
-        return scrubber_for(None, env=EnvManager().read_env_file(folder / ".env"))
+        return scrubber_for(None, env=EnvManager().read_env_file_if_given(folder / ".env"))
 
     # -- what is found ---------------------------------------------------------------------
 

@@ -442,7 +442,9 @@ def predefined_for(app: App) -> dict[str, str]:
             else code_path_for(app) / RELEASE_ENV_NAME
         )
         stored = (
-            EnvManager().read_env_file(path) if path.is_file() and not path.is_symlink() else {}
+            EnvManager().read_env_file_if_given(path)
+            if path.is_file() and not path.is_symlink()
+            else {}
         )
     except OSError:
         stored = {}

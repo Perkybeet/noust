@@ -799,6 +799,7 @@ export const SERVER_TEXT = {
   "doctor.web.stopped": { text: ["unit"], hint: null, commands: [] },
   "doctor.web_stack.own_copy": { text: ["found", "path"], hint: null, commands: [] },
   "doctor.web_stack.unneeded": { text: ["path"], hint: null, commands: [] },
+  "env_file.not_read": { text: ["env_file"], hint: ["directory"], commands: [] },
   "fail2ban.installing_failed": { text: ["items"], hint: null, commands: [] },
   "fail2ban.jail_refused_back": { text: ["argv", "jail"], hint: null, commands: [] },
   "fail2ban.lift_failed": { text: ["ip", "name"], hint: null, commands: [] },

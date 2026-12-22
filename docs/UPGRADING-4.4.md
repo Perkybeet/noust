@@ -9,6 +9,13 @@ restarted or recreated by the update. The units of the Compose stacks may be wri
 [what its corrections ask of you](#what-the-security-corrections-ask-of-you) goes by who you are, and most servers
 need nothing.
 
+**Go to 4.4.1, not to 4.4.0**, if the server once ran a 1.x version or `stat -c %U /var/www /var/www/apps` says
+something other than `root`: 4.4.0 did not read there the variables of an application with an account of its own
+([what happened](CHANGELOG-4.4.md#441)). On a server that is already on 4.4.0, updating is enough for the
+applications that run, and nothing has to be restarted; one that did not start again needs `noust start` once.
+Installed with `pip` and without the console, run `noust setup units` after updating. If a variable was saved on
+4.4.0 and the others went, they are in the application's last backup from before.
+
 ## What you will notice
 
 Most of this is about the Compose stacks that 4.3 left in a state it could not mend by itself, and about

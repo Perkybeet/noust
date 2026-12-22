@@ -400,7 +400,7 @@ def read_values(compose_path: Path, app_path: Path) -> tuple[dict[str, str], str
     used: str | None = None
     for candidate in (app_path / ".env", compose_path.parent / ".env"):
         if candidate.is_file() and not candidate.is_symlink():
-            values.update(manager.read_env_file(candidate))
+            values.update(manager.read_env_file_if_given(candidate))
             used = str(candidate)
     return values, used
 

@@ -437,3 +437,21 @@ framework or your own setting turns on, and what it says now tells them apart (i
   `displayName` was answered as done and did nothing; it is now a `400 mutability`, as the protocol asks. In a group,
   an attribute written with its schema before it (`urn:...:Group:members`) is read instead of ignored, so a member
   taken out that way leaves the group.
+
+## 4.4.1
+
+- **An application's variables are read on a server that once ran a 1.x version.** The Debian packages of 1.x gave
+  `/var/www/apps` to `www-data` on every upgrade, and `/var/www` is often given to it by hand. 4.4.0 took that
+  directory for the application's own and read the variables as `www-data`: an application with an account of its own
+  did not start again after a restart, a new one could not be deployed, and saving one variable left the file with
+  that one alone. The file is judged now by where it is and whose, whoever the directories above it belong to. One
+  that is somewhere else, through a link of the application's, still has to be readable by every account that has a
+  directory on the way. The update changes the owner of nothing; `noust health` says it when others than root
+  have `/var/www/apps` or `/var/www`, or write in them, with the command that gives them back to root. An application that runs as the shared
+  `www-data` account was not affected.
+- **A file of variables that cannot be read is an error, never an empty file.** What changes a variable (`noust env`,
+  the console, the API) says which file it is and how to put it right, and leaves it as it was. The rotation of a
+  database password reads the variables of every application before it changes anything. A Compose stack goes on being
+  deployed: Compose reads its file by itself.
+- **`--env-file` reads the file wherever it is.** 4.4.0 took a file under `/tmp` for an empty one, with a line in the
+  log, and deployed the application without its variables.

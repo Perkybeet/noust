@@ -338,11 +338,12 @@ def _local_services(app: Any) -> tuple[str, ...]:
     Returns:
         Their names, sorted. A value is never returned or logged.
     """
+    from noust.core.exceptions import NoustError
     from noust.deployers.helpers.app_env import read_environment_of
 
     try:
         values = read_environment_of(app).values
-    except (OSError, ValueError):
+    except (NoustError, OSError, ValueError):
         return ()
     return tuple(
         sorted(

@@ -112,6 +112,7 @@ def _print_report(logger: Logger, report: HealthReport) -> None:
         _print_check(logger, report.accounts)
         _print_check(logger, report.unit_commands)
         _print_check(logger, report.root_tasks)
+        _print_check(logger, report.apps_directory)
         _print_check(logger, report.env_copies)
         _print_check(logger, report.site_links)
         _print_check(logger, report.names)

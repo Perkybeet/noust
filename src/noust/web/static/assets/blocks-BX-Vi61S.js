@@ -1,1 +1,0 @@
-import{n as e}from"./SecurityPages-BM_O3RMW.js";var t=e;export{t as component};

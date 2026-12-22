@@ -34,12 +34,16 @@ from noust.core.exceptions import NoustError
 from noust.core.fs import DryRunFileSystem, FileSystem
 from noust.core.logger import Logger
 from noust.core.redact import keep_out_of_logs, secret_env_values
-from noust.core.store import App, NoustStore
+from noust.core.store import App, NoustStore, is_compose_backed
 from noust.core.variables import expressions
 from noust.core.variables.predefined import RESERVED, Deployment
 from noust.core.variables.resolver import Resolver, context_for
 from noust.core.variables.store import VariableStore
-from noust.deployers.helpers.app_env import read_environment_of, refresh_app_env
+from noust.deployers.helpers.app_env import (
+    read_environment_of,
+    read_known_environment,
+    refresh_app_env,
+)
 from noust.deployers.helpers.edge import answers_at
 from noust.deployers.helpers.env_manager import EnvManager
 from noust.deployers.helpers.env_variables import (
@@ -422,7 +426,13 @@ class DeploymentVariables:
             row = self._row()
             marks = self._marks
             if row is not None and row.id is not None:
-                environment = read_environment_of(row, manager=self._manager())
+                # Compose reads a stack's .env by itself: its build goes on where Noust does not.
+                read = (
+                    read_known_environment
+                    if is_compose_backed(row.app_type)
+                    else read_environment_of
+                )
+                environment = read(row, manager=self._manager())
                 marks = row.env_secret_marks
             elif self._pending is not None:
                 values, written_as, _names = self._pending

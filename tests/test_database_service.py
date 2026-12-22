@@ -540,6 +540,31 @@ def test_a_rotation_an_application_does_not_survive_is_undone(service, store, ap
     assert service.reveal_password("postgresql", "shop_user") == "old-secret"
 
 
+def test_a_rotation_stops_before_anything_changes_when_a_file_is_not_read(
+    service, store, app, state, gate, monkeypatch
+):
+    """Found half way, it left the engine on a password the applications did not have."""
+    from noust.core.env_reading import Refused
+    from noust.core.exceptions import SecurityError
+    from noust.deployers.helpers import env_manager
+
+    service.secrets.write("databases/postgresql/shop_user", "old-secret")
+    store.create_database(Database(name="shop_db", engine="postgresql", username="shop_user"))
+    service.link(DOMAIN, "postgresql", "shop_db")
+    state["calls"].clear()
+
+    def refuse(source):
+        raise Refused("another account's")
+
+    monkeypatch.setattr(env_manager, "read_in_place", refuse)
+
+    with pytest.raises(SecurityError):
+        service.rotate_password("postgresql", "shop_user")
+
+    assert [call for call in state["calls"] if call[0] == "set_password"] == []
+    assert service.reveal_password("postgresql", "shop_user") == "old-secret"
+
+
 # ============================================================ console guard
 
 

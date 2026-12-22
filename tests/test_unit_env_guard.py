@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 
 from noust.core import env_reading, paths, unit_env_guard
-from noust.core.env_reading import Refused, read_as_owner, reader_of, refresh
+from noust.core.env_reading import Refused, read_as_owner, readers_of, refresh
 from noust.core.fs import RealFileSystem
 from noust.core.unit_env_guard import escape_path, guard, guard_units, unguard
 from noust.managers import health
@@ -123,7 +123,7 @@ class TestTheCopy:
         source.parent.mkdir(parents=True)
         source.write_text("A=1\n")
 
-        assert reader_of(source) == os.stat(tmp_path).st_uid != 0
+        assert readers_of(source)[-1] == os.stat(tmp_path).st_uid != 0
         copy = refresh(source, copies=tmp_path / "copies")
 
         assert copy == tmp_path / "copies" / str(source).lstrip("/")
@@ -186,7 +186,7 @@ class TestTheCopy:
         source = tmp_path / ".env"
         source.write_text("A=1\n")
         fd = os.open(source, os.O_RDONLY)
-        real_fstat, real_lstat = os.fstat, os.lstat
+        real_fstat = os.fstat
 
         def fstat(number: int) -> os.stat_result:
             info = list(real_fstat(number))
@@ -194,14 +194,9 @@ class TestTheCopy:
                 info[stat.ST_UID], info[stat.ST_NLINK] = owner, names
             return os.stat_result(info)
 
-        def lstat(path: str | Path) -> os.stat_result:
-            info = list(real_lstat(path))
-            if str(path) == str(tmp_path):
-                info[stat.ST_UID] = directory_owner
-            return os.stat_result(info)
-
+        directory = os.stat_result((0o755, 1, 1, 1, directory_owner, 0, 0, 0, 0, 0))
         monkeypatch.setattr(env_reading.os, "fstat", fstat)
-        monkeypatch.setattr(env_reading.os, "lstat", lstat)
+        monkeypatch.setattr(env_reading, "where_it_is", lambda number: (str(source), [directory]))
         try:
             if read:
                 env_reading._put_by_root(1000)(fd)
@@ -234,7 +229,7 @@ class TestTheCopy:
         source = tmp_path / ".env"
         source.write_text("A=1\n")
         fd = os.open(source, os.O_RDONLY)
-        real_fstat, real_lstat = os.fstat, os.lstat
+        real_fstat = os.fstat
 
         def fstat(number: int) -> os.stat_result:
             info = list(real_fstat(number))
@@ -242,14 +237,9 @@ class TestTheCopy:
                 info[stat.ST_UID], info[stat.ST_NLINK] = owner, names
             return os.stat_result(info)
 
-        def lstat(path: str | Path) -> os.stat_result:
-            info = list(real_lstat(path))
-            if str(path) == str(tmp_path):
-                info[stat.ST_UID] = directory_owner
-            return os.stat_result(info)
-
+        directory = os.stat_result((0o755, 1, 1, 1, directory_owner, 0, 0, 0, 0, 0))
         monkeypatch.setattr(env_reading.os, "fstat", fstat)
-        monkeypatch.setattr(env_reading.os, "lstat", lstat)
+        monkeypatch.setattr(env_reading, "where_it_is", lambda number: (str(source), [directory]))
         try:
             if read:
                 env_reading._in_its_directory(1000)(fd)
@@ -268,6 +258,7 @@ class TestTheCopy:
             if re.search(r"env_file(_for\([^)]*\))?\.read_(text|bytes)\(", text):
                 found.append(str(path.relative_to(SRC)))
         assert found == [
+            "cli/commands/webapp.py",  # the file --env-file names, not an application's own
             "deployers/docker_compose.py",  # a stack's .env, which Compose reads itself; its lane's
             "deployers/helpers/kept_env.py",  # keeps a link as a link and reads only a plain file
         ]

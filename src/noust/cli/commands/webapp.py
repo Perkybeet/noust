@@ -191,18 +191,17 @@ def _read_env_file(env_file: Path, logger: Logger) -> dict[str, str]:
             "not pass a build artefact or an archive by mistake.",
         )
 
-    # read_env_file treats an unreadable file as an empty one, which is right
-    # for an application that has no .env yet and wrong for a file the
-    # operator named on the command line.
     if not os.access(env_file, os.R_OK):
         raise DeploymentError(
             f"Cannot read environment file {env_file}",
             details="Check its permissions, or run the command as root.",
         )
 
+    # Read as it is, wherever it is: the operator named it, root on this machine. Whose directory an
+    # application's own .env is in is judged (EnvManager.read_env_file); /tmp is nobody's.
     try:
-        values = EnvManager().read_env_file(env_file)
-    except UnicodeDecodeError as e:
+        values = EnvManager.parse_env_text(env_file.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError) as e:
         raise DeploymentError(
             f"Failed to read environment file {env_file}: {e}",
             details="Check the file is UTF-8 text.",

@@ -344,7 +344,7 @@ def app_secret_values(domain: str) -> list[str]:
     # deployers package, which imports this module.
     from noust.core.store import get_store
     from noust.core.utils import domain_to_app_name
-    from noust.deployers.helpers.app_env import read_app_env
+    from noust.deployers.helpers.app_env import read_known_environment
 
     values: list[str] = []
     try:
@@ -360,7 +360,7 @@ def app_secret_values(domain: str) -> list[str]:
         webhook_secret = store.get_webhook_secret(domain)
         if webhook_secret:
             values.append(webhook_secret)
-        values.extend(secret_env_values(read_app_env(app), marks))
+        values.extend(secret_env_values(read_known_environment(app).values, marks))
     except (NoustError, OSError, sqlite3.Error) as exc:
         logger.warning("Could not read the secrets of %s to scrub its logs: %s", domain, exc)
     return values

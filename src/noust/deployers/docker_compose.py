@@ -1808,7 +1808,7 @@ class DockerComposeDeployer(AppDeployer):
         facts = self._deployment(of_release=of_release).environment()
         env_file = self.app_path / ".env"
         manager = EnvManager(verbose=self.verbose, fs=self.fs)
-        current = manager.read_env_file(env_file)
+        current = manager.read_env_file_if_given(env_file)
         if self._predefined_before is None:
             self._predefined_before = {n: v for n, v in current.items() if n in RESERVED}
         manager.replace_managed(env_file, facts, RESERVED)

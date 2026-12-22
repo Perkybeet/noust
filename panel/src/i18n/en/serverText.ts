@@ -4121,6 +4121,12 @@ export const serverText = {
       hint: "{available}",
     },
   },
+  env_file: {
+    not_read: {
+      text: "Noust does not read {env_file}, so it changes nothing in it",
+      hint: "It has to be a file of the account {directory} belongs to, or one that account can read; not a link, and with no other name. Put such a file there and try again.",
+    },
+  },
   deploy_commands: {
     pre_flight_checks_failed: {
       text: "Pre-flight checks failed",

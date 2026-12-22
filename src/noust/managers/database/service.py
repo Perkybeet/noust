@@ -2111,15 +2111,15 @@ class DatabaseService:
                 ),
             )
         new = password or manager.generate_password()
-
         apps = self._apps_using(engine_name, username, old) if propagate else []
+        # All read before anything changes: one that is not read stops the rotation with nothing done.
+        before = [(app, self._current_env(app)) for app in apps]
         manager.set_user_password(username, new, host=host)
         self.secrets.write(_password_secret(engine_name, username), new)
 
         changed: list[tuple[App, dict[str, str]]] = []
         restarted: list[str] = []
-        for app in apps:
-            previous = self._current_env(app)
+        for app, previous in before:
             self.logger.substep(f"Giving {app.domain} the new password")
             try:
                 change = change_app_env(

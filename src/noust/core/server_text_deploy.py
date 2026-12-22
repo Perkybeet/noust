@@ -49,6 +49,8 @@ SENTENCES: dict[str, str] = {
     "appdir_releases.refusing_write_symlink.hint": "Remove the link; Noust writes the port of each instance itself.",
     "appdir_releases.release": "{release} is not a release of {app_path}",
     "appdir_releases.release.hint": "Releases are directories in {releases_dir} named like 20260925-143012-a1b2c3d, created by a deploy.",
+    "env_file.not_read": "Noust does not read {env_file}, so it changes nothing in it",
+    "env_file.not_read.hint": "It has to be a file of the account {directory} belongs to, or one that account can read; not a link, and with no other name. Put such a file there and try again.",
     "deploy_commands.pre_flight_checks_failed": "Pre-flight checks failed",
     "deploy_commands.pre_flight_checks_failed.hint": "The following issues were found:\n{details}",
     "deploy_hooks.deploy_hooks_declared_applications": "Deploy hooks are declared in {where}, and {app_type} applications have none",

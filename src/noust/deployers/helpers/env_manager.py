@@ -43,6 +43,7 @@ from noust.core.secret_detection import (
     name_looks_secret,
     redact_url_credentials,
 )
+from noust.core.server_text import say
 from noust.deployers.helpers import tree_names
 from noust.validators.environment import EnvironmentValidationError
 
@@ -1092,16 +1093,45 @@ class EnvManager:
             env_file: The file to read.
 
         Returns:
-            Variable name to value; empty when the file does not exist, or when it is not one its
-            account keeps for itself (a link to another application's ``.env``, or to a file of the
-            system's: :func:`noust.core.env_reading.read_in_place`).
+            Variable name to value; empty when the file does not exist.
+
+        Raises:
+            SecurityError: The file is there and is not read: it is not one its account keeps for
+                itself (a link to another application's ``.env``, or to a file of the system's:
+                :func:`noust.core.env_reading.read_in_place`), or the system does not give it. It
+                is never taken for an empty one: what reads the variables, changes one and writes
+                them back would leave the file with that one alone.
         """
         try:
             data = read_in_place(env_file)
         except (OSError, Refused) as exc:
             _log.warning("%s is not read: %s", env_file, exc)
-            return {}
+            raise SecurityError.from_text(
+                say(
+                    "env_file.not_read",
+                    env_file=str(env_file),
+                    directory=str(env_file.parent),
+                )
+            ) from exc
         return {} if data is None else self.parse_env_text(data.decode("utf-8"))
+
+    def read_env_file_if_given(self, env_file: Path) -> dict[str, str]:
+        """
+        Read the values of one environment file, or none when it is not read.
+
+        For a caller that only looks (what to mask, what to report): never for one that writes
+        back what it read, or starts something with it (:meth:`read_env_file`).
+
+        Args:
+            env_file: The file to read.
+
+        Returns:
+            Variable name to value; empty when the file does not exist or is refused.
+        """
+        try:
+            return self.read_env_file(env_file)
+        except SecurityError:
+            return {}
 
     @classmethod
     def parse_env_text(cls, content: str) -> dict[str, str]:

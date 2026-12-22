@@ -1,1 +1,0 @@
-import{n as e}from"./MachinePage-Bcrqwx4u.js";var t=e;export{t as component};

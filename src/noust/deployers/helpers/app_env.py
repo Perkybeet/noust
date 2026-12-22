@@ -27,7 +27,7 @@ from noust.core.appdir.layout import (
 from noust.core.appdir.permissions import hand_over_file
 from noust.core.appdir.releases import ReleaseManager
 from noust.core.config import Config
-from noust.core.exceptions import DeploymentError
+from noust.core.exceptions import DeploymentError, SecurityError
 from noust.core.fs import SECRET_MODE, FileSystem, get_fs
 from noust.core.logger import Logger
 from noust.core.store import App, AppType, get_store, is_adopted
@@ -273,6 +273,26 @@ def read_environment_of(app: App, *, manager: EnvManager | None = None) -> AppEn
         The variables, build-only ones included.
     """
     return read_environment(app, read_runtime_env(app, manager=manager))
+
+
+def read_known_environment(app: App, *, manager: EnvManager | None = None) -> AppEnvironment:
+    """
+    Read what is known of an application's variables, also when its ``.env`` is not read.
+
+    For what only looks (which values to mask in a log) and for a Compose stack's build, whose
+    ``.env`` Compose reads by itself. Never for a caller that writes back what it read.
+
+    Args:
+        app: The application.
+        manager: Parser to read with. Defaults to a new one.
+
+    Returns:
+        The variables; the ones the store has when the file is there and is not read.
+    """
+    try:
+        return read_environment_of(app, manager=manager)
+    except SecurityError:
+        return read_environment(app, {})
 
 
 def read_app_env(app: App, *, manager: EnvManager | None = None) -> dict[str, str]:

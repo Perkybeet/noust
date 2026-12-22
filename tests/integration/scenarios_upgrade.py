@@ -342,6 +342,74 @@ def resolves_legacy_unit(sc: Scenario, who: str) -> None:
     sc.check(plain == "0", f"{who} made a unit named {LEGACY_APP} beside {LEGACY_UNIT}")
 
 
+def keeps_variables_where_1x_gave_the_applications_away(sc: Scenario, who: str) -> None:
+    """Check an application's variables on a server that ran a package of 1.x.
+
+    Those packages gave ``/var/www/apps`` to ``www-data`` on every upgrade, and many servers have
+    ``/var/www`` given to it by hand. The application starts again, keeps every variable when one
+    is saved, and ``noust health`` says whose the directory is.
+
+    Args:
+        sc: The scenario.
+        who: The version that runs, for the labels.
+    """
+    env_file = f"/var/www/apps/{LEGACY_APP}/.env"
+    sc.run(
+        f"noust env set {LEGACY_DOMAIN} KEPT_ONE=1 KEPT_TWO=2 && "
+        "chown www-data:www-data /var/www /var/www/apps",
+        timeout=60,
+        label=f"{who} two variables, and the directories as a 1.x package left them",
+    )
+    sc.run(
+        f"noust restart {LEGACY_DOMAIN}", timeout=120, label=f"{who} noust restart {LEGACY_DOMAIN}"
+    )
+    wait_page(sc, LEGACY_DOMAIN, "ok ", f"{who} under a directory of www-data's")
+    sc.run(
+        f"noust env set {LEGACY_DOMAIN} KEPT_THREE=3",
+        timeout=60,
+        label=f"{who} noust env set {LEGACY_DOMAIN} KEPT_THREE=3",
+    )
+    kept = sc.run(
+        f"grep -c '^KEPT_' {env_file}", timeout=15, label=f"{who} the variables in {env_file}"
+    ).stdout.strip()
+    sc.check(kept == "3", f"saving one variable left {kept} of the 3 there were")
+    said = sc.run("noust health", timeout=120, label=f"{who} noust health", check=False).stdout
+    sc.check(
+        "chown root /var/www/apps" in " ".join(said.split()),
+        "noust health does not say that /var/www/apps is www-data's",
+    )
+    sc.run("chown root:root /var/www /var/www/apps", timeout=15, label="both as they were")
+
+
+def starts_again_with_its_variables(sc: Scenario, who: str, domain: str) -> None:
+    """Check an application with an account of its own under directories of ``www-data``'s.
+
+    Args:
+        sc: The scenario.
+        who: The version that runs, for the labels.
+        domain: The application, created with ``GIVEN`` in a file under ``/tmp``.
+    """
+    app = domain.replace(".", "-")
+    account = sc.run(
+        f"systemctl show -p User --value {app}", timeout=15, label=f"{who} the account of {domain}"
+    ).stdout.strip()
+    sc.check(account.startswith("noust-app-"), f"{domain} runs as {account!r}, not as its own")
+    sc.run(
+        f"noust env set {domain} ANOTHER=1 && noust restart {domain}",
+        timeout=120,
+        label=f"{who} noust env set {domain} ANOTHER=1 && noust restart {domain}",
+    )
+    wait_page(sc, domain, "ok ", f"{who} {domain} again")
+    loaded = sc.run(
+        f"tr '\\0' '\\n' < /proc/$(systemctl show -p MainPID --value {app})/environ "
+        "| grep -cE '^(GIVEN=yes|ANOTHER=1)$'",
+        timeout=15,
+        check=False,
+        label=f"{who} what the process of {domain} was given",
+    ).stdout.strip()
+    sc.check(loaded == "2", f"{domain} was given {loaded} of its 2 variables")
+
+
 def jar_login(sc: Scenario, master: str, label: str) -> set[str]:
     """Sign in with the access token, keeping the cookies in :data:`COOKIE_JAR`.
 
@@ -791,6 +859,7 @@ def run_upgrade_rehearsal(sc: Scenario, wheel: Path) -> None:
         f"{listed_domains(list_after)}",
     )
     resolves_legacy_unit(sc, new)
+    keeps_variables_where_1x_gave_the_applications_away(sc, new)
 
     # -- The old backup restores -----------------------------------------------------------------------
     listing = json_of(
@@ -909,6 +978,12 @@ def run_upgrade_rehearsal(sc: Scenario, wheel: Path) -> None:
     )
 
     # -- An update of each application is a deploy like any other ------------------------------------------
+    # All of them with the directories as a package of 1.x left them, and a new one among them.
+    sc.run(
+        "chown www-data:www-data /var/www /var/www/apps && printf 'GIVEN=yes\\n' > /tmp/given.env",
+        timeout=15,
+        label="/var/www and /var/www/apps are www-data's",
+    )
     commit_to(sc, seeded.node_repo, "echo 2 > VERSION", "version 2")
     sc.run(
         f"noust update {LEGACY_DOMAIN}",
@@ -919,7 +994,8 @@ def run_upgrade_rehearsal(sc: Scenario, wheel: Path) -> None:
     # A deployment is what reads a repository's overrides file: it says the rename.
     created = sc.run(
         f"{run.ALLOW_LOOPBACK_SOURCES} && "
-        f"noust create -d {YAML_DOMAIN} -s {seeded.node_repo} -t nodejs --no-ssl --layout inplace",
+        f"noust create -d {YAML_DOMAIN} -s {seeded.node_repo} -t nodejs --no-ssl --layout inplace "
+        "--env-file /tmp/given.env",
         timeout=DEPLOY_TIMEOUT,
         check=False,
         label=f"{new} noust create -d {YAML_DOMAIN} from a repository with wasm.nginx.yaml",
@@ -930,6 +1006,7 @@ def run_upgrade_rehearsal(sc: Scenario, wheel: Path) -> None:
         (created.stdout + created.stderr)[-300:],
     )
     wait_page(sc, YAML_DOMAIN, "ok 2", f"{new} {YAML_DOMAIN}")
+    starts_again_with_its_variables(sc, new, YAML_DOMAIN)
     commit_to(sc, seeded.bg_repo, "echo 2 > VERSION", "version 2")
     sc.run(
         f"noust update {BG_DOMAIN}",
@@ -945,6 +1022,7 @@ def run_upgrade_rehearsal(sc: Scenario, wheel: Path) -> None:
         label=f"{new} noust update {STACK_DOMAIN} (the relay)",
     )
     wait_page(sc, STACK_DOMAIN, "web v2", f"{new} after its update")
+    sc.run("chown root:root /var/www /var/www/apps", timeout=15, label="both are root's again")
     sc.run("nginx -t", timeout=30, label=f"{new} nginx -t (after the updates)")
 
     # -- Wave 5: what the rename must leave ------------------------------------------------------------------

@@ -23,8 +23,10 @@ the quick ones itself (``hardening="live"``).
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 import sqlite3
+import stat
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -51,6 +53,9 @@ from noust.managers.service_manager import ServiceManager
 #: The server's own authority is an issue this close to expiry: a new one has to be trusted
 #: again on every device, which is not done in a week.
 AUTHORITY_CRITICAL_DAYS = 30
+
+#: The first uid Debian and the RPM distributions give a person; the ones below are services'.
+FIRST_PERSON = 1000
 
 #: Where the hardening count comes from: run the quick checks now (the CLI),
 #: the last checks this process ran (the console), or not at all.
@@ -110,6 +115,7 @@ class HealthReport:
             they name; None when there is none.
         root_tasks: The scheduled tasks run as root that load their application's variables;
             None when there is none.
+        apps_directory: The directory of the applications, when a service's account has it.
         env_copies: The applications' files a unit loads whose copy cannot be made (that unit
             does not start); None when there is none.
         site_links: The sites of applications that follow any link in the files they serve
@@ -144,6 +150,7 @@ class HealthReport:
     accounts: HealthCheck | None = None
     unit_commands: HealthCheck | None = None
     root_tasks: HealthCheck | None = None
+    apps_directory: HealthCheck | None = None
     env_copies: HealthCheck | None = None
     site_links: HealthCheck | None = None
     recipes: HealthCheck | None = None
@@ -171,6 +178,7 @@ class HealthReport:
                 self.accounts,
                 self.unit_commands,
                 self.root_tasks,
+                self.apps_directory,
                 self.env_copies,
                 self.site_links,
                 self.names,
@@ -870,6 +878,41 @@ def _check_root_tasks(warnings: list[str]) -> HealthCheck | None:
     )
 
 
+def _check_apps_directory(warnings: list[str]) -> HealthCheck | None:
+    """
+    Say when others than root can put something in the directory of the applications.
+
+    The packages of 1.x gave it to ``www-data``. A person's own directory is a decision and is
+    left alone.
+
+    Args:
+        warnings: Warning list to append to.
+
+    Returns:
+        The check, or None when only root (or a person) puts something there.
+    """
+    directory = Config().apps_directory
+    for each in (directory, *directory.parents):
+        try:
+            info = os.lstat(each)
+        except OSError:
+            return None
+        if stat.S_ISLNK(info.st_mode):
+            continue
+        if 0 < info.st_uid < FIRST_PERSON:
+            whose = f"belongs to uid {info.st_uid}, the account of a service, and not to root"
+        elif info.st_uid == 0 and info.st_mode & 0o022 and not info.st_mode & stat.S_ISVTX:
+            whose = "can be written by others than root"
+        else:
+            continue
+        warnings.append(
+            f"{each} {whose}: what runs as one of them can take the place of anything in it and read what it keeps. Give "
+            f"it back to root, which changes nothing in it: chown root {each} && chmod 755 {each}"
+        )
+        return HealthCheck("Applications directory", f"{each} {whose}", "warning")
+    return None
+
+
 def _check_env_copies(warnings: list[str]) -> HealthCheck | None:
     """
     Name the applications' files a unit loads through a copy that cannot be made.
@@ -1204,6 +1247,7 @@ def collect_health_report(
     accounts = _check_accounts(warnings)
     unit_commands = _check_unit_commands(warnings)
     root_tasks = _check_root_tasks(warnings)
+    apps_directory = _check_apps_directory(warnings)
     env_copies = _check_env_copies(warnings)
     site_links = _check_site_links(warnings)
     names = _check_names(warnings)
@@ -1229,6 +1273,7 @@ def collect_health_report(
         accounts=accounts,
         unit_commands=unit_commands,
         root_tasks=root_tasks,
+        apps_directory=apps_directory,
         env_copies=env_copies,
         site_links=site_links,
         names=names,

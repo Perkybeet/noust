@@ -4110,6 +4110,12 @@ export const serverText: Catalog<typeof en> = {
       hint: "{available}",
     },
   },
+  env_file: {
+    not_read: {
+      text: "Noust no lee {env_file}, así que no cambia nada en él",
+      hint: "Tiene que ser un fichero de la cuenta a la que pertenece {directory}, o que esa cuenta pueda leer; no un enlace, y sin otro nombre. Pon ahí un fichero así y prueba otra vez.",
+    },
+  },
   deploy_commands: {
     pre_flight_checks_failed: {
       text: "Fallaron las comprobaciones previas",

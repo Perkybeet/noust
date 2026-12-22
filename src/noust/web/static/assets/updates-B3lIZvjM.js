@@ -1,0 +1,1 @@
+import{t as e}from"./SystemTab-yelChPhX.js";import{Ir as t}from"./routes-work-BzUrhp7W.js";var n=t();function r(){return(0,n.jsx)(e,{view:`updates`})}export{r as component};
