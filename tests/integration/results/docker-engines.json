@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-21T13:13:55Z",
+  "generated": "2026-12-22T10:04:18Z",
   "engines": {
     "e20": {
       "server": "20.10.24",
@@ -11,7 +11,7 @@
       "scenarios": {
         "01 doctor": {
           "status": "pass",
-          "seconds": 0.9,
+          "seconds": 1.2,
           "reason": "",
           "passed": [
             "Docker is found and answers",
@@ -68,7 +68,7 @@
         },
         "01 doctor [Compose v2.40.3]": {
           "status": "pass",
-          "seconds": 1.4,
+          "seconds": 1.0,
           "reason": "",
           "passed": [
             "Docker is found and answers",
@@ -122,7 +122,7 @@
         },
         "01 doctor [Compose v2.0.0]": {
           "status": "pass",
-          "seconds": 0.7,
+          "seconds": 1.1,
           "reason": "",
           "passed": [
             "Docker is found and answers",
@@ -179,7 +179,7 @@
         },
         "02 reading": {
           "status": "pass",
-          "seconds": 5.3,
+          "seconds": 7.2,
           "reason": "",
           "passed": [
             "the containers of the stack are listed with their service",
@@ -216,19 +216,19 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "a line of docker ps": "{\"id\":\"082f641ee603446b357d180c7ddb98db6dbc8a98ef2c7d80e5656180583d193a\",\"name\":\"w3rd-reading-oneoff\",\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"state\":\"running\",\"status\":\"Up Less than a second\",\"created\":\"2026-11-21 12:09:19 +0000 UTC\",\"ports\":\"\",\"mounts\":\"\",\"networks\":\"plain_default,plain_inner\",\"project\":\"plain\",\"service\":\"worker\",\"working_dir\":\"/srv/w3rd/reading/plain\",\"config_files\":\"/srv/w3rd/reading/plain/compose.yaml\",\"oneoff\":\"True\",\"instance\":\"\",\"helper\":\"\"}",
+            "a line of docker ps": "{\"id\":\"a7f64033a79829d90fed77d22a74158f6ddad4e856fbb221045a7e1d9dec78c1\",\"name\":\"w3rd-reading-oneoff\",\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"state\":\"running\",\"status\":\"Up Less than a second\",\"created\":\"2026-12-22 08:51:08 +0000 UTC\",\"ports\":\"\",\"mounts\":\"\",\"networks\":\"plain_default,plain_inner\",\"project\":\"plain\",\"service\":\"worker\",\"working_dir\":\"/srv/w3rd/reading/plain\",\"config_files\":\"/srv/w3rd/reading/plain/compose.yaml\",\"oneoff\":\"True\",\"instance\":\"\",\"helper\":\"\"}",
             "the mounts column of a container that binds a folder": [
               "/srv/w3rd/reading/plain/conf",
               "plain_data"
             ],
-            "a line of docker image ls": "{\"Containers\":\"N/A\",\"CreatedAt\":\"2026-11-21 12:08:29 +0000 UTC\",\"CreatedSince\":\"50 seconds ago\",\"Digest\":\"\\u003cnone\\u003e\",\"ID\":\"sha256:c992cfeeb7a6870a8e7d29f89cdb484739a833b8023bb6f3e835fd756099b8c7\",\"Repository\":\"noust-test-cierre-central\",\"SharedSize\":\"N/A\",\"Size\":\"550MB\",\"Tag\":\"latest\",\"UniqueSize\":\"N/A\",\"VirtualSize\":\"550.3MB\"}",
-            "docker system df (json)": "{\"Active\":\"2\",\"Reclaimable\":\"550.3MB (94%)\",\"Size\":\"580.1MB\",\"TotalCount\":\"3\",\"Type\":\"Images\"}\n{\"Active\":\"5\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"3B\",\"TotalCount\":\"5\",\"Type\":\"Containers\"}\n{\"Active\":\"2\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"17.34MB\",\"TotalCount\":\"2\",\"Type\":\"Local Volumes\"}\n{\"Active\":\"0\",\"Reclaimable\":\"0B\",\"Size\":\"0B\",\"TotalCount\":\"0\",\"Type\":\"Build Cache\"}\n",
-            "docker system df -v (json)": "{\"Images\":[{\"Containers\":\"0\",\"CreatedAt\":\"2026-11-21 12:08:29 +0000 UTC\",\"CreatedSince\":\"50 seconds ago\",\"Digest\":\"\",\"ID\":\"sha256:c992cfeeb7a6870a8e7d29f89cdb484739a833b8023bb6f3e835fd756099b8c7\",\"Repository\":\"noust-test-cierre-central\",\"SharedSize\":\"0B\",\"Size\":\"550MB\",\"Tag\":\"latest\",\"UniqueSize\":\"550.3MB\",\"VirtualSize\":\"550.3MB\"},{\"Containers\":\"1\",\"CreatedAt\":\"2023-10-02 18:42:41 +0000 UTC\",\"CreatedSince\":\"3 years ago\",\"Digest\":\"\",\"ID\":\"sha256:26b2eb03618e749084668eaff68cff8f81dda12d06ac641be7a6398b82a6f25b\",\"Repository\":\"registry\",\"SharedSize\":\"0B\",\"Size\":\"25.4MB\",\"Tag\":\"2\",\"UniqueSize\":\"25.44MB\",\"VirtualSize\":\"25.44MB\"},{\"Containers\":\"4\",\"CreatedAt\":\"2023-05-18 22:34:17 +0000 UTC\",\"Create"
+            "a line of docker image ls": "{\"Containers\":\"N/A\",\"CreatedAt\":\"2026-12-22 08:50:04 +0000 UTC\",\"CreatedSince\":\"About a minute ago\",\"Digest\":\"\\u003cnone\\u003e\",\"ID\":\"sha256:62672b1275752230bb4dde38b6ac1448c0d1b496bab8d0a0cef692ea17f02d4a\",\"Repository\":\"noust-test-c44-central\",\"SharedSize\":\"N/A\",\"Size\":\"567MB\",\"Tag\":\"latest\",\"UniqueSize\":\"N/A\",\"VirtualSize\":\"567.4MB\"}",
+            "docker system df (json)": "{\"Active\":\"2\",\"Reclaimable\":\"567.4MB (95%)\",\"Size\":\"597.2MB\",\"TotalCount\":\"3\",\"Type\":\"Images\"}\n{\"Active\":\"5\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"3B\",\"TotalCount\":\"5\",\"Type\":\"Containers\"}\n{\"Active\":\"2\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"17.34MB\",\"TotalCount\":\"2\",\"Type\":\"Local Volumes\"}\n{\"Active\":\"0\",\"Reclaimable\":\"0B\",\"Size\":\"0B\",\"TotalCount\":\"0\",\"Type\":\"Build Cache\"}\n",
+            "docker system df -v (json)": "{\"Images\":[{\"Containers\":\"0\",\"CreatedAt\":\"2026-12-22 08:50:04 +0000 UTC\",\"CreatedSince\":\"About a minute ago\",\"Digest\":\"\",\"ID\":\"sha256:62672b1275752230bb4dde38b6ac1448c0d1b496bab8d0a0cef692ea17f02d4a\",\"Repository\":\"noust-test-c44-central\",\"SharedSize\":\"0B\",\"Size\":\"567MB\",\"Tag\":\"latest\",\"UniqueSize\":\"567.4MB\",\"VirtualSize\":\"567.4MB\"},{\"Containers\":\"1\",\"CreatedAt\":\"2023-10-02 18:42:41 +0000 UTC\",\"CreatedSince\":\"3 years ago\",\"Digest\":\"\",\"ID\":\"sha256:26b2eb03618e749084668eaff68cff8f81dda12d06ac641be7a6398b82a6f25b\",\"Repository\":\"registry\",\"SharedSize\":\"0B\",\"Size\":\"25.4MB\",\"Tag\":\"2\",\"UniqueSize\":\"25.44MB\",\"VirtualSize\":\"25.44MB\"},{\"Containers\":\"4\",\"CreatedAt\":\"2023-05-18 22:34:17 +0000 UTC\",\"Creat"
           }
         },
         "03 owners": {
           "status": "pass",
-          "seconds": 8.4,
+          "seconds": 15.5,
           "reason": "",
           "passed": [
             "the container of a container application is that application's",
@@ -255,7 +255,7 @@
         },
         "04 container_inside": {
           "status": "pass",
-          "seconds": 30.7,
+          "seconds": 35.8,
           "reason": "",
           "passed": [
             "a container that failed is an error with its exit code",
@@ -295,20 +295,20 @@
           "notes": {
             "docker events of a container its restart policy keeps starting": {
               "create": 1,
-              "die": 5,
-              "start": 5
+              "die": 4,
+              "start": 4
             },
             "the first events of a policy restart, as Noust asks for them": [
-              "{\"status\":\"start\",\"id\":\"567a21a3347ec2b973d4bb344b3af863edaba7284fc8130b6b5afbac2e3da00c\",\"from\":\"localhost:5000/w3rd/busybox:1.36\",\"Type\":\"container\",\"Action\":\"start\",\"Actor\":{\"ID\":\"567a21a3347ec2b973d4bb344b3af863edaba7284fc8130b6b5afbac2e3da00c\",\"Attributes\":{\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1795262973,\"timeNano\":1795262973944036386}",
-              "{\"status\":\"die\",\"id\":\"567a21a3347ec2b973d4bb344b3af863edaba7284fc8130b6b5afbac2e3da00c\",\"from\":\"localhost:5000/w3rd/busybox:1.36\",\"Type\":\"container\",\"Action\":\"die\",\"Actor\":{\"ID\":\"567a21a3347ec2b973d4bb344b3af863edaba7284fc8130b6b5afbac2e3da00c\",\"Attributes\":{\"exitCode\":\"1\",\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1795262973,\"timeNano\":1795262973957450494}",
-              "{\"status\":\"start\",\"id\":\"567a21a3347ec2b973d4bb344b3af863edaba7284fc8130b6b5afbac2e3da00c\",\"from\":\"localhost:5000/w3rd/busybox:1.36\",\"Type\":\"container\",\"Action\":\"start\",\"Actor\":{\"ID\":\"567a21a3347ec2b973d4bb344b3af863edaba7284fc8130b6b5afbac2e3da00c\",\"Attributes\":{\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1795262974,\"timeNano\":1795262974532557355}"
+              "{\"status\":\"start\",\"id\":\"65313778b0d575daa09d35f9577e9fc0a8bcfa97aa5335441110c3e5392c2d45\",\"from\":\"localhost:5000/w3rd/busybox:1.36\",\"Type\":\"container\",\"Action\":\"start\",\"Actor\":{\"ID\":\"65313778b0d575daa09d35f9577e9fc0a8bcfa97aa5335441110c3e5392c2d45\",\"Attributes\":{\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1797929496,\"timeNano\":1797929496325105074}",
+              "{\"status\":\"die\",\"id\":\"65313778b0d575daa09d35f9577e9fc0a8bcfa97aa5335441110c3e5392c2d45\",\"from\":\"localhost:5000/w3rd/busybox:1.36\",\"Type\":\"container\",\"Action\":\"die\",\"Actor\":{\"ID\":\"65313778b0d575daa09d35f9577e9fc0a8bcfa97aa5335441110c3e5392c2d45\",\"Attributes\":{\"exitCode\":\"1\",\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1797929496,\"timeNano\":1797929496346743427}",
+              "{\"status\":\"start\",\"id\":\"65313778b0d575daa09d35f9577e9fc0a8bcfa97aa5335441110c3e5392c2d45\",\"from\":\"localhost:5000/w3rd/busybox:1.36\",\"Type\":\"container\",\"Action\":\"start\",\"Actor\":{\"ID\":\"65313778b0d575daa09d35f9577e9fc0a8bcfa97aa5335441110c3e5392c2d45\",\"Attributes\":{\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1797929497,\"timeNano\":1797929497401774566}"
             ],
-            "docker stats of a container": "{\"BlockIO\":\"0B / 0B\",\"CPUPerc\":\"0.01%\",\"Container\":\"w3rd-ci-run\",\"ID\":\"d25f9ca1c919\",\"MemPerc\":\"0.67%\",\"MemUsage\":\"440KiB / 64MiB\",\"Name\":\"w3rd-ci-run\",\"NetIO\":\"656B / 0B\",\"PIDs\":\"1\"}"
+            "docker stats of a container": "{\"BlockIO\":\"0B / 0B\",\"CPUPerc\":\"0.01%\",\"Container\":\"w3rd-ci-run\",\"ID\":\"3beafb3a04ab\",\"MemPerc\":\"0.68%\",\"MemUsage\":\"448KiB / 64MiB\",\"Name\":\"w3rd-ci-run\",\"NetIO\":\"656B / 0B\",\"PIDs\":\"1\"}"
           }
         },
         "05 cleanup": {
           "status": "pass",
-          "seconds": 70.6,
+          "seconds": 78.7,
           "reason": "",
           "passed": [
             "a stopped container nobody of Noust made is offered",
@@ -355,11 +355,11 @@
               ],
               [
                 "image",
-                "<none> a51f3b9fc779"
+                "<none> e1a948874b7c"
               ],
               [
                 "image",
-                "noust-test-cierre-central:latest"
+                "noust-test-c44-central:latest"
               ],
               [
                 "image",
@@ -375,7 +375,7 @@
               ],
               [
                 "volume",
-                "32464be33ee6998e709028c745a03769f0d5ede259e6feaccf66957a2098f236"
+                "878814da343a1df93e0bf67d215b6411ab499a013362e1a67f7d490c0997aedb"
               ],
               [
                 "volume",
@@ -387,7 +387,7 @@
         },
         "06 privileges": {
           "status": "pass",
-          "seconds": 8.5,
+          "seconds": 17.0,
           "reason": "",
           "passed": [
             "a stack that asks for nothing: let through",
@@ -602,7 +602,7 @@
         },
         "06 privileges [Compose v2.40.3]": {
           "status": "pass",
-          "seconds": 18.2,
+          "seconds": 28.5,
           "reason": "",
           "passed": [
             "a stack that asks for nothing: let through",
@@ -717,7 +717,7 @@
             ],
             "remoteoci: refused as written": [
               "the compose file includes oci://127.0.0.1:1/part:1, which Compose would download from the network: nothing on this server checks where that goes",
-              "the compose file includes or extends another file and Docker Compose could not resolve the stack (exit code 1: time=\"2026-11-21T12:11:22Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.), so what it brings in cannot be judged"
+              "the compose file includes or extends another file and Docker Compose could not resolve the stack (exit code 1: time=\"2026-12-22T08:53:48Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.), so what it brings in cannot be judged"
             ],
             "provider: refused as written": [
               "service tool runs the program noust-w6a-provider-canary of this server when the stack starts, outside any container"
@@ -792,7 +792,7 @@
             },
             "remoteoci, resolved by this Compose (does it go to the network when it reads the file?)": {
               "exit": 1,
-              "stderr": "time=\"2026-11-21T12:11:25Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.0.1:1\" spanID=ab985c7265663e2a traceID=789793c2ab4cbdacf4584c9ad7cf0f21\nfailed to pull OCI resource "
+              "stderr": "time=\"2026-12-22T08:53:52Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.0.1:1\" spanID=3dedc122ed3acc31 traceID=dd350041a6c528cbf92cb799fc241023\nfailed to pull OCI resource "
             },
             "a provider, started by this Compose": {
               "exit": 0,
@@ -814,7 +814,7 @@
         },
         "06 privileges [Compose v2.0.0]": {
           "status": "pass",
-          "seconds": 15.6,
+          "seconds": 18.3,
           "reason": "",
           "passed": [
             "a stack that asks for nothing: let through",
@@ -1032,7 +1032,7 @@
         },
         "07 versions": {
           "status": "pass",
-          "seconds": 8.4,
+          "seconds": 11.2,
           "reason": "",
           "passed": [
             "a reference to the local registry is read",
@@ -1056,14 +1056,14 @@
           "skipped": [],
           "notes": {
             "docker buildx version": "github.com/docker/buildx v0.10.4 c513d34049e499c53468deac6c4267ee72948f02",
-            "imagetools inspect, one platform": "Name:      localhost:5000/w3rd/small:1\nMediaType: application/vnd.docker.distribution.manifest.list.v2+json\nDigest:    sha256:3cf9dd1cbc8816c8a220ba87d59238891fb3a381c487f5667ec88b98b8858c69\n           \nManifests: \n  Name:      localhost:5000/w3rd/small:1@sha256:47dc9ad9d7cc03b7a9299e538d3926dc88a1d5ca5a27ff8191a05f79ea133964\n  MediaType: application/vnd.docker.distribution.manifest.v2+json\n  Platform:  linux/amd64\n",
-            "imagetools inspect --format '{{json .Image}}', one platform": "{\n  \"created\": \"2026-11-21T12:08:55.410699353Z\",\n  \"architecture\": \"amd64\",\n  \"os\": \"linux\",\n  \"config\": {\n    \"Env\": [\n      \"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n      \"SMALL_VERSION=1.0.0\"\n    ],\n    \"Cmd\": [\n      \"sh\",\n      \"-c\",\n      \"echo small $SMALL_VERSION; exec sleep 3600\"\n    ],\n    \"Labels\": {\n      \"noust.test\": \"1\",\n      \"org.opencontainers.image.ve",
+            "imagetools inspect, one platform": "Name:      localhost:5000/w3rd/small:1\nMediaType: application/vnd.docker.distribution.manifest.list.v2+json\nDigest:    sha256:afb189e78200316e6ce0d8c07c185d71785645c38451b36e5b6dd4aff727e1a9\n           \nManifests: \n  Name:      localhost:5000/w3rd/small:1@sha256:66e3f835c7bffc41bf0f64117c7899e7912c0472907e16e1d51de40bb746570e\n  MediaType: application/vnd.docker.distribution.manifest.v2+json\n  Platform:  linux/amd64\n",
+            "imagetools inspect --format '{{json .Image}}', one platform": "{\n  \"created\": \"2026-12-22T08:50:33.223444241Z\",\n  \"architecture\": \"amd64\",\n  \"os\": \"linux\",\n  \"config\": {\n    \"Env\": [\n      \"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n      \"SMALL_VERSION=1.0.0\"\n    ],\n    \"Cmd\": [\n      \"sh\",\n      \"-c\",\n      \"echo small $SMALL_VERSION; exec sleep 3600\"\n    ],\n    \"Labels\": {\n      \"noust.test\": \"1\",\n      \"org.opencontainers.image.ve",
             "imagetools inspect, several platforms": "Name:      localhost:5000/w3rd/small:multi\nMediaType: application/vnd.docker.distribution.manifest.list.v2+json\nDigest:    sha256:cb7fb8b53e2534d2b7347e598fe98dc97650291d87deb9c0a1900d61d3302784\n           \nManifests: \n  Name:      localhost:5000/w3rd/small:multi@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f\n  MediaType: application/vnd.oci.image.manifest.v1+json\n  Platform:  linux/amd64\n             \n  Name:      localhost:5000/w3rd/small:multi@sha256:bd44eb136a95dcc8dc58995e43abc40a413f2e8e3d4a2aae6bccbe94686acb05\n  MediaType: application/vnd.oci.image.manifest.v1+json\n  Platform:  linux/arm64\n",
             "imagetools inspect --format '{{json .Image}}', several platforms": "{\n  \"linux/amd64\": {\n    \"created\": \"2023-05-18T22:34:17Z\",\n    \"architecture\": \"amd64\",\n    \"os\": \"linux\",\n    \"config\": {\n      \"Env\": [\n        \"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\n      ],\n      \"Cmd\": [\n        \"sh\"\n      ]\n    },\n    \"rootfs\": {\n      \"type\": \"layers\",\n      \"diff_ids\": [\n        \"sha256:97e4ece8f8a4d01b66df2c55c1f1e8a2860597b54dffbbc0df2f9942062cb34d\"\n      ]\n    },\n    \"history\": [\n      {\n        \"created\": \"2023-05-18T22:34:17Z\",\n        ",
             "a registry that does not answer": "ERROR: failed to do request: Head \"http://localhost:5999/v2/w3rd/small/manifests/1\": dial tcp [::1]:5999: connect: connection refused",
             "without buildx": "This Docker cannot ask a registry without downloading the image (it has no buildx). Look with --pull to download what moved and compare.",
             "the look": {
-              "checked_at": "2026-11-21T12:11:56.095913+00:00",
+              "checked_at": "2026-12-22T08:54:30.002307+00:00",
               "records": [
                 {
                   "reference": "localhost:5000/w3rd/small:1",
@@ -1072,7 +1072,7 @@
                   "floating": false,
                   "current_version": "1.0.0",
                   "latest_version": "1.0.0",
-                  "latest_created": "2026-11-21T12:08:55.410699353Z",
+                  "latest_created": "2026-12-22T08:50:33.223444241Z",
                   "method": "imagetools",
                   "detail": ""
                 },
@@ -1083,7 +1083,7 @@
                   "floating": true,
                   "current_version": "1.0.0",
                   "latest_version": "1.0.1",
-                  "latest_created": "2026-11-21T12:08:56.500755156Z",
+                  "latest_created": "2026-12-22T08:50:34.763417123Z",
                   "method": "imagetools",
                   "detail": ""
                 },
@@ -1101,12 +1101,12 @@
               ],
               "skipped": []
             },
-            "what docker ps says the image of that container is, after its tag moved here": "47259818c169"
+            "what docker ps says the image of that container is, after its tag moved here": "6805814e9b0c"
           }
         },
         "08 update_gate": {
           "status": "pass",
-          "seconds": 94.2,
+          "seconds": 114.5,
           "reason": "",
           "passed": [
             "the central starts",
@@ -1134,18 +1134,18 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "the image's buildx asking the local registry": "5000/w3rd/web:live\nMediaType: application/vnd.docker.distribution.manifest.list.v2+json\nDigest:    sha256:d4dc5107834d96b05c1b42b43943462ac9e8671edb9770337a41df3de57c1e0a\n           \nManifests: \n  Name:      localhost:5000/w3rd/web:live@sha256:f190be243d511efe5c52e0f704e5b12c7bbd7d9ec3dd9829055dbb14592764e6\n  MediaType: application/vnd.docker.distribution.manifest.v2+json\n  Platform:  linux/amd64\n",
+            "the image's buildx asking the local registry": "5000/w3rd/web:live\nMediaType: application/vnd.docker.distribution.manifest.list.v2+json\nDigest:    sha256:8c5938cf1b573148c841a5b67a82d14f627ae3c5a6af0911a9625a357e1840fe\n           \nManifests: \n  Name:      localhost:5000/w3rd/web:live@sha256:f5fff94b5ac1de09a8e259a38d681b8aa63cb1c79414817390a18702b4679811\n  MediaType: application/vnd.docker.distribution.manifest.v2+json\n  Platform:  linux/amd64\n",
             "noust docker images check --pull": "  localhost:5000/w3rd/web:live: new version (major)\n  registry:2: current\n✓ 1 of 2 images have a new version.\n",
-            "noust docker images plan, of the image the application runs": "  Image: noust-gate-nas-test:20261121-121213-nogit\n  Registry: a new version (major)\n  Version: 1 -> 2\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n",
-            "noust docker images update": "  Image: noust-gate-nas-test:20261121-121213-nogit\n  Registry: a new version (major)\n  Version: 1 -> 2\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n[5/5] Restarting...\n✓ gate.nas.test runs the new version.\n",
-            "an update whose container does not answer": " Image: noust-gate-nas-test:20261121-121222-nogit\n  Registry: a new version (major)\n  Version: 2 -> 3\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ The update of gate.nas.test did not pass its health check\n✗ The update of gate.nas.test did not pass its health check; the containers that were serving are running again\ni The application did not answer the health check. Asked at http://10.214.14.2:8080/.\n\nHealth check attempts 1-15 failed: <urlopen error [Errno 111] Connection refused>\n\nLast lines of the containers' output (docker compose logs --tail 40):\n(the containers printed nothing)\n\nThe tree is not a git checkout at a known commit, so the compose file was not put back: the previous images run with the compose file of this update.\n",
+            "noust docker images plan, of the image the application runs": "  Image: noust-gate-nas-test:20261222-085454-nogit\n  Registry: a new version (major)\n  Version: 1 -> 2\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n",
+            "noust docker images update": "  Image: noust-gate-nas-test:20261222-085454-nogit\n  Registry: a new version (major)\n  Version: 1 -> 2\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n[5/5] Restarting...\n✓ gate.nas.test runs the new version.\n",
+            "an update whose container does not answer": " Image: noust-gate-nas-test:20261222-085508-nogit\n  Registry: a new version (major)\n  Version: 2 -> 3\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ The update of gate.nas.test did not pass its health check\n✗ The update of gate.nas.test did not pass its health check; the containers that were serving are running again\ni The application did not answer the health check. Asked at http://10.214.14.2:8080/.\n\nHealth check attempts 1-15 failed: <urlopen error [Errno 111] Connection refused>\n\nLast lines of the containers' output (docker compose logs --tail 40):\n(the containers printed nothing)\n\nThe tree is not a git checkout at a known commit, so the compose file was not put back: the previous images run with the compose file of this update.\n",
             "an image that exits at once, set": "✓ gate.nas.test: changed image. It takes effect with: noust update gate.nas.test\n",
             "an update to an image that exits at once": "\nUpdating: gate.nas.test ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n\n\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ The build failed; putting the tree and the image names back\n✗ localhost:5000/w3rd/small:bad was pulled but Docker cannot describe it\ni template parsing error: template: :1:44: executing \"\" at <.Config.ExposedPorts>: map has no entry for key \"ExposedPorts\"\n"
           }
         },
         "09 compose_check": {
           "status": "pass",
-          "seconds": 3.2,
+          "seconds": 4.4,
           "reason": "",
           "passed": [
             "a document is resolved on the standard input",
@@ -1172,7 +1172,7 @@
         },
         "09 compose_check [Compose v2.40.3]": {
           "status": "pass",
-          "seconds": 3.3,
+          "seconds": 4.1,
           "reason": "",
           "passed": [
             "a document is resolved on the standard input",
@@ -1198,7 +1198,7 @@
             "Compose": "2.40.3",
             "up --dry-run of a stack that is not running": "DRY-RUN MODE -  Network w3rdcheck_default  Creating\n DRY-RUN MODE -  Network w3rdcheck_default  Created\n DRY-RUN MODE -  Volume w3rdcheck_data  Creating\n DRY-RUN MODE -  Volume w3rdcheck_data  Created\n DRY-RUN MODE -  Container w3rdcheck-web-1  Creating\n DRY-RUN MODE -  Container w3rdcheck-web-1  Created\n DRY-RUN MODE -  Container w3rdcheck-web-1  Starting\n DRY-RUN MODE -  Container w3rdcheck-web-1  Started",
             "up --dry-run of a stack as it runs": "DRY-RUN MODE -  Container w3rdcheck-web-1  Running",
-            "up --dry-run of a changed command": "DRY-RUN MODE -  Container w3rdcheck-web-1  Recreate\n DRY-RUN MODE -  Container w3rdcheck-web-1  Recreated\n DRY-RUN MODE -  Container 62ec85ebc79a_w3rdcheck-web-1  Starting\n DRY-RUN MODE -  Container 62ec85ebc79a_w3rdcheck-web-1  Started",
+            "up --dry-run of a changed command": "DRY-RUN MODE -  Container w3rdcheck-web-1  Recreate\n DRY-RUN MODE -  Container w3rdcheck-web-1  Recreated\n DRY-RUN MODE -  Container 3586660e6720_w3rdcheck-web-1  Starting\n DRY-RUN MODE -  Container 3586660e6720_w3rdcheck-web-1  Started",
             "a document that is not YAML": "failed to parse -: yaml: line 4: mapping values are not allowed in this context",
             "a key Compose does not know": "validating -: services.web additional properties 'nope' not allowed",
             "a variable that is required": "error while interpolating services.web.image: required variable W3RD_MISSING is missing a value: needs W3RD_MISSING",
@@ -1207,7 +1207,7 @@
         },
         "09 compose_check [Compose v2.0.0]": {
           "status": "pass",
-          "seconds": 11.9,
+          "seconds": 12.8,
           "reason": "",
           "passed": [
             "a document is resolved on the standard input",
@@ -1234,7 +1234,7 @@
         },
         "10 compose_edit": {
           "status": "pass",
-          "seconds": 130.8,
+          "seconds": 141.8,
           "reason": "",
           "passed": [
             "the central starts",
@@ -1259,14 +1259,14 @@
           "notes": {
             "noust docker stack compose check": "✓ compose: docker compose config\n✓ privileges: ok\n✓ images: ok\n✓ variables: ok\n--- current\n+++ new\n@@ -2,6 +2,8 @@\n   web:\n     image: localhost:5000/w3rd/web:1\n     restart: unless-stopped\n+    environment:\n+      GREETING: hello\n     ports:\n       - \"18601:8080\"\n     volumes:\ni recreate container web\ni recreate container web\ni start container web\ni start container web\n",
             "noust docker stack compose apply": "✓ compose: docker compose config\n✓ privileges: ok\n✓ images: ok\n✓ variables: ok\n--- current\n+++ new\n@@ -2,6 +2,8 @@\n   web:\n     image: localhost:5000/w3rd/web:1\n     restart: unless-stopped\n+    environment:\n+      GREETING: hello\n     ports:\n       - \"18601:8080\"\n     volumes:\ni recreate container web\ni recreate container web\ni start container web\ni start container web\n[1/5] Creating pre-update backup...\n[2/5] No repository to fetch; the images are pulled again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n[5/5] Restarting...\n✓ editapp runs version 2.\n",
-            "noust docker stack compose history": "  2: 2026-11-21T12:14:11.895935+00:00  edit     cli        harness\n  1: 2026-11-21T12:14:11.893533+00:00  found    noust      The document as Noust found it\n",
+            "noust docker stack compose history": "  2: 2026-12-22T08:57:15.176244+00:00  edit     cli        harness\n  1: 2026-12-22T08:57:15.172214+00:00  found    noust      The document as Noust found it\n",
             "noust docker stack compose apply, a document that does not answer": "ating pre-update backup...\n[2/5] No repository to fetch; the images are pulled again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ The update of editapp did not pass its health check\n⚠ The new version failed; putting the previous one back\n⚠ The previous version is running again and answering.\n✗ The update of editapp did not pass its health check; the previous containers are back but are not answering either\ni The application did not answer the health check.\n\nHealth check attempts 1-15 failed: [Errno 104] Connection reset by peer\n\nLast lines of the containers' output (docker compose logs --tail 40):\n(the containers printed nothing)\n\nThe tree is not a git checkout at a known commit, so the compose file was not put back: the previous images run with the compose file of this update.\n\nAfter going back:\nThe application did not answer the health check.\n\nHealth check attempts 1-15 failed: [Errno 104] Connection reset by peer\n\nThe previous version is running again and answering.\n",
             "noust docker stack compose check, an image that does not exist": "✓ compose: docker compose config\n✓ privileges: ok\n✗ images: failed\n✓ variables: ok\n✗ The registry has no localhost:5000/w3rd/web:nowhere, which service web would run\ni The registry has no such tag: ERROR: localhost:5000/w3rd/web:nowhere: not found\n--- current\n+++ new\n@@ -1,6 +1,6 @@\n services:\n   web:\n-    image: localhost:5000/w3rd/web:1\n+    image: localhost:5000/w3rd/web:nowhere\n     restart: unless-stopped\n     environment:\n       GREETING: hello\n"
           }
         },
         "11 bring": {
           "status": "pass",
-          "seconds": 34.8,
+          "seconds": 43.3,
           "reason": "",
           "passed": [
             "the central starts",
@@ -1357,7 +1357,7 @@
         },
         "12 client_negotiates": {
           "status": "pass",
-          "seconds": 22.9,
+          "seconds": 32.5,
           "reason": "",
           "passed": [
             "the central starts and answers",
@@ -1376,17 +1376,17 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "docker version, from the central": "{\"Client\":{\"Version\":\"29.9.3\",\"ApiVersion\":\"1.41\",\"DefaultAPIVersion\":\"1.56\",\"GitCommit\":\"5457199\",\"GoVersion\":\"go1.26.10\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Tue Nov  3 21:42:08 2026\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"20.10.24\",\"ApiVersion\":\"1.41\",\"MinAPIVersion\":\"1.12\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"20.10.24\",\"Details\":{\"ApiVersion\":\"1.41\",\"Arch\":\"amd64\",\"BuildTime\":\"Tue Apr  4 18:23:02 2023\",\"Experimental\":\"false\",\"GitCommit\":\"5d6db84\",\"GoVersion\":\"go1.19.7\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.12\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v1.6.20\",\"Details\":{\"GitCommit\":\"2806fc1057397dbaeefbea0e4e17bddfbd388f38\"}},{\"Name\":\"runc\",\"Version\":\"1.1.5\",\"Details\":{\"GitCommit\":\"v1.1.5-0-gf19387a6\"}},{\"Name\":\"docker-init\",\"Version\":\"0.19.0\",\"Details\":{\"GitC",
+            "docker version, from the central": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.41\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"57d3ebd\",\"GoVersion\":\"go1.27.5\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:28:22 2026\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"20.10.24\",\"ApiVersion\":\"1.41\",\"MinAPIVersion\":\"1.12\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"20.10.24\",\"Details\":{\"ApiVersion\":\"1.41\",\"Arch\":\"amd64\",\"BuildTime\":\"Tue Apr  4 18:23:02 2023\",\"Experimental\":\"false\",\"GitCommit\":\"5d6db84\",\"GoVersion\":\"go1.19.7\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.12\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v1.6.20\",\"Details\":{\"GitCommit\":\"2806fc1057397dbaeefbea0e4e17bddfbd388f38\"}},{\"Name\":\"runc\",\"Version\":\"1.1.5\",\"Details\":{\"GitCommit\":\"v1.1.5-0-gf19387a6\"}},{\"Name\":\"",
             "API in use": {
               "client": "1.41",
               "engine": "1.41"
             },
-            "the engine check": "Docker 20.10.24 answers, speaking API 1.41, with Compose 5.7.1"
+            "the engine check": "Docker 20.10.24 answers, speaking API 1.41, with Compose 5.8.1"
           }
         },
         "13 precheck": {
           "status": "pass",
-          "seconds": 13.9,
+          "seconds": 24.9,
           "reason": "",
           "passed": [
             "the check answers JSON",
@@ -1441,9 +1441,9 @@
                   "params": {
                     "version": "20.10.24",
                     "api": "1.41",
-                    "compose": "5.7.1"
+                    "compose": "5.8.1"
                   },
-                  "text": "Docker 20.10.24 answers, speaking API 1.41, with Compose 5.7.1",
+                  "text": "Docker 20.10.24 answers, speaking API 1.41, with Compose 5.8.1",
                   "hint": null
                 },
                 {
@@ -1508,9 +1508,9 @@
                   "params": {
                     "version": "20.10.24",
                     "api": "1.41",
-                    "compose": "5.7.1"
+                    "compose": "5.8.1"
                   },
-                  "text": "Docker 20.10.24 answers, speaking API 1.41, with Compose 5.7.1",
+                  "text": "Docker 20.10.24 answers, speaking API 1.41, with Compose 5.8.1",
                   "hint": null
                 },
                 {
@@ -1613,7 +1613,7 @@
         },
         "14 recipe": {
           "status": "pass",
-          "seconds": 40.7,
+          "seconds": 51.0,
           "reason": "",
           "passed": [
             "the central starts",
@@ -1636,14 +1636,14 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "noust recipe install whoami": "──────────────────────────────────────────────────────────────────────────────────────\n\n  Domain: whoami.nas.test\n  Recipe: whoami\n  Type: docker-compose\n  SSL: No\n\n  Source: /volume1/docker/noust/state/recipe-sources/whoami-nas-test\n[1/9] Fetching source code...\n[2/9] Discovering compose file...\n[3/9] Parsing compose services...\n[4/9] Configuring environment...\n[5/9] Building Docker images...\n[6/9] Skipping Nginx (no web server on this machine)...\n[7/9] Skipping SSL (no web server on this machine)...\n[8/9] Creating the service...\n[9/9] Starting and verifying...\n✓ Docker Compose application deployed: whoami.nas.test\n\n  Domain: whoami.nas.test\n  Path: /volume1/docker/noust/apps/whoami-nas-test\n  Compose File: docker-compose.yml\n  Services: 1\n  SSL: No\n\ni Next steps:\ni   Open http://e516b72cbc7d:18701. It shows the request it got: the headers a proxy adds, the client address and the host.\n",
-            "noust update with the registry unreachable": "ing the recorded source again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ Could not download the images ahead of the start: Error response from daemon: Get \"https://registry-1.docker.io/v2/\": dial tcp 127.0.0.1:443: connect: connection refused. Compose will try again when the stack starts.\n⚠ The update of whoami.nas.test did not pass its health check\n✗ The update of whoami.nas.test did not pass its health check; nothing was running before it, so nothing was put back\ni whoami-nas-test publishes no port, so there is nothing to ask over HTTP\n\nLast lines of the journal of whoami-nas-test:\nwhoami-1  | 2026/11/21 12:17:31 Starting up on port 80\nwhoami-1  | 2026/11/21 12:17:42 Starting up on port 80\n\nLast lines of the containers' output (docker compose logs --tail 40):\nwhoami-1  | 2026/11/21 12:17:31 Starting up on port 80\nwhoami-1  | 2026/11/21 12:17:42 Starting up on port 80\n",
-            "noust rollback": "whoami-nas-test_20261121_121743\ni   Created: just now\ni   Description: Pre-update automatic backup\n[1/2] Restoring from backup...\ni Creating a safety backup of the current state\ni Rolling back to: whoami-nas-test_20261121_121743\ni   Created: just now\ni whoami.nas.test is a Docker Compose app: ownership was kept as extracted, not handed to the service account, so its volumes and bind mounts keep the uids their containers expect\ni Rebuilding application...\n✗ Rollback failed: The docker-compose deployer cannot rebuild in place\n  Details: The files are restored but not rebuilt; nothing restarted.\n"
+            "noust recipe install whoami": "──────────────────────────────────────────────────────────────────────────────────────\n\n  Domain: whoami.nas.test\n  Recipe: whoami\n  Type: docker-compose\n  SSL: No\n\n  Source: /volume1/docker/noust/state/recipe-sources/whoami-nas-test\n[1/9] Fetching source code...\n[2/9] Discovering compose file...\n[3/9] Parsing compose services...\n[4/9] Configuring environment...\n[5/9] Building Docker images...\n[6/9] Skipping Nginx (no web server on this machine)...\n[7/9] Skipping SSL (no web server on this machine)...\n[8/9] Creating the service...\n[9/9] Starting and verifying...\n✓ Docker Compose application deployed: whoami.nas.test\n\n  Domain: whoami.nas.test\n  Path: /volume1/docker/noust/apps/whoami-nas-test\n  Compose File: docker-compose.yml\n  Services: 1\n  SSL: No\n\ni Next steps:\ni   Open http://3857d553ccb2:18701. It shows the request it got: the headers a proxy adds, the client address and the host.\n",
+            "noust update with the registry unreachable": "ing the recorded source again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ Could not download the images ahead of the start: Error response from daemon: Get \"https://registry-1.docker.io/v2/\": dial tcp 127.0.0.1:443: connect: connection refused. Compose will try again when the stack starts.\n⚠ The update of whoami.nas.test did not pass its health check\n✗ The update of whoami.nas.test did not pass its health check; nothing was running before it, so nothing was put back\ni whoami-nas-test publishes no port, so there is nothing to ask over HTTP\n\nLast lines of the journal of whoami-nas-test:\nwhoami-1  | 2026/12/22 09:01:11 Starting up on port 80\nwhoami-1  | 2026/12/22 09:01:24 Starting up on port 80\n\nLast lines of the containers' output (docker compose logs --tail 40):\nwhoami-1  | 2026/12/22 09:01:11 Starting up on port 80\nwhoami-1  | 2026/12/22 09:01:24 Starting up on port 80\n",
+            "noust rollback": "from daemon: Get \"https://registry-1.docker.io/v2/\": dial tcp 127.0.0.1:443: connect: connection refused. Compose will try again when the stack starts.\ni Restarting behind the health check\n✗ Rollback failed: whoami.nas.test did not pass its health check after the rollback\n  Details: whoami-nas-test publishes no port, so there is nothing to ask over HTTP\n\nLast lines of the journal of whoami-nas-test:\nwhoami-1  | 2026/12/22 09:01:33 Starting up on port 80\n\nWhat served before the rollback is in backup whoami-nas-test_20261222_090131: noust rollback whoami.nas.test whoami-nas-test_20261222_090131\n"
           }
         },
         "15 reach": {
           "status": "pass",
-          "seconds": 41.6,
+          "seconds": 59.6,
           "reason": "",
           "passed": [
             "the central starts",
@@ -1702,46 +1702,46 @@
             "own id by default": {
               "cgroupns": "private",
               "ids": {
-                "reach": "cdf8b9a097f43c207e45cdebcce95916819146594d3c8b4d8dd26c076c3f96bc",
+                "reach": "a52a1bdc842eca67bf77a781a2c890289ff7a1c44cdf059ea738f9405848436b",
                 "owners": [
-                  "cdf8b9a097f4",
-                  "cdf8b9a097f43c207e45cdebcce95916819146594d3c8b4d8dd26c076c3f96bc"
+                  "a52a1bdc842e",
+                  "a52a1bdc842eca67bf77a781a2c890289ff7a1c44cdf059ea738f9405848436b"
                 ]
               }
             },
-            "mountinfo lines of the container's own files by default": "1562 1552 8:64 /data/docker/volumes/noust-test-cierre-e20-lib/_data/containers/cdf8b9a097f43c207e45cdebcce95916819146594d3c8b4d8dd26c076c3f96bc/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n1563 1552 8:64 /data/docker/volumes/noust-test-cierre-e20-lib/_data/containers/cdf8b9a097f43c207e45cdebcce95916819146594d3c8b4d8dd26c076c3f96bc/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n1564 1552 8:64 /data/docker/volumes/noust-test-cierre-e20-lib/_data/containers/cdf8b9a097f43c207e45cdebcce95916819146594d3c8b4d8dd26c076c3f96bc/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
+            "mountinfo lines of the container's own files by default": "3716 3706 8:64 /data/docker/volumes/noust-test-c44-e20-lib/_data/containers/a52a1bdc842eca67bf77a781a2c890289ff7a1c44cdf059ea738f9405848436b/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n3717 3706 8:64 /data/docker/volumes/noust-test-c44-e20-lib/_data/containers/a52a1bdc842eca67bf77a781a2c890289ff7a1c44cdf059ea738f9405848436b/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n3718 3706 8:64 /data/docker/volumes/noust-test-c44-e20-lib/_data/containers/a52a1bdc842eca67bf77a781a2c890289ff7a1c44cdf059ea738f9405848436b/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
             "own id with a private cgroup namespace": {
               "cgroupns": "private",
               "ids": {
-                "reach": "a954514c1d293475872ff3af209810156a526f8011ccac126b667082b4420ee3",
+                "reach": "997a0e05e5192e275599bfa95363f1bc2645e8dfe2c7e41b10e5c8661f09c706",
                 "owners": [
-                  "a954514c1d29",
-                  "a954514c1d293475872ff3af209810156a526f8011ccac126b667082b4420ee3"
+                  "997a0e05e519",
+                  "997a0e05e5192e275599bfa95363f1bc2645e8dfe2c7e41b10e5c8661f09c706"
                 ]
               }
             },
-            "mountinfo lines of the container's own files with a private cgroup namespace": "1562 1552 8:64 /data/docker/volumes/noust-test-cierre-e20-lib/_data/containers/a954514c1d293475872ff3af209810156a526f8011ccac126b667082b4420ee3/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n1563 1552 8:64 /data/docker/volumes/noust-test-cierre-e20-lib/_data/containers/a954514c1d293475872ff3af209810156a526f8011ccac126b667082b4420ee3/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n1564 1552 8:64 /data/docker/volumes/noust-test-cierre-e20-lib/_data/containers/a954514c1d293475872ff3af209810156a526f8011ccac126b667082b4420ee3/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
+            "mountinfo lines of the container's own files with a private cgroup namespace": "3716 3706 8:64 /data/docker/volumes/noust-test-c44-e20-lib/_data/containers/997a0e05e5192e275599bfa95363f1bc2645e8dfe2c7e41b10e5c8661f09c706/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n3717 3706 8:64 /data/docker/volumes/noust-test-c44-e20-lib/_data/containers/997a0e05e5192e275599bfa95363f1bc2645e8dfe2c7e41b10e5c8661f09c706/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n3718 3706 8:64 /data/docker/volumes/noust-test-c44-e20-lib/_data/containers/997a0e05e5192e275599bfa95363f1bc2645e8dfe2c7e41b10e5c8661f09c706/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
             "own id with the host's cgroup namespace": {
               "cgroupns": "host",
               "ids": {
-                "reach": "89bd0ce4ddacc2551e42a8a08e2a02733b0c06647ea37c9270ced97dfba6ecb1",
+                "reach": "6f9f8c1aac45da5fdabe9f1f32b6b410bfc95fd399ef64e46f5c3fa589aaac61",
                 "owners": [
-                  "89bd0ce4ddac",
-                  "89bd0ce4ddacc2551e42a8a08e2a02733b0c06647ea37c9270ced97dfba6ecb1"
+                  "6f9f8c1aac45",
+                  "6f9f8c1aac45da5fdabe9f1f32b6b410bfc95fd399ef64e46f5c3fa589aaac61"
                 ]
               }
             },
-            "mountinfo lines of the container's own files with the host's cgroup namespace": "1562 1552 8:64 /data/docker/volumes/noust-test-cierre-e20-lib/_data/containers/89bd0ce4ddacc2551e42a8a08e2a02733b0c06647ea37c9270ced97dfba6ecb1/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n1563 1552 8:64 /data/docker/volumes/noust-test-cierre-e20-lib/_data/containers/89bd0ce4ddacc2551e42a8a08e2a02733b0c06647ea37c9270ced97dfba6ecb1/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n1564 1552 8:64 /data/docker/volumes/noust-test-cierre-e20-lib/_data/containers/89bd0ce4ddacc2551e42a8a08e2a02733b0c06647ea37c9270ced97dfba6ecb1/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
+            "mountinfo lines of the container's own files with the host's cgroup namespace": "3716 3706 8:64 /data/docker/volumes/noust-test-c44-e20-lib/_data/containers/6f9f8c1aac45da5fdabe9f1f32b6b410bfc95fd399ef64e46f5c3fa589aaac61/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n3717 3706 8:64 /data/docker/volumes/noust-test-c44-e20-lib/_data/containers/6f9f8c1aac45da5fdabe9f1f32b6b410bfc95fd399ef64e46f5c3fa589aaac61/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n3718 3706 8:64 /data/docker/volumes/noust-test-c44-e20-lib/_data/containers/6f9f8c1aac45da5fdabe9f1f32b6b410bfc95fd399ef64e46f5c3fa589aaac61/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
             "own id with a host name of its own": {
               "cgroupns": "private",
               "ids": {
-                "reach": "c498748d4876a933c2b290563f92d2fbaf575d54f5cf6c1eb525efa0557cfe0d",
+                "reach": "f41b90e371db75ecabc483cfca7f4f19e95035f0f4d4fcbc3d2db3e448f0048f",
                 "owners": [
-                  "c498748d4876a933c2b290563f92d2fbaf575d54f5cf6c1eb525efa0557cfe0d"
+                  "f41b90e371db75ecabc483cfca7f4f19e95035f0f4d4fcbc3d2db3e448f0048f"
                 ]
               }
             },
-            "mountinfo lines of the container's own files with a host name of its own": "1562 1552 8:64 /data/docker/volumes/noust-test-cierre-e20-lib/_data/containers/c498748d4876a933c2b290563f92d2fbaf575d54f5cf6c1eb525efa0557cfe0d/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n1563 1552 8:64 /data/docker/volumes/noust-test-cierre-e20-lib/_data/containers/c498748d4876a933c2b290563f92d2fbaf575d54f5cf6c1eb525efa0557cfe0d/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n1564 1552 8:64 /data/docker/volumes/noust-test-cierre-e20-lib/_data/containers/c498748d4876a933c2b290563f92d2fbaf575d54f5cf6c1eb525efa0557cfe0d/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
+            "mountinfo lines of the container's own files with a host name of its own": "3716 3706 8:64 /data/docker/volumes/noust-test-c44-e20-lib/_data/containers/f41b90e371db75ecabc483cfca7f4f19e95035f0f4d4fcbc3d2db3e448f0048f/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n3717 3706 8:64 /data/docker/volumes/noust-test-c44-e20-lib/_data/containers/f41b90e371db75ecabc483cfca7f4f19e95035f0f4d4fcbc3d2db3e448f0048f/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n3718 3706 8:64 /data/docker/volumes/noust-test-c44-e20-lib/_data/containers/f41b90e371db75ecabc483cfca7f4f19e95035f0f4d4fcbc3d2db3e448f0048f/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
             "noust create from a central on the host's network": "vering compose file...\n[3/9] Parsing compose services...\n[4/9] Configuring environment...\n[5/9] Building Docker images...\n[6/9] Skipping Nginx (no web server on this machine)...\n[7/9] Skipping SSL (no web server on this machine)...\n[8/9] Creating the service...\n[9/9] Starting and verifying...\n✓ Docker Compose application deployed: reachhost.nas.test\n\n  Domain: reachhost.nas.test\n  Path: /volume1/docker/noust-host/apps/reachhost-nas-test\n  Compose File: compose.noust.yaml\n  Services: 1\n  SSL: No\n",
             "a service on the host's network, from a central that is not": {
               "exit": 0,
@@ -1751,7 +1751,7 @@
         },
         "16 busy_port": {
           "status": "pass",
-          "seconds": 21.4,
+          "seconds": 28.3,
           "reason": "",
           "passed": [
             "the central starts",
@@ -1766,14 +1766,14 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "Docker's own words for a port held by a process of the machine": "docker: Error response from daemon: driver failed programming external connectivity on endpoint nervous_albattani (0e0a12e7f8d857da62d05abc667e4d6f51d8df680b493d4ba3c1ebc8c25685b8): Error starting userland proxy: listen tcp4 0.0.0.0:18301: bind: address already in use.",
-            "Docker's own words for a port held by another container": "docker: Error response from daemon: driver failed programming external connectivity on endpoint reverent_mirzakhani (12fb8e6400a1e143329772b63dc47e1873d32fa5f5300695e00092e9d66dd279): Bind for 0.0.0.0:18302 failed: port is already allocated.",
+            "Docker's own words for a port held by a process of the machine": "docker: Error response from daemon: driver failed programming external connectivity on endpoint frosty_ptolemy (80490f19bc6b4f767bcfb9c0240d9a0acde2f63b529487d6616fae45a91b96f7): Error starting userland proxy: listen tcp4 0.0.0.0:18301: bind: address already in use.",
+            "Docker's own words for a port held by another container": "docker: Error response from daemon: driver failed programming external connectivity on endpoint gallant_lewin (d0938b7218796fbeb5ffbb85564ec64eb56d7bb98bb6d1c461957b24bb375655): Bind for 0.0.0.0:18302 failed: port is already allocated.",
             "a port left to Noust": "/9] Skipping SSL (no web server on this machine)...\n[8/9] Creating the service...\n[9/9] Starting and verifying...\n✓ Docker Compose application deployed: free.nas.test\n\n  Domain: free.nas.test\n  Path: /volume1/docker/noust/apps/free-nas-test\n  Compose File: compose.noust.yaml\n  Services: 1\n  SSL: No\n"
           }
         },
         "18 how_it_runs": {
           "status": "pass",
-          "seconds": 17.6,
+          "seconds": 28.9,
           "reason": "",
           "passed": [
             "the central starts",
@@ -1793,7 +1793,7 @@
         },
         "17 volume_copy": {
           "status": "pass",
-          "seconds": 620.7,
+          "seconds": 615.2,
           "reason": "",
           "passed": [
             "the central starts",
@@ -1812,14 +1812,14 @@
           "skipped": [],
           "notes": {
             "noust backup volumes targets": "[\n  {\n    \"declared_by\": \"Compose volume\",\n    \"exists\": true,\n    \"key\": \"volume:copy_data\",\n    \"kind\": \"docker\",\n    \"path\": null,\n    \"slug\": \"vol-copy_data\",\n    \"source\": \"copy_data\"\n  }\n]\n",
-            "noust backup volumes schedule set": "live\",\n  \"created_at\": \"2026-11-21T12:19:15+00:00\",\n  \"destinations\": [],\n  \"domain\": \"copyapp\",\n  \"enabled\": true,\n  \"extra_paths\": [],\n  \"last_backup\": null,\n  \"last_error\": null,\n  \"last_run_at\": null,\n  \"last_status\": null,\n  \"last_success_at\": null,\n  \"remote_only\": false,\n  \"retention_count\": 5,\n  \"retention_days\": 30,\n  \"retention_gb\": null,\n  \"schedule\": \"*-*-* *:*:00\",\n  \"targets\": [],\n  \"timer\": {\n    \"installed\": true,\n    \"last_run\": null,\n    \"max_runtime_seconds\": null,\n    \"next_run\": \"2026-11-21 12:20:00\",\n    \"timezone\": null\n  },\n  \"updated_at\": \"2026-11-21T12:19:15+00:00\"\n}\n",
+            "noust backup volumes schedule set": "live\",\n  \"created_at\": \"2026-12-22T09:03:41+00:00\",\n  \"destinations\": [],\n  \"domain\": \"copyapp\",\n  \"enabled\": true,\n  \"extra_paths\": [],\n  \"last_backup\": null,\n  \"last_error\": null,\n  \"last_run_at\": null,\n  \"last_status\": null,\n  \"last_success_at\": null,\n  \"remote_only\": false,\n  \"retention_count\": 5,\n  \"retention_days\": 30,\n  \"retention_gb\": null,\n  \"schedule\": \"*-*-* *:*:00\",\n  \"targets\": [],\n  \"timer\": {\n    \"installed\": true,\n    \"last_run\": null,\n    \"max_runtime_seconds\": null,\n    \"next_run\": \"2026-12-22 09:04:00\",\n    \"timezone\": null\n  },\n  \"updated_at\": \"2026-12-22T09:03:41+00:00\"\n}\n",
             "noust central schedule status": [
               {
                 "key": "volume_backup:copyapp",
                 "kind": "volume_backup",
                 "subject": "copyapp",
                 "calendar": "*-*-* *:*:00",
-                "next_run": "2026-11-21 12:20:00",
+                "next_run": "2026-12-22 09:04:00",
                 "last_run": null,
                 "last_status": null,
                 "last_detail": "",
@@ -1827,15 +1827,15 @@
                 "problem": null
               }
             ],
-            "noust backup volumes list": "\": \"docker\",\n    \"last_verified_at\": \"2026-11-21T12:20:11+00:00\",\n    \"mac\": \"f36e98b48c23e8d59cb9a23f202e311924c4a639a739200a1a2ff5b7d0a40bbe\",\n    \"mac_key_id\": \"83e6185fefd17e01\",\n    \"origin\": \"949ad58aa7181427\",\n    \"owner\": null,\n    \"remote_copies\": [],\n    \"size_bytes\": 136,\n    \"skipped\": [],\n    \"slug\": \"vol-copy_data\",\n    \"source\": \"copy_data\",\n    \"sqlite_files\": [],\n    \"tags\": [\n      \"scheduled\",\n      \"auto\"\n    ],\n    \"target\": \"volume:copy_data\",\n    \"verified_ok\": true\n  }\n]\n",
+            "noust backup volumes list": "\": \"docker\",\n    \"last_verified_at\": \"2026-12-22T09:04:28+00:00\",\n    \"mac\": \"e90d6bb54af26a2c9c3c8b93b1c96f05ceb6544110bdb819b7114c65db6d6ad5\",\n    \"mac_key_id\": \"6fe172f6e91baded\",\n    \"origin\": \"2ba68f851cfd7118\",\n    \"owner\": null,\n    \"remote_copies\": [],\n    \"size_bytes\": 137,\n    \"skipped\": [],\n    \"slug\": \"vol-copy_data\",\n    \"source\": \"copy_data\",\n    \"sqlite_files\": [],\n    \"tags\": [\n      \"scheduled\",\n      \"auto\"\n    ],\n    \"target\": \"volume:copy_data\",\n    \"verified_ok\": true\n  }\n]\n",
             "what the central says after it was off": [
-              "i The volume backup schedule of copyapp missed 2 runs while the central was not running, the last at 2026-11-21 12:23: it runs now, once"
+              "i The volume backup schedule of copyapp missed 2 runs while the central was not running, the last at 2026-12-22 09:07: it runs now, once"
             ]
           }
         },
         "01 doctor [no Compose]": {
           "status": "pass",
-          "seconds": 1.0,
+          "seconds": 2.8,
           "reason": "",
           "passed": [
             "Docker is found and answers",
@@ -1859,19 +1859,19 @@
           }
         }
       },
-      "seconds": 1227
+      "seconds": 1380
     },
     "e29": {
-      "server": "29.10.0",
+      "server": "29.10.2",
       "api": "1.57",
       "min_api": "1.40",
-      "compose": "5.7.1",
+      "compose": "5.8.1",
       "machine": "a UGREEN of today (the current engine)",
       "data_root": "/var/lib/docker",
       "scenarios": {
         "01 doctor": {
           "status": "pass",
-          "seconds": 1.1,
+          "seconds": 1.2,
           "reason": "",
           "passed": [
             "Docker is found and answers",
@@ -1904,18 +1904,18 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "docker version (json)": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.0\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"fdd4b8e\",\"GoVersion\":\"go1.27.4\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Mon Nov 16 11:03:09 2026\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.0\",\"ApiVersion\":\"1.57\",\"MinAPIVersion\":\"1.40\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"29.10.0\",\"Details\":{\"ApiVersion\":\"1.57\",\"Arch\":\"amd64\",\"BuildTime\":\"Mon Nov 16 11:01:17 2026\",\"Experimental\":\"false\",\"GitCommit\":\"06db173\",\"GoVersion\":\"go1.27.4\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.40\",\"Module\":\"github.com/moby/moby/v2\",\"ModuleVersion\":\"v2.0.0-beta.30+06db1734267b\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v2.4.2\"},{\"Name\":\"runc\",\"Version\":\"1.5.3\",\"Details\":{\"GitCommit\":\"v1.5.3-0-g46365c6\"}},{\"Name\":\"docker-init\",\"Version\":\"0.19.0\",\"Details\":{\"GitCommit\":\"de40ad0\"}}],\"GitCommit\":\"06db173\",\"GoVersion\":\"go1.27.4\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"BuildTime\":\"2026-11-16T11:01:17.000000000+00:00\"}}\n",
-            "docker compose version": "Docker Compose version v5.7.1",
+            "docker version (json)": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"57d3ebd\",\"GoVersion\":\"go1.27.5\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:28:22 2026\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.57\",\"MinAPIVersion\":\"1.40\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"29.10.2\",\"Details\":{\"ApiVersion\":\"1.57\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:26:46 2026\",\"Experimental\":\"false\",\"GitCommit\":\"d47b472\",\"GoVersion\":\"go1.27.5\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.40\",\"Module\":\"github.com/moby/moby/v2\",\"ModuleVersion\":\"v2.0.0-beta.31+d47b47223495\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v2.4.2\"},{\"Name\":\"runc\",\"Version\":\"1.5.3\",\"Details\":{\"GitCommit\":\"v1.5.3-0-g46365c6\"}},{\"Name\":\"docker-init\",\"Version\":\"0.19.0\",\"Details\":{\"GitCommit\":\"de40ad0\"}}],\"GitCommit\":\"d47b472\",\"GoVersion\":\"go1.27.5\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"BuildTime\":\"2026-12-10T20:26:46.000000000+00:00\"}}\n",
+            "docker compose version": "Docker Compose version v5.8.1",
             "image store": "containerd / overlayfs",
             "the doctor": [
-              "Docker 29.10.0, speaking API 1.57",
-              "Docker Compose 5.7.1",
+              "Docker 29.10.2, speaking API 1.57",
+              "Docker Compose 5.8.1",
               "Images are kept in the containerd image store (overlayfs)",
               "Noust reaches Docker through /var/run/docker.sock, which belongs to root:docker (0660)"
             ],
             "docker version with no daemon": {
               "exit": 1,
-              "stdout": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.0\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"fdd4b8e\",\"GoVersion\":\"go1.27.4\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Mon Nov 16 11:03:09 2026\",\"Context\":\"default\"},\"Server\":null}\n",
+              "stdout": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"57d3ebd\",\"GoVersion\":\"go1.27.5\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:28:22 2026\",\"Context\":\"default\"},\"Server\":null}\n",
               "stderr": "failed to connect to the docker API at unix:///nonexistent/docker.sock; check if the path is correct and if the daemon is running: dial unix /nonexistent/docker.sock: connect: no such file or directory\n"
             },
             "the unreachable sentence": [
@@ -1925,7 +1925,7 @@
         },
         "01 doctor [Compose v2.40.3]": {
           "status": "pass",
-          "seconds": 1.0,
+          "seconds": 1.2,
           "reason": "",
           "passed": [
             "Docker is found and answers",
@@ -1958,18 +1958,18 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "docker version (json)": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.0\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"fdd4b8e\",\"GoVersion\":\"go1.27.4\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Mon Nov 16 11:03:09 2026\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.0\",\"ApiVersion\":\"1.57\",\"MinAPIVersion\":\"1.40\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"29.10.0\",\"Details\":{\"ApiVersion\":\"1.57\",\"Arch\":\"amd64\",\"BuildTime\":\"Mon Nov 16 11:01:17 2026\",\"Experimental\":\"false\",\"GitCommit\":\"06db173\",\"GoVersion\":\"go1.27.4\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.40\",\"Module\":\"github.com/moby/moby/v2\",\"ModuleVersion\":\"v2.0.0-beta.30+06db1734267b\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v2.4.2\"},{\"Name\":\"runc\",\"Version\":\"1.5.3\",\"Details\":{\"GitCommit\":\"v1.5.3-0-g46365c6\"}},{\"Name\":\"docker-init\",\"Version\":\"0.19.0\",\"Details\":{\"GitCommit\":\"de40ad0\"}}],\"GitCommit\":\"06db173\",\"GoVersion\":\"go1.27.4\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"BuildTime\":\"2026-11-16T11:01:17.000000000+00:00\"}}\n",
+            "docker version (json)": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"57d3ebd\",\"GoVersion\":\"go1.27.5\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:28:22 2026\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.57\",\"MinAPIVersion\":\"1.40\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"29.10.2\",\"Details\":{\"ApiVersion\":\"1.57\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:26:46 2026\",\"Experimental\":\"false\",\"GitCommit\":\"d47b472\",\"GoVersion\":\"go1.27.5\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.40\",\"Module\":\"github.com/moby/moby/v2\",\"ModuleVersion\":\"v2.0.0-beta.31+d47b47223495\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v2.4.2\"},{\"Name\":\"runc\",\"Version\":\"1.5.3\",\"Details\":{\"GitCommit\":\"v1.5.3-0-g46365c6\"}},{\"Name\":\"docker-init\",\"Version\":\"0.19.0\",\"Details\":{\"GitCommit\":\"de40ad0\"}}],\"GitCommit\":\"d47b472\",\"GoVersion\":\"go1.27.5\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"BuildTime\":\"2026-12-10T20:26:46.000000000+00:00\"}}\n",
             "docker compose version": "Docker Compose version v2.40.3",
             "image store": "containerd / overlayfs",
             "the doctor": [
-              "Docker 29.10.0, speaking API 1.57",
+              "Docker 29.10.2, speaking API 1.57",
               "Docker Compose 2.40.3",
               "Images are kept in the containerd image store (overlayfs)",
               "Noust reaches Docker through /var/run/docker.sock, which belongs to root:docker (0660)"
             ],
             "docker version with no daemon": {
               "exit": 1,
-              "stdout": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.0\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"fdd4b8e\",\"GoVersion\":\"go1.27.4\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Mon Nov 16 11:03:09 2026\",\"Context\":\"default\"},\"Server\":null}\n",
+              "stdout": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"57d3ebd\",\"GoVersion\":\"go1.27.5\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:28:22 2026\",\"Context\":\"default\"},\"Server\":null}\n",
               "stderr": "failed to connect to the docker API at unix:///nonexistent/docker.sock; check if the path is correct and if the daemon is running: dial unix /nonexistent/docker.sock: connect: no such file or directory\n"
             },
             "the unreachable sentence": [
@@ -1979,7 +1979,7 @@
         },
         "02 reading": {
           "status": "pass",
-          "seconds": 5.7,
+          "seconds": 9.8,
           "reason": "",
           "passed": [
             "the containers of the stack are listed with their service",
@@ -2016,19 +2016,19 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "a line of docker ps": "{\"id\":\"147c1912ae2aae300bb4be5e91447dcae453b92496a878bdbaeeafef252483a7\",\"name\":\"w3rd-reading-oneoff\",\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"state\":\"running\",\"status\":\"Up Less than a second\",\"created\":\"2026-11-21 12:52:17 +0000 UTC\",\"ports\":\"\",\"mounts\":\"\",\"networks\":\"plain_inner,plain_default\",\"project\":\"plain\",\"service\":\"worker\",\"working_dir\":\"/srv/w3rd/reading/plain\",\"config_files\":\"/srv/w3rd/reading/plain/compose.yaml\",\"oneoff\":\"True\",\"instance\":\"\",\"helper\":\"\"}",
+            "a line of docker ps": "{\"id\":\"1f5eba8f4dd834e3ee152ae6c8161b2e943dbb7c03d995545d3aa427d2b77814\",\"name\":\"w3rd-reading-oneoff\",\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"state\":\"running\",\"status\":\"Up Less than a second\",\"created\":\"2026-12-22 09:39:51 +0000 UTC\",\"ports\":\"\",\"mounts\":\"\",\"networks\":\"plain_default,plain_inner\",\"project\":\"plain\",\"service\":\"worker\",\"working_dir\":\"/srv/w3rd/reading/plain\",\"config_files\":\"/srv/w3rd/reading/plain/compose.yaml\",\"oneoff\":\"True\",\"instance\":\"\",\"helper\":\"\"}",
             "the mounts column of a container that binds a folder": [
               "/srv/w3rd/reading/plain/conf",
               "plain_data"
             ],
-            "a line of docker image ls": "{\"Containers\":\"0\",\"CreatedAt\":\"2026-11-21 12:08:29 +0000 UTC\",\"CreatedSince\":\"43 minutes ago\",\"Digest\":\"\\u003cnone\\u003e\",\"ID\":\"sha256:1217cb17a2ea6cf1a3e32c797e8de342a87593c67c157759b11e549737ac2b21\",\"Repository\":\"noust-test-cierre-central\",\"SharedSize\":\"N/A\",\"Size\":\"804MB\",\"Tag\":\"latest\",\"UniqueSize\":\"N/A\"}",
-            "docker system df (json)": "{\"Active\":\"2\",\"Reclaimable\":\"804.3MB (94%)\",\"Size\":\"848.5MB\",\"TotalCount\":\"3\",\"Type\":\"Images\"}\n{\"Active\":\"5\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"53.25kB\",\"TotalCount\":\"5\",\"Type\":\"Containers\"}\n{\"Active\":\"2\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"17.35MB\",\"TotalCount\":\"2\",\"Type\":\"Local Volumes\"}\n{\"Active\":\"0\",\"Reclaimable\":\"288kB\",\"Size\":\"7.045MB\",\"TotalCount\":\"27\",\"Type\":\"Build Cache\"}\n",
-            "docker system df -v (json)": "{\"Images\":[{\"Containers\":\"0\",\"CreatedAt\":\"2026-11-21 12:08:29 +0000 UTC\",\"CreatedSince\":\"43 minutes ago\",\"Digest\":\"\",\"ID\":\"sha256:1217cb17a2ea6cf1a3e32c797e8de342a87593c67c157759b11e549737ac2b21\",\"Repository\":\"noust-test-cierre-central\",\"SharedSize\":\"0B\",\"Size\":\"804MB\",\"Tag\":\"latest\",\"UniqueSize\":\"804.3MB\"},{\"Containers\":\"1\",\"CreatedAt\":\"2023-10-02 18:42:41 +0000 UTC\",\"CreatedSince\":\"3 years ago\",\"Digest\":\"\",\"ID\":\"sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373\",\"Repository\":\"registry\",\"SharedSize\":\"0B\",\"Size\":\"37.4MB\",\"Tag\":\"2\",\"UniqueSize\":\"37.41MB\"},{\"Containers\":\"4\",\"CreatedAt\":\"2023-05-18 22:34:17 +0000 UTC\",\"CreatedSince\":\"3 years ago\",\"Digest\":\"\",\"ID\":\"sha256:7"
+            "a line of docker image ls": "{\"Containers\":\"0\",\"CreatedAt\":\"2026-12-22 08:50:04 +0000 UTC\",\"CreatedSince\":\"49 minutes ago\",\"Digest\":\"\\u003cnone\\u003e\",\"ID\":\"sha256:e213f604d52a6ebcfa0ac6b9d479b03ab7b9d7b54f48226db838afdc1c8b6d6a\",\"Repository\":\"noust-test-c44-central\",\"SharedSize\":\"N/A\",\"Size\":\"822MB\",\"Tag\":\"latest\",\"UniqueSize\":\"N/A\"}",
+            "docker system df (json)": "{\"Active\":\"2\",\"Reclaimable\":\"821.9MB (94%)\",\"Size\":\"866.1MB\",\"TotalCount\":\"3\",\"Type\":\"Images\"}\n{\"Active\":\"5\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"53.25kB\",\"TotalCount\":\"5\",\"Type\":\"Containers\"}\n{\"Active\":\"2\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"17.35MB\",\"TotalCount\":\"2\",\"Type\":\"Local Volumes\"}\n{\"Active\":\"0\",\"Reclaimable\":\"288kB\",\"Size\":\"7.045MB\",\"TotalCount\":\"27\",\"Type\":\"Build Cache\"}\n",
+            "docker system df -v (json)": "{\"Images\":[{\"Containers\":\"0\",\"CreatedAt\":\"2026-12-22 08:50:04 +0000 UTC\",\"CreatedSince\":\"49 minutes ago\",\"Digest\":\"\",\"ID\":\"sha256:e213f604d52a6ebcfa0ac6b9d479b03ab7b9d7b54f48226db838afdc1c8b6d6a\",\"Repository\":\"noust-test-c44-central\",\"SharedSize\":\"0B\",\"Size\":\"822MB\",\"Tag\":\"latest\",\"UniqueSize\":\"821.9MB\"},{\"Containers\":\"1\",\"CreatedAt\":\"2023-10-02 18:42:41 +0000 UTC\",\"CreatedSince\":\"3 years ago\",\"Digest\":\"\",\"ID\":\"sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373\",\"Repository\":\"registry\",\"SharedSize\":\"0B\",\"Size\":\"37.4MB\",\"Tag\":\"2\",\"UniqueSize\":\"37.42MB\"},{\"Containers\":\"4\",\"CreatedAt\":\"2023-05-18 22:34:17 +0000 UTC\",\"CreatedSince\":\"3 years ago\",\"Digest\":\"\",\"ID\":\"sha256:73aa"
           }
         },
         "03 owners": {
           "status": "pass",
-          "seconds": 9.7,
+          "seconds": 11.7,
           "reason": "",
           "passed": [
             "the container of a container application is that application's",
@@ -2055,7 +2055,7 @@
         },
         "04 container_inside": {
           "status": "pass",
-          "seconds": 30.2,
+          "seconds": 30.9,
           "reason": "",
           "passed": [
             "a container that failed is an error with its exit code",
@@ -2099,16 +2099,16 @@
               "start": 4
             },
             "the first events of a policy restart, as Noust asks for them": [
-              "{\"Type\":\"container\",\"Action\":\"start\",\"Actor\":{\"ID\":\"e670cb1691e4ef85c6f987cdf0eaee8113e7cc0baf2bcae8e288893ef7590320\",\"Attributes\":{\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1795265553,\"timeNano\":1795265553977940279}",
-              "{\"Type\":\"container\",\"Action\":\"die\",\"Actor\":{\"ID\":\"e670cb1691e4ef85c6f987cdf0eaee8113e7cc0baf2bcae8e288893ef7590320\",\"Attributes\":{\"execDuration\":\"0\",\"exitCode\":\"1\",\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"restarting\":\"true\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1795265554,\"timeNano\":1795265554261156800}",
-              "{\"Type\":\"container\",\"Action\":\"start\",\"Actor\":{\"ID\":\"e670cb1691e4ef85c6f987cdf0eaee8113e7cc0baf2bcae8e288893ef7590320\",\"Attributes\":{\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1795265554,\"timeNano\":1795265554478587189}"
+              "{\"Type\":\"container\",\"Action\":\"start\",\"Actor\":{\"ID\":\"fc7f446598c1d5ccf1a918a0035efa0361c787e9f63ebdc6393942d1c572b988\",\"Attributes\":{\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1797932412,\"timeNano\":1797932412547699561}",
+              "{\"Type\":\"container\",\"Action\":\"die\",\"Actor\":{\"ID\":\"fc7f446598c1d5ccf1a918a0035efa0361c787e9f63ebdc6393942d1c572b988\",\"Attributes\":{\"execDuration\":\"0\",\"exitCode\":\"1\",\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"restarting\":\"true\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1797932412,\"timeNano\":1797932412783645616}",
+              "{\"Type\":\"container\",\"Action\":\"start\",\"Actor\":{\"ID\":\"fc7f446598c1d5ccf1a918a0035efa0361c787e9f63ebdc6393942d1c572b988\",\"Attributes\":{\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1797932413,\"timeNano\":1797932413044891704}"
             ],
-            "docker stats of a container": "{\"BlockIO\":\"0B / 0B\",\"CPUPerc\":\"0.01%\",\"Container\":\"w3rd-ci-run\",\"ID\":\"179785dee76e\",\"MemPerc\":\"0.70%\",\"MemUsage\":\"456KiB / 64MiB\",\"Name\":\"w3rd-ci-run\",\"NetIO\":\"1.37kB / 126B\",\"PIDs\":\"1\"}"
+            "docker stats of a container": "{\"BlockIO\":\"77.8kB / 0B\",\"CPUPerc\":\"0.01%\",\"Container\":\"w3rd-ci-run\",\"ID\":\"0f85c6f87150\",\"MemPerc\":\"0.81%\",\"MemUsage\":\"532KiB / 64MiB\",\"Name\":\"w3rd-ci-run\",\"NetIO\":\"1.37kB / 126B\",\"PIDs\":\"1\"}"
           }
         },
         "05 cleanup": {
           "status": "pass",
-          "seconds": 76.1,
+          "seconds": 81.5,
           "reason": "",
           "passed": [
             "a stopped container nobody of Noust made is offered",
@@ -2163,7 +2163,7 @@
               ],
               [
                 "image",
-                "noust-test-cierre-central:latest"
+                "noust-test-c44-central:latest"
               ],
               [
                 "image",
@@ -2179,7 +2179,7 @@
               ],
               [
                 "volume",
-                "8731894b1c962f8ecf92c6294dd861809f9984980afd6b064a1594fb74ad6817"
+                "df659d52813f22bf4ad127c9d55b5f37dc2e65ba9fc84bdd7f581200d04d0452"
               ],
               [
                 "volume",
@@ -2191,7 +2191,7 @@
         },
         "06 privileges": {
           "status": "pass",
-          "seconds": 19.4,
+          "seconds": 20.3,
           "reason": "",
           "passed": [
             "a stack that asks for nothing: let through",
@@ -2249,7 +2249,7 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "Compose": "5.7.1",
+            "Compose": "5.8.1",
             "privileged: refused as written": [
               "service web is privileged: it has every capability and every device of this server"
             ],
@@ -2306,7 +2306,7 @@
             ],
             "remoteoci: refused as written": [
               "the compose file includes oci://127.0.0.1:1/part:1, which Compose would download from the network: nothing on this server checks where that goes",
-              "the compose file includes or extends another file and Docker Compose could not resolve the stack (exit code 1: time=\"2026-11-21T12:54:20Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.), so what it brings in cannot be judged"
+              "the compose file includes or extends another file and Docker Compose could not resolve the stack (exit code 1: time=\"2026-12-22T09:42:03Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.), so what it brings in cannot be judged"
             ],
             "provider: refused as written": [
               "service tool runs the program noust-w6a-provider-canary of this server when the stack starts, outside any container"
@@ -2381,7 +2381,7 @@
             },
             "remoteoci, resolved by this Compose (does it go to the network when it reads the file?)": {
               "exit": 1,
-              "stderr": "time=\"2026-11-21T12:54:22Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.0.1:1\" method=HEAD spanID=fa1f1d6c199293ab traceID=c25f5647110c66d81ed99bea3c13f085 url=\"https://127"
+              "stderr": "time=\"2026-12-22T09:42:06Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.0.1:1\" method=HEAD spanID=c40094bc8318bfc5 traceID=e788e14d7e0e46b5c2245a59800d5002 url=\"https://127"
             },
             "a provider, started by this Compose": {
               "exit": 0,
@@ -2403,7 +2403,7 @@
         },
         "06 privileges [Compose v2.40.3]": {
           "status": "pass",
-          "seconds": 19.8,
+          "seconds": 29.8,
           "reason": "",
           "passed": [
             "a stack that asks for nothing: let through",
@@ -2518,7 +2518,7 @@
             ],
             "remoteoci: refused as written": [
               "the compose file includes oci://127.0.0.1:1/part:1, which Compose would download from the network: nothing on this server checks where that goes",
-              "the compose file includes or extends another file and Docker Compose could not resolve the stack (exit code 1: time=\"2026-11-21T12:54:39Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.), so what it brings in cannot be judged"
+              "the compose file includes or extends another file and Docker Compose could not resolve the stack (exit code 1: time=\"2026-12-22T09:42:26Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.), so what it brings in cannot be judged"
             ],
             "provider: refused as written": [
               "service tool runs the program noust-w6a-provider-canary of this server when the stack starts, outside any container"
@@ -2593,7 +2593,7 @@
             },
             "remoteoci, resolved by this Compose (does it go to the network when it reads the file?)": {
               "exit": 1,
-              "stderr": "time=\"2026-11-21T12:54:42Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.0.1:1\" spanID=b8038b472ed4f666 traceID=463605ac52b5de1468932f8ad160ae05\nfailed to pull OCI resource "
+              "stderr": "time=\"2026-12-22T09:42:30Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.0.1:1\" spanID=da217a0f7953fbdd traceID=bb4033b6e5531054d9f281994b7222ab\nfailed to pull OCI resource "
             },
             "a provider, started by this Compose": {
               "exit": 0,
@@ -2615,7 +2615,7 @@
         },
         "07 versions": {
           "status": "pass",
-          "seconds": 3.8,
+          "seconds": 6.5,
           "reason": "",
           "passed": [
             "a reference to the local registry is read",
@@ -2638,15 +2638,15 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "docker buildx version": "github.com/docker/buildx v0.39.0 360040a78d6113dc84e5d4dcdf0f438e1be7a41f",
-            "imagetools inspect, one platform": "Name:      localhost:5000/w3rd/small:1\nMediaType: application/vnd.oci.image.index.v1+json\nDigest:    sha256:32f6a5b697a6439b242d1bf3010887b223da6764f1cdb02f1596ada18f2598e6\n           \nManifests: \n  Name:        localhost:5000/w3rd/small:1@sha256:e1d99d86bde52c132b0833bc8b5e9af49ae06807a748de8afba1536ef4fbd11a\n  MediaType:   application/vnd.oci.image.manifest.v1+json\n  Platform:    linux/amd64\n               \n  Name:        localhost:5000/w3rd/small:1@sha256:c797271f228d3d5276c6d19ca65ba65dc85ab988267f6aaaae6f7f536ab78b3a\n  MediaType:   application/vnd.oci.image.manifest.v1+json\n  Platform:    unknown/unknown\n  Annotations: \n    vnd.docker.reference.digest: sha256:e1d99d86bde52c132b0833bc8b5",
-            "imagetools inspect --format '{{json .Image}}', one platform": "{\n  \"created\": \"2026-11-21T12:51:55.920412284Z\",\n  \"architecture\": \"amd64\",\n  \"os\": \"linux\",\n  \"config\": {\n    \"Env\": [\n      \"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n      \"SMALL_VERSION=1.0.0\"\n    ],\n    \"Cmd\": [\n      \"sh\",\n      \"-c\",\n      \"echo small $SMALL_VERSION; exec sleep 3600\"\n    ],\n    \"Labels\": {\n      \"noust.test\": \"1\",\n      \"org.opencontainers.image.ve",
+            "docker buildx version": "github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25",
+            "imagetools inspect, one platform": "Name:      localhost:5000/w3rd/small:1\nMediaType: application/vnd.oci.image.index.v1+json\nDigest:    sha256:b537d6170b8046d27a6751d8a623151e3677561d45bfc97470b73c7f000af213\n           \nManifests: \n  Name:        localhost:5000/w3rd/small:1@sha256:dd7d405583d10c3fca68c39b48abf21e6ba7819c231ac1ec648709de498c2f90\n  MediaType:   application/vnd.oci.image.manifest.v1+json\n  Platform:    linux/amd64\n               \n  Name:        localhost:5000/w3rd/small:1@sha256:c5a8398610ecfe24e4f6da45b224be01ee1de148ef59bc77f9b14bb1ee8fc696\n  MediaType:   application/vnd.oci.image.manifest.v1+json\n  Platform:    unknown/unknown\n  Annotations: \n    vnd.docker.reference.digest: sha256:dd7d405583d10c3fca68c39b48a",
+            "imagetools inspect --format '{{json .Image}}', one platform": "{\n  \"created\": \"2026-12-22T09:39:13.697838494Z\",\n  \"architecture\": \"amd64\",\n  \"os\": \"linux\",\n  \"config\": {\n    \"Env\": [\n      \"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n      \"SMALL_VERSION=1.0.0\"\n    ],\n    \"Cmd\": [\n      \"sh\",\n      \"-c\",\n      \"echo small $SMALL_VERSION; exec sleep 3600\"\n    ],\n    \"Labels\": {\n      \"noust.test\": \"1\",\n      \"org.opencontainers.image.ve",
             "imagetools inspect, several platforms": "Name:      localhost:5000/w3rd/small:multi\nMediaType: application/vnd.oci.image.index.v1+json\nDigest:    sha256:10b8bde9d6f8f815ee07a096ff0654a0147187d54c4006e57f3302e2967fa812\n           \nManifests: \n  Name:      localhost:5000/w3rd/small:multi@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f\n  MediaType: application/vnd.oci.image.manifest.v1+json\n  Platform:  linux/amd64\n             \n  Name:      localhost:5000/w3rd/small:multi@sha256:bd44eb136a95dcc8dc58995e43abc40a413f2e8e3d4a2aae6bccbe94686acb05\n  MediaType: application/vnd.oci.image.manifest.v1+json\n  Platform:  linux/arm64\n",
             "imagetools inspect --format '{{json .Image}}', several platforms": "{\n  \"linux/amd64\": {\n    \"created\": \"2023-05-18T22:34:17Z\",\n    \"architecture\": \"amd64\",\n    \"os\": \"linux\",\n    \"config\": {\n      \"Env\": [\n        \"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\n      ],\n      \"Cmd\": [\n        \"sh\"\n      ]\n    },\n    \"rootfs\": {\n      \"type\": \"layers\",\n      \"diff_ids\": [\n        \"sha256:97e4ece8f8a4d01b66df2c55c1f1e8a2860597b54dffbbc0df2f9942062cb34d\"\n      ]\n    },\n    \"history\": [\n      {\n        \"created\": \"2023-05-18T22:34:17Z\",\n        ",
             "a registry that does not answer": "ERROR: failed to do request: Head \"http://localhost:5999/v2/w3rd/small/manifests/1\": dial tcp [::1]:5999: connect: connection refused",
             "without buildx": "This Docker cannot ask a registry without downloading the image (it has no buildx). Look with --pull to download what moved and compare.",
             "the look": {
-              "checked_at": "2026-11-21T12:55:15.979646+00:00",
+              "checked_at": "2026-12-22T09:43:15.133716+00:00",
               "records": [
                 {
                   "reference": "localhost:5000/w3rd/small:1",
@@ -2655,7 +2655,7 @@
                   "floating": false,
                   "current_version": "1.0.0",
                   "latest_version": "1.0.0",
-                  "latest_created": "2026-11-21T12:51:55.920412284Z",
+                  "latest_created": "2026-12-22T09:39:13.697838494Z",
                   "method": "imagetools",
                   "detail": ""
                 },
@@ -2666,7 +2666,7 @@
                   "floating": true,
                   "current_version": "1.0.0",
                   "latest_version": "1.0.1",
-                  "latest_created": "2026-11-21T12:51:56.799019587Z",
+                  "latest_created": "2026-12-22T09:39:16.689029749Z",
                   "method": "imagetools",
                   "detail": ""
                 }
@@ -2678,12 +2678,12 @@
                 }
               ]
             },
-            "what docker ps says the image of that container is, after its tag moved here": "32f6a5b697a6"
+            "what docker ps says the image of that container is, after its tag moved here": "b537d6170b80"
           }
         },
         "08 update_gate": {
           "status": "pass",
-          "seconds": 94.0,
+          "seconds": 114.1,
           "reason": "",
           "passed": [
             "the central starts",
@@ -2711,18 +2711,18 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "the image's buildx asking the local registry": "d64\n               \n  Name:        localhost:5000/w3rd/web:live@sha256:9adef1a0cd6e1a6478d86371b452cf89d771aee9e49c54487c464ee21ff0b676\n  MediaType:   application/vnd.oci.image.manifest.v1+json\n  Platform:    unknown/unknown\n  Annotations: \n    vnd.docker.reference.digest: sha256:67193a62aae9bc3806a05e1198b4ae8c8af6ca044516c42dd39babe9fdd77ad4\n    vnd.docker.reference.type:   attestation-manifest\n",
+            "the image's buildx asking the local registry": "d64\n               \n  Name:        localhost:5000/w3rd/web:live@sha256:4bb51dd6794f6c82bd5e5bb0369e9890be82fb2d55ce3a1eb344fe097dade487\n  MediaType:   application/vnd.oci.image.manifest.v1+json\n  Platform:    unknown/unknown\n  Annotations: \n    vnd.docker.reference.digest: sha256:c7ae0e0a569fd74e2280454bbcf72320f9db590d4220cb0b22edcb5ea28a55ba\n    vnd.docker.reference.type:   attestation-manifest\n",
             "noust docker images check --pull": "  localhost:5000/w3rd/web:live: new version (major)\n  registry:2: built here, no registry to ask\n✓ 1 of 1 images have a new version.\n",
-            "noust docker images plan, of the image the application runs": "  Image: noust-gate-nas-test:20261121-125528-nogit\n  Registry: a new version (major)\n  Version: 1 -> 2\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n",
-            "noust docker images update": "  Image: noust-gate-nas-test:20261121-125528-nogit\n  Registry: a new version (major)\n  Version: 1 -> 2\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n[5/5] Restarting...\n✓ gate.nas.test runs the new version.\n",
-            "an update whose container does not answer": "  Image: noust-gate-nas-test:20261121-125537-nogit\n  Registry: a new version (major)\n  Version: 2 -> 3\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ The update of gate.nas.test did not pass its health check\n✗ The update of gate.nas.test did not pass its health check; the containers that were serving are running again\ni The application did not answer the health check. Asked at http://10.214.0.2:8080/.\n\nHealth check attempts 1-15 failed: <urlopen error [Errno 111] Connection refused>\n\nLast lines of the containers' output (docker compose logs --tail 40):\n(the containers printed nothing)\n\nThe tree is not a git checkout at a known commit, so the compose file was not put back: the previous images run with the compose file of this update.\n",
+            "noust docker images plan, of the image the application runs": "  Image: noust-gate-nas-test:20261222-094334-nogit\n  Registry: a new version (major)\n  Version: 1 -> 2\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n",
+            "noust docker images update": "  Image: noust-gate-nas-test:20261222-094334-nogit\n  Registry: a new version (major)\n  Version: 1 -> 2\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n[5/5] Restarting...\n✓ gate.nas.test runs the new version.\n",
+            "an update whose container does not answer": "  Image: noust-gate-nas-test:20261222-094347-nogit\n  Registry: a new version (major)\n  Version: 2 -> 3\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ The update of gate.nas.test did not pass its health check\n✗ The update of gate.nas.test did not pass its health check; the containers that were serving are running again\ni The application did not answer the health check. Asked at http://10.214.0.2:8080/.\n\nHealth check attempts 1-15 failed: <urlopen error [Errno 111] Connection refused>\n\nLast lines of the containers' output (docker compose logs --tail 40):\n(the containers printed nothing)\n\nThe tree is not a git checkout at a known commit, so the compose file was not put back: the previous images run with the compose file of this update.\n",
             "an image that exits at once, set": "✓ gate.nas.test: changed image. It takes effect with: noust update gate.nas.test\n",
             "an update to an image that exits at once": "\nUpdating: gate.nas.test ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n\n\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ The build failed; putting the tree and the image names back\n✗ localhost:5000/w3rd/small:bad was pulled but Docker cannot describe it\ni template parsing error: template: :1:44: executing \"\" at <.Config.ExposedPorts>: map has no entry for key \"ExposedPorts\"\n"
           }
         },
         "09 compose_check": {
           "status": "pass",
-          "seconds": 4.0,
+          "seconds": 6.4,
           "reason": "",
           "passed": [
             "a document is resolved on the standard input",
@@ -2745,8 +2745,8 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "Compose": "5.7.1",
-            "up --dry-run of a stack that is not running": "Network w3rdcheck_default Creating \n Volume w3rdcheck_data Creating \n Network w3rdcheck_default Created \n Volume w3rdcheck_data Created \n Container w3rdcheck-web-1 Creating \n Container w3rdcheck-web-1 Created \n Container w3rdcheck-web-1 Starting \n Container w3rdcheck-web-1 Started",
+            "Compose": "5.8.1",
+            "up --dry-run of a stack that is not running": "Volume w3rdcheck_data Creating \n Volume w3rdcheck_data Created \n Network w3rdcheck_default Creating \n Network w3rdcheck_default Created \n Container w3rdcheck-web-1 Creating \n Container w3rdcheck-web-1 Created \n Container w3rdcheck-web-1 Starting \n Container w3rdcheck-web-1 Started",
             "up --dry-run of a stack as it runs": "Container w3rdcheck-web-1 Running",
             "up --dry-run of a changed command": "Container w3rdcheck-web-1 Recreate \n Container w3rdcheck-web-1 Recreated \n Container w3rdcheck-web-1 Starting \n Container w3rdcheck-web-1 Started",
             "a document that is not YAML": "failed to parse -: yaml: line 4: mapping values are not allowed in this context",
@@ -2757,7 +2757,7 @@
         },
         "09 compose_check [Compose v2.40.3]": {
           "status": "pass",
-          "seconds": 3.7,
+          "seconds": 5.6,
           "reason": "",
           "passed": [
             "a document is resolved on the standard input",
@@ -2783,7 +2783,7 @@
             "Compose": "2.40.3",
             "up --dry-run of a stack that is not running": "DRY-RUN MODE -  Network w3rdcheck_default  Creating\n DRY-RUN MODE -  Network w3rdcheck_default  Created\n DRY-RUN MODE -  Volume w3rdcheck_data  Creating\n DRY-RUN MODE -  Volume w3rdcheck_data  Created\n DRY-RUN MODE -  Container w3rdcheck-web-1  Creating\n DRY-RUN MODE -  Container w3rdcheck-web-1  Created\n DRY-RUN MODE -  Container w3rdcheck-web-1  Starting\n DRY-RUN MODE -  Container w3rdcheck-web-1  Started",
             "up --dry-run of a stack as it runs": "DRY-RUN MODE -  Container w3rdcheck-web-1  Running",
-            "up --dry-run of a changed command": "DRY-RUN MODE -  Container w3rdcheck-web-1  Recreate\n DRY-RUN MODE -  Container w3rdcheck-web-1  Recreated\n DRY-RUN MODE -  Container c5f517b7ec2f_w3rdcheck-web-1  Starting\n DRY-RUN MODE -  Container c5f517b7ec2f_w3rdcheck-web-1  Started",
+            "up --dry-run of a changed command": "DRY-RUN MODE -  Container w3rdcheck-web-1  Recreate\n DRY-RUN MODE -  Container w3rdcheck-web-1  Recreated\n DRY-RUN MODE -  Container e13114a432d1_w3rdcheck-web-1  Starting\n DRY-RUN MODE -  Container e13114a432d1_w3rdcheck-web-1  Started",
             "a document that is not YAML": "failed to parse -: yaml: line 4: mapping values are not allowed in this context",
             "a key Compose does not know": "validating -: services.web additional properties 'nope' not allowed",
             "a variable that is required": "error while interpolating services.web.image: required variable W3RD_MISSING is missing a value: needs W3RD_MISSING",
@@ -2792,7 +2792,7 @@
         },
         "10 compose_edit": {
           "status": "pass",
-          "seconds": 134.3,
+          "seconds": 159.1,
           "reason": "",
           "passed": [
             "the central starts",
@@ -2817,14 +2817,14 @@
           "notes": {
             "noust docker stack compose check": "✓ compose: docker compose config\n✓ privileges: ok\n✓ images: ok\n✓ variables: ok\n--- current\n+++ new\n@@ -2,6 +2,8 @@\n   web:\n     image: localhost:5000/w3rd/web:1\n     restart: unless-stopped\n+    environment:\n+      GREETING: hello\n     ports:\n       - \"18601:8080\"\n     volumes:\ni recreate container web\ni recreate container web\ni start container web\ni start container web\n",
             "noust docker stack compose apply": "✓ compose: docker compose config\n✓ privileges: ok\n✓ images: ok\n✓ variables: ok\n--- current\n+++ new\n@@ -2,6 +2,8 @@\n   web:\n     image: localhost:5000/w3rd/web:1\n     restart: unless-stopped\n+    environment:\n+      GREETING: hello\n     ports:\n       - \"18601:8080\"\n     volumes:\ni recreate container web\ni recreate container web\ni start container web\ni start container web\n[1/5] Creating pre-update backup...\n[2/5] No repository to fetch; the images are pulled again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n[5/5] Restarting...\n✓ editapp runs version 2.\n",
-            "noust docker stack compose history": "  2: 2026-11-21T12:57:29.243091+00:00  edit     cli        harness\n  1: 2026-11-21T12:57:29.240220+00:00  found    noust      The document as Noust found it\n",
+            "noust docker stack compose history": "  2: 2026-12-22T09:46:06.405678+00:00  edit     cli        harness\n  1: 2026-12-22T09:46:06.396633+00:00  found    noust      The document as Noust found it\n",
             "noust docker stack compose apply, a document that does not answer": "ating pre-update backup...\n[2/5] No repository to fetch; the images are pulled again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ The update of editapp did not pass its health check\n⚠ The new version failed; putting the previous one back\n⚠ The previous version is running again and answering.\n✗ The update of editapp did not pass its health check; the previous containers are back but are not answering either\ni The application did not answer the health check.\n\nHealth check attempts 1-15 failed: [Errno 104] Connection reset by peer\n\nLast lines of the containers' output (docker compose logs --tail 40):\n(the containers printed nothing)\n\nThe tree is not a git checkout at a known commit, so the compose file was not put back: the previous images run with the compose file of this update.\n\nAfter going back:\nThe application did not answer the health check.\n\nHealth check attempts 1-15 failed: [Errno 104] Connection reset by peer\n\nThe previous version is running again and answering.\n",
             "noust docker stack compose check, an image that does not exist": "✓ compose: docker compose config\n✓ privileges: ok\n✗ images: failed\n✓ variables: ok\n✗ The registry has no localhost:5000/w3rd/web:nowhere, which service web would run\ni The registry has no such tag: ERROR: localhost:5000/w3rd/web:nowhere: not found\n--- current\n+++ new\n@@ -1,6 +1,6 @@\n services:\n   web:\n-    image: localhost:5000/w3rd/web:1\n+    image: localhost:5000/w3rd/web:nowhere\n     restart: unless-stopped\n     environment:\n       GREETING: hello\n"
           }
         },
         "11 bring": {
           "status": "pass",
-          "seconds": 37.4,
+          "seconds": 52.5,
           "reason": "",
           "passed": [
             "the central starts",
@@ -2915,7 +2915,7 @@
         },
         "12 client_negotiates": {
           "status": "pass",
-          "seconds": 23.5,
+          "seconds": 32.8,
           "reason": "",
           "passed": [
             "the central starts and answers",
@@ -2934,17 +2934,17 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "docker version, from the central": "{\"Client\":{\"Version\":\"29.9.3\",\"ApiVersion\":\"1.56\",\"DefaultAPIVersion\":\"1.56\",\"GitCommit\":\"5457199\",\"GoVersion\":\"go1.26.10\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Tue Nov  3 21:42:08 2026\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.0\",\"ApiVersion\":\"1.57\",\"MinAPIVersion\":\"1.40\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"29.10.0\",\"Details\":{\"ApiVersion\":\"1.57\",\"Arch\":\"amd64\",\"BuildTime\":\"Mon Nov 16 11:01:17 2026\",\"Experimental\":\"false\",\"GitCommit\":\"06db173\",\"GoVersion\":\"go1.27.4\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.40\",\"Module\":\"github.com/moby/moby/v2\",\"ModuleVersion\":\"v2.0.0-beta.30+06db1734267b\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v2.4.2\"},{\"Name\":\"runc\",\"Version\":\"1.5.3\",\"Details\":{\"GitCommit\":\"v1.5.3-0-g46365c6\"}},{\"Name\":\"docker-init\",\"Version\":\"0.19.0\",\"Detai",
+            "docker version, from the central": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"57d3ebd\",\"GoVersion\":\"go1.27.5\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:28:22 2026\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.57\",\"MinAPIVersion\":\"1.40\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"29.10.2\",\"Details\":{\"ApiVersion\":\"1.57\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:26:46 2026\",\"Experimental\":\"false\",\"GitCommit\":\"d47b472\",\"GoVersion\":\"go1.27.5\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.40\",\"Module\":\"github.com/moby/moby/v2\",\"ModuleVersion\":\"v2.0.0-beta.31+d47b47223495\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v2.4.2\"},{\"Name\":\"runc\",\"Version\":\"1.5.3\",\"Details\":{\"GitCommit\":\"v1.5.3-0-g46365c6\"}}",
             "API in use": {
-              "client": "1.56",
+              "client": "1.57",
               "engine": "1.57"
             },
-            "the engine check": "Docker 29.10.0 answers, speaking API 1.56, with Compose 5.7.1"
+            "the engine check": "Docker 29.10.2 answers, speaking API 1.57, with Compose 5.8.1"
           }
         },
         "13 precheck": {
           "status": "pass",
-          "seconds": 19.4,
+          "seconds": 23.8,
           "reason": "",
           "passed": [
             "the check answers JSON",
@@ -2997,11 +2997,11 @@
                   "status": "ok",
                   "code": "deploy_here.engine.ok",
                   "params": {
-                    "version": "29.10.0",
-                    "api": "1.56",
-                    "compose": "5.7.1"
+                    "version": "29.10.2",
+                    "api": "1.57",
+                    "compose": "5.8.1"
                   },
-                  "text": "Docker 29.10.0 answers, speaking API 1.56, with Compose 5.7.1",
+                  "text": "Docker 29.10.2 answers, speaking API 1.57, with Compose 5.8.1",
                   "hint": null
                 },
                 {
@@ -3064,11 +3064,11 @@
                   "status": "ok",
                   "code": "deploy_here.engine.ok",
                   "params": {
-                    "version": "29.10.0",
-                    "api": "1.56",
-                    "compose": "5.7.1"
+                    "version": "29.10.2",
+                    "api": "1.57",
+                    "compose": "5.8.1"
                   },
-                  "text": "Docker 29.10.0 answers, speaking API 1.56, with Compose 5.7.1",
+                  "text": "Docker 29.10.2 answers, speaking API 1.57, with Compose 5.8.1",
                   "hint": null
                 },
                 {
@@ -3171,7 +3171,7 @@
         },
         "14 recipe": {
           "status": "pass",
-          "seconds": 49.7,
+          "seconds": 52.4,
           "reason": "",
           "passed": [
             "the central starts",
@@ -3194,14 +3194,14 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "noust recipe install whoami": "──────────────────────────────────────────────────────────────────────────────────────\n\n  Domain: whoami.nas.test\n  Recipe: whoami\n  Type: docker-compose\n  SSL: No\n\n  Source: /volume1/docker/noust/state/recipe-sources/whoami-nas-test\n[1/9] Fetching source code...\n[2/9] Discovering compose file...\n[3/9] Parsing compose services...\n[4/9] Configuring environment...\n[5/9] Building Docker images...\n[6/9] Skipping Nginx (no web server on this machine)...\n[7/9] Skipping SSL (no web server on this machine)...\n[8/9] Creating the service...\n[9/9] Starting and verifying...\n✓ Docker Compose application deployed: whoami.nas.test\n\n  Domain: whoami.nas.test\n  Path: /volume1/docker/noust/apps/whoami-nas-test\n  Compose File: docker-compose.yml\n  Services: 1\n  SSL: No\n\ni Next steps:\ni   Open http://712db198ed05:18701. It shows the request it got: the headers a proxy adds, the client address and the host.\n",
-            "noust update with the registry unreachable": "44e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44\": failed to do request: Head \"https://registry-1.docker.io/v2/traefik/whoami/manifests/sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44\": dial tcp 127.0.0.1:443: connect: connection refused. Compose will try again when the stack starts.\n⚠ The update of whoami.nas.test did not pass its health check\n✗ The update of whoami.nas.test did not pass its health check; nothing was running before it, so nothing was put back\ni whoami-nas-test publishes no port, so there is nothing to ask over HTTP\n\nLast lines of the journal of whoami-nas-test:\nwhoami-1  | 2026/11/21 13:01:03 Starting up on port 80\nwhoami-1  | 2026/11/21 13:01:14 Starting up on port 80\n\nLast lines of the containers' output (docker compose logs --tail 40):\nwhoami-1  | 2026/11/21 13:01:03 Starting up on port 80\nwhoami-1  | 2026/11/21 13:01:14 Starting up on port 80\n",
-            "noust rollback": "whoami-nas-test_20261121_130117\ni   Created: just now\ni   Description: Pre-update automatic backup\n[1/2] Restoring from backup...\ni Creating a safety backup of the current state\ni Rolling back to: whoami-nas-test_20261121_130117\ni   Created: just now\ni whoami.nas.test is a Docker Compose app: ownership was kept as extracted, not handed to the service account, so its volumes and bind mounts keep the uids their containers expect\ni Rebuilding application...\n✗ Rollback failed: The docker-compose deployer cannot rebuild in place\n  Details: The files are restored but not rebuilt; nothing restarted.\n"
+            "noust recipe install whoami": "──────────────────────────────────────────────────────────────────────────────────────\n\n  Domain: whoami.nas.test\n  Recipe: whoami\n  Type: docker-compose\n  SSL: No\n\n  Source: /volume1/docker/noust/state/recipe-sources/whoami-nas-test\n[1/9] Fetching source code...\n[2/9] Discovering compose file...\n[3/9] Parsing compose services...\n[4/9] Configuring environment...\n[5/9] Building Docker images...\n[6/9] Skipping Nginx (no web server on this machine)...\n[7/9] Skipping SSL (no web server on this machine)...\n[8/9] Creating the service...\n[9/9] Starting and verifying...\n✓ Docker Compose application deployed: whoami.nas.test\n\n  Domain: whoami.nas.test\n  Path: /volume1/docker/noust/apps/whoami-nas-test\n  Compose File: docker-compose.yml\n  Services: 1\n  SSL: No\n\ni Next steps:\ni   Open http://e732b0b1b509:18701. It shows the request it got: the headers a proxy adds, the client address and the host.\n",
+            "noust update with the registry unreachable": "44e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44\": failed to do request: Head \"https://registry-1.docker.io/v2/traefik/whoami/manifests/sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44\": dial tcp 127.0.0.1:443: connect: connection refused. Compose will try again when the stack starts.\n⚠ The update of whoami.nas.test did not pass its health check\n✗ The update of whoami.nas.test did not pass its health check; nothing was running before it, so nothing was put back\ni whoami-nas-test publishes no port, so there is nothing to ask over HTTP\n\nLast lines of the journal of whoami-nas-test:\nwhoami-1  | 2026/12/22 09:50:22 Starting up on port 80\nwhoami-1  | 2026/12/22 09:50:35 Starting up on port 80\n\nLast lines of the containers' output (docker compose logs --tail 40):\nwhoami-1  | 2026/12/22 09:50:22 Starting up on port 80\nwhoami-1  | 2026/12/22 09:50:35 Starting up on port 80\n",
+            "noust rollback": "a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44\": dial tcp 127.0.0.1:443: connect: connection refused. Compose will try again when the stack starts.\ni Restarting behind the health check\n✗ Rollback failed: whoami.nas.test did not pass its health check after the rollback\n  Details: whoami-nas-test publishes no port, so there is nothing to ask over HTTP\n\nLast lines of the journal of whoami-nas-test:\nwhoami-1  | 2026/12/22 09:50:43 Starting up on port 80\n\nWhat served before the rollback is in backup whoami-nas-test_20261222_095041: noust rollback whoami.nas.test whoami-nas-test_20261222_095041\n"
           }
         },
         "15 reach": {
           "status": "pass",
-          "seconds": 52.7,
+          "seconds": 63.4,
           "reason": "",
           "passed": [
             "the central starts",
@@ -3260,46 +3260,46 @@
             "own id by default": {
               "cgroupns": "private",
               "ids": {
-                "reach": "ca2f64d83b73d10fc552e2faad0f549b5c143a1c90c4da77f800e0a62d62abf2",
+                "reach": "6cb54ec27af312016468c3ca96d912ad0622e5827b9a37aab88e519344453f9d",
                 "owners": [
-                  "ca2f64d83b73",
-                  "ca2f64d83b73d10fc552e2faad0f549b5c143a1c90c4da77f800e0a62d62abf2"
+                  "6cb54ec27af3",
+                  "6cb54ec27af312016468c3ca96d912ad0622e5827b9a37aab88e519344453f9d"
                 ]
               }
             },
-            "mountinfo lines of the container's own files by default": "2349 2338 8:64 /data/docker/volumes/noust-test-cierre-e29-lib/_data/containers/ca2f64d83b73d10fc552e2faad0f549b5c143a1c90c4da77f800e0a62d62abf2/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n2350 2338 8:64 /data/docker/volumes/noust-test-cierre-e29-lib/_data/containers/ca2f64d83b73d10fc552e2faad0f549b5c143a1c90c4da77f800e0a62d62abf2/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n2351 2338 8:64 /data/docker/volumes/noust-test-cierre-e29-lib/_data/containers/ca2f64d83b73d10fc552e2faad0f549b5c143a1c90c4da77f800e0a62d62abf2/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n",
+            "mountinfo lines of the container's own files by default": "4532 4521 8:64 /data/docker/volumes/noust-test-c44-e29-lib/_data/containers/6cb54ec27af312016468c3ca96d912ad0622e5827b9a37aab88e519344453f9d/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n4533 4521 8:64 /data/docker/volumes/noust-test-c44-e29-lib/_data/containers/6cb54ec27af312016468c3ca96d912ad0622e5827b9a37aab88e519344453f9d/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n4534 4521 8:64 /data/docker/volumes/noust-test-c44-e29-lib/_data/containers/6cb54ec27af312016468c3ca96d912ad0622e5827b9a37aab88e519344453f9d/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n",
             "own id with a private cgroup namespace": {
               "cgroupns": "private",
               "ids": {
-                "reach": "004a2b1fc31d1a693e67713f102cb04a89d9154188ce3377c1ef4534dc539757",
+                "reach": "12bdea9683e5d376a841af75e3f5fccf1399d7f685d1b8ea3ad300628da82638",
                 "owners": [
-                  "004a2b1fc31d",
-                  "004a2b1fc31d1a693e67713f102cb04a89d9154188ce3377c1ef4534dc539757"
+                  "12bdea9683e5",
+                  "12bdea9683e5d376a841af75e3f5fccf1399d7f685d1b8ea3ad300628da82638"
                 ]
               }
             },
-            "mountinfo lines of the container's own files with a private cgroup namespace": "2349 2338 8:64 /data/docker/volumes/noust-test-cierre-e29-lib/_data/containers/004a2b1fc31d1a693e67713f102cb04a89d9154188ce3377c1ef4534dc539757/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n2350 2338 8:64 /data/docker/volumes/noust-test-cierre-e29-lib/_data/containers/004a2b1fc31d1a693e67713f102cb04a89d9154188ce3377c1ef4534dc539757/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n2351 2338 8:64 /data/docker/volumes/noust-test-cierre-e29-lib/_data/containers/004a2b1fc31d1a693e67713f102cb04a89d9154188ce3377c1ef4534dc539757/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n",
+            "mountinfo lines of the container's own files with a private cgroup namespace": "4532 4521 8:64 /data/docker/volumes/noust-test-c44-e29-lib/_data/containers/12bdea9683e5d376a841af75e3f5fccf1399d7f685d1b8ea3ad300628da82638/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n4533 4521 8:64 /data/docker/volumes/noust-test-c44-e29-lib/_data/containers/12bdea9683e5d376a841af75e3f5fccf1399d7f685d1b8ea3ad300628da82638/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n4534 4521 8:64 /data/docker/volumes/noust-test-c44-e29-lib/_data/containers/12bdea9683e5d376a841af75e3f5fccf1399d7f685d1b8ea3ad300628da82638/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n",
             "own id with the host's cgroup namespace": {
               "cgroupns": "host",
               "ids": {
-                "reach": "3b27202e948b80b0cc18131b15e21c467618277691c0dbfb0bf19e16cfdb81a2",
+                "reach": "fbaa5c7db7affc785d5deb6d18b3d84e775c20fd13cd2abca088b8011b495dd5",
                 "owners": [
-                  "3b27202e948b",
-                  "3b27202e948b80b0cc18131b15e21c467618277691c0dbfb0bf19e16cfdb81a2"
+                  "fbaa5c7db7af",
+                  "fbaa5c7db7affc785d5deb6d18b3d84e775c20fd13cd2abca088b8011b495dd5"
                 ]
               }
             },
-            "mountinfo lines of the container's own files with the host's cgroup namespace": "2349 2338 8:64 /data/docker/volumes/noust-test-cierre-e29-lib/_data/containers/3b27202e948b80b0cc18131b15e21c467618277691c0dbfb0bf19e16cfdb81a2/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n2350 2338 8:64 /data/docker/volumes/noust-test-cierre-e29-lib/_data/containers/3b27202e948b80b0cc18131b15e21c467618277691c0dbfb0bf19e16cfdb81a2/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n2351 2338 8:64 /data/docker/volumes/noust-test-cierre-e29-lib/_data/containers/3b27202e948b80b0cc18131b15e21c467618277691c0dbfb0bf19e16cfdb81a2/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n",
+            "mountinfo lines of the container's own files with the host's cgroup namespace": "4532 4521 8:64 /data/docker/volumes/noust-test-c44-e29-lib/_data/containers/fbaa5c7db7affc785d5deb6d18b3d84e775c20fd13cd2abca088b8011b495dd5/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n4533 4521 8:64 /data/docker/volumes/noust-test-c44-e29-lib/_data/containers/fbaa5c7db7affc785d5deb6d18b3d84e775c20fd13cd2abca088b8011b495dd5/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n4534 4521 8:64 /data/docker/volumes/noust-test-c44-e29-lib/_data/containers/fbaa5c7db7affc785d5deb6d18b3d84e775c20fd13cd2abca088b8011b495dd5/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n",
             "own id with a host name of its own": {
               "cgroupns": "private",
               "ids": {
-                "reach": "397d5fb21395bf079b7e23d03dd275d3fa51b9f521ab3e86ff9bfc973d45d9ab",
+                "reach": "86d71ece9650210979272ecb777a0dd522287049ad2293576a575d31485ae634",
                 "owners": [
-                  "397d5fb21395bf079b7e23d03dd275d3fa51b9f521ab3e86ff9bfc973d45d9ab"
+                  "86d71ece9650210979272ecb777a0dd522287049ad2293576a575d31485ae634"
                 ]
               }
             },
-            "mountinfo lines of the container's own files with a host name of its own": "2349 2338 8:64 /data/docker/volumes/noust-test-cierre-e29-lib/_data/containers/397d5fb21395bf079b7e23d03dd275d3fa51b9f521ab3e86ff9bfc973d45d9ab/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n2350 2338 8:64 /data/docker/volumes/noust-test-cierre-e29-lib/_data/containers/397d5fb21395bf079b7e23d03dd275d3fa51b9f521ab3e86ff9bfc973d45d9ab/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n2351 2338 8:64 /data/docker/volumes/noust-test-cierre-e29-lib/_data/containers/397d5fb21395bf079b7e23d03dd275d3fa51b9f521ab3e86ff9bfc973d45d9ab/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n",
+            "mountinfo lines of the container's own files with a host name of its own": "4532 4521 8:64 /data/docker/volumes/noust-test-c44-e29-lib/_data/containers/86d71ece9650210979272ecb777a0dd522287049ad2293576a575d31485ae634/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n4533 4521 8:64 /data/docker/volumes/noust-test-c44-e29-lib/_data/containers/86d71ece9650210979272ecb777a0dd522287049ad2293576a575d31485ae634/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n4534 4521 8:64 /data/docker/volumes/noust-test-c44-e29-lib/_data/containers/86d71ece9650210979272ecb777a0dd522287049ad2293576a575d31485ae634/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n",
             "noust create from a central on the host's network": "vering compose file...\n[3/9] Parsing compose services...\n[4/9] Configuring environment...\n[5/9] Building Docker images...\n[6/9] Skipping Nginx (no web server on this machine)...\n[7/9] Skipping SSL (no web server on this machine)...\n[8/9] Creating the service...\n[9/9] Starting and verifying...\n✓ Docker Compose application deployed: reachhost.nas.test\n\n  Domain: reachhost.nas.test\n  Path: /volume1/docker/noust-host/apps/reachhost-nas-test\n  Compose File: compose.noust.yaml\n  Services: 1\n  SSL: No\n",
             "a service on the host's network, from a central that is not": {
               "exit": 0,
@@ -3309,7 +3309,7 @@
         },
         "16 busy_port": {
           "status": "pass",
-          "seconds": 30.1,
+          "seconds": 39.0,
           "reason": "",
           "passed": [
             "the central starts",
@@ -3324,14 +3324,14 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "Docker's own words for a port held by a process of the machine": "docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint hardcore_mendeleev (73fc5f79096cfe6d99782f40af80cce9e1c2e01e2f92bdfdc81e31ae3e947c49): failed to bind host port 0.0.0.0:18301/tcp: address already in use\n\nRun 'docker run --help' for more information",
-            "Docker's own words for a port held by another container": "docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint festive_chatelet (c7180a4422bd12214d0fc6b476c1b17a75da844a36681ff3042f12b7072bee0e): Bind for 0.0.0.0:18302 failed: port is already allocated\n\nRun 'docker run --help' for more information",
+            "Docker's own words for a port held by a process of the machine": "docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint eloquent_lewin (867ed7398a0cdac66f8a240b7a5f7dcf6de5b2ccedd3649379e8543704b723cc): failed to bind host port 0.0.0.0:18301/tcp: address already in use\n\nRun 'docker run --help' for more information",
+            "Docker's own words for a port held by another container": "docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint awesome_roentgen (9ec432d566e3ea8e66060db63bcbf0fb684e167b9642fe39c478e66de38d6a22): Bind for 0.0.0.0:18302 failed: port is already allocated\n\nRun 'docker run --help' for more information",
             "a port left to Noust": "/9] Skipping SSL (no web server on this machine)...\n[8/9] Creating the service...\n[9/9] Starting and verifying...\n✓ Docker Compose application deployed: free.nas.test\n\n  Domain: free.nas.test\n  Path: /volume1/docker/noust/apps/free-nas-test\n  Compose File: compose.noust.yaml\n  Services: 1\n  SSL: No\n"
           }
         },
         "17 volume_copy": {
           "status": "pass",
-          "seconds": 626.8,
+          "seconds": 652.8,
           "reason": "",
           "passed": [
             "the central starts",
@@ -3350,14 +3350,14 @@
           "skipped": [],
           "notes": {
             "noust backup volumes targets": "[\n  {\n    \"declared_by\": \"Compose volume\",\n    \"exists\": true,\n    \"key\": \"volume:copy_data\",\n    \"kind\": \"docker\",\n    \"path\": null,\n    \"slug\": \"vol-copy_data\",\n    \"source\": \"copy_data\"\n  }\n]\n",
-            "noust backup volumes schedule set": "live\",\n  \"created_at\": \"2026-11-21T13:03:14+00:00\",\n  \"destinations\": [],\n  \"domain\": \"copyapp\",\n  \"enabled\": true,\n  \"extra_paths\": [],\n  \"last_backup\": null,\n  \"last_error\": null,\n  \"last_run_at\": null,\n  \"last_status\": null,\n  \"last_success_at\": null,\n  \"remote_only\": false,\n  \"retention_count\": 5,\n  \"retention_days\": 30,\n  \"retention_gb\": null,\n  \"schedule\": \"*-*-* *:*:00\",\n  \"targets\": [],\n  \"timer\": {\n    \"installed\": true,\n    \"last_run\": null,\n    \"max_runtime_seconds\": null,\n    \"next_run\": \"2026-11-21 13:04:00\",\n    \"timezone\": null\n  },\n  \"updated_at\": \"2026-11-21T13:03:14+00:00\"\n}\n",
+            "noust backup volumes schedule set": "live\",\n  \"created_at\": \"2026-12-22T09:53:05+00:00\",\n  \"destinations\": [],\n  \"domain\": \"copyapp\",\n  \"enabled\": true,\n  \"extra_paths\": [],\n  \"last_backup\": null,\n  \"last_error\": null,\n  \"last_run_at\": null,\n  \"last_status\": null,\n  \"last_success_at\": null,\n  \"remote_only\": false,\n  \"retention_count\": 5,\n  \"retention_days\": 30,\n  \"retention_gb\": null,\n  \"schedule\": \"*-*-* *:*:00\",\n  \"targets\": [],\n  \"timer\": {\n    \"installed\": true,\n    \"last_run\": null,\n    \"max_runtime_seconds\": null,\n    \"next_run\": \"2026-12-22 09:54:00\",\n    \"timezone\": null\n  },\n  \"updated_at\": \"2026-12-22T09:53:05+00:00\"\n}\n",
             "noust central schedule status": [
               {
                 "key": "volume_backup:copyapp",
                 "kind": "volume_backup",
                 "subject": "copyapp",
                 "calendar": "*-*-* *:*:00",
-                "next_run": "2026-11-21 13:04:00",
+                "next_run": "2026-12-22 09:54:00",
                 "last_run": null,
                 "last_status": null,
                 "last_detail": "",
@@ -3365,15 +3365,15 @@
                 "problem": null
               }
             ],
-            "noust backup volumes list": "\": \"docker\",\n    \"last_verified_at\": \"2026-11-21T13:04:10+00:00\",\n    \"mac\": \"069f9bbfbbc188e8e0a49dabfb64a66a129a98b999fbadcc789f4facfabe2d4f\",\n    \"mac_key_id\": \"2dc60b0497da34a6\",\n    \"origin\": \"25cafd41a60d895e\",\n    \"owner\": null,\n    \"remote_copies\": [],\n    \"size_bytes\": 137,\n    \"skipped\": [],\n    \"slug\": \"vol-copy_data\",\n    \"source\": \"copy_data\",\n    \"sqlite_files\": [],\n    \"tags\": [\n      \"scheduled\",\n      \"auto\"\n    ],\n    \"target\": \"volume:copy_data\",\n    \"verified_ok\": true\n  }\n]\n",
+            "noust backup volumes list": "\": \"docker\",\n    \"last_verified_at\": \"2026-12-22T09:54:25+00:00\",\n    \"mac\": \"34fa2cd73874f962b28ed6beb13b8114f70150dee11d34e84d6d3171f168ef57\",\n    \"mac_key_id\": \"52d966dd8c040b73\",\n    \"origin\": \"6156c832bbe0f38f\",\n    \"owner\": null,\n    \"remote_copies\": [],\n    \"size_bytes\": 137,\n    \"skipped\": [],\n    \"slug\": \"vol-copy_data\",\n    \"source\": \"copy_data\",\n    \"sqlite_files\": [],\n    \"tags\": [\n      \"scheduled\",\n      \"auto\"\n    ],\n    \"target\": \"volume:copy_data\",\n    \"verified_ok\": true\n  }\n]\n",
             "what the central says after it was off": [
-              "i The volume backup schedule of copyapp missed 2 runs while the central was not running, the last at 2026-11-21 13:07: it runs now, once"
+              "i The volume backup schedule of copyapp missed 2 runs while the central was not running, the last at 2026-12-22 09:57: it runs now, once"
             ]
           }
         },
         "18 how_it_runs": {
           "status": "pass",
-          "seconds": 23.0,
+          "seconds": 34.7,
           "reason": "",
           "passed": [
             "the central starts",
@@ -3393,7 +3393,7 @@
         },
         "01 doctor [Compose v2.0.0]": {
           "status": "pass",
-          "seconds": 0.8,
+          "seconds": 1.2,
           "reason": "",
           "passed": [
             "Docker is found and answers",
@@ -3427,11 +3427,11 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "docker version (json)": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.0\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"fdd4b8e\",\"GoVersion\":\"go1.27.4\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Mon Nov 16 11:03:09 2026\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.0\",\"ApiVersion\":\"1.57\",\"MinAPIVersion\":\"1.40\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"29.10.0\",\"Details\":{\"ApiVersion\":\"1.57\",\"Arch\":\"amd64\",\"BuildTime\":\"Mon Nov 16 11:01:17 2026\",\"Experimental\":\"false\",\"GitCommit\":\"06db173\",\"GoVersion\":\"go1.27.4\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.40\",\"Module\":\"github.com/moby/moby/v2\",\"ModuleVersion\":\"v2.0.0-beta.30+06db1734267b\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v2.4.2\"},{\"Name\":\"runc\",\"Version\":\"1.5.3\",\"Details\":{\"GitCommit\":\"v1.5.3-0-g46365c6\"}},{\"Name\":\"docker-init\",\"Version\":\"0.19.0\",\"Details\":{\"GitCommit\":\"de40ad0\"}}],\"GitCommit\":\"06db173\",\"GoVersion\":\"go1.27.4\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"BuildTime\":\"2026-11-16T11:01:17.000000000+00:00\"}}\n",
+            "docker version (json)": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"57d3ebd\",\"GoVersion\":\"go1.27.5\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:28:22 2026\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.57\",\"MinAPIVersion\":\"1.40\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"29.10.2\",\"Details\":{\"ApiVersion\":\"1.57\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:26:46 2026\",\"Experimental\":\"false\",\"GitCommit\":\"d47b472\",\"GoVersion\":\"go1.27.5\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.40\",\"Module\":\"github.com/moby/moby/v2\",\"ModuleVersion\":\"v2.0.0-beta.31+d47b47223495\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v2.4.2\"},{\"Name\":\"runc\",\"Version\":\"1.5.3\",\"Details\":{\"GitCommit\":\"v1.5.3-0-g46365c6\"}},{\"Name\":\"docker-init\",\"Version\":\"0.19.0\",\"Details\":{\"GitCommit\":\"de40ad0\"}}],\"GitCommit\":\"d47b472\",\"GoVersion\":\"go1.27.5\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"BuildTime\":\"2026-12-10T20:26:46.000000000+00:00\"}}\n",
             "docker compose version": "Docker Compose version v2.0.0",
             "image store": "containerd / overlayfs",
             "the doctor": [
-              "Docker 29.10.0, speaking API 1.57",
+              "Docker 29.10.2, speaking API 1.57",
               "Docker Compose 2.0.0",
               "Images are kept in the containerd image store (overlayfs)",
               "Noust reaches Docker through /var/run/docker.sock, which belongs to root:docker (0660)",
@@ -3439,7 +3439,7 @@
             ],
             "docker version with no daemon": {
               "exit": 1,
-              "stdout": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.0\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"fdd4b8e\",\"GoVersion\":\"go1.27.4\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Mon Nov 16 11:03:09 2026\",\"Context\":\"default\"},\"Server\":null}\n",
+              "stdout": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"57d3ebd\",\"GoVersion\":\"go1.27.5\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:28:22 2026\",\"Context\":\"default\"},\"Server\":null}\n",
               "stderr": "failed to connect to the docker API at unix:///nonexistent/docker.sock; check if the path is correct and if the daemon is running: dial unix /nonexistent/docker.sock: connect: no such file or directory\n"
             },
             "the unreachable sentence": [
@@ -3450,7 +3450,7 @@
         },
         "01 doctor [no Compose]": {
           "status": "pass",
-          "seconds": 1.0,
+          "seconds": 2.1,
           "reason": "",
           "passed": [
             "Docker is found and answers",
@@ -3463,10 +3463,10 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "docker version (json)": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.0\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"fdd4b8e\",\"GoVersion\":\"go1.27.4\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Mon Nov 16 11:03:09 2026\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.0\",\"ApiVersion\":\"1.57\",\"MinAPIVersion\":\"1.40\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"29.10.0\",\"Details\":{\"ApiVersion\":\"1.57\",\"Arch\":\"amd64\",\"BuildTime\":\"Mon Nov 16 11:01:17 2026\",\"Experimental\":\"false\",\"GitCommit\":\"06db173\",\"GoVersion\":\"go1.27.4\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.40\",\"Module\":\"github.com/moby/moby/v2\",\"ModuleVersion\":\"v2.0.0-beta.30+06db1734267b\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v2.4.2\"},{\"Name\":\"runc\",\"Version\":\"1.5.3\",\"Details\":{\"GitCommit\":\"v1.5.3-0-g46365c6\"}},{\"Name\":\"docker-init\",\"Version\":\"0.19.0\",\"Details\":{\"GitCommit\":\"de40ad0\"}}],\"GitCommit\":\"06db173\",\"GoVersion\":\"go1.27.4\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"BuildTime\":\"2026-11-16T11:01:17.000000000+00:00\"}}\n",
+            "docker version (json)": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.57\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"57d3ebd\",\"GoVersion\":\"go1.27.5\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:28:22 2026\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.57\",\"MinAPIVersion\":\"1.40\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"29.10.2\",\"Details\":{\"ApiVersion\":\"1.57\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:26:46 2026\",\"Experimental\":\"false\",\"GitCommit\":\"d47b472\",\"GoVersion\":\"go1.27.5\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.40\",\"Module\":\"github.com/moby/moby/v2\",\"ModuleVersion\":\"v2.0.0-beta.31+d47b47223495\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v2.4.2\"},{\"Name\":\"runc\",\"Version\":\"1.5.3\",\"Details\":{\"GitCommit\":\"v1.5.3-0-g46365c6\"}},{\"Name\":\"docker-init\",\"Version\":\"0.19.0\",\"Details\":{\"GitCommit\":\"de40ad0\"}}],\"GitCommit\":\"d47b472\",\"GoVersion\":\"go1.27.5\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"BuildTime\":\"2026-12-10T20:26:46.000000000+00:00\"}}\n",
             "docker compose version": "",
             "the doctor with no Compose": [
-              "Docker 29.10.0, speaking API 1.57",
+              "Docker 29.10.2, speaking API 1.57",
               "Images are kept in the containerd image store (overlayfs)",
               "Noust reaches Docker through /var/run/docker.sock, which belongs to root:docker (0660)",
               "Docker Compose v2 is not installed"
@@ -3475,7 +3475,7 @@
         },
         "06 privileges [Compose v2.0.0]": {
           "status": "pass",
-          "seconds": 17.2,
+          "seconds": 20.1,
           "reason": "",
           "passed": [
             "a stack that asks for nothing: let through",
@@ -3693,7 +3693,7 @@
         },
         "09 compose_check [Compose v2.0.0]": {
           "status": "pass",
-          "seconds": 12.6,
+          "seconds": 14.6,
           "reason": "",
           "passed": [
             "a document is resolved on the standard input",
@@ -3719,7 +3719,7 @@
           }
         }
       },
-      "seconds": 1297
+      "seconds": 1468
     },
     "e24": {
       "server": "24.0.2",
@@ -3731,7 +3731,7 @@
       "scenarios": {
         "01 doctor": {
           "status": "pass",
-          "seconds": 0.7,
+          "seconds": 1.3,
           "reason": "",
           "passed": [
             "Docker is found and answers",
@@ -3788,7 +3788,7 @@
         },
         "01 doctor [Compose v2.40.3]": {
           "status": "pass",
-          "seconds": 0.7,
+          "seconds": 1.0,
           "reason": "",
           "passed": [
             "Docker is found and answers",
@@ -3899,7 +3899,7 @@
         },
         "02 reading": {
           "status": "pass",
-          "seconds": 5.7,
+          "seconds": 24.9,
           "reason": "",
           "passed": [
             "the containers of the stack are listed with their service",
@@ -3936,19 +3936,24 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "a line of docker ps": "{\"id\":\"c9d726e91c8df17d42c8a8a391087aee1b8003f9b84d410fad4324a484d9a037\",\"name\":\"w3rd-reading-oneoff\",\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"state\":\"running\",\"status\":\"Up Less than a second\",\"created\":\"2026-11-21 12:30:14 +0000 UTC\",\"ports\":\"\",\"mounts\":\"\",\"networks\":\"plain_default,plain_inner\",\"project\":\"plain\",\"service\":\"worker\",\"working_dir\":\"/srv/w3rd/reading/plain\",\"config_files\":\"/srv/w3rd/reading/plain/compose.yaml\",\"oneoff\":\"True\",\"instance\":\"\",\"helper\":\"\"}",
+            "the engine left the worker on one of its two networks (attempt 1); the stack is brought up again": [
+              [
+                "plain_inner"
+              ]
+            ],
+            "a line of docker ps": "{\"id\":\"5280b9a29d99a31b6d66d22751aa3c0fd2f46c106cef85086d1aa03d543d03b0\",\"name\":\"w3rd-reading-oneoff\",\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"state\":\"running\",\"status\":\"Up Less than a second\",\"created\":\"2026-12-22 09:15:10 +0000 UTC\",\"ports\":\"\",\"mounts\":\"\",\"networks\":\"plain_default\",\"project\":\"plain\",\"service\":\"worker\",\"working_dir\":\"/srv/w3rd/reading/plain\",\"config_files\":\"/srv/w3rd/reading/plain/compose.yaml\",\"oneoff\":\"True\",\"instance\":\"\",\"helper\":\"\"}",
             "the mounts column of a container that binds a folder": [
               "/srv/w3rd/reading/plain/conf",
               "plain_data"
             ],
-            "a line of docker image ls": "{\"Containers\":\"N/A\",\"CreatedAt\":\"2026-11-21 12:08:29 +0000 UTC\",\"CreatedSince\":\"21 minutes ago\",\"Digest\":\"\\u003cnone\\u003e\",\"ID\":\"sha256:c992cfeeb7a6870a8e7d29f89cdb484739a833b8023bb6f3e835fd756099b8c7\",\"Repository\":\"noust-test-cierre-central\",\"SharedSize\":\"N/A\",\"Size\":\"550MB\",\"Tag\":\"latest\",\"UniqueSize\":\"N/A\",\"VirtualSize\":\"550.3MB\"}",
-            "docker system df (json)": "{\"Active\":\"2\",\"Reclaimable\":\"550.3MB (94%)\",\"Size\":\"580.1MB\",\"TotalCount\":\"3\",\"Type\":\"Images\"}\n{\"Active\":\"5\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"3B\",\"TotalCount\":\"5\",\"Type\":\"Containers\"}\n{\"Active\":\"2\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"17.32MB\",\"TotalCount\":\"2\",\"Type\":\"Local Volumes\"}\n{\"Active\":\"0\",\"Reclaimable\":\"1.795kB\",\"Size\":\"1.795kB\",\"TotalCount\":\"27\",\"Type\":\"Build Cache\"}\n",
-            "docker system df -v (json)": "{\"Images\":[{\"Containers\":\"0\",\"CreatedAt\":\"2026-11-21 12:08:29 +0000 UTC\",\"CreatedSince\":\"21 minutes ago\",\"Digest\":\"\",\"ID\":\"sha256:c992cfeeb7a6870a8e7d29f89cdb484739a833b8023bb6f3e835fd756099b8c7\",\"Repository\":\"noust-test-cierre-central\",\"SharedSize\":\"0B\",\"Size\":\"550MB\",\"Tag\":\"latest\",\"UniqueSize\":\"550.3MB\",\"VirtualSize\":\"550.3MB\"},{\"Containers\":\"1\",\"CreatedAt\":\"2023-10-02 18:42:41 +0000 UTC\",\"CreatedSince\":\"3 years ago\",\"Digest\":\"\",\"ID\":\"sha256:26b2eb03618e749084668eaff68cff8f81dda12d06ac641be7a6398b82a6f25b\",\"Repository\":\"registry\",\"SharedSize\":\"0B\",\"Size\":\"25.4MB\",\"Tag\":\"2\",\"UniqueSize\":\"25.44MB\",\"VirtualSize\":\"25.44MB\"},{\"Containers\":\"4\",\"CreatedAt\":\"2023-05-18 22:34:17 +0000 UTC\",\"Create"
+            "a line of docker image ls": "{\"Containers\":\"N/A\",\"CreatedAt\":\"2026-12-22 08:50:04 +0000 UTC\",\"CreatedSince\":\"25 minutes ago\",\"Digest\":\"\\u003cnone\\u003e\",\"ID\":\"sha256:62672b1275752230bb4dde38b6ac1448c0d1b496bab8d0a0cef692ea17f02d4a\",\"Repository\":\"noust-test-c44-central\",\"SharedSize\":\"N/A\",\"Size\":\"567MB\",\"Tag\":\"latest\",\"UniqueSize\":\"N/A\",\"VirtualSize\":\"567.4MB\"}",
+            "docker system df (json)": "{\"Active\":\"2\",\"Reclaimable\":\"567.4MB (95%)\",\"Size\":\"597.2MB\",\"TotalCount\":\"3\",\"Type\":\"Images\"}\n{\"Active\":\"5\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"3B\",\"TotalCount\":\"5\",\"Type\":\"Containers\"}\n{\"Active\":\"2\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"17.32MB\",\"TotalCount\":\"2\",\"Type\":\"Local Volumes\"}\n{\"Active\":\"0\",\"Reclaimable\":\"1.795kB\",\"Size\":\"1.795kB\",\"TotalCount\":\"27\",\"Type\":\"Build Cache\"}\n",
+            "docker system df -v (json)": "{\"Images\":[{\"Containers\":\"0\",\"CreatedAt\":\"2026-12-22 08:50:04 +0000 UTC\",\"CreatedSince\":\"25 minutes ago\",\"Digest\":\"\",\"ID\":\"sha256:62672b1275752230bb4dde38b6ac1448c0d1b496bab8d0a0cef692ea17f02d4a\",\"Repository\":\"noust-test-c44-central\",\"SharedSize\":\"0B\",\"Size\":\"567MB\",\"Tag\":\"latest\",\"UniqueSize\":\"567.4MB\",\"VirtualSize\":\"567.4MB\"},{\"Containers\":\"1\",\"CreatedAt\":\"2023-10-02 18:42:41 +0000 UTC\",\"CreatedSince\":\"3 years ago\",\"Digest\":\"\",\"ID\":\"sha256:26b2eb03618e749084668eaff68cff8f81dda12d06ac641be7a6398b82a6f25b\",\"Repository\":\"registry\",\"SharedSize\":\"0B\",\"Size\":\"25.4MB\",\"Tag\":\"2\",\"UniqueSize\":\"25.44MB\",\"VirtualSize\":\"25.44MB\"},{\"Containers\":\"4\",\"CreatedAt\":\"2023-05-18 22:34:17 +0000 UTC\",\"CreatedSi"
           }
         },
         "03 owners": {
           "status": "pass",
-          "seconds": 8.3,
+          "seconds": 8.9,
           "reason": "",
           "passed": [
             "the container of a container application is that application's",
@@ -3975,7 +3980,7 @@
         },
         "04 container_inside": {
           "status": "pass",
-          "seconds": 30.4,
+          "seconds": 31.6,
           "reason": "",
           "passed": [
             "a container that failed is an error with its exit code",
@@ -4019,16 +4024,16 @@
               "start": 5
             },
             "the first events of a policy restart, as Noust asks for them": [
-              "{\"status\":\"start\",\"id\":\"babfa03c2f8044d37e8b7861e6dc1123da0bc72868bc51c42ee712d1807ad143\",\"from\":\"localhost:5000/w3rd/busybox:1.36\",\"Type\":\"container\",\"Action\":\"start\",\"Actor\":{\"ID\":\"babfa03c2f8044d37e8b7861e6dc1123da0bc72868bc51c42ee712d1807ad143\",\"Attributes\":{\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1795264228,\"timeNano\":1795264228866102206}",
-              "{\"status\":\"die\",\"id\":\"babfa03c2f8044d37e8b7861e6dc1123da0bc72868bc51c42ee712d1807ad143\",\"from\":\"localhost:5000/w3rd/busybox:1.36\",\"Type\":\"container\",\"Action\":\"die\",\"Actor\":{\"ID\":\"babfa03c2f8044d37e8b7861e6dc1123da0bc72868bc51c42ee712d1807ad143\",\"Attributes\":{\"execDuration\":\"0\",\"exitCode\":\"1\",\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1795264229,\"timeNano\":1795264229084424276}",
-              "{\"status\":\"start\",\"id\":\"babfa03c2f8044d37e8b7861e6dc1123da0bc72868bc51c42ee712d1807ad143\",\"from\":\"localhost:5000/w3rd/busybox:1.36\",\"Type\":\"container\",\"Action\":\"start\",\"Actor\":{\"ID\":\"babfa03c2f8044d37e8b7861e6dc1123da0bc72868bc51c42ee712d1807ad143\",\"Attributes\":{\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1795264229,\"timeNano\":1795264229492571806}"
+              "{\"status\":\"start\",\"id\":\"8077dde7895e6b3793d13feeafe6a983cd010582174329fbea2d963210a128a4\",\"from\":\"localhost:5000/w3rd/busybox:1.36\",\"Type\":\"container\",\"Action\":\"start\",\"Actor\":{\"ID\":\"8077dde7895e6b3793d13feeafe6a983cd010582174329fbea2d963210a128a4\",\"Attributes\":{\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1797930925,\"timeNano\":1797930925997035633}",
+              "{\"status\":\"die\",\"id\":\"8077dde7895e6b3793d13feeafe6a983cd010582174329fbea2d963210a128a4\",\"from\":\"localhost:5000/w3rd/busybox:1.36\",\"Type\":\"container\",\"Action\":\"die\",\"Actor\":{\"ID\":\"8077dde7895e6b3793d13feeafe6a983cd010582174329fbea2d963210a128a4\",\"Attributes\":{\"execDuration\":\"0\",\"exitCode\":\"1\",\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1797930926,\"timeNano\":1797930926192246211}",
+              "{\"status\":\"start\",\"id\":\"8077dde7895e6b3793d13feeafe6a983cd010582174329fbea2d963210a128a4\",\"from\":\"localhost:5000/w3rd/busybox:1.36\",\"Type\":\"container\",\"Action\":\"start\",\"Actor\":{\"ID\":\"8077dde7895e6b3793d13feeafe6a983cd010582174329fbea2d963210a128a4\",\"Attributes\":{\"image\":\"localhost:5000/w3rd/busybox:1.36\",\"name\":\"w3rd-ci-loop\",\"noust.test\":\"1\",\"w3rd.scenario\":\"container_inside\"}},\"scope\":\"local\",\"time\":1797930926,\"timeNano\":1797930926576245863}"
             ],
-            "docker stats of a container": "{\"BlockIO\":\"0B / 0B\",\"CPUPerc\":\"0.01%\",\"Container\":\"w3rd-ci-run\",\"ID\":\"3a739c44038f\",\"MemPerc\":\"0.68%\",\"MemUsage\":\"448KiB / 64MiB\",\"Name\":\"w3rd-ci-run\",\"NetIO\":\"656B / 0B\",\"PIDs\":\"1\"}"
+            "docker stats of a container": "{\"BlockIO\":\"0B / 0B\",\"CPUPerc\":\"0.01%\",\"Container\":\"w3rd-ci-run\",\"ID\":\"765ea8d0e635\",\"MemPerc\":\"0.69%\",\"MemUsage\":\"452KiB / 64MiB\",\"Name\":\"w3rd-ci-run\",\"NetIO\":\"656B / 0B\",\"PIDs\":\"1\"}"
           }
         },
         "05 cleanup": {
           "status": "pass",
-          "seconds": 69.2,
+          "seconds": 73.7,
           "reason": "",
           "passed": [
             "a stopped container nobody of Noust made is offered",
@@ -4079,11 +4084,11 @@
               ],
               [
                 "image",
-                "<none> 32a5b3f7daee"
+                "<none> 6d840487a63e"
               ],
               [
                 "image",
-                "noust-test-cierre-central:latest"
+                "noust-test-c44-central:latest"
               ],
               [
                 "image",
@@ -4099,7 +4104,7 @@
               ],
               [
                 "volume",
-                "9f49391893504a90c7c2f21299ee7c3a5bdccb414a738af24673ae33dc7d64db"
+                "8cd25b5672652b0a8b1c3c00b8027c7c255967dbf4f5244822296a9592d6b69f"
               ],
               [
                 "volume",
@@ -4111,7 +4116,7 @@
         },
         "06 privileges": {
           "status": "pass",
-          "seconds": 8.1,
+          "seconds": 10.1,
           "reason": "",
           "passed": [
             "a stack that asks for nothing: let through",
@@ -4321,7 +4326,7 @@
         },
         "06 privileges [Compose v2.40.3]": {
           "status": "pass",
-          "seconds": 17.8,
+          "seconds": 20.2,
           "reason": "",
           "passed": [
             "a stack that asks for nothing: let through",
@@ -4436,7 +4441,7 @@
             ],
             "remoteoci: refused as written": [
               "the compose file includes oci://127.0.0.1:1/part:1, which Compose would download from the network: nothing on this server checks where that goes",
-              "the compose file includes or extends another file and Docker Compose could not resolve the stack (exit code 1: time=\"2026-11-21T12:32:15Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.), so what it brings in cannot be judged"
+              "the compose file includes or extends another file and Docker Compose could not resolve the stack (exit code 1: time=\"2026-12-22T09:17:20Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.), so what it brings in cannot be judged"
             ],
             "provider: refused as written": [
               "service tool runs the program noust-w6a-provider-canary of this server when the stack starts, outside any container"
@@ -4511,7 +4516,7 @@
             },
             "remoteoci, resolved by this Compose (does it go to the network when it reads the file?)": {
               "exit": 1,
-              "stderr": "time=\"2026-11-21T12:32:18Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.0.1:1\" spanID=f7b5e5690368a5d1 traceID=dda7fe20db3e477956a6e7658bf1634d\nfailed to pull OCI resource "
+              "stderr": "time=\"2026-12-22T09:17:23Z\" level=info msg=\"fetch failed\" error=\"failed to do request: Head \\\"https://127.0.0.1:1/v2/part/manifests/1\\\": dial tcp 127.0.0.1:1: connect: connection refused\" host=\"127.0.0.1:1\" spanID=4938e273d624975d traceID=6b7d597c09d772b2925e567da40603d0\nfailed to pull OCI resource "
             },
             "a provider, started by this Compose": {
               "exit": 0,
@@ -4533,7 +4538,7 @@
         },
         "06 privileges [Compose v2.0.0]": {
           "status": "pass",
-          "seconds": 15.1,
+          "seconds": 17.3,
           "reason": "",
           "passed": [
             "a stack that asks for nothing: let through",
@@ -4751,7 +4756,7 @@
         },
         "07 versions": {
           "status": "pass",
-          "seconds": 8.3,
+          "seconds": 10.0,
           "reason": "",
           "passed": [
             "a reference to the local registry is read",
@@ -4775,14 +4780,14 @@
           "skipped": [],
           "notes": {
             "docker buildx version": "github.com/docker/buildx v0.11.0 687feca9e8dcd1534ac4c026bc4db5a49de0dd6e",
-            "imagetools inspect, one platform": "Name:      localhost:5000/w3rd/small:1\nMediaType: application/vnd.docker.distribution.manifest.list.v2+json\nDigest:    sha256:46c07fc678bb59bed1f254bb402fa9b0812f4827107c28a72e786867214d71f9\n           \nManifests: \n  Name:      localhost:5000/w3rd/small:1@sha256:574f4597686e0b29b9511852baad64fa51b942a286ce89048298093f65dd4ba0\n  MediaType: application/vnd.docker.distribution.manifest.v2+json\n  Platform:  linux/amd64\n",
-            "imagetools inspect --format '{{json .Image}}', one platform": "{\n  \"created\": \"2026-11-21T12:29:54.653902384Z\",\n  \"architecture\": \"amd64\",\n  \"os\": \"linux\",\n  \"config\": {\n    \"Env\": [\n      \"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n      \"SMALL_VERSION=1.0.0\"\n    ],\n    \"Cmd\": [\n      \"sh\",\n      \"-c\",\n      \"echo small $SMALL_VERSION; exec sleep 3600\"\n    ],\n    \"Labels\": {\n      \"noust.test\": \"1\",\n      \"org.opencontainers.image.ve",
+            "imagetools inspect, one platform": "Name:      localhost:5000/w3rd/small:1\nMediaType: application/vnd.docker.distribution.manifest.list.v2+json\nDigest:    sha256:f72d6908424e843675f073554aabf896c8513db1e5ee1d9f21758854d0c79408\n           \nManifests: \n  Name:      localhost:5000/w3rd/small:1@sha256:1edc8facfbd1e57378dc2bbe238a7fc72970701d75db4d533bd842580f2fc27c\n  MediaType: application/vnd.docker.distribution.manifest.v2+json\n  Platform:  linux/amd64\n",
+            "imagetools inspect --format '{{json .Image}}', one platform": "{\n  \"created\": \"2026-12-22T09:14:17.595172349Z\",\n  \"architecture\": \"amd64\",\n  \"os\": \"linux\",\n  \"config\": {\n    \"Env\": [\n      \"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n      \"SMALL_VERSION=1.0.0\"\n    ],\n    \"Cmd\": [\n      \"sh\",\n      \"-c\",\n      \"echo small $SMALL_VERSION; exec sleep 3600\"\n    ],\n    \"Labels\": {\n      \"noust.test\": \"1\",\n      \"org.opencontainers.image.ve",
             "imagetools inspect, several platforms": "Name:      localhost:5000/w3rd/small:multi\nMediaType: application/vnd.oci.image.index.v1+json\nDigest:    sha256:10b8bde9d6f8f815ee07a096ff0654a0147187d54c4006e57f3302e2967fa812\n           \nManifests: \n  Name:      localhost:5000/w3rd/small:multi@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f\n  MediaType: application/vnd.oci.image.manifest.v1+json\n  Platform:  linux/amd64\n             \n  Name:      localhost:5000/w3rd/small:multi@sha256:bd44eb136a95dcc8dc58995e43abc40a413f2e8e3d4a2aae6bccbe94686acb05\n  MediaType: application/vnd.oci.image.manifest.v1+json\n  Platform:  linux/arm64\n",
             "imagetools inspect --format '{{json .Image}}', several platforms": "{\n  \"linux/amd64\": {\n    \"created\": \"2023-05-18T22:34:17Z\",\n    \"architecture\": \"amd64\",\n    \"os\": \"linux\",\n    \"config\": {\n      \"Env\": [\n        \"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\n      ],\n      \"Cmd\": [\n        \"sh\"\n      ]\n    },\n    \"rootfs\": {\n      \"type\": \"layers\",\n      \"diff_ids\": [\n        \"sha256:97e4ece8f8a4d01b66df2c55c1f1e8a2860597b54dffbbc0df2f9942062cb34d\"\n      ]\n    },\n    \"history\": [\n      {\n        \"created\": \"2023-05-18T22:34:17Z\",\n        ",
             "a registry that does not answer": "ERROR: failed to do request: Head \"http://localhost:5999/v2/w3rd/small/manifests/1\": dial tcp [::1]:5999: connect: connection refused",
             "without buildx": "This Docker cannot ask a registry without downloading the image (it has no buildx). Look with --pull to download what moved and compare.",
             "the look": {
-              "checked_at": "2026-11-21T12:32:48.223829+00:00",
+              "checked_at": "2026-12-22T09:17:57.949326+00:00",
               "records": [
                 {
                   "reference": "localhost:5000/w3rd/small:1",
@@ -4791,7 +4796,7 @@
                   "floating": false,
                   "current_version": "1.0.0",
                   "latest_version": "1.0.0",
-                  "latest_created": "2026-11-21T12:29:54.653902384Z",
+                  "latest_created": "2026-12-22T09:14:17.595172349Z",
                   "method": "imagetools",
                   "detail": ""
                 },
@@ -4802,7 +4807,7 @@
                   "floating": true,
                   "current_version": "1.0.0",
                   "latest_version": "1.0.1",
-                  "latest_created": "2026-11-21T12:29:55.232310279Z",
+                  "latest_created": "2026-12-22T09:14:18.549672675Z",
                   "method": "imagetools",
                   "detail": ""
                 },
@@ -4820,12 +4825,12 @@
               ],
               "skipped": []
             },
-            "what docker ps says the image of that container is, after its tag moved here": "76e89800a767"
+            "what docker ps says the image of that container is, after its tag moved here": "76bb46874f39"
           }
         },
         "08 update_gate": {
           "status": "pass",
-          "seconds": 96.6,
+          "seconds": 117.9,
           "reason": "",
           "passed": [
             "the central starts",
@@ -4853,18 +4858,18 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "the image's buildx asking the local registry": "5000/w3rd/web:live\nMediaType: application/vnd.docker.distribution.manifest.list.v2+json\nDigest:    sha256:65f2b17517b5bbbbb7c013264e01ba275fdd399cd2157bf478f337134931f28c\n           \nManifests: \n  Name:      localhost:5000/w3rd/web:live@sha256:4d1edf33a2e6e732183ce56af6801aa06e93f469f48e7262a42b7f3382497cf5\n  MediaType: application/vnd.docker.distribution.manifest.v2+json\n  Platform:  linux/amd64\n",
+            "the image's buildx asking the local registry": "5000/w3rd/web:live\nMediaType: application/vnd.docker.distribution.manifest.list.v2+json\nDigest:    sha256:f7c10311f01eef639ca99a6d407dab10482818916d6be78441318784e5cea3f3\n           \nManifests: \n  Name:      localhost:5000/w3rd/web:live@sha256:4ac178a2a25e8248a36d6c0944427176777ce4154569878b1b073117f1f3293f\n  MediaType: application/vnd.docker.distribution.manifest.v2+json\n  Platform:  linux/amd64\n",
             "noust docker images check --pull": "  localhost:5000/w3rd/web:live: new version (major)\n  registry:2: current\n✓ 1 of 2 images have a new version.\n",
-            "noust docker images plan, of the image the application runs": "  Image: noust-gate-nas-test:20261121-123305-nogit\n  Registry: a new version (major)\n  Version: 1 -> 2\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n",
-            "noust docker images update": "  Image: noust-gate-nas-test:20261121-123305-nogit\n  Registry: a new version (major)\n  Version: 1 -> 2\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n[5/5] Restarting...\n✓ gate.nas.test runs the new version.\n",
-            "an update whose container does not answer": " Image: noust-gate-nas-test:20261121-123315-nogit\n  Registry: a new version (major)\n  Version: 2 -> 3\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ The update of gate.nas.test did not pass its health check\n✗ The update of gate.nas.test did not pass its health check; the containers that were serving are running again\ni The application did not answer the health check. Asked at http://10.214.14.2:8080/.\n\nHealth check attempts 1-15 failed: <urlopen error [Errno 111] Connection refused>\n\nLast lines of the containers' output (docker compose logs --tail 40):\n(the containers printed nothing)\n\nThe tree is not a git checkout at a known commit, so the compose file was not put back: the previous images run with the compose file of this update.\n",
+            "noust docker images plan, of the image the application runs": "  Image: noust-gate-nas-test:20261222-091822-nogit\n  Registry: a new version (major)\n  Version: 1 -> 2\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n",
+            "noust docker images update": "  Image: noust-gate-nas-test:20261222-091822-nogit\n  Registry: a new version (major)\n  Version: 1 -> 2\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n[5/5] Restarting...\n✓ gate.nas.test runs the new version.\n",
+            "an update whose container does not answer": " Image: noust-gate-nas-test:20261222-091838-nogit\n  Registry: a new version (major)\n  Version: 2 -> 3\n  Owner: app gate.nas.test\n  Updates: gate.nas.test (through its update, behind its health gate)\n  Moves: localhost:5000/w3rd/web:live\n  Steps: pull -> recreate_behind_health -> keep_previous -> roll_back_on_failure\n⚠ A major version is a decision: update with --accept-major.\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ The update of gate.nas.test did not pass its health check\n✗ The update of gate.nas.test did not pass its health check; the containers that were serving are running again\ni The application did not answer the health check. Asked at http://10.214.16.2:8080/.\n\nHealth check attempts 1-15 failed: <urlopen error [Errno 111] Connection refused>\n\nLast lines of the containers' output (docker compose logs --tail 40):\n(the containers printed nothing)\n\nThe tree is not a git checkout at a known commit, so the compose file was not put back: the previous images run with the compose file of this update.\n",
             "an image that exits at once, set": "✓ gate.nas.test: changed image. It takes effect with: noust update gate.nas.test\n",
             "an update to an image that exits at once": "\nUpdating: gate.nas.test ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n\n\n[1/5] Creating pre-update backup...\n[2/5] Pulling the image again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ The build failed; putting the tree and the image names back\n✗ localhost:5000/w3rd/small:bad was pulled but Docker cannot describe it\ni template parsing error: template: :1:44: executing \"\" at <.Config.ExposedPorts>: map has no entry for key \"ExposedPorts\"\n"
           }
         },
         "09 compose_check": {
           "status": "pass",
-          "seconds": 3.5,
+          "seconds": 4.8,
           "reason": "",
           "passed": [
             "a document is resolved on the standard input",
@@ -4891,7 +4896,7 @@
         },
         "09 compose_check [Compose v2.40.3]": {
           "status": "pass",
-          "seconds": 3.8,
+          "seconds": 4.3,
           "reason": "",
           "passed": [
             "a document is resolved on the standard input",
@@ -4917,7 +4922,7 @@
             "Compose": "2.40.3",
             "up --dry-run of a stack that is not running": "DRY-RUN MODE -  Network w3rdcheck_default  Creating\n DRY-RUN MODE -  Network w3rdcheck_default  Created\n DRY-RUN MODE -  Volume w3rdcheck_data  Creating\n DRY-RUN MODE -  Volume w3rdcheck_data  Created\n DRY-RUN MODE -  Container w3rdcheck-web-1  Creating\n DRY-RUN MODE -  Container w3rdcheck-web-1  Created\n DRY-RUN MODE -  Container w3rdcheck-web-1  Starting\n DRY-RUN MODE -  Container w3rdcheck-web-1  Started",
             "up --dry-run of a stack as it runs": "DRY-RUN MODE -  Container w3rdcheck-web-1  Running",
-            "up --dry-run of a changed command": "DRY-RUN MODE -  Container w3rdcheck-web-1  Recreate\n DRY-RUN MODE -  Container w3rdcheck-web-1  Recreated\n DRY-RUN MODE -  Container 7bb46333ec6a_w3rdcheck-web-1  Starting\n DRY-RUN MODE -  Container 7bb46333ec6a_w3rdcheck-web-1  Started",
+            "up --dry-run of a changed command": "DRY-RUN MODE -  Container w3rdcheck-web-1  Recreate\n DRY-RUN MODE -  Container w3rdcheck-web-1  Recreated\n DRY-RUN MODE -  Container c24b3f995ca7_w3rdcheck-web-1  Starting\n DRY-RUN MODE -  Container c24b3f995ca7_w3rdcheck-web-1  Started",
             "a document that is not YAML": "failed to parse -: yaml: line 4: mapping values are not allowed in this context",
             "a key Compose does not know": "validating -: services.web additional properties 'nope' not allowed",
             "a variable that is required": "error while interpolating services.web.image: required variable W3RD_MISSING is missing a value: needs W3RD_MISSING",
@@ -4926,7 +4931,7 @@
         },
         "09 compose_check [Compose v2.0.0]": {
           "status": "pass",
-          "seconds": 12.3,
+          "seconds": 13.2,
           "reason": "",
           "passed": [
             "a document is resolved on the standard input",
@@ -4953,7 +4958,7 @@
         },
         "10 compose_edit": {
           "status": "pass",
-          "seconds": 135.2,
+          "seconds": 151.2,
           "reason": "",
           "passed": [
             "the central starts",
@@ -4978,14 +4983,14 @@
           "notes": {
             "noust docker stack compose check": "✓ compose: docker compose config\n✓ privileges: ok\n✓ images: ok\n✓ variables: ok\n--- current\n+++ new\n@@ -2,6 +2,8 @@\n   web:\n     image: localhost:5000/w3rd/web:1\n     restart: unless-stopped\n+    environment:\n+      GREETING: hello\n     ports:\n       - \"18601:8080\"\n     volumes:\ni recreate container web\ni recreate container web\ni start container web\ni start container web\n",
             "noust docker stack compose apply": "✓ compose: docker compose config\n✓ privileges: ok\n✓ images: ok\n✓ variables: ok\n--- current\n+++ new\n@@ -2,6 +2,8 @@\n   web:\n     image: localhost:5000/w3rd/web:1\n     restart: unless-stopped\n+    environment:\n+      GREETING: hello\n     ports:\n       - \"18601:8080\"\n     volumes:\ni recreate container web\ni recreate container web\ni start container web\ni start container web\n[1/5] Creating pre-update backup...\n[2/5] No repository to fetch; the images are pulled again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n[5/5] Restarting...\n✓ editapp runs version 2.\n",
-            "noust docker stack compose history": "  2: 2026-11-21T12:35:09.904861+00:00  edit     cli        harness\n  1: 2026-11-21T12:35:09.903186+00:00  found    noust      The document as Noust found it\n",
+            "noust docker stack compose history": "  2: 2026-12-22T09:20:52.260475+00:00  edit     cli        harness\n  1: 2026-12-22T09:20:52.254785+00:00  found    noust      The document as Noust found it\n",
             "noust docker stack compose apply, a document that does not answer": "ating pre-update backup...\n[2/5] No repository to fetch; the images are pulled again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ The update of editapp did not pass its health check\n⚠ The new version failed; putting the previous one back\n⚠ The previous version is running again and answering.\n✗ The update of editapp did not pass its health check; the previous containers are back but are not answering either\ni The application did not answer the health check.\n\nHealth check attempts 1-15 failed: [Errno 104] Connection reset by peer\n\nLast lines of the containers' output (docker compose logs --tail 40):\n(the containers printed nothing)\n\nThe tree is not a git checkout at a known commit, so the compose file was not put back: the previous images run with the compose file of this update.\n\nAfter going back:\nThe application did not answer the health check.\n\nHealth check attempts 1-15 failed: [Errno 104] Connection reset by peer\n\nThe previous version is running again and answering.\n",
             "noust docker stack compose check, an image that does not exist": "✓ compose: docker compose config\n✓ privileges: ok\n✗ images: failed\n✓ variables: ok\n✗ The registry has no localhost:5000/w3rd/web:nowhere, which service web would run\ni The registry has no such tag: ERROR: localhost:5000/w3rd/web:nowhere: not found\n--- current\n+++ new\n@@ -1,6 +1,6 @@\n services:\n   web:\n-    image: localhost:5000/w3rd/web:1\n+    image: localhost:5000/w3rd/web:nowhere\n     restart: unless-stopped\n     environment:\n       GREETING: hello\n"
           }
         },
         "11 bring": {
           "status": "pass",
-          "seconds": 43.3,
+          "seconds": 54.8,
           "reason": "",
           "passed": [
             "the central starts",
@@ -5069,14 +5074,14 @@
             ],
             "noust docker stack bring --preview": "  Stack: old\n  Application: old (Docker keeps it running)\n  Folder: /volume1/docker/stacks/old (stays where it is)\n  Compose file: compose.yaml\n  Has: 2 containers (0 jobs that ended), 1 volumes, 1 networks\n  Rehearsed up: changes nothing\n⚠ old-worker-1 has the policy 'no': it would not come back after a restart\n⚠ /volume1/docker/stacks/old has no repository, so Noust fetches no code for it. Adopting changes nothing that runs now. The first update downloads the images the compose file names and recreates only the containers whose image or settings changed. To follow a repository instead, clone it in that folder and adopt the stack again with that repository as its source.\n⚠ old-worker-1 has the restart policy 'no': after the NAS restarts nothing starts it again, and without a unit of Noust's nothing else does. Noust does not change your compose file; add restart: unless-stopped to the service.\ni Nothing is recreated, restarted or changed, and its compose file is not rewritten.\n",
             "noust docker stack bring": "folder and adopt the stack again with that repository as its source.\n⚠ old-worker-1 has the restart policy 'no': after the NAS restarts nothing starts it again, and without a unit of Noust's nothing else does. Noust does not change your compose file; add restart: unless-stopped to the service.\ni Nothing is recreated, restarted or changed, and its compose file is not rewritten.\n[1/2] Registering the stack as it runs...\n[2/2] Recording its file and project: Docker keeps it running...\n✓ Adopted oldapp: /volume1/docker/stacks/old, project old, site (none), commit unknown\n⚠ /volume1/docker/stacks/old has no repository, so Noust fetches no code for it. Adopting changes nothing that runs now. The first update downloads the images the compose file names and recreates only the containers whose image or settings changed. To follow a repository instead, clone it in that folder and adopt the stack again with that repository as its source.\n⚠ old-worker-1 has the restart policy 'no': after the NAS restarts nothing starts it again, and without a unit of Noust's nothing else does. Noust does not change your compose file; add restart: unless-stopped to the service.\n✓ old is the application oldapp.\n",
-            "a stack started by the machine's own Compose, brought by the central's": "✗ Starting olderapp's stack as Noust would changes what runs: Compose would create, recreate or remove: Container older-worker-1 Recreate; Container older-web-1 Recreate; Container older-worker-1 Recreated; Container older-web-1 Recreated. These containers were made by Docker Compose 2.19.1 and this is Compose 5.7.1: another version does not read a service to the same configuration hash, so it takes containers for changed that are not. The running containers differ from the compose file (another project, file, profile or environment). Bring the stack up the way it is meant to run, or adopt with --accept-recreate (accept_recreate in the API) to accept it.\ni Container older-worker-1 Recreate \n Container older-web-1 Recreate \n Container older-worker-1 Recreated \n Container older-web-1 Recreated \n Container older-worker-1 Starting \n Container older-worker-1 Started \n Container older-web-1 Starting \n Container older-web-1 Started\n",
+            "a stack started by the machine's own Compose, brought by the central's": "✗ Starting olderapp's stack as Noust would changes what runs: Compose would create, recreate or remove: Container older-web-1 Recreate; Container older-worker-1 Recreate; Container older-worker-1 Recreated; Container older-web-1 Recreated. These containers were made by Docker Compose 2.19.1 and this is Compose 5.8.1: another version does not read a service to the same configuration hash, so it takes containers for changed that are not. The running containers differ from the compose file (another project, file, profile or environment). Bring the stack up the way it is meant to run, or adopt with --accept-recreate (accept_recreate in the API) to accept it.\ni Container older-web-1 Recreate \n Container older-worker-1 Recreate \n Container older-worker-1 Recreated \n Container older-web-1 Recreated \n Container older-worker-1 Starting \n Container older-worker-1 Started \n Container older-web-1 Starting \n Container older-web-1 Started\n",
             "a stack in a folder the central does not see": "✗ The folder of outside is not on this server: /srv/outside\ni Noust registers a stack where it already runs, and this one runs from a folder this server does not have (a tool that keeps its stacks in its own volume, or Noust in a container that does not see the host's folders). Bring it up from a folder on this server, then bring it here.\n",
             "a compose file the central cannot read": "✗ The central cannot read /volume1/docker/stacks/locked: it runs as user 10001\ni Give the central's user (10001:10001) read access to /volume1/docker/stacks/locked: a group it is in, an ACL for it, or the owner. The central only reads it, so that Compose can read the project; it never writes to a stack it adopts.\n"
           }
         },
         "12 client_negotiates": {
           "status": "pass",
-          "seconds": 27.0,
+          "seconds": 30.6,
           "reason": "",
           "passed": [
             "the central starts and answers",
@@ -5095,17 +5100,17 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "docker version, from the central": "{\"Client\":{\"Version\":\"29.9.3\",\"ApiVersion\":\"1.43\",\"DefaultAPIVersion\":\"1.56\",\"GitCommit\":\"5457199\",\"GoVersion\":\"go1.26.10\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Tue Nov  3 21:42:08 2026\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"24.0.2\",\"ApiVersion\":\"1.43\",\"MinAPIVersion\":\"1.12\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"24.0.2\",\"Details\":{\"ApiVersion\":\"1.43\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu May 25 21:35:04 2023\",\"Experimental\":\"false\",\"GitCommit\":\"659604f\",\"GoVersion\":\"go1.20.4\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.12\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v1.7.1\",\"Details\":{\"GitCommit\":\"1677a17964311325ed1c31e2c0a3589ce6d5c30d\"}},{\"Name\":\"runc\",\"Version\":\"1.1.7\",\"Details\":{\"GitCommit\":\"v1.1.7-0-g860f061\"}},{\"Name\":\"docker-init\",\"Version\":\"0.19.0\",\"Details\":{\"GitCommit\"",
+            "docker version, from the central": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"29.10.2\",\"ApiVersion\":\"1.43\",\"DefaultAPIVersion\":\"1.57\",\"GitCommit\":\"57d3ebd\",\"GoVersion\":\"go1.27.5\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu Dec 10 20:28:22 2026\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"24.0.2\",\"ApiVersion\":\"1.43\",\"MinAPIVersion\":\"1.12\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"Components\":[{\"Name\":\"Engine\",\"Version\":\"24.0.2\",\"Details\":{\"ApiVersion\":\"1.43\",\"Arch\":\"amd64\",\"BuildTime\":\"Thu May 25 21:35:04 2023\",\"Experimental\":\"false\",\"GitCommit\":\"659604f\",\"GoVersion\":\"go1.20.4\",\"KernelVersion\":\"6.6.87.2-microsoft-standard-WSL2\",\"MinAPIVersion\":\"1.12\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v1.7.1\",\"Details\":{\"GitCommit\":\"1677a17964311325ed1c31e2c0a3589ce6d5c30d\"}},{\"Name\":\"runc\",\"Version\":\"1.1.7\",\"Details\":{\"GitCommit\":\"v1.1.7-0-g860f061\"}},{\"Name\":\"docker",
             "API in use": {
               "client": "1.43",
               "engine": "1.43"
             },
-            "the engine check": "Docker 24.0.2 answers, speaking API 1.43, with Compose 5.7.1"
+            "the engine check": "Docker 24.0.2 answers, speaking API 1.43, with Compose 5.8.1"
           }
         },
         "13 precheck": {
           "status": "pass",
-          "seconds": 23.8,
+          "seconds": 22.9,
           "reason": "",
           "passed": [
             "the check answers JSON",
@@ -5160,9 +5165,9 @@
                   "params": {
                     "version": "24.0.2",
                     "api": "1.43",
-                    "compose": "5.7.1"
+                    "compose": "5.8.1"
                   },
-                  "text": "Docker 24.0.2 answers, speaking API 1.43, with Compose 5.7.1",
+                  "text": "Docker 24.0.2 answers, speaking API 1.43, with Compose 5.8.1",
                   "hint": null
                 },
                 {
@@ -5227,9 +5232,9 @@
                   "params": {
                     "version": "24.0.2",
                     "api": "1.43",
-                    "compose": "5.7.1"
+                    "compose": "5.8.1"
                   },
-                  "text": "Docker 24.0.2 answers, speaking API 1.43, with Compose 5.7.1",
+                  "text": "Docker 24.0.2 answers, speaking API 1.43, with Compose 5.8.1",
                   "hint": null
                 },
                 {
@@ -5332,7 +5337,7 @@
         },
         "14 recipe": {
           "status": "pass",
-          "seconds": 50.3,
+          "seconds": 62.0,
           "reason": "",
           "passed": [
             "the central starts",
@@ -5355,14 +5360,14 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "noust recipe install whoami": "──────────────────────────────────────────────────────────────────────────────────────\n\n  Domain: whoami.nas.test\n  Recipe: whoami\n  Type: docker-compose\n  SSL: No\n\n  Source: /volume1/docker/noust/state/recipe-sources/whoami-nas-test\n[1/9] Fetching source code...\n[2/9] Discovering compose file...\n[3/9] Parsing compose services...\n[4/9] Configuring environment...\n[5/9] Building Docker images...\n[6/9] Skipping Nginx (no web server on this machine)...\n[7/9] Skipping SSL (no web server on this machine)...\n[8/9] Creating the service...\n[9/9] Starting and verifying...\n✓ Docker Compose application deployed: whoami.nas.test\n\n  Domain: whoami.nas.test\n  Path: /volume1/docker/noust/apps/whoami-nas-test\n  Compose File: docker-compose.yml\n  Services: 1\n  SSL: No\n\ni Next steps:\ni   Open http://d0711e1b4f7e:18701. It shows the request it got: the headers a proxy adds, the client address and the host.\n",
-            "noust update with the registry unreachable": "ing the recorded source again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ Could not download the images ahead of the start: Error response from daemon: Get \"https://registry-1.docker.io/v2/\": dial tcp 127.0.0.1:443: connect: connection refused. Compose will try again when the stack starts.\n⚠ The update of whoami.nas.test did not pass its health check\n✗ The update of whoami.nas.test did not pass its health check; nothing was running before it, so nothing was put back\ni whoami-nas-test publishes no port, so there is nothing to ask over HTTP\n\nLast lines of the journal of whoami-nas-test:\nwhoami-1  | 2026/11/21 12:38:58 Starting up on port 80\nwhoami-1  | 2026/11/21 12:39:10 Starting up on port 80\n\nLast lines of the containers' output (docker compose logs --tail 40):\nwhoami-1  | 2026/11/21 12:38:58 Starting up on port 80\nwhoami-1  | 2026/11/21 12:39:10 Starting up on port 80\n",
-            "noust rollback": "whoami-nas-test_20261121_123913\ni   Created: just now\ni   Description: Pre-update automatic backup\n[1/2] Restoring from backup...\ni Creating a safety backup of the current state\ni Rolling back to: whoami-nas-test_20261121_123913\ni   Created: just now\ni whoami.nas.test is a Docker Compose app: ownership was kept as extracted, not handed to the service account, so its volumes and bind mounts keep the uids their containers expect\ni Rebuilding application...\n✗ Rollback failed: The docker-compose deployer cannot rebuild in place\n  Details: The files are restored but not rebuilt; nothing restarted.\n"
+            "noust recipe install whoami": "──────────────────────────────────────────────────────────────────────────────────────\n\n  Domain: whoami.nas.test\n  Recipe: whoami\n  Type: docker-compose\n  SSL: No\n\n  Source: /volume1/docker/noust/state/recipe-sources/whoami-nas-test\n[1/9] Fetching source code...\n[2/9] Discovering compose file...\n[3/9] Parsing compose services...\n[4/9] Configuring environment...\n[5/9] Building Docker images...\n[6/9] Skipping Nginx (no web server on this machine)...\n[7/9] Skipping SSL (no web server on this machine)...\n[8/9] Creating the service...\n[9/9] Starting and verifying...\n✓ Docker Compose application deployed: whoami.nas.test\n\n  Domain: whoami.nas.test\n  Path: /volume1/docker/noust/apps/whoami-nas-test\n  Compose File: docker-compose.yml\n  Services: 1\n  SSL: No\n\ni Next steps:\ni   Open http://552119d0e467:18701. It shows the request it got: the headers a proxy adds, the client address and the host.\n",
+            "noust update with the registry unreachable": "ing the recorded source again...\n[3/5] Detecting application type...\n[4/5] Rebuilding...\n⚠ Could not download the images ahead of the start: Error response from daemon: Get \"https://registry-1.docker.io/v2/\": dial tcp 127.0.0.1:443: connect: connection refused. Compose will try again when the stack starts.\n⚠ The update of whoami.nas.test did not pass its health check\n✗ The update of whoami.nas.test did not pass its health check; nothing was running before it, so nothing was put back\ni whoami-nas-test publishes no port, so there is nothing to ask over HTTP\n\nLast lines of the journal of whoami-nas-test:\nwhoami-1  | 2026/12/22 09:25:05 Starting up on port 80\nwhoami-1  | 2026/12/22 09:25:19 Starting up on port 80\n\nLast lines of the containers' output (docker compose logs --tail 40):\nwhoami-1  | 2026/12/22 09:25:05 Starting up on port 80\nwhoami-1  | 2026/12/22 09:25:19 Starting up on port 80\n",
+            "noust rollback": " kept as extracted, not handed to the service account, so its volumes and bind mounts keep the uids their containers expect\ni Rebuilding application...\ni Restarting behind the health check\n✗ Rollback failed: whoami.nas.test did not pass its health check after the rollback\n  Details: whoami-nas-test publishes no port, so there is nothing to ask over HTTP\n\nLast lines of the journal of whoami-nas-test:\nwhoami-1  | 2026/12/22 09:25:31 Starting up on port 80\n\nWhat served before the rollback is in backup whoami-nas-test_20261222_092527: noust rollback whoami.nas.test whoami-nas-test_20261222_092527\n"
           }
         },
         "15 reach": {
           "status": "pass",
-          "seconds": 50.6,
+          "seconds": 65.8,
           "reason": "",
           "passed": [
             "the central starts",
@@ -5421,46 +5426,46 @@
             "own id by default": {
               "cgroupns": "private",
               "ids": {
-                "reach": "4fadc9eec5395bab475a8e42f74846e527f7e6cebfcb91f5bb3287088e3ec138",
+                "reach": "8d547cd61e0f0acbd08fa8ea9904d2534f024fe3766476afccea065aab8bbcee",
                 "owners": [
-                  "4fadc9eec539",
-                  "4fadc9eec5395bab475a8e42f74846e527f7e6cebfcb91f5bb3287088e3ec138"
+                  "8d547cd61e0f",
+                  "8d547cd61e0f0acbd08fa8ea9904d2534f024fe3766476afccea065aab8bbcee"
                 ]
               }
             },
-            "mountinfo lines of the container's own files by default": "1944 1934 8:64 /data/docker/volumes/noust-test-cierre-e24-lib/_data/containers/4fadc9eec5395bab475a8e42f74846e527f7e6cebfcb91f5bb3287088e3ec138/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n1945 1934 8:64 /data/docker/volumes/noust-test-cierre-e24-lib/_data/containers/4fadc9eec5395bab475a8e42f74846e527f7e6cebfcb91f5bb3287088e3ec138/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n1946 1934 8:64 /data/docker/volumes/noust-test-cierre-e24-lib/_data/containers/4fadc9eec5395bab475a8e42f74846e527f7e6cebfcb91f5bb3287088e3ec138/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
+            "mountinfo lines of the container's own files by default": "4131 4121 8:64 /data/docker/volumes/noust-test-c44-e24-lib/_data/containers/8d547cd61e0f0acbd08fa8ea9904d2534f024fe3766476afccea065aab8bbcee/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n4132 4121 8:64 /data/docker/volumes/noust-test-c44-e24-lib/_data/containers/8d547cd61e0f0acbd08fa8ea9904d2534f024fe3766476afccea065aab8bbcee/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n4133 4121 8:64 /data/docker/volumes/noust-test-c44-e24-lib/_data/containers/8d547cd61e0f0acbd08fa8ea9904d2534f024fe3766476afccea065aab8bbcee/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
             "own id with a private cgroup namespace": {
               "cgroupns": "private",
               "ids": {
-                "reach": "452e22b6b4fbeacef13eabe55d6d88941b83abcc33a48a60854daeed8d1e6f5a",
+                "reach": "b802f1daffaacfa8881b8fb77798cc23cbc6e948ac0678f81ca92db4f6e637dd",
                 "owners": [
-                  "452e22b6b4fb",
-                  "452e22b6b4fbeacef13eabe55d6d88941b83abcc33a48a60854daeed8d1e6f5a"
+                  "b802f1daffaa",
+                  "b802f1daffaacfa8881b8fb77798cc23cbc6e948ac0678f81ca92db4f6e637dd"
                 ]
               }
             },
-            "mountinfo lines of the container's own files with a private cgroup namespace": "1944 1934 8:64 /data/docker/volumes/noust-test-cierre-e24-lib/_data/containers/452e22b6b4fbeacef13eabe55d6d88941b83abcc33a48a60854daeed8d1e6f5a/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n1945 1934 8:64 /data/docker/volumes/noust-test-cierre-e24-lib/_data/containers/452e22b6b4fbeacef13eabe55d6d88941b83abcc33a48a60854daeed8d1e6f5a/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n1946 1934 8:64 /data/docker/volumes/noust-test-cierre-e24-lib/_data/containers/452e22b6b4fbeacef13eabe55d6d88941b83abcc33a48a60854daeed8d1e6f5a/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
+            "mountinfo lines of the container's own files with a private cgroup namespace": "4127 4117 8:64 /data/docker/volumes/noust-test-c44-e24-lib/_data/containers/b802f1daffaacfa8881b8fb77798cc23cbc6e948ac0678f81ca92db4f6e637dd/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n4128 4117 8:64 /data/docker/volumes/noust-test-c44-e24-lib/_data/containers/b802f1daffaacfa8881b8fb77798cc23cbc6e948ac0678f81ca92db4f6e637dd/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n4129 4117 8:64 /data/docker/volumes/noust-test-c44-e24-lib/_data/containers/b802f1daffaacfa8881b8fb77798cc23cbc6e948ac0678f81ca92db4f6e637dd/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
             "own id with the host's cgroup namespace": {
               "cgroupns": "host",
               "ids": {
-                "reach": "50f2b6661ae546a1804d3734d819ab65620832020939de9cfdcb4fab346c745a",
+                "reach": "8613358e19015a7a2f378d3a93c0c1b66391884358e16331cdc1d9b9aac7da90",
                 "owners": [
-                  "50f2b6661ae5",
-                  "50f2b6661ae546a1804d3734d819ab65620832020939de9cfdcb4fab346c745a"
+                  "8613358e1901",
+                  "8613358e19015a7a2f378d3a93c0c1b66391884358e16331cdc1d9b9aac7da90"
                 ]
               }
             },
-            "mountinfo lines of the container's own files with the host's cgroup namespace": "1944 1934 8:64 /data/docker/volumes/noust-test-cierre-e24-lib/_data/containers/50f2b6661ae546a1804d3734d819ab65620832020939de9cfdcb4fab346c745a/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n1945 1934 8:64 /data/docker/volumes/noust-test-cierre-e24-lib/_data/containers/50f2b6661ae546a1804d3734d819ab65620832020939de9cfdcb4fab346c745a/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n1946 1934 8:64 /data/docker/volumes/noust-test-cierre-e24-lib/_data/containers/50f2b6661ae546a1804d3734d819ab65620832020939de9cfdcb4fab346c745a/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
+            "mountinfo lines of the container's own files with the host's cgroup namespace": "4127 4117 8:64 /data/docker/volumes/noust-test-c44-e24-lib/_data/containers/8613358e19015a7a2f378d3a93c0c1b66391884358e16331cdc1d9b9aac7da90/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n4128 4117 8:64 /data/docker/volumes/noust-test-c44-e24-lib/_data/containers/8613358e19015a7a2f378d3a93c0c1b66391884358e16331cdc1d9b9aac7da90/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n4129 4117 8:64 /data/docker/volumes/noust-test-c44-e24-lib/_data/containers/8613358e19015a7a2f378d3a93c0c1b66391884358e16331cdc1d9b9aac7da90/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
             "own id with a host name of its own": {
               "cgroupns": "private",
               "ids": {
-                "reach": "bd57b60f808227c39081bf53b6b434c38f69ea269ed61b18e337470ec0ed5614",
+                "reach": "450f78f5217d357da608d2fba31526c0b932c70369f5ff823f101c3fba4c03d5",
                 "owners": [
-                  "bd57b60f808227c39081bf53b6b434c38f69ea269ed61b18e337470ec0ed5614"
+                  "450f78f5217d357da608d2fba31526c0b932c70369f5ff823f101c3fba4c03d5"
                 ]
               }
             },
-            "mountinfo lines of the container's own files with a host name of its own": "1944 1934 8:64 /data/docker/volumes/noust-test-cierre-e24-lib/_data/containers/bd57b60f808227c39081bf53b6b434c38f69ea269ed61b18e337470ec0ed5614/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n1945 1934 8:64 /data/docker/volumes/noust-test-cierre-e24-lib/_data/containers/bd57b60f808227c39081bf53b6b434c38f69ea269ed61b18e337470ec0ed5614/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n1946 1934 8:64 /data/docker/volumes/noust-test-cierre-e24-lib/_data/containers/bd57b60f808227c39081bf53b6b434c38f69ea269ed61b18e337470ec0ed5614/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
+            "mountinfo lines of the container's own files with a host name of its own": "4127 4117 8:64 /data/docker/volumes/noust-test-c44-e24-lib/_data/containers/450f78f5217d357da608d2fba31526c0b932c70369f5ff823f101c3fba4c03d5/resolv.conf /etc/resolv.conf ro,relatime - ext4 /dev/sde rw\n4128 4117 8:64 /data/docker/volumes/noust-test-c44-e24-lib/_data/containers/450f78f5217d357da608d2fba31526c0b932c70369f5ff823f101c3fba4c03d5/hostname /etc/hostname ro,relatime - ext4 /dev/sde rw\n4129 4117 8:64 /data/docker/volumes/noust-test-c44-e24-lib/_data/containers/450f78f5217d357da608d2fba31526c0b932c70369f5ff823f101c3fba4c03d5/hosts /etc/hosts ro,relatime - ext4 /dev/sde rw\n",
             "noust create from a central on the host's network": "vering compose file...\n[3/9] Parsing compose services...\n[4/9] Configuring environment...\n[5/9] Building Docker images...\n[6/9] Skipping Nginx (no web server on this machine)...\n[7/9] Skipping SSL (no web server on this machine)...\n[8/9] Creating the service...\n[9/9] Starting and verifying...\n✓ Docker Compose application deployed: reachhost.nas.test\n\n  Domain: reachhost.nas.test\n  Path: /volume1/docker/noust-host/apps/reachhost-nas-test\n  Compose File: compose.noust.yaml\n  Services: 1\n  SSL: No\n",
             "a service on the host's network, from a central that is not": {
               "exit": 0,
@@ -5470,7 +5475,7 @@
         },
         "16 busy_port": {
           "status": "pass",
-          "seconds": 28.7,
+          "seconds": 32.5,
           "reason": "",
           "passed": [
             "the central starts",
@@ -5485,14 +5490,14 @@
           "failed": [],
           "skipped": [],
           "notes": {
-            "Docker's own words for a port held by a process of the machine": "docker: Error response from daemon: driver failed programming external connectivity on endpoint kind_rubin (9e921b6d2c6ebc5baffc75c658d2deba74d432634eb02ba048073971e31966de): Error starting userland proxy: listen tcp4 0.0.0.0:18301: bind: address already in use.",
-            "Docker's own words for a port held by another container": "docker: Error response from daemon: driver failed programming external connectivity on endpoint agitated_shamir (94d5f37729dfafe4ade7b7beddf2ddabf2e17b00b0919be556c0d6b9beef699e): Bind for 0.0.0.0:18302 failed: port is already allocated.",
+            "Docker's own words for a port held by a process of the machine": "docker: Error response from daemon: driver failed programming external connectivity on endpoint relaxed_sammet (e8b8c5dd28d3328d62c92eae99e751921fc5cffb6598f8983fef3e4fa9f321cf): Error starting userland proxy: listen tcp4 0.0.0.0:18301: bind: address already in use.",
+            "Docker's own words for a port held by another container": "docker: Error response from daemon: driver failed programming external connectivity on endpoint nervous_neumann (bbc0212898be71d9478c90f73523ea9519630c9a6622e9dbcb8df6055f472596): Bind for 0.0.0.0:18302 failed: port is already allocated.",
             "a port left to Noust": "/9] Skipping SSL (no web server on this machine)...\n[8/9] Creating the service...\n[9/9] Starting and verifying...\n✓ Docker Compose application deployed: free.nas.test\n\n  Domain: free.nas.test\n  Path: /volume1/docker/noust/apps/free-nas-test\n  Compose File: compose.noust.yaml\n  Services: 1\n  SSL: No\n"
           }
         },
         "17 volume_copy": {
           "status": "pass",
-          "seconds": 632.9,
+          "seconds": 666.0,
           "reason": "",
           "passed": [
             "the central starts",
@@ -5511,14 +5516,14 @@
           "skipped": [],
           "notes": {
             "noust backup volumes targets": "[\n  {\n    \"declared_by\": \"Compose volume\",\n    \"exists\": true,\n    \"key\": \"volume:copy_data\",\n    \"kind\": \"docker\",\n    \"path\": null,\n    \"slug\": \"vol-copy_data\",\n    \"source\": \"copy_data\"\n  }\n]\n",
-            "noust backup volumes schedule set": "live\",\n  \"created_at\": \"2026-11-21T12:41:05+00:00\",\n  \"destinations\": [],\n  \"domain\": \"copyapp\",\n  \"enabled\": true,\n  \"extra_paths\": [],\n  \"last_backup\": null,\n  \"last_error\": null,\n  \"last_run_at\": null,\n  \"last_status\": null,\n  \"last_success_at\": null,\n  \"remote_only\": false,\n  \"retention_count\": 5,\n  \"retention_days\": 30,\n  \"retention_gb\": null,\n  \"schedule\": \"*-*-* *:*:00\",\n  \"targets\": [],\n  \"timer\": {\n    \"installed\": true,\n    \"last_run\": null,\n    \"max_runtime_seconds\": null,\n    \"next_run\": \"2026-11-21 12:42:00\",\n    \"timezone\": null\n  },\n  \"updated_at\": \"2026-11-21T12:41:05+00:00\"\n}\n",
+            "noust backup volumes schedule set": "live\",\n  \"created_at\": \"2026-12-22T09:27:45+00:00\",\n  \"destinations\": [],\n  \"domain\": \"copyapp\",\n  \"enabled\": true,\n  \"extra_paths\": [],\n  \"last_backup\": null,\n  \"last_error\": null,\n  \"last_run_at\": null,\n  \"last_status\": null,\n  \"last_success_at\": null,\n  \"remote_only\": false,\n  \"retention_count\": 5,\n  \"retention_days\": 30,\n  \"retention_gb\": null,\n  \"schedule\": \"*-*-* *:*:00\",\n  \"targets\": [],\n  \"timer\": {\n    \"installed\": true,\n    \"last_run\": null,\n    \"max_runtime_seconds\": null,\n    \"next_run\": \"2026-12-22 09:28:00\",\n    \"timezone\": null\n  },\n  \"updated_at\": \"2026-12-22T09:27:45+00:00\"\n}\n",
             "noust central schedule status": [
               {
                 "key": "volume_backup:copyapp",
                 "kind": "volume_backup",
                 "subject": "copyapp",
                 "calendar": "*-*-* *:*:00",
-                "next_run": "2026-11-21 12:42:00",
+                "next_run": "2026-12-22 09:28:00",
                 "last_run": null,
                 "last_status": null,
                 "last_detail": "",
@@ -5526,15 +5531,15 @@
                 "problem": null
               }
             ],
-            "noust backup volumes list": "\": \"docker\",\n    \"last_verified_at\": \"2026-11-21T12:42:31+00:00\",\n    \"mac\": \"8add5f3956fcd7431d2bbb8843e06ae7c6a5bcca32b4789b524fb441f704b9c5\",\n    \"mac_key_id\": \"7f5532f92e1b5178\",\n    \"origin\": \"f141cc3616e38403\",\n    \"owner\": null,\n    \"remote_copies\": [],\n    \"size_bytes\": 135,\n    \"skipped\": [],\n    \"slug\": \"vol-copy_data\",\n    \"source\": \"copy_data\",\n    \"sqlite_files\": [],\n    \"tags\": [\n      \"scheduled\",\n      \"auto\"\n    ],\n    \"target\": \"volume:copy_data\",\n    \"verified_ok\": true\n  }\n]\n",
+            "noust backup volumes list": "\": \"docker\",\n    \"last_verified_at\": \"2026-12-22T09:29:09+00:00\",\n    \"mac\": \"980c891fdaaf0a353c78fe8e7a6ccdc60fe84b338278fd63fa9645ac5d9b4346\",\n    \"mac_key_id\": \"a1ec288c747cd2ba\",\n    \"origin\": \"bf0a21ec86246dac\",\n    \"owner\": null,\n    \"remote_copies\": [],\n    \"size_bytes\": 138,\n    \"skipped\": [],\n    \"slug\": \"vol-copy_data\",\n    \"source\": \"copy_data\",\n    \"sqlite_files\": [],\n    \"tags\": [\n      \"scheduled\",\n      \"auto\"\n    ],\n    \"target\": \"volume:copy_data\",\n    \"verified_ok\": true\n  }\n]\n",
             "what the central says after it was off": [
-              "i The volume backup schedule of copyapp missed 2 runs while the central was not running, the last at 2026-11-21 12:45: it runs now, once"
+              "i The volume backup schedule of copyapp missed 2 runs while the central was not running, the last at 2026-12-22 09:32: it runs now, once"
             ]
           }
         },
         "18 how_it_runs": {
           "status": "pass",
-          "seconds": 20.9,
+          "seconds": 27.0,
           "reason": "",
           "passed": [
             "the central starts",
@@ -5554,7 +5559,7 @@
         },
         "01 doctor [no Compose]": {
           "status": "pass",
-          "seconds": 0.8,
+          "seconds": 1.2,
           "reason": "",
           "passed": [
             "Docker is found and answers",
@@ -5578,8 +5583,8 @@
           }
         }
       },
-      "seconds": 1295
+      "seconds": 1454
     }
   },
-  "seconds": 3819
+  "seconds": 4302
 }
