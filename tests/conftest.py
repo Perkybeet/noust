@@ -296,6 +296,21 @@ def builds_isolated_until_checked(monkeypatch: pytest.MonkeyPatch, _env_loader_d
 
 
 @pytest.fixture(autouse=True)
+def chown_of_no_release_in_particular(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Build every ``chown`` as on a release that has one, whatever release the suite runs on.
+
+    Ubuntu 26.04 ships another program as ``chown`` and GNU's beside it, which is the one a tree is
+    handed over with (``noust.core.appdir.permissions.chown_tree``). The test of that choice puts one
+    of its own there (``tests/test_permissions.py``).
+
+    Args:
+        monkeypatch: Patching helper, scoped to the test.
+    """
+    monkeypatch.setattr("noust.core.appdir.permissions.GNU_CHOWN", Path("/nonexistent/gnuchown"))
+
+
+@pytest.fixture(autouse=True)
 def env_loader_outside_the_machine(monkeypatch: pytest.MonkeyPatch, _env_loader_dir: Path) -> None:
     """
     Keep a unit written with an application's .env from writing its loader into the machine.
