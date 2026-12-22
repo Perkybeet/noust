@@ -12,9 +12,10 @@ import pytest
 from noust.core.runner import FakeRunner
 from noust.core.store import App, Service
 from noust.managers.service_manager import ServiceManager
+from tests.support.unit_tables import UnitTables
 
 
-class FakeStore:
+class FakeStore(UnitTables):
     """In-memory stand-in for the SQLite store."""
 
     def __init__(self) -> None:

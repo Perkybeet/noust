@@ -36,6 +36,7 @@ from noust.core.applock import AppBusyError, app_lock
 from noust.core.config import Config
 from noust.core.exceptions import DomainConflictError, NoustError
 from noust.core.exceptions import PermissionError as NoustPermissionError
+from noust.core.fs import is_rehearsal
 from noust.core.native_adoption_store import adopted_units
 from noust.core.server_text import say
 from noust.core.store import DomainKind, NoustStore, get_store
@@ -181,13 +182,18 @@ def require_new_site(domain: str, *, store: NoustStore) -> None:
     Raises:
         DomainConflictError: The domain is another application's alias or redirect, or 409
             ``names.same_on_server`` when another site or application is called the same.
+        NoustError: The store could not be read, outside a rehearsal.
+        sqlite3.Error: As above.
     """
     try:
         owner = store.domain_owner(domain)
         known = store.get_app(domain) is not None or store.get_site(domain) is not None
         shared = not known and site_files_are_shared(store, domain)
     except (NoustError, sqlite3.Error) as exc:
-        # No store to ask: a rehearsal on a machine that has none yet.
+        # A rehearsal on a machine that has no store yet writes nothing; anywhere else, what cannot
+        # be asked is not written.
+        if not is_rehearsal():
+            raise
         _logger.debug("Could not check who has %s: %s", domain, exc)
         return
     if owner is not None and owner[1] != DomainKind.PRIMARY.value:
@@ -263,8 +269,6 @@ def require_unit_of(store: NoustStore, unit: str, application: str | None) -> No
     Raises:
         DomainConflictError: 409 ``names.unit_taken``.
     """
-    if not callable(getattr(store, "_transaction", None)):
-        return  # a store of another shape (a test's spy) says nothing of who has what
     base = unit.partition("@")[0]
     owners = units_on_server(store).get(base, set())
     if application is None:

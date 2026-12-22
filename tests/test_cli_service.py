@@ -32,6 +32,7 @@ from noust.core.logger import Logger
 from noust.core.runner import FakeRunner
 from noust.core.store import App, Service
 from noust.managers.service_manager import UNIT_MARKER, ServiceManager
+from tests.support.unit_tables import UnitTables
 
 #: Flags the root group owns. A subcommand that declares one of them shadows
 #: the value the user set before the subcommand name, which is the defect the
@@ -54,7 +55,7 @@ SPELLINGS: dict[str, tuple[str, ...]] = {
 ALL_SPELLINGS = [name for names in SPELLINGS.values() for name in names]
 
 
-class FakeStore:
+class FakeStore(UnitTables):
     """In-memory stand-in for the SQLite store."""
 
     def __init__(self) -> None:

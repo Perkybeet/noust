@@ -13,6 +13,7 @@ application is refused, and where a server already had both, what one no longer 
 from __future__ import annotations
 
 import dataclasses
+import sqlite3
 from pathlib import Path
 from typing import Any
 
@@ -176,3 +177,17 @@ def test_deleting_one_of_two_that_were_there_leaves_what_the_other_reads(
 
     assert not nginx.config_path(TWIN).exists()
     assert [path.read_text() for path in files] == ["theirs\n"] * 3
+
+
+def test_a_site_is_not_written_when_the_store_cannot_say_who_has_the_name(
+    world: World, nginx: NginxManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_args: Any, **_options: Any) -> Any:
+        raise sqlite3.OperationalError("database disk image is malformed")
+
+    monkeypatch.setattr(type(world.store), "list_sites", broken)
+
+    with pytest.raises(sqlite3.OperationalError):
+        nginx.create_site(TWIN, template="proxy", context={"port": PORT})
+
+    assert not nginx.config_path(TWIN).exists()
