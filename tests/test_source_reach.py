@@ -492,6 +492,7 @@ NO_APPLICATION = {
     "deployers/source_change.py:plan_change": "a new address, judged as whoever sets it",
     "deployers/workspaces.py:inspect_workspaces": "an inspection: the request of whoever asks",
     "managers/name_migration.py:branches": "reads a checkout that is already there",
+    "managers/restored_checkout.py:_put_on": "a checkout that is already there, asked only what it has",
     "managers/runtimes.py:source_manager": "archives of runtimes, which are not git",
 }
 
