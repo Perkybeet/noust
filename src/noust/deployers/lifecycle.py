@@ -4433,7 +4433,7 @@ def _delete_app(
     for unit in units:
         try:
             # Stops, disables and removes it, and tolerates one that is gone.
-            services.delete_service(unit)
+            services.delete_service(unit, application=domain if app is not None else None)
         except NoustError as exc:
             failed(f"The unit {unit} was not removed", exc)
 

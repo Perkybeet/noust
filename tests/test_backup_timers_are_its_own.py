@@ -177,3 +177,18 @@ def test_over_the_api_another_teams_timer_is_not_there_to_delete(
 
     assert answer.status_code == 404
     assert on_disk(systemd_dir) == before
+
+
+def test_a_timer_whose_description_somebody_rewrote_is_still_its_applications(
+    scheduler: BackupScheduler, systemd_dir: Path
+) -> None:
+    app(DATA)
+    scheduler.create_schedule(daily(DATA))
+    timer = systemd_dir / "noust-backup-shop-example-com.timer"
+    timer.write_text("[Unit]\nDescription=The nightly copy\n[Timer]\n")
+
+    scheduler.create_schedule(replace(daily(DATA), schedule="weekly"))
+    timer.write_text("[Unit]\nDescription=The nightly copy\n[Timer]\n")
+    scheduler.remove_schedule(DATA)
+
+    assert not timer.exists()

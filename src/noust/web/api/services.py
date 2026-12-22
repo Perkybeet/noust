@@ -41,6 +41,7 @@ from noust.core.exceptions import PermissionError as NoustPermissionError
 from noust.core.redact import scrubber_for
 from noust.core.resource_tags import KIND_SERVICE, ResourceTags
 from noust.core.store import get_store
+from noust.managers.app_names import current_unit_name, prefixed_is_anothers
 from noust.managers.service_manager import ServiceManager, readable_unit_name
 from noust.validators.environment import unit_command
 from noust.validators.names import resolve_within, validate_service_name
@@ -309,11 +310,12 @@ def _resolve_unit(name: str) -> tuple[str, Path]:
         SecurityError: When the unit path would leave the unit directory.
     """
     service_name = validate_service_name(name).removesuffix(".service")
-    base = service_name.removeprefix(LEGACY_PREFIX) or service_name
+    store = get_store()
+    base = current_unit_name(store, service_name)
 
     legacy_name = f"{LEGACY_PREFIX}{base}"
     legacy_path = _unit_path(legacy_name)
-    if legacy_path.exists():
+    if legacy_path.exists() and not prefixed_is_anothers(store, base):
         return legacy_name, legacy_path
 
     return base, _unit_path(base)

@@ -76,7 +76,7 @@ class ServiceSpy:
         """
         self.calls.append(("restart", name))
 
-    def delete_service(self, name: str) -> None:
+    def delete_service(self, name: str, *, application: str | None = None) -> None:
         """
         Args:
             name: Service name.

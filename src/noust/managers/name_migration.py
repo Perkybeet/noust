@@ -665,6 +665,8 @@ class NameMigration:
         domains = {domain_to_app_name(domain): domain for domain, _ in self.apps()}
         found = []
         for path in _unit_files(self.unit_dir):
+            if path.stem in domains:
+                continue  # an application whose domain begins like that: it is called so
             base = path.stem.removeprefix(legacy_names.UNIT_PREFIX)
             command = f"noust update {domains[base]}" if base in domains else "noust update <it>"
             found.append(

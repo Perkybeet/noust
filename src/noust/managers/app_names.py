@@ -31,15 +31,16 @@ from collections.abc import Iterable, Iterator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
+from noust.core import applock, legacy_names
 from noust.core.app_process_store import REPLICA, names_by_app, unit_base
-from noust.core.applock import AppBusyError, app_lock
+from noust.core.applock import AppBusyError, app_lock, is_held_here
 from noust.core.config import Config
 from noust.core.exceptions import DomainConflictError, NoustError
 from noust.core.exceptions import PermissionError as NoustPermissionError
 from noust.core.fs import is_rehearsal
 from noust.core.native_adoption_store import adopted_units
 from noust.core.server_text import say
-from noust.core.store import DomainKind, NoustStore, get_store
+from noust.core.store import DomainKind, NoustStore, Service, get_store
 from noust.core.teams import Scope, ScopedStore, asked_by, current_scope
 from noust.core.utils import domain_to_app_name
 from noust.validators.names import validate_new_app, validate_new_unit
@@ -86,7 +87,7 @@ def units_on_server(store: NoustStore) -> dict[str, set[str]]:
         asked.
     """
     folder = Config().apps_directory
-    apps = store.list_apps()
+    apps = list(store.list_apps())
     by_id = {app.id: app.domain for app in apps}
     units: dict[str, set[str]] = defaultdict(set)
     for app in apps:
@@ -95,14 +96,63 @@ def units_on_server(store: NoustStore) -> dict[str, set[str]]:
         units[unit_base(name, REPLICA)].add(app.domain)
         if app.app_path and Path(app.app_path).parent == folder:
             units[Path(app.app_path).name].add(app.domain)
-    for domain, process in names_by_app(store=store):
-        units[unit_base(domain_to_app_name(domain), process)].add(domain)
     for service in store.list_services():
         if service.app_id in by_id:
             units[service.name.removesuffix(".service")].add(by_id[service.app_id])
     for unit, name in adopted_units(store).items():
         units[unit] |= {app.domain for app in apps if domain_to_app_name(app.domain) == name}
+    for unit in [unit for unit in units if _current(unit) != unit]:
+        # The unit of an application whose domain begins like the units of before 0.14.1 is written
+        # without the prefix, unless another application has that name.
+        if _current(unit) not in units:
+            units[_current(unit)] |= units[unit]
+    for domain, process in names_by_app(store=store):
+        units[unit_base(domain_to_app_name(domain), process)].add(domain)
     return dict(units)
+
+
+def _current(unit: str) -> str:
+    """
+    Args:
+        unit: The name of a unit.
+
+    Returns:
+        The name without the prefix units had before 0.14.1.
+    """
+    return unit.removeprefix(legacy_names.UNIT_PREFIX) or unit
+
+
+def prefixed_is_anothers(store: NoustStore, unit: str) -> bool:
+    """
+    Tell a unit with the prefix of before 0.14.1 from the one another application has without it.
+
+    Args:
+        store: The store.
+        unit: The name of a unit, without the prefix.
+
+    Returns:
+        Whether the two names are units of different applications: ``<prefix>shop-example.com`` is a
+        domain, and its unit is not the one ``shop.example.com`` had in its day.
+    """
+    units = units_on_server(store)
+    base = unit.partition("@")[0]
+    with_it, without = units.get(f"{legacy_names.UNIT_PREFIX}{base}"), units.get(base)
+    return bool(with_it and without and not with_it & without)
+
+
+def current_unit_name(store: NoustStore, unit: str) -> str:
+    """
+    Name the unit a name stands for since 0.14.1.
+
+    Args:
+        store: The store.
+        unit: The name asked for, with or without the prefix of before.
+
+    Returns:
+        The name without it, unless that is the unit of another application.
+    """
+    current = _current(unit)
+    return unit if current != unit and prefixed_is_anothers(store, current) else current
 
 
 def unit_is_anothers(store: NoustStore, domain: str, unit: str) -> bool:
@@ -155,14 +205,50 @@ def require_new_app(
             that, a site is, or a service somebody made by hand.
     """
     name = validate_new_app(domain)
+    validate_new_unit(_current(name))
     target = store or get_store()
-    taken = unit_is_anothers(target, domain, name) or name in _site_names(target, but=domain)
+    names = {name, _current(name)}
+    taken = any(unit_is_anothers(target, domain, one) for one in names) or bool(
+        names & _site_names(target, but=domain)
+    )
     if not taken and not under_way:
-        service = target.get_service(name)
-        taken = service is not None and service.app_id is None
+        services = [target.get_service(one) for one in names]
+        taken = any(
+            service is not None and service.app_id is None and not _was_deploying(service, domain)
+            for service in services
+        )
     if taken:
         raise DomainConflictError.from_text(say("names.same_on_server", domain=domain, name=name))
     return name
+
+
+def _was_deploying(service: Service, domain: str) -> bool:
+    """
+    Tell what a first deployment left when it was interrupted from a service somebody made.
+
+    A Compose stack is recorded once it runs, so one that never got there leaves the row of its unit
+    with no application, and it has to be possible to deploy it again.
+
+    Args:
+        service: A service of no application.
+        domain: The domain being deployed.
+
+    Returns:
+        Whether its unit says it is this domain's. When the unit is gone, whether it ran in the folder
+        the application has.
+    """
+    try:
+        lines = Path(service.unit_file).read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        folder = Config().apps_directory / domain_to_app_name(domain)
+        return folder in (Path(service.working_directory), *Path(service.working_directory).parents)
+    except (OSError, UnicodeDecodeError):
+        return False
+    return any(
+        line == f"Description=Docker Compose app: {domain}"
+        or line.startswith(f"Description=Noust: {domain} (")
+        for line in lines
+    )
 
 
 def require_new_site(domain: str, *, store: NoustStore) -> None:
@@ -180,27 +266,51 @@ def require_new_site(domain: str, *, store: NoustStore) -> None:
         store: The store.
 
     Raises:
-        DomainConflictError: The domain is another application's alias or redirect, or 409
-            ``names.same_on_server`` when another site or application is called the same.
+        DomainConflictError: The domain is another application's alias or redirect, 409
+            ``names.same_on_server`` when another site or application is called the same, or
+            ``names.being_deployed`` while one is being deployed.
         NoustError: The store could not be read, outside a rehearsal.
         sqlite3.Error: As above.
     """
     try:
         owner = store.domain_owner(domain)
-        known = store.get_app(domain) is not None or store.get_site(domain) is not None
-        shared = not known and site_files_are_shared(store, domain)
     except (NoustError, sqlite3.Error) as exc:
-        # A rehearsal on a machine that has no store yet writes nothing; anywhere else, what cannot
-        # be asked is not written.
-        if not is_rehearsal():
-            raise
-        _logger.debug("Could not check who has %s: %s", domain, exc)
-        return
+        # No store to ask: a rehearsal on a machine that has none yet.
+        _logger.debug("Could not check who owns %s: %s", domain, exc)
+        owner = None
     if owner is not None and owner[1] != DomainKind.PRIMARY.value:
         raise NoustStore.conflict(domain, owner)
+    try:
+        known = store.get_app(domain) is not None or store.get_site(domain) is not None
+        shared = not known and _site_would_be_shared(store, domain)
+    except (NoustError, sqlite3.Error):
+        # A rehearsal writes nothing; anywhere else, what cannot be asked is not written.
+        if not is_rehearsal():
+            raise
+        return
+    name = domain_to_app_name(domain)
+    lock = unit_lock(name)
+    if not known and applock.holder_of(lock) is not None and not is_held_here(lock):
+        # What is being deployed is not recorded yet. Its own site is written holding its name.
+        raise DomainConflictError.from_text(say("names.being_deployed", name=name))
     if shared:
-        name = domain_to_app_name(domain)
         raise DomainConflictError.from_text(say("names.same_on_server", domain=domain, name=name))
+
+
+def _site_would_be_shared(store: NoustStore, domain: str) -> bool:
+    """
+    Args:
+        store: The store.
+        domain: The domain of a new site.
+
+    Returns:
+        Whether another site or application is called like it, or like it without the prefix units
+        had before 0.14.1.
+    """
+    name = _current(domain_to_app_name(domain))
+    return site_files_are_shared(store, domain) or (
+        name != domain_to_app_name(domain) and unit_is_anothers(store, domain, name)
+    )
 
 
 def site_files_are_shared(store: NoustStore, domain: str) -> bool:
@@ -226,8 +336,9 @@ def unit_lock(unit: str) -> str:
 
     Returns:
         What the lock of the name is called: no domain has a colon, so it is no application's lock.
+        With the prefix of before 0.14.1 and without it, it is the same one.
     """
-    return f"name:{unit}"
+    return f"name:{_current(unit)}"
 
 
 def require_new_unit(domain: str, unit: str, *, store: NoustStore) -> None:
@@ -247,12 +358,16 @@ def require_new_unit(domain: str, unit: str, *, store: NoustStore) -> None:
         DomainConflictError: 409 ``names.unit_taken`` when another application has it. The refusal does
             not say which.
     """
-    validate_new_unit(unit)
-    if unit_is_anothers(store, domain, unit):
+    names = {unit, _current(unit)}
+    for name in names:
+        validate_new_unit(name)
+    if any(unit_is_anothers(store, domain, name) for name in names):
         raise DomainConflictError.from_text(say("names.unit_taken", unit=unit))
 
 
-def require_unit_of(store: NoustStore, unit: str, application: str | None) -> None:
+def require_unit_of(
+    store: NoustStore, unit: str, application: str | None, *, asked: str | None = None
+) -> None:
     """
     Refuse to write or remove a unit that is another application's and not this one's.
 
@@ -263,16 +378,22 @@ def require_unit_of(store: NoustStore, unit: str, application: str | None) -> No
     Args:
         store: The store.
         unit: The unit or the template, without ``.service``.
-        application: The application it is done for; None for the one called like the unit, which is
-            what a deployment of its own unit is.
+        application: The application it is done for; None when only the name says it, and then an
+            application called like the unit must have it.
+        asked: The name the unit was asked for by, when it is not the one it has.
 
     Raises:
         DomainConflictError: 409 ``names.unit_taken``.
     """
     base = unit.partition("@")[0]
     owners = units_on_server(store).get(base, set())
+    row = store.get_service(base)
+    recorded = store.get_app_by_id(row.app_id) if row is not None and row.app_id else None
+    if application is not None and recorded is not None and recorded.domain != application:
+        owners = {recorded.domain}  # of two that would be called so, the one that made it
     if application is None:
-        mine = any(domain_to_app_name(owner) == base for owner in owners)
+        called = (asked or unit).removesuffix(".service").partition("@")[0]
+        mine = any(domain_to_app_name(owner) == called for owner in owners)
     else:
         mine = application in owners
     if owners and not mine:

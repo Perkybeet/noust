@@ -1349,7 +1349,7 @@ class BlueGreen:
         try:
             if self.services.service_exists(name):
                 # Left by a switch that did not finish; it runs nothing.
-                self.services.delete_service(name, keep_record=True)
+                self.services.delete_service(name, keep_record=True, application=self.app.domain)
             # Blue's port: blue itself, if a drain was cut short, is stopped.
             self._claim_port(
                 self.unit(BLUE),
@@ -1360,6 +1360,7 @@ class BlueGreen:
             self.log.substep(f"Writing {name}.service to run release {active.id}")
             self.services.create_service(
                 name=name,
+                application=self.app.domain,
                 command=service.command,
                 working_directory=service.working_directory,
                 user=service.user,
@@ -1370,7 +1371,11 @@ class BlueGreen:
                 limits=ResourceLimits.of(app),
                 runtime_environment_file=str(Path(service.working_directory) / RELEASE_ENV_NAME),
             )
-            undo.append(lambda: self.services.delete_service(name, keep_record=True))
+            undo.append(
+                lambda: self.services.delete_service(
+                    name, keep_record=True, application=self.app.domain
+                )
+            )
 
             check = HealthCheck.for_app(app)
             gate = HealthGate(
@@ -1438,13 +1443,15 @@ class BlueGreen:
         warnings: list[str] = []
         for color in BLUE_GREEN_COLORS:
             try:
-                self.services.delete_service(self.unit(color), keep_record=True)
+                self.services.delete_service(
+                    self.unit(color), keep_record=True, application=self.app.domain
+                )
             except NoustError as exc:
                 warnings.append(f"The {color} instance was not removed: {exc}")
         steps: list[tuple[str, Callable[[], object]]] = [
             (
                 f"The template {self.base}@.service",
-                lambda: self.services.remove_template(self.base),
+                lambda: self.services.remove_template(self.base, application=self.app.domain),
             ),
             ("The instance links", self.releases().remove_colors),
         ]
@@ -1476,7 +1483,7 @@ class BlueGreen:
             name: The unit.
         """
         try:
-            self.services.delete_service(name, keep_record=True)
+            self.services.delete_service(name, keep_record=True, application=self.app.domain)
         except NoustError as exc:
             self.log.warning(f"{name} was left in place: {exc}")
 

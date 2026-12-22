@@ -302,13 +302,16 @@ class ComposeSupervisor:
         if not result.success:
             raise self._failed(f"Failed to restart {name}", result.stderr)
 
-    def delete_service(self, name: str, *, keep_record: bool = False) -> None:
+    def delete_service(
+        self, name: str, *, keep_record: bool = False, application: str | None = None
+    ) -> None:
         """
         Take the project down, as removing its unit stopped it.
 
         Args:
             name: The application's name; one that is not there is nothing to remove.
             keep_record: Ignored: there is no record of a unit to keep.
+            application: Ignored: the project is the application's own.
         """
         found = self._resolve(name)
         if found is not None:

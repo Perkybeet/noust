@@ -375,7 +375,7 @@ UNTRANSLATED: dict[str, int] = {
     "managers/server/updates_unit.py": 3,
     "managers/server_migration.py": 2,
     "managers/server_provision.py": 8,
-    "managers/service_manager.py": 46,
+    "managers/service_manager.py": 44,
     "managers/setup_doctor.py": 1,
     "managers/site_forward_auth.py": 8,
     "managers/site_headers.py": 6,

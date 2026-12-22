@@ -2263,18 +2263,17 @@ class DockerComposeDeployer(AppDeployer):
                 neither, the unit leaves Compose to derive it, as 1.x did.
         """
         profiles = ",".join(self.compose_profiles or ())
-        compose_file_rel = None
-        if self.compose_path:
-            compose_file_rel = str(self.compose_path.relative_to(self.app_path))
+        compose_file = self.compose_path.relative_to(self.app_path) if self.compose_path else None
         named = project or self._pinned_project()
 
         self._units().create_service(
             name=self.app_name,
+            application=self.domain,
             working_directory=str(self.app_path),
             description=f"Docker Compose app: {self.domain}",
             environment={"COMPOSE_PROFILES": profiles} if profiles else {},
             template="docker-compose",
-            compose_file=compose_file_rel,
+            compose_file=str(compose_file) if compose_file else None,
             compose_project=named,
             stop_command=by_name.unit_line(named) if named else None,
             **compose_privileges.unit_lines(self, named),
@@ -2421,7 +2420,7 @@ class DockerComposeDeployer(AppDeployer):
 
         # Remove systemd service
         try:
-            self._units().delete_service(self.app_name)
+            self._units().delete_service(self.app_name, application=self.domain)
         except (NoustError, OSError) as e:
             self.logger.warning(f"Service cleanup failed: {e}")
 
@@ -3659,7 +3658,7 @@ class DockerComposeDeployer(AppDeployer):
 
         # Remove systemd service
         try:
-            self._units().delete_service(self.app_name)
+            self._units().delete_service(self.app_name, application=self.domain)
         except (NoustError, OSError) as e:
             self.logger.warning(f"Service cleanup failed: {e}")
 

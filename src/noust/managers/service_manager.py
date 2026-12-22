@@ -104,7 +104,7 @@ from noust.core.templates import text_environment
 from noust.core.unit_env_guard import guarded_for, unguard
 from noust.core.utils import domain_to_app_name
 from noust.managers import unit_check, unit_states
-from noust.managers.app_names import require_unit_of
+from noust.managers.app_names import current_unit_name, prefixed_is_anothers, require_unit_of
 from noust.managers.base_manager import BaseManager
 from noust.managers.restart_refusals import outdated_restart_refusal
 from noust.validators.environment import validate_environment, validate_unit_value
@@ -554,8 +554,7 @@ class ServiceManager(BaseManager):
     )
 
     #: Prefix carried by every unit this project created before the name was
-    #: shortened. New units drop it and are recognised through the store or the
-    #: unit-file marker instead.
+    #: shortened. New units are recognised through the store or the unit-file marker.
     SERVICE_PREFIX = legacy_names.UNIT_PREFIX
     LEGACY_PREFIX = SERVICE_PREFIX
 
@@ -665,7 +664,7 @@ class ServiceManager(BaseManager):
             ValidationError: When the name is not a safe unit name.
         """
         candidate = validate_service_name(str(name).removesuffix(".service"))
-        return candidate.removeprefix(self.LEGACY_PREFIX) or candidate
+        return current_unit_name(self.store, candidate)
 
     #: What an operator may ask of a unit they adopted (checklist B-85): the verbs that leave its
     #: file alone. Everything that writes, enables, disables, limits or deletes a unit still
@@ -715,29 +714,22 @@ class ServiceManager(BaseManager):
         given = validate_service_name(str(name).removesuffix(".service"))
 
         if self._is_own_unit_name(given):
-            # Noust's own units are never an application's, under either
-            # name: the console's, old or new, falling back to an application
-            # named "web" would stop that application instead of the console.
+            # Never an application's, under either name: the console's falling back to an
+            # application named "web" would stop that application instead of the console.
             return given
 
         if given.startswith(self.LEGACY_PREFIX):
-            # A caller that spells the prefix means that unit. Only fall back to
-            # the unprefixed form when it is the one actually installed,
-            # otherwise the prefix - a Noust ownership signal - is thrown away.
-            # Noust's own units are never an application's: "noust-web" falling
-            # back to an app named "web" would stop that app instead of the console.
-            if self._is_own_unit_name(given):
-                return given
-            stripped = given.removeprefix(self.LEGACY_PREFIX) or given
+            # A caller that spells the prefix means that unit. Only fall back to the
+            # unprefixed form when it is the one installed, and not another application's.
+            stripped = self._get_service_name(given)
             if (self.SYSTEMD_DIR / f"{given}.service").exists():
                 return given
             if (self.SYSTEMD_DIR / f"{stripped}.service").exists():
                 return stripped
             return given
 
-        legacy_name = f"{self.LEGACY_PREFIX}{given}"
-        if (self.SYSTEMD_DIR / f"{legacy_name}.service").exists():
-            return legacy_name
+        if self._has_old_unit(given):
+            return f"{self.LEGACY_PREFIX}{given}"
 
         if serving and "@" not in given and not (self.SYSTEMD_DIR / f"{given}.service").exists():
             # An application in zero-downtime mode has no unit of its own
@@ -1124,13 +1116,9 @@ class ServiceManager(BaseManager):
             if workspaces:
                 return workspaces
 
-        legacy = f"{self.LEGACY_PREFIX}{base}"
-        directory = Path(self.SYSTEMD_DIR)
-        if (directory / f"{legacy}.service").exists():
-            return [legacy]
-        if legacy in listed and base not in listed and not (directory / f"{base}.service").exists():
-            return [legacy]
-        return [base]
+        new = base in listed or (Path(self.SYSTEMD_DIR) / f"{base}.service").exists()
+        old = self._has_old_unit(base, () if new else listed)
+        return [f"{self.LEGACY_PREFIX}{base}" if old else base]
 
     def _installed_name(self, name: str, listed: Collection[str] = ()) -> str:
         """
@@ -1154,10 +1142,22 @@ class ServiceManager(BaseManager):
         directory = Path(self.SYSTEMD_DIR)
         if (directory / f"{name}.service").exists() or name in listed:
             return name
-        legacy = f"{self.LEGACY_PREFIX}{name}"
-        if (directory / f"{legacy}.service").exists() or legacy in listed:
-            return legacy
-        return name
+        return f"{self.LEGACY_PREFIX}{name}" if self._has_old_unit(name, listed) else name
+
+    def _has_old_unit(self, name: str, listed: Collection[str] = ()) -> bool:
+        """
+        Tell whether a unit still has the prefix of before 0.14.1.
+
+        Args:
+            name: The unit's name without the prefix.
+            listed: Unit names systemd listed, when the caller has asked.
+
+        Returns:
+            True when it is installed so, and not for another application whose domain begins so.
+        """
+        old = f"{self.LEGACY_PREFIX}{name}"
+        there = old in listed or (Path(self.SYSTEMD_DIR) / f"{old}.service").exists()
+        return there and not prefixed_is_anothers(self.store, name)
 
     def _adoption_of(self, domain: str) -> str | None:
         """
@@ -1533,7 +1533,7 @@ class ServiceManager(BaseManager):
         old = f"{self.LEGACY_PREFIX}{base}"
         old_path = self.SYSTEMD_DIR / f"{old}.service"
         new_path = self.SYSTEMD_DIR / f"{base}.service"
-        if old_path.is_symlink() or not old_path.is_file():
+        if old_path.is_symlink() or not old_path.is_file() or not self._has_old_unit(base):
             return None
         if os.path.lexists(new_path) or self._shadowing_file(base) is not None:
             return None
@@ -2222,7 +2222,7 @@ class ServiceManager(BaseManager):
         """
         unit = self._get_service_name(name)
         env = validate_environment(environment or {})
-        require_unit_of(self.store, unit, application)
+        require_unit_of(self.store, unit, application, asked=name)
 
         info = self.inspect_unit(unit, serving=False)
         if info.exists:
@@ -2628,7 +2628,7 @@ class ServiceManager(BaseManager):
         path = self.SYSTEMD_DIR / f"{unit}.service"
         if not os.path.lexists(path):
             return False
-        require_unit_of(self.store, unit, application)
+        require_unit_of(self.store, unit, application, asked=name)
         if path.is_symlink() or not self._file_has_marker(path):
             raise ServiceError(
                 f"Refusing to remove {path}: it was not generated by Noust",

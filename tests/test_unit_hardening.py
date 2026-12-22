@@ -359,7 +359,10 @@ def test_a_unit_named_like_a_monorepos_workspace_but_of_another_application_is_n
     )
 
     manager.create_service(
-        name="shop-example-com-api", command="/usr/bin/true", working_directory="/srv"
+        name="shop-example-com-api",
+        command="/usr/bin/true",
+        working_directory="/srv",
+        application=other.domain,
     )
 
     assert (

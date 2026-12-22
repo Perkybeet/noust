@@ -516,10 +516,33 @@ class BackupScheduler:
             timer_name: What its timer is called.
 
         Returns:
-            True when there is no timer of that name, or it backs up this application.
+            True when there is no timer of that name, or it backs up this application. One whose
+            description somebody rewrote is the application's unless the name is another timer's.
         """
-        line_end = f" timer for {domain.strip().lower()}\n"
-        return self._is_ours(self._unit_path(f"{timer_name}.timer"), line_end)
+        path = self._unit_path(f"{timer_name}.timer")
+        if self._is_ours(path, f" timer for {domain.strip().lower()}\n"):
+            return True
+        return self._is_ours(path, "") and not (
+            self._is_ours(path, " timer for ") or timer_name in self._names_of_others(domain)
+        )
+
+    def _names_of_others(self, domain: str) -> set[str]:
+        """
+        Args:
+            domain: An application.
+
+        Returns:
+            The timers of what is not that application, there or not yet: the data of the others,
+            the databases and what is the server's.
+        """
+        store = get_store()
+        names = {SELF_BACKUP_UNIT, SWEEP_UNIT, RESEND_UNIT, self.pitr_timer_name("postgresql")}
+        names |= {
+            self.volume_timer_name(app.domain) for app in store.list_apps() if app.domain != domain
+        }
+        return names | {
+            self.database_timer_name(db.engine, db.name) for db in store.list_databases()
+        }
 
     def _require_own_timer(self, schedule: BackupSchedule) -> None:
         """
@@ -537,17 +560,7 @@ class BackupScheduler:
         if self._timers() and self._unit_path(f"{name}.timer").is_file():
             own = self._is_app_timer(schedule.domain, name)
         else:
-            store = get_store()
-            others = {SELF_BACKUP_UNIT, SWEEP_UNIT, RESEND_UNIT, self.pitr_timer_name("postgresql")}
-            others |= {
-                self.volume_timer_name(app.domain)
-                for app in store.list_apps()
-                if app.domain != schedule.domain
-            }
-            others |= {
-                self.database_timer_name(db.engine, db.name) for db in store.list_databases()
-            }
-            own = name not in others
+            own = name not in self._names_of_others(schedule.domain)
         if not own:
             raise BackupError.from_text(
                 say("backup_scheduler.timer_is_anothers", name=name, domain=schedule.domain)

@@ -33,7 +33,7 @@ import re
 import socket
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
@@ -90,18 +90,26 @@ class CycleReport:
 class AppIndex:
     """Which application a journal entry or a unit belongs to."""
 
-    def __init__(self, apps: list[App], processes: dict[str, set[str]]) -> None:
+    def __init__(
+        self,
+        apps: list[App],
+        processes: dict[str, set[str]],
+        *,
+        units: Mapping[str, set[str]] | None = None,
+    ) -> None:
         """
         Args:
             apps: The applications that have a unit.
             processes: Domain to the names of its processes.
+            units: Whose each unit of the server is
+                (:func:`noust.managers.app_names.units_on_server`), when ``apps`` are not all there
+                are: what is another application's is then nobody's.
         """
-        self._bases: dict[str, str] = {}
-        for app in apps:
-            base = domain_to_app_name(app.domain)
-            self._bases[base] = app.domain
-            self._bases[legacy_app_name(app.domain)] = app.domain
+        # The names of today win: a domain may begin with the prefix of before.
+        self._bases = {legacy_app_name(app.domain): app.domain for app in apps}
+        self._bases |= {domain_to_app_name(app.domain): app.domain for app in apps}
         self._processes = processes
+        self._units = units or {}
 
     def lookup(self, unit: str | None) -> tuple[str, str] | None:
         """
@@ -118,13 +126,14 @@ class AppIndex:
             return None
         name = unit.removesuffix(".service").split("@", 1)[0]
         if name in self._bases:
-            return self._bases[name], "web"
+            domain = self._bases[name]
+            return (domain, "web") if domain in self._units.get(name, {domain}) else None
         for base in sorted(self._bases, key=len, reverse=True):
             if name.startswith(f"{base}-"):
                 domain = self._bases[base]
                 process = name[len(base) + 1 :]
                 if process in self._processes.get(domain, ()):
-                    return domain, process
+                    return None if self._units.get(name, set()) - {domain} else (domain, process)
         return None
 
 

@@ -162,7 +162,7 @@ class FakeServices:
     def get_service_config(self, name: str) -> str | None:
         return None
 
-    def delete_service(self, name: str) -> None:
+    def delete_service(self, name: str, *, application: str | None = None) -> None:
         FakeServices.deleted.append(name)
 
 

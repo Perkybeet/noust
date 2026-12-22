@@ -292,6 +292,7 @@ class SiteServiceMixin(BuildMixin):
 
         self.service_manager.create_service(
             name=self.app_name,
+            application=self.domain,
             command=start_command,
             working_directory=working_directory,
             environment=env,

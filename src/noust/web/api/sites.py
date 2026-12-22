@@ -62,6 +62,7 @@ from noust.managers.webserver import (
     delete_site_completely,
     list_all_sites,
 )
+from noust.web.api.arrivals import require_not_arriving
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import CodedText, NoustErrorRoute, require_elevated, strict_domain
 from noust.web.api.scope import resolve_target_for
@@ -940,6 +941,8 @@ def create_site(
     if manager.site_exists(domain):
         raise HTTPException(status_code=409, detail=f"Site already exists: {domain}")
     require_name_for(domain, target.team_id, Permission.APPS_MANAGE)
+    if scoped_store().get_app(domain) is None:
+        require_not_arriving(domain)
     if data.template not in _TEMPLATES_WITHOUT_PORT:
         require_ports(session, [data.port])
 
