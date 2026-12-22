@@ -12,6 +12,7 @@ application from before 0.14.1 goes on having the unit with the prefix.
 
 from __future__ import annotations
 
+import ast
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -19,6 +20,7 @@ from typing import Any
 
 import pytest
 
+import noust
 from noust.core.app_process_store import ProcessRecord, put_process
 from noust.core.exceptions import DomainConflictError, ServiceError, ValidationError
 from noust.core.legacy_names import UNIT_PREFIX
@@ -215,6 +217,41 @@ def test_a_service_asked_for_with_the_prefix_is_not_the_one_an_application_would
         )
 
     assert list(units.iterdir()) == []
+
+
+def test_of_two_called_the_same_from_before_the_unit_is_the_one_that_made_its(
+    world: World, theirs: App, units: Path, systemd: Systemd, tmp_path: Path
+) -> None:
+    twin = "crm-acme.example"
+    world.store.create_app(
+        App(domain=twin, app_type="static", app_path=str(tmp_path / "apps" / UNIT))
+    )
+    deployer = StaticDeployer()
+    deployer.configure(twin, "https://example.com/shop.git", app_path=tmp_path / "x")
+    systemd.calls.clear()
+
+    deployer.retire_leftover_unit()
+    with pytest.raises(DomainConflictError):
+        deployer.remove_service()
+
+    assert (units / f"{UNIT}.service").exists()
+    assert not any(call[1] in ("stop", "disable") for call in touched(systemd))
+
+
+def test_every_deployer_says_which_application_a_unit_is_written_or_removed_for() -> None:
+    silent = []
+    for path in sorted(Path(noust.__file__).parent.joinpath("deployers").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr in ("create_service", "delete_service", "remove_template")
+                and not ast.unparse(node.func.value).endswith(("store", "super()"))
+                and "application" not in {keyword.arg for keyword in node.keywords}
+            ):
+                silent.append(f"{path.name}:{node.lineno}")
+
+    assert silent == []
 
 
 # One that was there already -----------------------------------------------------------------------
