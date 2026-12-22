@@ -21,7 +21,9 @@ from typing import Any
 
 import pytest
 
+from noust.cli.commands import backup as backup_cli
 from noust.core.exceptions import BackupError
+from noust.core.logger import Logger
 from noust.core.runner import FakeRunner
 from noust.core.store import App, NoustStore
 from noust.managers.backup_manager import BackupManager, BackupMetadata
@@ -172,6 +174,24 @@ class TestARollbackUsesOneOfTheApplicationSOwnBackups:
         assert (mine / "index.html").read_text() == "shop, then"
         taken = [b for b in machine.manager().list_backups(MINE) if b.id != chosen.id]
         assert [b.domain for b in taken] == [MINE]
+
+    def test_the_command_says_how_the_backup_of_an_earlier_application_is_put_back(
+        self, machine: Machine, store: NoustStore, monkeypatch: pytest.MonkeyPatch, capsys: Any
+    ) -> None:
+        machine.app(store, MINE, "shop, then")
+        kept = machine.manager().create(MINE)
+        store.delete_app(MINE)
+        machine.app(store, MINE, "shop, made again")
+        monkeypatch.setattr(backup_cli, "RollbackManager", lambda **_: machine.rollbacks())
+        monkeypatch.setattr(backup_cli, "BackupManager", lambda **_: machine.manager())
+        way = f"noust backup restore {kept.id} --target-domain {MINE}"
+
+        for named in (kept.id, None):
+            assert backup_cli._rollback_app(logger=Logger(), domain=MINE, backup_id=named) == 1
+            assert way in " ".join(capsys.readouterr().out.split())
+        missing = "shop-acme-example_20200101_000000"
+        assert backup_cli._rollback_app(logger=Logger(), domain=MINE, backup_id=missing) == 1
+        assert "--target-domain" not in capsys.readouterr().out
 
     def test_two_applications_whose_folder_is_the_same_keep_their_backups_apart(
         self, machine: Machine, store: NoustStore
