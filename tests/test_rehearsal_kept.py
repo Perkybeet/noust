@@ -106,6 +106,7 @@ def connected(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[FakeGitLab, Ren
     clock[0] += 7200 + 60
     gitlab.requests.clear()
     yield gitlab, renewals
+    Config.reset_instance()
 
 
 def signs_in() -> bool:
