@@ -135,7 +135,7 @@ central that has been compromised, an application that has been compromised.
 
 **The failure it answers.** Authorization by convention fails in the route that forgets it. The advisory [GHSA-725v-f5gh-22q9](https://github.com/coollabsio/coolify/security/advisories/GHSA-725v-f5gh-22q9) (CVE-2026-57498, critical) against Coolify is a cross-team IDOR: Livewire components accepted a `server_id` without scoping it to the team while the API did.
 
-**The guarantee.** Every API route names the permission it needs in `web/permissions/routes_<area>.py`; one global dependency enforces it and publishes it as `x-noust-permission`; a route without one fails a test and is refused when the server runs. Every WebSocket does the same, at the handshake. What a team may see is decided in the data layer (`ScopedStore`), and a resource of another team answers 404 with the body of one that does not exist. A unit Noust did not create cannot be touched through the service manager, whatever the caller. No application is called on the server like another one, nor runs as its account: a new one that would be is refused before anything is written for it.
+**The guarantee.** Every API route names the permission it needs in `web/permissions/routes_<area>.py`; one global dependency enforces it and publishes it as `x-noust-permission`; a route without one fails a test and is refused when the server runs. Every WebSocket does the same, at the handshake. What a team may see is decided in the data layer (`ScopedStore`), and a resource of another team answers 404 with the body of one that does not exist. A unit Noust did not create cannot be touched through the service manager, whatever the caller. No application is called on the server like another one, nor runs as its account: a new one that would be is refused before anything is written for it. Neither is a site, a process, a copy, a workspace or a backup timer given the unit or the files of another application.
 
 **How it is enforced.** `web/permissions/` (the maps, `enforce.py`, `scopes.py`), `core/teams/scoped_store.py`, `managers/app_names.py`, `ServiceManager`. The matrix of roles and permissions is generated below.
 
@@ -151,6 +151,10 @@ central that has been compromised, an application that has been compromised.
   - `tests/test_same_name_on_server.py::test_an_application_called_like_another_is_refused_with_nothing_written`
   - `tests/test_same_name_on_server.py::test_only_one_place_judges_the_name_of_a_new_application`
   - `tests/test_same_name_on_server.py::test_an_account_another_application_runs_as_is_never_given_again`
+  - `tests/test_app_units_are_its_own.py::test_a_process_called_like_another_applications_is_refused`
+  - `tests/test_app_units_are_its_own.py::test_the_service_manager_does_not_write_or_remove_the_unit_of_another`
+  - `tests/test_names_of_sites.py::test_a_site_called_like_another_is_refused_before_anything_is_written`
+  - `tests/test_backup_timers_are_its_own.py::test_an_application_does_not_overwrite_the_timer_of_anothers_data`
   - `tests/test_service_manager.py::test_update_config_refuses_a_foreign_unit`
   - `tests/test_service_manager.py::test_follow_logs_refuses_a_foreign_unit`
   - `tests/test_get_routes_read_only.py::test_no_get_route_is_named_for_an_action`
