@@ -67,6 +67,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from noust.core.appdir.permissions import chown_tree
 from noust.core.config import Config
 from noust.core.exceptions import DeploymentError, NoustError, ValidationError
 from noust.core.logger import Logger
@@ -464,9 +465,7 @@ def _hand_over(paths: list[Path], *, owner: str, to: str, runner: CommandRunner)
     """
     failures = []
     for path in paths:
-        result = runner.run(
-            ["chown", "-R", f"--from={owner}", to, str(path)], timeout=_CHOWN_TIMEOUT
-        )
+        result = runner.run(chown_tree(to, path, held_by=owner), timeout=_CHOWN_TIMEOUT)
         if not result.success:
             failures.append(f"{path}: {(result.stderr or result.stdout).strip()}")
     return failures

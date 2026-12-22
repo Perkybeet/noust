@@ -69,6 +69,7 @@ from typing import Any
 from noust.central import require_server_role
 from noust.core import audit, backup_hold
 from noust.core.appdir.layout import RELEASES, app_root
+from noust.core.appdir.permissions import chown_tree
 from noust.core.appdir.releases import SHARED_DIR, persistent_path
 from noust.core.applock import AppBusyError, app_lock
 from noust.core.backup_files import open_backup, seal_in_place
@@ -2448,9 +2449,7 @@ class VolumeBackupManager:
             )
             return
         owner = f"{ids[0]}:{ids[1]}"
-        result = self.runner.run(
-            ["chown", "-R", owner, str(destination)], timeout=_SIGNAL_TIMEOUT * 10
-        )
+        result = self.runner.run(chown_tree(owner, destination), timeout=_SIGNAL_TIMEOUT * 10)
         if not result.success:
             self.logger.warning(
                 f"Could not give {destination} back to {owner}; the application may fail with "

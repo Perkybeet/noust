@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import errno
 import os
+import shutil
 import stat
 from collections.abc import Iterable
 from pathlib import Path
@@ -29,6 +30,27 @@ from noust.core.runner import CommandRunner
 
 #: Deadline for the recursive chown and chmod over a deployed tree.
 _PERMISSIONS_TIMEOUT = 60
+
+
+def chown_tree(owner: str, tree: Path, *, held_by: str | None = None) -> list[str]:
+    """
+    Build the command that gives a whole tree to an account, and nothing outside it.
+
+    The account that writes in the tree is often running while it changes hands, and can swap a
+    directory for a link at any moment. GNU's chown opens each directory from the one it is in,
+    refusing a link; the one Ubuntu ships as ``chown`` since 25.10 (uutils) follows it, and goes on
+    changing owners wherever it leads. Those releases always have GNU's beside it, as ``gnuchown``.
+
+    Args:
+        owner: ``user:group``, by name or by number.
+        tree: The tree.
+        held_by: Change only what this ``user:group`` holds.
+
+    Returns:
+        The argv.
+    """
+    program = "gnuchown" if shutil.which("gnuchown") else "chown"
+    return [program, "-R", *([f"--from={held_by}"] if held_by else []), owner, str(tree)]
 
 
 def hand_over_tree(
@@ -55,7 +77,7 @@ def hand_over_tree(
             after the recursive chmod.
     """
     result = runner.run(
-        ["chown", "-R", f"{user}:{group}", str(app_path)],
+        chown_tree(f"{user}:{group}", app_path),
         timeout=_PERMISSIONS_TIMEOUT,
     )
     # Not fatal: the build is good, and an app that never writes runs fine. One

@@ -88,6 +88,7 @@ from pathlib import Path
 from typing import Any
 
 from noust.core import build_isolation, compliance, paths, retired_names
+from noust.core.appdir.permissions import chown_tree
 from noust.core.exceptions import BuildError, ConfigError, NoustError, ValidationError
 from noust.core.fs import FileSystem, get_fs, is_rehearsal
 from noust.core.logger import Logger
@@ -1154,7 +1155,7 @@ def ensure_cache_dir(
     if owned is None or wanted is None or (owned.st_uid, owned.st_gid) != wanted:
         # -R only when the owner changes (an application moving from in place
         # to releases changes who builds it). chown -R does not follow links.
-        runner.run(["chown", "-R", f"{user}:{group}", str(cache)], timeout=_ACCOUNT_TIMEOUT)
+        runner.run(chown_tree(f"{user}:{group}", cache), timeout=_ACCOUNT_TIMEOUT)
     return cache
 
 

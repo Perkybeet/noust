@@ -16,6 +16,7 @@ silent failure CONTRIBUTING.md rule 2 exists to remove.
 
 from __future__ import annotations
 
+import ast
 import errno
 import grp
 import io
@@ -25,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from noust.core.appdir.permissions import hand_over_file, hand_over_tree
+from noust.core.appdir.permissions import chown_tree, hand_over_file, hand_over_tree
 from noust.core.fs import RealFileSystem, _set_owner_entry
 from noust.core.logger import Logger
 from noust.core.runner import FakeRunner
@@ -170,3 +171,35 @@ def test_write_text_gives_the_owner_to_the_temporary_file_before_the_rename(
     assert seen, "the owner went to the descriptor"
     assert target.read_text() == "new\n"
     assert target.stat().st_mode & 0o7777 == 0o640
+
+
+def test_a_tree_changes_hands_with_the_chown_that_follows_no_link(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Where ``chown`` is not GNU's (Ubuntu since 25.10), GNU's is there under its own name."""
+    there: set[str] = {"chown"}
+    monkeypatch.setattr(
+        "noust.core.appdir.permissions.shutil.which", lambda name: name if name in there else None
+    )
+    assert chown_tree("shop:shop", tmp_path) == ["chown", "-R", "shop:shop", str(tmp_path)]
+    there.add("gnuchown")
+    assert chown_tree("shop:shop", tmp_path, held_by="www-data:www-data") == [
+        "gnuchown",
+        "-R",
+        "--from=www-data:www-data",
+        "shop:shop",
+        str(tmp_path),
+    ]
+
+
+def test_every_recursive_change_of_owner_is_that_one() -> None:
+    """A list that spells ``chown -R`` by itself runs whichever ``chown`` the release ships."""
+    source = Path(__file__).resolve().parents[1] / "src" / "noust"
+    spelled = [
+        str(path.relative_to(source))
+        for path in sorted(source.rglob("*.py"))
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.List | ast.Tuple)
+        and [e.value for e in node.elts[:2] if isinstance(e, ast.Constant)] == ["chown", "-R"]
+    ]
+    assert spelled == []
