@@ -476,6 +476,8 @@ def start() -> None:
     out("pkill -f '[g]it.daemon --reuseaddr'; true")
     must("sleep 1; systemctl restart harness-git; sleep 1; systemctl is-active harness-git")
     must("noust config set webserver " + WEB)
+    # From 4.4 the server's own address is a source only when it is said; 4.3 does not know the setting.
+    out("noust config set security.allow_private_hosts 127.0.0.1 --list")
 
 
 def seed(sc: run.Scenario) -> dict[str, Any]:
@@ -622,7 +624,12 @@ def seed(sc: run.Scenario) -> dict[str, Any]:
     # alone brings the files and no application); and one deleted and made again, with nothing restored.
     must(f"noust delete {RESTORED} -f", timeout=300)
     create(RESTORED, "git://127.0.0.1/restored43", "-t nodejs --layout inplace")
-    must(f"noust rollback {RESTORED} {copies[RESTORED]}", timeout=600)
+    # From 4.4 the copy of the application before asks to be told where it goes.
+    must(
+        f"noust rollback {RESTORED} {copies[RESTORED]} || "
+        f"noust backup restore {copies[RESTORED]} --target-domain {RESTORED} -f",
+        timeout=600,
+    )
     must(f"noust delete {NEWER} -f", timeout=300)
     create(NEWER, "git://127.0.0.1/newer43", "-t nodejs --layout inplace")
 
