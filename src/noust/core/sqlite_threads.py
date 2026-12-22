@@ -37,11 +37,16 @@ import logging
 import sqlite3
 import threading
 import weakref
+from collections import deque
 from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
 
 __all__ = ["ThreadConnections", "configure"]
+
+#: What the stores that were dropped had open for other threads, until the next connection is opened
+#: and somebody can ask whether those threads have ended. A deque needs no lock to be added to.
+_dropped: deque[tuple[threading.Thread, sqlite3.Connection]] = deque()
 
 
 def configure(connection: sqlite3.Connection, *statements: str) -> sqlite3.Connection:
@@ -82,9 +87,9 @@ class ThreadConnections:
         """Start with no connection; each thread opens its own on first use."""
         self._lock = threading.Lock()
         self._by_thread: dict[threading.Thread, sqlite3.Connection] = {}
-        # The finalizer holds the dictionary and the lock, never the store:
-        # holding the store would keep it alive and the finalizer would never run.
-        weakref.finalize(self, _close_all, self._by_thread, self._lock)
+        # The finalizer holds the dictionary, never the store: holding the store
+        # would keep it alive and the finalizer would never run.
+        weakref.finalize(self, _let_go, self._by_thread)
 
     def get(self, opener: Callable[[], sqlite3.Connection]) -> sqlite3.Connection:
         """
@@ -109,7 +114,7 @@ class ThreadConnections:
             ended = [other for other in self._by_thread if not other.is_alive()]
             stale = [self._by_thread.pop(other) for other in ended]
             self._by_thread[thread] = connection
-        for old in stale:
+        for old in [*stale, *_dropped_by_ended_threads()]:
             _close(old)
         return connection
 
@@ -131,30 +136,49 @@ class ThreadConnections:
             return len(self._by_thread)
 
 
-def _close_all(by_thread: dict[threading.Thread, sqlite3.Connection], lock: threading.Lock) -> None:
+def _let_go(by_thread: dict[threading.Thread, sqlite3.Connection]) -> None:
     """
-    Close the connections of a store that has been dropped, save those another thread may be using.
+    Close the calling thread's connection of a store that was dropped, and leave the others for later.
 
     A read asks the store for its connection and then runs its statement on it, and between the two
     nothing holds the store. A store dropped right then (the console putting a server's data back) would
-    close the connection under the statement, which SQLite answers by ending the whole process. So the
-    connection of a thread that is alive and is not the one dropping the store is let go instead: that
-    thread finishes with it, and it closes when it is collected.
+    close the connection under the statement, which SQLite answers by ending the whole process. So only
+    the connection of a thread that has ended may be closed, and that is not asked here: the collector
+    runs this wherever the thread is, which can be inside ``Thread.start()`` with the locks of the
+    ``threading`` module held. ``is_alive()`` and ``current_thread()`` take those locks up to Python
+    3.12, and a process that waits for itself there never starts a thread again. Nothing here takes a
+    lock: nobody else has the dictionary of a store that is gone.
 
     Args:
         by_thread: The store's connections, by thread.
-        lock: The lock that guards them.
     """
-    here = threading.current_thread()
-    with lock:
-        connections = [
-            connection
-            for thread, connection in by_thread.items()
-            if thread is here or not thread.is_alive()
-        ]
-        by_thread.clear()
-    for connection in connections:
-        _close(connection)
+    here = threading.get_ident()
+    for thread, connection in by_thread.items():
+        if thread.ident == here:
+            _close(connection)
+        else:
+            _dropped.append((thread, connection))
+    by_thread.clear()
+
+
+def _dropped_by_ended_threads() -> list[sqlite3.Connection]:
+    """
+    Take what the stores that were dropped left, for whoever has just opened a connection to close.
+
+    Returns:
+        The connections whose thread has ended. One whose thread is alive is let go: that thread
+        finishes with it, and it closes when it is collected.
+    """
+    closable = []
+    while _dropped:
+        try:
+            thread, connection = _dropped.popleft()
+        except IndexError:
+            # Another thread took the last one.
+            break
+        if not thread.is_alive():
+            closable.append(connection)
+    return closable
 
 
 def _close(connection: sqlite3.Connection) -> None:

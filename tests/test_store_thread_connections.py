@@ -18,6 +18,7 @@ import os
 import sqlite3
 import sys
 import threading
+import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -180,6 +181,62 @@ def test_a_store_dropped_while_another_thread_reads_leaves_that_thread_its_conne
     assert read == [(1,)]
     with pytest.raises(sqlite3.ProgrammingError):
         mine.execute("SELECT 1")
+
+
+class _HeldByUs:
+    """A lock of the ``threading`` module this thread already holds: asking for it again never returns."""
+
+    def __init__(self) -> None:
+        self.asked = 0
+
+    def __enter__(self) -> None:
+        self.asked += 1
+
+    def __exit__(self, *_: object) -> None:
+        """Nothing was taken."""
+
+
+def test_a_store_the_collector_drops_while_a_thread_starts_asks_for_no_lock_of_threading(
+    monkeypatch,
+):
+    # The collector runs wherever this thread is, and that can be inside Thread.start(), with the
+    # locks of the threading module held. Up to Python 3.12 is_alive() of a thread that has just
+    # ended takes one of them, and current_thread() of one that is starting takes the other: the
+    # process never starts a thread again.
+    owner = [ThreadConnections()]
+    opened: list[sqlite3.Connection] = []
+
+    def opener() -> sqlite3.Connection:
+        opened.append(sqlite3.connect(":memory:", check_same_thread=False))
+        return opened[-1]
+
+    owner[0].get(opener)
+    ended = threading.Thread(target=lambda: owner[0].get(opener))
+    ended.start()
+    running = getattr(ended, "_tstate_lock", None)
+    if running is None:
+        ended.join()
+    else:
+        # Up to 3.12: join() would settle what is_alive() takes the lock to settle.
+        while running.locked():
+            time.sleep(0.001)
+    held = _HeldByUs()
+    with monkeypatch.context() as patched:
+        for name in ("_shutdown_locks_lock", "_active_limbo_lock"):
+            if hasattr(threading, name):
+                patched.setattr(threading, name, held)
+        patched.delitem(threading._active, threading.get_ident())
+
+        owner.clear()
+
+    assert held.asked == 0
+    with pytest.raises(sqlite3.ProgrammingError):
+        opened[0].execute("SELECT 1")
+    # The one of the thread that ended is closed by whoever opens the next connection.
+    ended.join()
+    ThreadConnections().get(opener)
+    with pytest.raises(sqlite3.ProgrammingError):
+        opened[1].execute("SELECT 1")
 
 
 def test_a_store_another_thread_is_still_making_can_be_dropped():
