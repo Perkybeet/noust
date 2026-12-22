@@ -88,6 +88,24 @@ def _flags(text: str) -> list[str]:
     return [flag.strip() for flag in text.strip("[]").split(",") if flag.strip()]
 
 
+def _only_binds_links(node: Block) -> bool:
+    """
+    Tell whether a ``<Directory>`` says nothing but the rule Noust writes about links.
+
+    Args:
+        node: The section.
+
+    Returns:
+        True for the one :func:`~noust.managers.siteconf.links.bind_links` and the templates write.
+    """
+    return all(
+        not isinstance(child, Block)
+        and _name(child) == "options"
+        and [word.lower() for word in _words(child)] == ["+symlinksifownermatch"]
+        for child in _statements(node.children)
+    )
+
+
 class ApacheReader:
     """
     Read one Apache site file.
@@ -269,6 +287,8 @@ class _Server:
         if path.rstrip("/") in files:
             return
         if self.vhost.root and path.rstrip("/") != self.vhost.root.rstrip("/"):
+            if self.vhost.root.startswith(path.rstrip("/") + "/") and _only_binds_links(node):
+                return  # Said above the served directory; nginx is written with its own rule
             self.findings.unsupported("Directory " + path, node.line)
             return
         pending: list[list[str]] = []

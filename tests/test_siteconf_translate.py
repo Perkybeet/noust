@@ -32,6 +32,8 @@ DOMAIN = "shop.example.com"
 
 CONTEXT = {
     "port": 3000,
+    # The site of an application says it, so the rule about links reaches from its directory down.
+    "app_tree": "/var/www/apps/shop",
     "static_dir": "/var/www/apps/shop/current",
     "document_root": "/var/www/apps/shop/current/public",
     "fastcgi_socket": "/run/php/php8.3-fpm.sock",
@@ -374,6 +376,18 @@ class TestWhatCannotBeCarriedOver:
 
         # The Apache static template turns .htaccess on (AllowOverride All): nginx never reads one.
         assert any(item.directive == "AllowOverride" for item in findings)
+
+    @pytest.mark.parametrize("said", ["Options +Indexes", "Require ip 10.0.0.0/8", "Options None"])
+    def test_a_directory_above_the_served_one_that_says_more_is_a_loss(self, said: str) -> None:
+        source = (
+            "<VirtualHost *:80>\n    ServerName a.example.com\n    DocumentRoot /srv/a/public\n"
+            f"    <Directory /srv/a>\n        Options +SymLinksIfOwnerMatch\n        {said}\n"
+            "    </Directory>\n</VirtualHost>\n"
+        )
+
+        result = translate(source, source="apache", target="nginx", domain="a.example.com")
+
+        assert [item.directive for item in result.losses] == ["Directory /srv/a"]
 
     def test_a_mixed_address_rule_is_a_protection_that_is_lost(self) -> None:
         source = (
