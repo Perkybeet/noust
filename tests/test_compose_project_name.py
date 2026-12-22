@@ -162,7 +162,7 @@ class _FakeServiceManager:
     def get_status(self, name: str) -> dict[str, object]:
         return {"exists": True}
 
-    def delete_service(self, name: str) -> bool:
+    def delete_service(self, name: str, *, application: str | None = None) -> bool:
         return True
 
 

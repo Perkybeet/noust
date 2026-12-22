@@ -14,7 +14,7 @@ from noust.core import delivery
 from noust.core.exceptions import (
     BuildError,
     DeploymentError,
-    NoustError,
+    DomainConflictError,
     OutOfMemoryError,
     ServiceError,
 )
@@ -96,11 +96,8 @@ class BuildMixin(CommandsMixin):
         if not status.get("exists"):
             return
         self.logger.debug(f"Removing service: {self.app_name}")
-        try:
-            self.service_manager.stop(self.app_name)
-        except NoustError as e:
-            self.logger.debug(f"Service was not running: {e}")
-        self.service_manager.delete_service(self.app_name)
+        # Stops it first, once it is known to be this application's.
+        self.service_manager.delete_service(self.app_name, application=self.domain)
 
     def _leftover_unit(self) -> bool:
         """
@@ -135,8 +132,8 @@ class BuildMixin(CommandsMixin):
             return
         name = self.app_name or ""
         try:
-            self.service_manager.delete_service(name)
-        except ServiceError as exc:
+            self.service_manager.delete_service(name, application=self.domain)
+        except (ServiceError, DomainConflictError) as exc:
             self.logger.warning(f"The unit of {name} was left in place: {exc.message}")
             if exc.details:
                 self.logger.substep(exc.details)

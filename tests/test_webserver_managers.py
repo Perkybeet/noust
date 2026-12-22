@@ -1605,7 +1605,9 @@ def test_create_site_under_dry_run_writes_no_configuration(
 
     assert manager.create_site("example.com", context={"port": 3000}) is True
 
-    assert [p for p in tmp_path.rglob("*") if p.is_file()] == []
+    # The store is opened to ask who is being deployed: it is not the web server's.
+    left = [p for p in tmp_path.rglob("*") if p.is_file() and p.parent.name != "user-store"]
+    assert left == []
     assert not manager.site_exists("example.com")
     assert any("example.com" in skipped for skipped in dry_fs.skipped)
 

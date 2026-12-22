@@ -73,7 +73,7 @@ class Machine:
         if previous is None:
             self.templates.pop(name, None)
 
-    def remove_template(self, name: str) -> bool:
+    def remove_template(self, name: str, application: str | None = None) -> bool:
         self.events.append(("remove_template", name))
         return self.templates.pop(name, None) is not None
 
@@ -112,7 +112,9 @@ class Machine:
         self.events.append(("create_service", name))
         self.units[name] = kwargs
 
-    def delete_service(self, name: str, keep_record: bool = False) -> None:
+    def delete_service(
+        self, name: str, keep_record: bool = False, application: str | None = None
+    ) -> None:
         self.events.append(("delete_service", name, keep_record))
         self.running.pop(name, None)
         self.units.pop(name, None)

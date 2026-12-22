@@ -15,18 +15,24 @@ from __future__ import annotations
 import dataclasses
 import sqlite3
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
+from noust.core.applock import app_lock
 from noust.core.exceptions import DomainConflictError
 from noust.core.runner import FakeRunner
 from noust.core.store import App, Site
+from noust.deployers.helpers.target import name_lock
 from noust.managers import webserver
 from noust.managers.app_names import require_new_app
 from noust.managers.nginx_manager import NGINX_BACKEND, NginxManager
+from noust.web.api import arrivals
 from noust.web.api import sites as sites_api
+from noust.web.jobs import JobType
 from tests.support.teams_support import World, build_world
+from tests.support.two_teams_units import deploying
 
 THEIRS, TWIN, NAME = "crm.acme.example", "crm-acme.example", "crm-acme-example"
 PORT = 3999
@@ -191,3 +197,29 @@ def test_a_site_is_not_written_when_the_store_cannot_say_who_has_the_name(
         nginx.create_site(TWIN, template="proxy", context={"port": PORT})
 
     assert not nginx.config_path(TWIN).exists()
+
+
+def test_a_site_is_not_called_like_an_application_that_is_waiting_to_be_deployed(
+    world: World, nginx: NginxManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    waiting = SimpleNamespace(type=JobType.DEPLOY, metadata={"domain": THEIRS})
+    monkeypatch.setattr(
+        arrivals, "get_job_manager", lambda: SimpleNamespace(get_active_jobs=lambda: [waiting])
+    )
+
+    answer = create(world, TWIN)
+
+    assert answer.status_code == 409
+    assert answer.json()["coded"]["code"] == "names.being_deployed"
+    assert not nginx.config_path(TWIN).exists()
+
+
+def test_nor_like_one_that_is_being_deployed(world: World, nginx: NginxManager) -> None:
+    with deploying(THEIRS), pytest.raises(DomainConflictError):
+        nginx.create_site(TWIN, template="proxy", context={"port": PORT})
+    assert not nginx.config_path(TWIN).exists()
+
+    with app_lock(name_lock(THEIRS), "first deployment"):
+        # Its own deployment, which has the name, writes its site.
+        nginx.create_site(THEIRS, template="proxy", context={"port": PORT})
+    assert nginx.config_path(THEIRS).exists()

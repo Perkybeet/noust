@@ -47,7 +47,7 @@ class FakeUnits:
         self.deleted: list[str] = []
         self.refuse: set[str] = set()
 
-    def delete_service(self, name: str) -> None:
+    def delete_service(self, name: str, *, application: str | None = None) -> None:
         if name in self.refuse:
             raise ServiceError(f"Failed to stop {name}", details="Job canceled")
         self.deleted.append(name)

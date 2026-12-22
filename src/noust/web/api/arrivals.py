@@ -46,12 +46,30 @@ def arriving(domain: str) -> Iterator[None]:
         ValidationError: The name is one of Noust's or of the system's.
     """
     with _ARRIVING:
-        name = require_new_app(domain)
-        queued = {
-            domain_to_app_name(str(job.metadata["domain"]))
-            for job in get_job_manager().get_active_jobs()
-            if job.type is JobType.DEPLOY and job.metadata.get("domain")
-        }
-        if name in queued or holder_of(name_lock(domain)) is not None:
-            raise DomainConflictError.from_text(say("names.being_deployed", name=name))
+        require_new_app(domain)
+        require_not_arriving(domain)
         yield
+
+
+def require_not_arriving(domain: str) -> None:
+    """
+    Refuse a name that an application waiting in the queue, or being deployed for the first time, has.
+
+    Asked for a new site too: its application's site would have the same files.
+
+    Args:
+        domain: The domain of what is new.
+
+    Raises:
+        DomainConflictError: 409 ``names.being_deployed``.
+    """
+    # The name of the lock is what an application is called, however its domain spells it.
+    queued = {
+        name_lock(str(job.metadata["domain"]))
+        for job in get_job_manager().get_active_jobs()
+        if job.type is JobType.DEPLOY and job.metadata.get("domain")
+    }
+    if name_lock(domain) in queued or holder_of(name_lock(domain)) is not None:
+        raise DomainConflictError.from_text(
+            say("names.being_deployed", name=domain_to_app_name(domain))
+        )

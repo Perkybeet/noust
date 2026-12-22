@@ -50,7 +50,7 @@ from noust.core.redact import Scrubber, scrubber_for
 from noust.core.runner import CommandRunner, get_runner
 from noust.core.secret_detection import mask_secret_shapes
 from noust.core.server_text import ServerText, say
-from noust.core.store import App, is_compose_backed
+from noust.core.store import App, get_store, is_compose_backed
 from noust.core.utils import domain_to_app_name, legacy_app_name
 from noust.managers.server import logquery
 from noust.terminal.targets import find_stack_containers
@@ -536,9 +536,10 @@ class LogSearch:
             result: Filled with what was examined and what went wrong.
             found: Filled with the lines.
         """
+        from noust.managers.app_names import units_on_server
         from noust.managers.log_shipping import AppIndex
 
-        index = AppIndex(list(apps), processes)
+        index = AppIndex(list(apps), processes, units=units_on_server(get_store()))
         argv = [
             "journalctl",
             "--no-pager",

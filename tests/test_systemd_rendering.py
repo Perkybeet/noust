@@ -443,7 +443,9 @@ def test_rollback_uses_the_service_status_method_that_exists(
     assert deployer.rollback(keep_files=True) is True
 
     deployer.service_manager.get_status.assert_called_once_with("app-com")
-    deployer.service_manager.delete_service.assert_called_once_with("app-com")
+    deployer.service_manager.delete_service.assert_called_once_with(
+        "app-com", application="app.com"
+    )
 
 
 def test_rollback_deletes_store_records_by_natural_key(

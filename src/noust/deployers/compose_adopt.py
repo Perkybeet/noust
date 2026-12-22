@@ -58,7 +58,12 @@ from noust.core.config import Config
 from noust.core.deploy_events import operation
 from noust.core.docker.engine import compose_version, version_tuple
 from noust.core.docker.gate import DockerGate
-from noust.core.exceptions import DeploymentError, NoustError, ServiceError
+from noust.core.exceptions import (
+    DeploymentError,
+    DomainConflictError,
+    NoustError,
+    ServiceError,
+)
 from noust.core.fs import is_rehearsal
 from noust.core.logger import Logger
 from noust.core.runner import CommandRunner, get_runner
@@ -1514,8 +1519,8 @@ def _undo(
         )
     if services is not None:
         try:
-            services.delete_service(plan.app_name)
-        except ServiceError as exc:
+            services.delete_service(plan.app_name, application=plan.domain)
+        except (DomainConflictError, ServiceError) as exc:
             log.warning(f"The unit {plan.app_name} was left behind: {exc}")
     try:
         store.delete_app(plan.domain)
