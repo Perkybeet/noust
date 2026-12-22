@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 
 from noust.core.app_process_store import ProcessRecord, put_process
-from noust.core.exceptions import DomainConflictError, ValidationError
+from noust.core.exceptions import DomainConflictError, ServiceError, ValidationError
 from noust.core.legacy_names import UNIT_PREFIX
 from noust.core.runner import FakeRunner
 from noust.core.store import App, Service
@@ -345,3 +345,22 @@ def test_one_that_was_interrupted_is_deployed_again_and_a_service_of_somebodys_i
     else:
         with pytest.raises(DomainConflictError):
             require_new_app("shop.example.net")
+
+
+def test_undoing_the_second_try_takes_what_the_first_one_left(
+    world: World, units: Path, tmp_path: Path
+) -> None:
+    deployer = DockerComposeDeployer()
+    deployer.domain, deployer.app_name = "shop.example.net", "shop-example-net"
+    deployer.app_path = tmp_path / "apps" / "shop-example-net"
+    deployer._create_systemd_service()
+    assert world.store.get_service("shop-example-net") is not None
+
+    require_new_app("shop.example.net")
+    with pytest.raises(ServiceError):
+        deployer._create_systemd_service()
+    deployer._rollback()
+
+    assert list(units.iterdir()) == []
+    assert world.store.get_service("shop-example-net") is None
+    deployer._create_systemd_service()
