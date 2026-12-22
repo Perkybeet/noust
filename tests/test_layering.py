@@ -140,7 +140,7 @@ OVERSIZE_MODULES = {
     "noust.core.store": 5890,
     "noust.deployers.docker_compose": 4227,
     "noust.deployers.lifecycle": 4836,
-    "noust.managers.backup_manager": 4569,
+    "noust.managers.backup_manager": 4550,
     "noust.managers.database.base": 3335,
     "noust.managers.database.postgres": 3260,
     "noust.managers.database.service": 3833,
