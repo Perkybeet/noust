@@ -100,7 +100,9 @@ def hand_over_tree(
             )
             continue
         if env_file.is_file():
-            fs.chmod(env_file, SECRET_MODE, follow_symlinks=False)
+            # The account that has just been given the tree can swap a directory of it for a link.
+            within = app_path if env_file.is_relative_to(app_path) else None
+            fs.chmod(env_file, SECRET_MODE, follow_symlinks=False, within=within)
 
     _settle_links_into(app_path, fs, logger)
 

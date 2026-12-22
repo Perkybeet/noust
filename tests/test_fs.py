@@ -197,9 +197,14 @@ class TestAtomicSymlinks:
         seen: list[tuple[str, str]] = []
         real_replace = os.replace
 
-        def spy(source, destination):
-            seen.append((os.readlink(destination), os.readlink(source)))
-            real_replace(source, destination)
+        def spy(source, destination, *, src_dir_fd, dst_dir_fd):
+            seen.append(
+                (
+                    os.readlink(destination, dir_fd=dst_dir_fd),
+                    os.readlink(source, dir_fd=src_dir_fd),
+                )
+            )
+            real_replace(source, destination, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
 
         monkeypatch.setattr(os, "replace", spy)
 

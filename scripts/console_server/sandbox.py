@@ -425,9 +425,16 @@ def make_sandbox_filesystem(sandbox: Sandbox) -> Any:
             if self._inside("copy_tree", destination):
                 super().copy_tree(source, destination, skip=skip)
 
-        def chmod(self, path: Path, mode: int, *, follow_symlinks: bool = True) -> None:
+        def chmod(
+            self,
+            path: Path,
+            mode: int,
+            *,
+            follow_symlinks: bool = True,
+            within: Path | None = None,
+        ) -> None:
             if self._inside("chmod", path):
-                super().chmod(path, mode, follow_symlinks=follow_symlinks)
+                super().chmod(path, mode, follow_symlinks=follow_symlinks, within=within)
 
         def set_owner(self, path: Path, *, user: str, group: str, mode: int) -> None:
             # Only the mode: a chown to the modelled machine's accounts needs
@@ -437,10 +444,19 @@ def make_sandbox_filesystem(sandbox: Sandbox) -> Any:
             if self._inside("chown", path) and os.path.lexists(path):
                 super().chmod(path, mode, follow_symlinks=False)
 
+        def own_entry(self, path: Path, *, within: Path, owner: tuple[int, int]) -> bool:
+            # The accounts are the modelled machine's: see set_owner.
+            return self._inside("chown", path) and os.path.lexists(path)
+
         def symlink(
-            self, target: Path, link: Path, *, owner: tuple[int, int] | None = None
+            self,
+            target: Path,
+            link: Path,
+            *,
+            owner: tuple[int, int] | None = None,
+            within: Path | None = None,
         ) -> None:
             if self._inside("symlink", link):
-                super().symlink(target, link, owner=owner)
+                super().symlink(target, link, owner=owner, within=within)
 
     return SandboxFileSystem()

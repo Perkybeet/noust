@@ -60,13 +60,13 @@ def test_a_php_update_replaces_current_in_one_rename_and_reloads_fpm_gracefully(
     seen: list[tuple[bool, bool]] = []
     real_replace = os.replace
 
-    def replace(source: Any, destination: Any) -> None:
-        if Path(destination) == current:
+    def replace(source: Any, destination: Any, **where: Any) -> None:
+        if destination == current.name:
             before = os.path.lexists(current)
-            real_replace(source, destination)
+            real_replace(source, destination, **where)
             seen.append((before, os.path.lexists(current)))
             return
-        real_replace(source, destination)
+        real_replace(source, destination, **where)
 
     monkeypatch.setattr(os, "replace", replace)
     machine.runner.calls.clear()

@@ -303,16 +303,17 @@ class TestActivate:
         manager.activate(old)
         current = app / "current"
         renames: list[str] = []
-        real_replace = os.replace
         real_unlink = Path.unlink
 
-        def spy(source, destination):
-            assert Path(destination) == current
+        def spy(source, destination, *, src_dir_fd, dst_dir_fd):
+            held = [os.readlink(f"/proc/self/fd/{fd}") for fd in (src_dir_fd, dst_dir_fd)]
+            assert held == [str(app)] * 2 and app / destination == current
+            source = app / source
             assert (current / "index.html").read_text() == f"built from {SHA_A}"
             assert Path(source).name.startswith("current.tmp-")
             assert (Path(source) / "index.html").read_text() == f"built from {SHA_B}"
             renames.append(Path(source).name)
-            real_replace(source, destination)
+            os.rename(source, current)
 
         def guarded_unlink(self, *args, **kwargs):
             assert self != current, "current was removed: it did not resolve for a moment"

@@ -30,7 +30,7 @@ import pwd
 import shutil
 import stat
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Iterator
 from pathlib import Path
 
 from noust.core import rehearsal_scope
@@ -216,7 +216,9 @@ class FileSystem(ABC):
         """
 
     @abstractmethod
-    def chmod(self, path: Path, mode: int, *, follow_symlinks: bool = True) -> None:
+    def chmod(
+        self, path: Path, mode: int, *, follow_symlinks: bool = True, within: Path | None = None
+    ) -> None:
         """
         Change permissions.
 
@@ -228,10 +230,14 @@ class FileSystem(ABC):
                 made to the entry itself, and a symbolic link is refused, so a
                 link committed as ``.env`` cannot make root change the mode of
                 the file it points at.
+            within: The tree, above ``path``, that another account writes in: every directory
+                from it down is reached from the one before and never through a link, so one
+                swapped for a link while this runs leads nowhere. Implies that the entry itself
+                is not followed. None trusts the directories.
 
         Raises:
             OSError: ``ELOOP`` when ``follow_symlinks`` is False and ``path``
-                is a symbolic link.
+                is a symbolic link, or when a directory below ``within`` is one.
         """
 
     @abstractmethod
@@ -258,7 +264,38 @@ class FileSystem(ABC):
         """
 
     @abstractmethod
-    def symlink(self, target: Path, link: Path, *, owner: tuple[int, int] | None = None) -> None:
+    def own_entry(self, path: Path, *, within: Path, owner: tuple[int, int]) -> bool:
+        """
+        Give a directory or a file of a tree another account writes in to an owner.
+
+        That account can replace any entry of the tree, at any level, between a look and a
+        change. So the entry is reached from ``within`` down with no link on the way, and what it
+        is, whose it is and the change itself are asked and made of the one inode that was
+        reached.
+
+        Args:
+            path: The entry, below ``within``.
+            within: The tree. Its own parents are the caller's to trust.
+            owner: The uid and gid it must have.
+
+        Returns:
+            Whether it changed (or would have, in a rehearsal). False, and nothing is done, for
+            one that is already its, that is not there, that is reached through a link or is one,
+            that is a file with another name elsewhere, or that is anything else.
+
+        Raises:
+            OSError: What the system reports of the change.
+        """
+
+    @abstractmethod
+    def symlink(
+        self,
+        target: Path,
+        link: Path,
+        *,
+        owner: tuple[int, int] | None = None,
+        within: Path | None = None,
+    ) -> None:
         """
         Create a symbolic link, atomically replacing one that is already there.
 
@@ -276,10 +313,53 @@ class FileSystem(ABC):
                 place (a web server that follows a link only to what the link's owner owns
                 never sees it with another). None leaves it this process's; a process that
                 is not root cannot give it away and leaves it too.
+            within: The tree, above ``link``, that another account writes in; see :meth:`chmod`.
+
+        Raises:
+            OSError: ``ELOOP`` when a directory below ``within`` is a symbolic link, or what the
+                system reports.
         """
 
 
-def _chmod_entry(path: Path, mode: int) -> None:
+@contextlib.contextmanager
+def _directory_of(path: Path, within: Path | None) -> Iterator[int]:
+    """
+    Open the directory an entry is in, from a tree another account writes in down to it.
+
+    ``O_NOFOLLOW`` judges the last name of a path and no other: with a path of several levels
+    that account swaps a directory in the middle for a link after it was looked at. Here each is
+    opened from the descriptor of the one it is in.
+
+    Args:
+        path: The entry.
+        within: The tree; None opens the parent by its path, trusting it.
+
+    Yields:
+        The descriptor of the parent.
+
+    Raises:
+        ValueError: The entry is not below ``within``.
+        OSError: ``ELOOP`` when one of the directories is a symbolic link, or what the open reports.
+    """
+    if within is None:
+        steps: tuple[str, ...] = ()
+        current = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    else:
+        steps = path.relative_to(within).parts[:-1]
+        if ".." in steps or path == within:
+            raise ValueError(f"{path} is not an entry of {within}")
+        current = _open_directory(within, None, str(within))
+    try:
+        for step in steps:
+            below = _open_directory(step, current, str(path))
+            os.close(current)
+            current = below
+        yield current
+    finally:
+        os.close(current)
+
+
+def _chmod_entry(path: Path, mode: int, within: Path | None = None) -> None:
     """
     Change the mode of a directory entry without following a symbolic link.
 
@@ -292,12 +372,14 @@ def _chmod_entry(path: Path, mode: int) -> None:
     Args:
         path: The entry.
         mode: New mode.
+        within: The tree above it that another account writes in, or None.
 
     Raises:
         OSError: ``ELOOP`` when the entry is a symbolic link, or what the
             open or the chmod report.
     """
-    descriptor = os.open(path, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC)
+    with _directory_of(path, within) as parent:
+        descriptor = os.open(path.name, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=parent)
     try:
         if stat.S_ISLNK(os.fstat(descriptor).st_mode):
             raise OSError(
@@ -346,6 +428,45 @@ def _set_owner_entry(path: Path, uid: int, gid: int, mode: int) -> None:
         os.close(descriptor)
 
 
+def _own_entry(path: Path, within: Path, owner: tuple[int, int]) -> bool:
+    """
+    Give an entry to an owner, asking and changing the one inode it was reached as.
+
+    Args:
+        path: The entry.
+        within: The tree above it that another account writes in.
+        owner: The uid and gid.
+
+    Returns:
+        Whether it changed; see :meth:`FileSystem.own_entry`.
+
+    Raises:
+        OSError: What the chown or the chmod report.
+    """
+    try:
+        with _directory_of(path, within) as parent:
+            descriptor = os.open(path.name, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=parent)
+    except OSError as exc:
+        if exc.errno in (errno.ELOOP, errno.ENOENT, errno.ENOTDIR):
+            return False
+        raise
+    try:
+        found = os.fstat(descriptor)
+        directory = stat.S_ISDIR(found.st_mode)
+        if found.st_uid == owner[0] or not (
+            directory or (stat.S_ISREG(found.st_mode) and found.st_nlink == 1)
+        ):
+            return False
+        alias = f"/proc/self/fd/{descriptor}"
+        os.chown(alias, owner[0], owner[1])
+        if not directory:
+            # chown(2) drops setuid and may keep setgid: neither is given to another account.
+            os.chmod(alias, stat.S_IMODE(found.st_mode) & _PERMISSION_BITS)
+        return True
+    finally:
+        os.close(descriptor)
+
+
 #: How a directory of a tree another account writes in is opened: itself, never what a link names.
 _PLAIN_DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 
@@ -372,7 +493,7 @@ def _open_directory(name: str | Path, parent: int | None, shown: str) -> int:
         if exc.errno in (errno.ELOOP, errno.ENOTDIR) and stat.S_ISLNK(
             os.stat(name, dir_fd=parent, follow_symlinks=False).st_mode
         ):
-            raise OSError(errno.ELOOP, "refusing to copy through a symbolic link", shown) from exc
+            raise OSError(errno.ELOOP, "refusing to go through a symbolic link", shown) from exc
         raise
 
 
@@ -635,37 +756,53 @@ class RealFileSystem(FileSystem):
         )
         _changed("copy_tree", source, destination)
 
-    def chmod(self, path: Path, mode: int, *, follow_symlinks: bool = True) -> None:
-        if follow_symlinks:
+    def chmod(
+        self, path: Path, mode: int, *, follow_symlinks: bool = True, within: Path | None = None
+    ) -> None:
+        if follow_symlinks and within is None:
             path.chmod(mode)
         else:
-            _chmod_entry(path, mode)
+            _chmod_entry(path, mode, within)
         _changed("chmod", path)
 
     def set_owner(self, path: Path, *, user: str, group: str, mode: int) -> None:
         _set_owner_entry(path, pwd.getpwnam(user).pw_uid, grp.getgrnam(group).gr_gid, mode)
         _changed("chown", path)
 
-    def symlink(self, target: Path, link: Path, *, owner: tuple[int, int] | None = None) -> None:
+    def own_entry(self, path: Path, *, within: Path, owner: tuple[int, int]) -> bool:
+        changed = _own_entry(path, within, owner)
+        if changed:
+            _changed("chown", path)
+        return changed
+
+    def symlink(
+        self,
+        target: Path,
+        link: Path,
+        *,
+        owner: tuple[int, int] | None = None,
+        within: Path | None = None,
+    ) -> None:
         # rename(2) replaces the destination in one step, so the new link is
         # built beside the old one and renamed over it. The random suffix is
         # not for uniqueness alone: symlink(2) never follows or reuses an
         # existing entry, so a name planted in advance makes this fail instead
         # of redirecting it, and an unpredictable name makes planting useless.
-        temporary = link.with_name(f"{link.name}.tmp-{os.urandom(6).hex()}")
-        os.symlink(target, temporary)
-        try:
-            if owner is not None and os.geteuid() == 0:
-                # lchown: the link's own owner, never what it names.
-                os.chown(temporary, owner[0], owner[1], follow_symlinks=False)
-            # os.replace, not shutil.move: when the destination is a link to a
-            # directory, move() puts the new link *inside* that directory.
-            os.replace(temporary, link)
-        finally:
-            # After a successful rename the temporary name is gone, so this
-            # only ever removes a link that failed to take its place.
-            if os.path.lexists(temporary):
-                temporary.unlink()
+        temporary = f"{link.name}.tmp-{os.urandom(6).hex()}"
+        with _directory_of(link, within) as parent:
+            os.symlink(target, temporary, dir_fd=parent)
+            placed = False
+            try:
+                if owner is not None and os.geteuid() == 0:
+                    # lchown: the link's own owner, never what it names.
+                    os.chown(temporary, owner[0], owner[1], dir_fd=parent, follow_symlinks=False)
+                # os.replace, not shutil.move: when the destination is a link to a
+                # directory, move() puts the new link *inside* that directory.
+                os.replace(temporary, link.name, src_dir_fd=parent, dst_dir_fd=parent)
+                placed = True
+            finally:
+                if not placed:
+                    os.unlink(temporary, dir_fd=parent)
         _changed("symlink", link, target)
 
 
@@ -738,13 +875,26 @@ class DryRunFileSystem(FileSystem):
     def copy_tree(self, source: Path, destination: Path, *, skip: Collection[str] = ()) -> None:
         self._skip(f"would copy {source} to {destination}")
 
-    def chmod(self, path: Path, mode: int, *, follow_symlinks: bool = True) -> None:
+    def chmod(
+        self, path: Path, mode: int, *, follow_symlinks: bool = True, within: Path | None = None
+    ) -> None:
         self._skip(f"would set {path} to mode {mode:o}")
 
     def set_owner(self, path: Path, *, user: str, group: str, mode: int) -> None:
         self._skip(f"would give {path} to {user}:{group} (mode {mode:o})")
 
-    def symlink(self, target: Path, link: Path, *, owner: tuple[int, int] | None = None) -> None:
+    def own_entry(self, path: Path, *, within: Path, owner: tuple[int, int]) -> bool:
+        self._skip(f"would give {path} to {owner[0]}:{owner[1]} if it is another account's")
+        return True
+
+    def symlink(
+        self,
+        target: Path,
+        link: Path,
+        *,
+        owner: tuple[int, int] | None = None,
+        within: Path | None = None,
+    ) -> None:
         self._skip(f"would link {link} to {target}")
 
 
@@ -800,17 +950,30 @@ class RecordingFileSystem(RealFileSystem):
         self.changes.append(("copy_tree", source))
         super().copy_tree(source, destination, skip=skip)
 
-    def chmod(self, path: Path, mode: int, *, follow_symlinks: bool = True) -> None:
+    def chmod(
+        self, path: Path, mode: int, *, follow_symlinks: bool = True, within: Path | None = None
+    ) -> None:
         self.changes.append(("chmod", path))
-        super().chmod(path, mode, follow_symlinks=follow_symlinks)
+        super().chmod(path, mode, follow_symlinks=follow_symlinks, within=within)
 
     def set_owner(self, path: Path, *, user: str, group: str, mode: int) -> None:
         self.changes.append(("chown", path))
         super().set_owner(path, user=user, group=group, mode=mode)
 
-    def symlink(self, target: Path, link: Path, *, owner: tuple[int, int] | None = None) -> None:
+    def own_entry(self, path: Path, *, within: Path, owner: tuple[int, int]) -> bool:
+        self.changes.append(("chown", path))
+        return super().own_entry(path, within=within, owner=owner)
+
+    def symlink(
+        self,
+        target: Path,
+        link: Path,
+        *,
+        owner: tuple[int, int] | None = None,
+        within: Path | None = None,
+    ) -> None:
         self.changes.append(("symlink", link))
-        super().symlink(target, link, owner=owner)
+        super().symlink(target, link, owner=owner, within=within)
 
 
 _default_fs: FileSystem | None = None
