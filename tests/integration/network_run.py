@@ -1700,6 +1700,9 @@ server:
         implementation: 'AuthRequest'
 log:
   level: 'debug'
+# Authelia does not start on a machine whose clock is a few seconds off, which a laptop's can be.
+ntp:
+  disable_startup_check: true
 identity_validation:
   reset_password:
     jwt_secret: 'noust-test-reset-secret-not-used-anywhere-else-1234567890'
@@ -2116,7 +2119,13 @@ def scenario_coolify_required(env: Env) -> None:
         "docmost to be served",
         timeout=360,
     )
-    # the application, its database and its cache are all up behind the one domain
+    # the application, its database and its cache are all up behind the one domain; Docker asks the
+    # application for its health some time after it starts to answer
+    wait_for(
+        lambda: stack_state(env, "docs.test").count("(healthy)") >= 3,
+        "the three services of the stack to be healthy",
+        timeout=180,
+    )
     up = stack_state(env, "docs.test")
     env.check(
         up.count("healthy") >= 3,
