@@ -402,6 +402,7 @@ def test_the_only_unasked_request_is_the_update_check_and_names_no_installation(
             sent.append(dict(request.header_items()))
             return Opened()
 
+    monkeypatch.setattr("noust.core.outbound.resolve_host", lambda host: ("93.184.216.34",))
     monkeypatch.setattr("noust.core.outbound.judged_opener", lambda *a: Opener())
     package_index.fetch(package_index.GITHUB_LATEST, accept="application/vnd.github+json")
 
