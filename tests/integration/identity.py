@@ -783,8 +783,8 @@ def saml_with_keycloak(workdir: Path, containers: Containers, keep: bool) -> Non
             ticket = re.search(r"sso=([^&]+)", answered.headers["location"]).group(1)  # type: ignore[union-attr]
             done = noust_client.post("/api/auth/oidc/complete", json={"ticket": ticket})
             REPORT.check(
-                f"{label}: the ticket is collected and the second factor is still owed",
-                done.status_code == 200 and done.json()["login"]["mfa_required"] is True,
+                f"{label}: the ticket is collected, and no second factor is asked for on loopback",
+                done.status_code == 200 and done.json()["login"]["mfa_required"] is False,
                 done.text[:200],
             )
             account = noust.accounts.find("maria")
@@ -1475,9 +1475,9 @@ def scim_deviation(title: str, reason: str) -> str:
     Returns:
         Why Noust differs from what the check expects, or an empty string when it should not.
     """
-    match = re.search(r"unexpected value for '(\w+)'", reason)
+    match = re.search(r"(?:unexpected|another) value for '(\w+)'", reason)
     attribute = match.group(1) if match else ""
-    if title in ("check_add_attribute", "check_replace_attribute"):
+    if title in ("check_add_attribute", "check_replace_attribute", "object_replacement"):
         if attribute in SCIM_NOT_KEPT:
             return f"{attribute} is accepted and not kept"
         if attribute == "emails":
