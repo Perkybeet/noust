@@ -259,9 +259,10 @@ GUARANTEES: tuple[Guarantee, ...] = (
         "the same, at the handshake. What a team may see is decided in the data layer "
         "(`ScopedStore`), and a resource of another team answers 404 with the body of one that "
         "does not exist. A unit Noust did not create cannot be touched through the service "
-        "manager, whatever the caller.",
+        "manager, whatever the caller. No application is called on the server like another one, nor "
+        "runs as its account: a new one that would be is refused before anything is written for it.",
         "`web/permissions/` (the maps, `enforce.py`, `scopes.py`), `core/teams/scoped_store.py`, "
-        "`ServiceManager`. The matrix of roles and permissions is generated below.",
+        "`managers/app_names.py`, `ServiceManager`. The matrix of roles and permissions is generated below.",
         (
             "tests/test_permission_routes.py::TestTheMapsAreComplete::test_every_route_declares_a_permission",
             "tests/test_permission_routes.py::TestTheMapsAreComplete::test_every_other_route_authenticates",
@@ -270,6 +271,9 @@ GUARANTEES: tuple[Guarantee, ...] = (
             "tests/test_scope_architecture.py::TestEveryRouteIsHeldToTheScope::test_every_route_is_classified",
             "tests/test_scope_architecture.py::TestNoRouterReadsAScopedResourceFromTheStore::test_the_api_asks_the_scoped_store",
             "tests/test_scoped_store.py::TestApplications::test_a_member_lists_and_reads_its_teams_applications_only",
+            "tests/test_same_name_on_server.py::test_an_application_called_like_another_is_refused_with_nothing_written",
+            "tests/test_same_name_on_server.py::test_only_one_place_judges_the_name_of_a_new_application",
+            "tests/test_same_name_on_server.py::test_an_account_another_application_runs_as_is_never_given_again",
             "tests/test_service_manager.py::test_update_config_refuses_a_foreign_unit",
             "tests/test_service_manager.py::test_follow_logs_refuses_a_foreign_unit",
             "tests/test_get_routes_read_only.py::test_no_get_route_is_named_for_an_action",

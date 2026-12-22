@@ -459,3 +459,17 @@ framework or your own setting turns on, and what it says now tells them apart (i
   deployed: Compose reads its file by itself.
 - **`--env-file` reads the file wherever it is.** 4.4.0 took a file under `/tmp` for an empty one, with a line in the
   log, and deployed the application without its variables.
+
+## 4.4.2
+
+- SECURITY: **a new application could take the place of another one whose name is the same on the server**
+  ([advisory](https://github.com/Perkybeet/noust/security/advisories/GHSA-PENDIENTE)). What an application has on the
+  server is named after its domain with the dots as dashes, so `shop.example.com` and `shop-example.com` give one name.
+  Somebody who may create applications in one team, and nothing on the server, could ask for the second and replace
+  the Compose document, the registry password and the build secrets that the first, of another team, is updated with.
+  The second is refused now, whoever asks, before anything is written: when the first is there, when it waits in the
+  queue and while it is being deployed. A server with one team, or where only its administrators create applications,
+  was not exposed.
+- SECURITY: **two applications could run as one account.** A name that is too long for a Linux account is shortened and
+  ends in six characters of a hash, which can be looked for: an application created on a domain chosen for it ran as the
+  account of another one, and could read its files. An account another application has is never given again.

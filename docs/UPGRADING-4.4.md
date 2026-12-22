@@ -9,7 +9,8 @@ restarted or recreated by the update. The units of the Compose stacks may be wri
 [what its corrections ask of you](#what-the-security-corrections-ask-of-you) goes by who you are, and most servers
 need nothing.
 
-**Go to 4.4.1, not to 4.4.0**, if the server once ran a 1.x version or `stat -c %U /var/www /var/www/apps` says
+**Go to the last 4.4**: [4.4.1](CHANGELOG-4.4.md#441) and [4.4.2](CHANGELOG-4.4.md#442) are security releases.
+Above all, do not stop at 4.4.0 if the server once ran a 1.x version or `stat -c %U /var/www /var/www/apps` says
 something other than `root`: 4.4.0 did not read there the variables of an application with an account of its own
 ([what happened](CHANGELOG-4.4.md#441)). On a server that is already on 4.4.0, updating is enough for the
 applications that run, and nothing has to be restarted; one that did not start again needs `noust start` once.
