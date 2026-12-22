@@ -433,3 +433,7 @@ framework or your own setting turns on, and what it says now tells them apart (i
   message now says that reloading the page closes it, with the button beside it, and a browser that was seen
   leaving that request open is no longer offered passkeys in the name field, so the next sign-in leaves nothing
   open ([troubleshooting-sign-in.md](troubleshooting-sign-in.md#the-browser-says-another-passkey-request-is-still-open)).
+- **A SCIM provider that removes a name is told no.** A `PATCH` that removed a user's `userName` or a group's
+  `displayName` was answered as done and did nothing; it is now a `400 mutability`, as the protocol asks. In a group,
+  an attribute written with its schema before it (`urn:...:Group:members`) is read instead of ignored, so a member
+  taken out that way leaves the group.

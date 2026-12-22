@@ -532,6 +532,48 @@ class TestUpdating:
 
         assert caught.value.status == 400
 
+    @pytest.mark.parametrize("path", ["userName", "USERNAME", f"{SCHEMA_USER}:userName"])
+    def test_a_name_a_user_cannot_be_without_is_not_removed(self, entra: Source, path: str) -> None:
+        user_id = entra.service.create_user(user_doc())["id"]
+
+        with pytest.raises(ScimError) as caught:
+            entra.service.patch_user(
+                user_id,
+                patch_doc(
+                    {"op": "replace", "path": "active", "value": False},
+                    {"op": "remove", "path": path},
+                ),
+            )
+
+        assert (caught.value.status, caught.value.scim_type) == (400, "mutability")
+        assert entra.service.get_user(user_id)["active"] is True
+
+    @pytest.mark.parametrize("path", ["displayName", f"{SCHEMA_GROUP}:displayName"])
+    def test_a_name_a_group_cannot_be_without_is_not_removed(
+        self, entra: Source, path: str
+    ) -> None:
+        group = entra.service.create_group({"schemas": [SCHEMA_GROUP], "displayName": "Operators"})
+
+        with pytest.raises(ScimError) as caught:
+            entra.service.patch_group(group["id"], patch_doc({"op": "remove", "path": path}))
+
+        assert (caught.value.status, caught.value.scim_type) == (400, "mutability")
+
+    def test_a_member_leaves_a_group_named_with_its_schema(self, entra: Source) -> None:
+        user_id = entra.service.create_user(user_doc())["id"]
+        group = entra.service.create_group(
+            {"schemas": [SCHEMA_GROUP], "displayName": "Operators", "members": [{"value": user_id}]}
+        )
+
+        changed = entra.service.patch_group(
+            group["id"],
+            patch_doc(
+                {"op": "remove", "path": f"{SCHEMA_GROUP}:members", "value": [{"value": user_id}]}
+            ),
+        )
+
+        assert not changed.get("members")
+
 
 class TestFindingUsers:
     @pytest.fixture(autouse=True)

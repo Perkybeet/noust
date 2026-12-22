@@ -49,6 +49,8 @@ against the schema of 4.3.0.
   approved. `POST /api/nodes/{node}/host-key/scan` waits for nobody.
 - `GET /api/apps/{domain}/address` answers `kind: site` with its address for a static or PHP site on a server,
   where it answered `none`.
+- SCIM: a `PATCH` that removes a user's `userName` or a group's `displayName` answers `400` (`mutability`), where it
+  answered `200` and did nothing.
 
 ## 4.3.0
 

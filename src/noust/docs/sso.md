@@ -388,6 +388,8 @@ What a provider can and cannot do:
   `name.formatted`), the first e-mail, `active` and the groups. Phone numbers, addresses, title and the
   other core attributes a provider sends are accepted and not kept: Noust has no use for them, and a
   provider that sends them must not be refused. They are not read back.
+* **Never removed.** A user's `userName` and a group's `displayName` are replaced, never removed: a `PATCH` that
+  removes one is a `400 mutability`, and nothing else it asked for is done.
 
 `noust auth scim show` lists the sources; `noust auth scim users NAME` lists who a source provisioned. A
 wrong token is a `401` counted against the address like a wrong password; a right one is never counted,

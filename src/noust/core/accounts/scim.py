@@ -343,6 +343,33 @@ def patch_operations(body: Mapping[str, Any]) -> list[tuple[str, str, Any]]:
     return found
 
 
+def _attribute(path: str) -> str:
+    """
+    The attribute a path names, without the schema a provider may write before it.
+
+    Args:
+        path: The path of an operation (``userName``, or
+            ``urn:ietf:params:scim:schemas:core:2.0:User:userName``).
+
+    Returns:
+        The attribute, as written.
+    """
+    return path.split(":")[-1] if path.lower().startswith("urn:") else path
+
+
+def _never_removed(attribute: str) -> ScimError:
+    """
+    The refusal of a remove of an attribute the resource cannot be without (RFC 7644, 3.5.2.2).
+
+    Args:
+        attribute: The attribute.
+
+    Returns:
+        The error to raise.
+    """
+    return ScimError(400, f"{attribute} is required: it is replaced, never removed", "mutability")
+
+
 class ScimService:
     """
     What a provider's calls do to the accounts, the roster and the groups.
@@ -826,9 +853,11 @@ class ScimService:
             if not path and isinstance(value, dict):
                 values.update(value)
                 continue
-            key = path.split(":")[-1] if path.lower().startswith("urn:") else path
+            key = _attribute(path)
             lowered = key.lower()
             if op == "remove":
+                if lowered == "username":
+                    raise _never_removed("userName")
                 if lowered in ("externalid", "displayname"):
                     clears.append("externalId" if lowered == "externalid" else "displayName")
                 elif lowered in ("name", "name.formatted", "name.givenname", "name.familyname"):
@@ -1157,7 +1186,7 @@ class ScimService:
         external = group.external_id
         members = self.data.members(group.id)
         for op, path, value in patch_operations(body):
-            lowered = path.lower()
+            lowered = _attribute(path).lower()
             if not path and isinstance(value, dict):
                 display = _text(value.get("displayName"), "displayName") or display
                 if "members" in value:
@@ -1175,7 +1204,9 @@ class ScimService:
                     members = named
                 else:
                     members = [m for m in members if m not in named] if named else []
-            elif lowered == "displayname" and op != "remove":
+            elif lowered == "displayname":
+                if op == "remove":
+                    raise _never_removed("displayName")
                 display = _text(value, "displayName", required=True) or display
             elif lowered == "externalid":
                 external = None if op == "remove" else _text(value, "externalId")
