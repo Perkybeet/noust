@@ -462,14 +462,28 @@ framework or your own setting turns on, and what it says now tells them apart (i
 
 ## 4.4.2
 
-- SECURITY: **a new application could take the place of another one whose name is the same on the server**
+- SECURITY: **a member of one team could take the place of another team's application**
   ([advisory](https://github.com/Perkybeet/noust/security/advisories/GHSA-PENDIENTE)). What an application has on the
-  server is named after its domain with the dots as dashes, so `shop.example.com` and `shop-example.com` give one name.
-  Somebody who may create applications in one team, and nothing on the server, could ask for the second and replace
-  the Compose document, the registry password and the build secrets that the first, of another team, is updated with.
-  The second is refused now, whoever asks, before anything is written: when the first is there, when it waits in the
-  queue and while it is being deployed. A server with one team, or where only its administrators create applications,
-  was not exposed.
+  server is named after its domain with the dots as dashes, so `shop.example.com` and `shop-example.com` give one name,
+  and nobody compared them. Somebody who may create applications, sites or processes in one team, and does nothing on
+  the server, could replace what another team's application is updated with, the unit of one of its processes, the
+  accounts and the servers of its site, or the timer that backs up its volumes. A new one whose name on the server is
+  another's is refused now, whoever asks, before anything is written: also while the other waits in the queue or is
+  being deployed. What a server has already goes on. A server with one team, or where only its administrators create
+  applications, sites and processes, was not exposed.
+- SECURITY: **what a deleted application left is its team's.** An application created on the domain of a deleted one
+  could be given its database account, with the password, and a Compose stack its volumes. Both are opened again only by
+  an application of the same team, or by who runs the server. When nothing says whose they were, because they were left
+  before 4.4.2, it takes an administrator of the server, and the error says how to list them. The build cache and the
+  source rendered from a recipe go with the application.
 - SECURITY: **two applications could run as one account.** A name that is too long for a Linux account is shortened and
-  ends in six characters of a hash, which can be looked for: an application created on a domain chosen for it ran as the
-  account of another one, and could read its files. An account another application has is never given again.
+  ends in six characters of a hash, which can be looked for. An account another application has is never given again.
+- SECURITY: **removing a preview drops the database made for it and no other.** The database was written down before it
+  was made, so one that was refused because it was somebody else's was dropped with the preview.
+- **A volume or a network with a fixed `name:` that is there already counts as `external`** when the stack did not make
+  it: Compose uses it instead of making another, with what it holds. A new stack that has one asks for the recorded
+  exception (`noust app sandbox compose-exception`); what a stack already ran with goes on.
+- **The base domain of the previews is one the application's team may give**, or one an administrator of the server
+  gives it. One that is saved already stays.
+- **An error names another application only to who sees it.** Those of databases and of the check of a compose file
+  said the domain of an application of another team.
