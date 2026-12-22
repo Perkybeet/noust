@@ -141,6 +141,9 @@ What was left over from the check that holds a stack's start to what was judged 
   starts something else (somebody edited it and left the line) is named, with how to mend it; an addition of the
   unit that replaces or adds to `ExecStart=` is named with its path, as the ones that empty `ExecStartPre=` were.
   Noust touches neither.
+- **A stack Noust deploys starts with the server.** Its unit was written and started but not enabled, so a stack
+  did not come back after a reboot
+  ([UPGRADING-4.4.md](UPGRADING-4.4.md#what-the-security-corrections-ask-of-you)).
 - **What is to be looked at about how the stacks start has a line of its own in `noust health`**, `Compose
   stacks`, and no longer shares the build sandbox's. The shape of `GET /api/system/health` and of `noust health
   --json` is the same.
@@ -209,6 +212,13 @@ both (items 206 and 210).
   pass run by hand met, or two timers after a network cut, both could upload the same copy and both tell of it.
   A pass now claims each copy for its destination before it sends it and the other leaves it; `noust backup resend`
   and its `--json` say how many were left to the other pass (`busy`).
+- **Going back to a backup keeps the application updatable.** A backup holds no git history, and an application
+  deployed in place, or a Compose stack, lost its own when it was taken back to one, so its next update failed. The
+  history stays and is put on the commit the backup was taken at.
+- **`noust rollback` takes a Compose stack back to a backup.** It stopped at the rebuild; it now builds the stack's
+  images from the files that came back.
+- **`noust rollback` says what to do with a backup of an earlier application on the same name**: it is another
+  application's, and `noust backup restore ID --target-domain DOMAIN` puts it into this one.
 
 ## Diagnosing
 

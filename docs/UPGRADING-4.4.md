@@ -79,7 +79,9 @@ Check: run `noust setup compose-gate`, then `noust health`. Every stack is under
 **With a central.** Update the central first, then its servers. Until a server is updated, a team's
 administrator is refused, through the central, the calls that can change the server itself (`node_too_old`), and
 a team sees the copies of its databases as the server's; the central's administrators notice nothing. A server
-the central already shows as refused stays so until `noust node test <server>`.
+the central already shows as refused stays so until `noust node test <server>`. If a server goes first, whoever
+administers the central notices nothing, and an operator or a viewer is without the live events, the container
+logs and the plan of an application's site on that server until the central is updated.
 
 **With teams or several accounts.**
 
@@ -118,6 +120,10 @@ out. `FORWARDED_ALLOW_IPS` is no longer read. A console published with `noust co
   again, or run it as the application's account if it needs them.
 - A site you wrote yourself needs `disable_symlinks if_not_owner from=<app directory>;` (nginx): `noust health`
   prints the line.
+- A link inside an application's files that belongs to one account and leads to what another account owns is no
+  longer served: a static site answers its index in its place. `noust health` names each with the command that
+  gives the link its owner (`chown -h ACCOUNT LINK`). The links Noust makes, and a persistent directory made as
+  root in `shared/`, are put right by the update itself.
 - An application deployed by `git push`: run `noust push refresh DOMAIN` once.
 - A new application whose source is on this machine (a Gitea on loopback) needs
   `noust config set security.allow_private_hosts <host> --list`. Applications already deployed go on updating.
@@ -128,6 +134,9 @@ out. `FORWARDED_ALLOW_IPS` is no longer read. A console published with `noust co
 2.0.1 (every service) and 2.17.3 (services with an `env_file`); with 2.40.3 and 5.8.1 it recreates nothing. The
 update names the stacks this affects: run `noust restart DOMAIN` in a quiet window to choose the moment. A stack
 stopped by its project's name (its model has a `provider`) does not run its `pre_stop` hooks.
+
+A stack deployed with 4.3 may have a unit that does not start with the server: check it with `systemctl is-enabled
+<unit>` and enable it with `systemctl enable <unit>`. The update does not do it for you.
 
 **Restoring.**
 
