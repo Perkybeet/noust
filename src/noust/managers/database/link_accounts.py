@@ -39,6 +39,8 @@ from noust.deployers.helpers.databases import (
     _owner_secret,
     _password_secret,
     database_identifiers,
+    is_another_team_s_account,
+    write_team,
 )
 from noust.managers.database.instances import engine_of
 
@@ -154,6 +156,11 @@ class LinkAccounts:
             known = True
             if maker != domain and not of_the_database:
                 others.append(self._everything.placement_of_domain(maker))
+            elif maker == domain and is_another_team_s_account(
+                store, self.service.secrets, engine, username, app
+            ):
+                # Made for an application that is gone, whose domain another team has now.
+                others.append(None)
         return known and all(reach.reads(target) for target in others)
 
     def password_for(self, engine: str, username: str, database: str) -> str | None:
@@ -307,6 +314,8 @@ class LinkAccounts:
         _info, password = manager.create_user(user, database=database)
         service.secrets.write(_password_secret(engine, user), password)
         service.secrets.write(_owner_secret(engine, user), domain)
+        app = service.store.get_app(domain)
+        write_team(service.store, service.secrets, engine, user, app.project_id if app else None)
         profile = LINK_PROFILE
         try:
             manager.apply_profile(user, database, profile)

@@ -11,6 +11,7 @@ of the team the database belongs to.
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -20,7 +21,7 @@ import pytest
 from noust.core.exceptions import DatabaseError
 from noust.core.secrets import SecretStore
 from noust.core.store import App, NoustStore
-from noust.core.teams import Scope, TeamStore, ownership_target
+from noust.core.teams import Scope, TeamStore, bind, ownership_target
 from noust.deployers.helpers import databases as helper
 from noust.managers.database.service import DatabaseService
 
@@ -177,6 +178,105 @@ def test_the_command_line_takes_back_what_an_application_left(
     _name, _user, created = service._provision(BLOG, engine, None, app=None)
 
     assert created is False
+
+
+@contextmanager
+def team_person(target: Any) -> Iterator[None]:
+    """Somebody of a team, who runs nothing on the server, makes an application in it."""
+    with (
+        bind(Scope(team_roles={target.team_id: "admin"}, account_id=7)),
+        ownership_target(target.project_id, target.environment_id),
+    ):
+        yield
+
+
+@pytest.mark.parametrize("database_kept", [True, False])
+def test_the_account_a_deleted_application_left_is_not_another_team_s(
+    service, store, targets, engine, tmp_path, monkeypatch, database_kept
+):
+    """Its password opens what it left, so a database of another name does not reuse it."""
+    monkeypatch.setattr(service, "running", lambda *_a, **_k: engine)
+    engine.drop_database = lambda name, **_: engine.databases.discard(name)
+    engine.drop_read_only_account = lambda name: None
+    _name, user, _ = service._provision(
+        BLOG, engine, "orders", app=app_of(store, BLOG, targets["globex"], tmp_path)
+    )
+    if not database_kept:
+        service.drop(engine.ENGINE_NAME, "orders", keep_backup=False, unlink=True)
+    store.delete_app(BLOG)
+    engine.given.clear()
+
+    with team_person(targets["acme"]), pytest.raises(DatabaseError) as refused:
+        service._provision(BLOG, engine, "other", app=None)
+
+    assert refused.value.coded.code == "databases.account_unavailable"
+    assert "other" not in engine.databases
+    assert engine.given == []
+    with team_person(targets["globex"]):
+        assert service._provision(BLOG, engine, "other", app=None)[1] == user
+
+
+def test_an_account_nobody_can_say_the_team_of_is_only_the_server_s_to_give(
+    service, store, targets, engine, tmp_path
+):
+    """What a version that did not write the team down left."""
+    app = app_of(store, BLOG, targets["globex"], tmp_path)
+    name, user, _ = service._provision(BLOG, engine, None, app=app)
+    store.delete_database(name, engine.ENGINE_NAME)
+    service.secrets.delete(helper._team_secret(engine.ENGINE_NAME, user))
+    store.delete_app(BLOG)
+
+    with team_person(targets["globex"]), pytest.raises(DatabaseError):
+        service._provision(BLOG, engine, "other", app=None)
+
+    assert service._provision(BLOG, engine, "other", app=None)[1] == user
+
+
+@pytest.mark.parametrize("before", ["made by an older version", "moved from another team"])
+def test_dropping_a_database_writes_down_whose_its_account_is_then(
+    service, store, targets, engine, tmp_path, monkeypatch, before
+):
+    """The account stays, and its team is the last its database had."""
+    monkeypatch.setattr(service, "running", lambda *_a, **_k: engine)
+    engine.drop_database = lambda name, **_: engine.databases.discard(name)
+    engine.drop_read_only_account = lambda name: None
+    team = "globex" if "older" in before else "acme"
+    app = app_of(store, BLOG, targets[team], tmp_path)
+    name, user, _ = service._provision(BLOG, engine, None, app=app)
+    store.link_database_to_app(name, engine.ENGINE_NAME, BLOG)
+    if team == "globex":
+        service.secrets.delete(helper._team_secret(engine.ENGINE_NAME, user))
+    else:
+        TeamStore(store).move_app_to(Scope.everything(), BLOG, team="globex")
+
+    service.drop(engine.ENGINE_NAME, name, keep_backup=False, unlink=True)
+    store.delete_app(BLOG)
+
+    with team_person(targets["acme"]), pytest.raises(DatabaseError):
+        service._provision(BLOG, engine, None, app=None)
+    with team_person(targets["globex"]):
+        assert service._provision(BLOG, engine, None, app=None)[1] == user
+
+
+def test_an_application_that_moved_keeps_its_account(service, store, targets, engine, tmp_path):
+    app = app_of(store, BLOG, targets["globex"], tmp_path)
+    name, user, _ = service._provision(BLOG, engine, None, app=app)
+    store.link_database_to_app(name, engine.ENGINE_NAME, BLOG)
+    TeamStore(store).move_app_to(Scope.everything(), BLOG, team="acme")
+
+    with team_person(targets["acme"]):
+        assert service._provision(BLOG, engine, "second", app=store.get_app(BLOG))[1] == user
+
+
+def test_a_database_s_owner_is_named_only_to_who_sees_it(service, store, targets, engine, tmp_path):
+    service._provision(BLOG, engine, "orders", app=app_of(store, BLOG, targets["globex"], tmp_path))
+    store.link_database_to_app("orders", engine.ENGINE_NAME, BLOG)
+
+    with team_person(targets["acme"]), pytest.raises(DatabaseError) as refused:
+        service._provision(SHOP, engine, "orders", app=None)
+
+    assert refused.value.coded.code == "databases.database_unavailable"
+    assert BLOG not in f"{refused.value} {refused.value.details}"
 
 
 def test_every_engine_s_database_is_claimed_before_it_is_touched(store, tmp_path, monkeypatch):

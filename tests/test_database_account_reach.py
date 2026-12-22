@@ -22,10 +22,11 @@ import pytest
 from noust.core.exceptions import DatabaseUserError
 from noust.core.exceptions import PermissionError as NoustPermissionError
 from noust.core.store import App
+from noust.deployers.helpers.databases import _owner_secret, _password_secret
 from noust.managers.database import service as service_module
 from noust.managers.database.link_accounts import SecretReach
 from noust.managers.database.records import DatabaseLink, DatabaseRecords
-from noust.managers.database.service import DatabaseService, _owner_secret, _password_secret
+from noust.managers.database.service import DatabaseService
 from noust.web.api.databases import jobs, links
 from noust.web.api.databases.common import JobAcceptedResponse
 from tests.support.node_bridge import Bridge, build_bridge

@@ -120,6 +120,7 @@ from noust.deployers.helpers.container_compose import image_tag
 from noust.deployers.helpers.health import wait_until_healthy
 from noust.deployers.helpers.health_gate import HealthCheck, HealthGate, RestartingGate
 from noust.deployers.helpers.kept_env import kept_env_file
+from noust.deployers.helpers.leavings import remove_leavings
 from noust.deployers.helpers.process_declaration import declare_restored_release
 from noust.deployers.helpers.release_build import stage_release
 from noust.deployers.helpers.workspace_gates import WorkspaceGates
@@ -4514,7 +4515,7 @@ def _delete_app(
         for unit in units:
             store.delete_service(unit)
         store.delete_app(domain)
-        _forget_upload(app.source, failed)
+        remove_leavings(domain, app.source, store, failed)
         # Deleting a preview directly: its record goes with it.
         store.delete_preview(domain)
     if app is not None and app.app_type == AppType.CONTAINER.value and not is_rehearsal():
@@ -4690,28 +4691,6 @@ def _forget_kernel_quota(app: App, failed: Callable[[str, BaseException], None])
         kernel_quota.remove(app)
     except NoustError as exc:
         failed("Its kernel disk quota was not taken off", exc)
-
-
-def _forget_upload(source: str | None, failed: Callable[[str, BaseException], None]) -> None:
-    """
-    Remove the extracted archive an application deployed from, once nothing else names it.
-
-    Args:
-        source: The source the application had.
-        failed: Called with what could not be removed, so the deletion goes on and says so.
-    """
-    from noust.validators.source import is_upload_source, is_upload_tree
-
-    text = (source or "").strip()
-    if not (is_upload_source(text) or is_upload_tree(text)):
-        return
-    # Imported here: the module reads the store and the filesystem.
-    from noust.managers.source_uploads import SourceUploads
-
-    try:
-        SourceUploads().release(text)
-    except (NoustError, OSError) as exc:
-        failed("The archive it was deployed from was not removed", exc)
 
 
 def _forget_push(domain: str, failed: Callable[[str, BaseException], None]) -> None:

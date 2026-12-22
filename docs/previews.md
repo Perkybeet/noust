@@ -17,6 +17,9 @@ noust preview enable shop.example.com --domain previews.example.com --max 3 --tt
 
 - `*.previews.example.com` must be a DNS record that points at this server. A preview answers at
   `pr-<number>-<app>.previews.example.com`; one made by hand at `x-<n>-<app>.previews.example.com`.
+- The base domain is a name nobody has, or one of the application's own team: a team is refused one that
+  another team's application has, or that is under it, when it saves it. The server's administrator may
+  give any, and the pull requests of the application then get their previews there.
 - Pull request events must reach Noust: the deploy webhook with pull request events ticked, or this
   server's GitHub App on the repository.
 - Only people trusted with the repository get a preview. A pull request from a fork gets none by

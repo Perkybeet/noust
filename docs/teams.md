@@ -471,6 +471,12 @@ and restored by the server's administrator into the application they name (`nous
 older one) or that another server took counts as the application's when it was taken after the
 application was made. A team still reads the failed first deployments it queued, whatever became of their name.
 
+What an application leaves in the machine under its name goes by the same rule. The volumes of a deleted
+Compose stack and the account of a deleted application's database are opened again by an application
+created on that name in the same team, and one of another team is refused before anything is fetched, with
+the command that lists what is in the way. When nothing says whose they were (they were left before 4.4.2),
+only the server's administrator can deploy over them. The build cache goes with the application.
+
 ## Where a team's code comes from
 
 A source a team's member chooses (creating an application, changing its source) is fetched from public

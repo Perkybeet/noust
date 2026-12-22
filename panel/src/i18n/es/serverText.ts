@@ -537,8 +537,24 @@ export const serverText: Catalog<typeof en> = {
     },
   },
   databases: {
+    account_taken: {
+      text: "El usuario {user} de {engine} ya es de {owner}",
+      hint: "Elige otro nombre de usuario: una aplicación nunca recibe las credenciales de otra.",
+    },
+    account_unavailable: {
+      text: "El usuario {user} de {engine} no está disponible",
+      hint: "El usuario de una base de datos se llama como el dominio de la aplicación, y en este servidor ya hay uno con ese nombre. Usa otro dominio o pide a quien administra el servidor que lo borre si ya no lo usa nada: {command}",
+    },
     already_added: {
       text: "La base de datos {name} de {engine} ya está añadida a Noust",
+    },
+    database_taken: {
+      text: "La base de datos {name} de {engine} ya es de {owner}",
+      hint: "Elige otro nombre o crea la base de datos para esa aplicación.",
+    },
+    database_unavailable: {
+      text: "La base de datos {name} de {engine} no está disponible",
+      hint: "Elige otro nombre para la base de datos.",
     },
   },
   deploy_failure: {
@@ -6079,6 +6095,19 @@ export const serverText: Catalog<typeof en> = {
     },
     external_volume: {
       text: "{who}: usa el volumen {name}, que esta pila no crea: le da lo que otra persona guarde ahí",
+    },
+    not_available: {
+      text: "{who}: usa {name}, que no está disponible para esta aplicación",
+    },
+    found_volume: {
+      text: "{who}: tiene el nombre fijo {name}, y en este servidor ya hay un volumen con ese nombre que esta pila no ha creado: Compose lo usaría con lo que tenga dentro",
+    },
+    found_network: {
+      text: "{who}: tiene el nombre fijo {name}, y en este servidor ya hay una red con ese nombre que esta pila no ha creado: la une a todo lo demás que haya en ella",
+    },
+    volumes_left: {
+      text: "Este servidor todavía guarda los volúmenes de una aplicación anterior de {domain}",
+      hint: "Una aplicación nueva ahí los abriría, y no son suyos. Usa otro dominio o pide a quien administra el servidor que borre los que ya no hagan falta: {command}",
     },
     external_network: {
       text: "{who}: usa la red {name}, que esta pila no crea: la une a todo lo demás que haya en esa red",

@@ -20,7 +20,7 @@ stack and warned about for one that already had it, like everything else the gua
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -31,12 +31,17 @@ from noust.core.compose_yaml import load_compose
 from noust.core.docker import names
 from noust.core.docker.models import OwnerKind
 from noust.core.docker.owners import OwnerIndex, registry_from_store
-from noust.core.server_text import say
+from noust.core.server_text import ServerText, say
+from noust.core.teams.leftovers import name_seen
 from noust.deployers.helpers.compose_host import enabled, items
 
 if TYPE_CHECKING:
     from noust.core.store import NoustStore
     from noust.deployers.helpers.compose_guard import ComposeFindings, GuardContext
+
+
+#: How what is Noust's own is said.
+NOUST = "Noust"
 
 
 @dataclass(frozen=True)
@@ -47,10 +52,12 @@ class Owners:
     Attributes:
         index: What Noust registered, asked by name.
         domain: The application the file belongs to: what is its own is nobody else's finding.
+        store: Says whether who asks sees an owner; None names every one.
     """
 
     index: OwnerIndex
     domain: str
+    store: NoustStore | None = None
 
     @classmethod
     def of_store(cls, store: NoustStore, domain: str) -> Owners:
@@ -63,7 +70,24 @@ class Owners:
         Returns:
             The owners as the store has them.
         """
-        return cls(OwnerIndex(registry_from_store(store)), domain)
+        return cls(OwnerIndex(registry_from_store(store)), domain, store)
+
+    def said(self, who: str, name: str, owner: str, sentence: ServerText) -> ServerText:
+        """
+        Say that something is another's, naming the other application only to who sees it.
+
+        Args:
+            who: What of the file uses it.
+            name: The name as the file spells it.
+            owner: Whose it is, as :meth:`other` answered.
+            sentence: What is said to somebody who sees the owner.
+
+        Returns:
+            The sentence, or one that says no more than that the name is not available.
+        """
+        if self.store is None or owner == NOUST or name_seen(self.store, owner) is not None:
+            return sentence
+        return say("compose_guard.not_available", who=who, name=name)
 
     def mine(self, kind: str, name: str) -> bool:
         """
@@ -92,7 +116,7 @@ class Owners:
             owner.kind is OwnerKind.APP and owner.subject == self.domain
         ):
             return None
-        return owner.subject if owner.kind is OwnerKind.APP else "Noust"
+        return owner.subject if owner.kind is OwnerKind.APP else NOUST
 
 
 def own_project_names(document: Mapping[str, Any], env_project: str) -> list[str]:
@@ -172,7 +196,12 @@ def judge_project(
         if owner is not None:
             findings.add(
                 ("compose file", "project_taken", name),
-                say("compose_guard.project_taken", name=name, owner=owner),
+                context.owners.said(
+                    "compose.yaml",
+                    name,
+                    owner,
+                    say("compose_guard.project_taken", name=name, owner=owner),
+                ),
                 refused=True,
                 hard=True,
             )
@@ -238,21 +267,23 @@ def judge_externals(
                     if context.owners is not None and fixed
                     else None
                 )
-                if owner is not None:
+                if owner is not None and context.owners is not None:
                     taken = (
                         say("compose_guard.volume_taken", who=who, name=fixed, owner=owner)
                         if kind == "volume"
                         else say("compose_guard.network_taken", who=who, name=fixed, owner=owner)
                     )
+                    taken = context.owners.said(who, fixed, owner, taken)
                     findings.add((who, f"{kind}_taken", fixed), taken, refused=True, hard=True)
                 continue
             owner = context.owners.other(kind, name) if context.owners is not None else None
-            if owner is not None:
+            if owner is not None and context.owners is not None:
                 taken = (
                     say("compose_guard.volume_taken", who=who, name=name, owner=owner)
                     if kind == "volume"
                     else say("compose_guard.network_taken", who=who, name=name, owner=owner)
                 )
+                taken = context.owners.said(who, name, owner, taken)
                 findings.add((who, f"{kind}_taken", name), taken, refused=True, hard=True)
             elif not (
                 context.project
@@ -264,6 +295,51 @@ def judge_externals(
                     else say("compose_guard.external_network", who=who, name=name)
                 )
                 findings.add((who, f"external_{kind}", name), outside, refused=True)
+
+
+def judge_found(
+    findings: ComposeFindings,
+    document: Any,
+    context: GuardContext,
+    already_there: Callable[[str], frozenset[str]],
+) -> None:
+    """
+    Judge the fixed names of the volumes and networks the stack makes, against what is there already.
+
+    Compose does not make one that exists: it uses it, whoever made it, exactly as if the file had said
+    ``external``, so that is what it is judged as. A name that nothing has yet is the stack's to give.
+
+    Args:
+        findings: Where the findings go.
+        document: The model Compose resolves the file to, or the file when it resolves to none.
+        context: What the guard knows of the application.
+        already_there: Names what this server has that is not the stack's, by ``volume`` or
+            ``network``; asked only for a file that fixes a name outside its own project's.
+    """
+    if not isinstance(document, Mapping):
+        return
+    for section, kind in (("volumes", "volume"), ("networks", "network")):
+        entries = document.get(section)
+        fixed = {
+            f"{kind} {key}": entry["name"]
+            for key, entry in (entries.items() if isinstance(entries, Mapping) else ())
+            if isinstance(entry, Mapping)
+            and not is_external(entry)
+            and isinstance(entry.get("name"), str)
+            and not entry["name"].startswith(f"{context.project}_")
+        }
+        there = already_there(kind) if fixed else frozenset()
+        for who, name in fixed.items():
+            if name not in there or (
+                context.owners is not None and context.owners.other(kind, name) is not None
+            ):
+                continue
+            found = (
+                say("compose_guard.found_volume", who=who, name=name)
+                if kind == "volume"
+                else say("compose_guard.found_network", who=who, name=name)
+            )
+            findings.add((who, f"external_{kind}", name), found, refused=True)
 
 
 def judge_service(
@@ -286,7 +362,12 @@ def judge_service(
         if owner is not None:
             findings.add(
                 (who, "container_taken", container),
-                say("compose_guard.container_taken", who=who, name=container, owner=owner),
+                context.owners.said(
+                    who,
+                    container,
+                    owner,
+                    say("compose_guard.container_taken", who=who, name=container, owner=owner),
+                ),
                 refused=True,
                 hard=True,
             )
@@ -295,7 +376,12 @@ def judge_service(
         if owner is not None:
             findings.add(
                 (who, "image_taken", image),
-                say("compose_guard.image_taken", who=who, name=image, owner=owner),
+                context.owners.said(
+                    who,
+                    image,
+                    owner,
+                    say("compose_guard.image_taken", who=who, name=image, owner=owner),
+                ),
                 refused=True,
                 hard=True,
             )

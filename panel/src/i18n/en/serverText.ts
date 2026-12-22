@@ -548,8 +548,24 @@ export const serverText = {
     },
   },
   databases: {
+    account_taken: {
+      text: "The {engine} user {user} already belongs to {owner}",
+      hint: "Choose another user name; an application never gets another's credentials.",
+    },
+    account_unavailable: {
+      text: "The {engine} user {user} is not available",
+      hint: "A database's user is named after the application's domain, and this server already has one with that name. Use another domain, or ask whoever runs the server to remove it if nothing uses it: {command}",
+    },
     already_added: {
       text: "The database {name} on {engine} is already added to Noust",
+    },
+    database_taken: {
+      text: "The {engine} database {name} already belongs to {owner}",
+      hint: "Choose another name, or provision the database for that application instead.",
+    },
+    database_unavailable: {
+      text: "The {engine} database {name} is not available",
+      hint: "Choose another name for the database.",
     },
   },
   deploy_failure: {
@@ -6090,6 +6106,19 @@ export const serverText = {
     },
     external_volume: {
       text: "{who} uses the volume {name}, which this stack does not make: it gives the stack whatever somebody else keeps there",
+    },
+    not_available: {
+      text: "{who} uses {name}, which is not available to this application",
+    },
+    found_volume: {
+      text: "{who} has the fixed name {name}, and this server already has a volume of that name that this stack did not make: Compose would use it, with what it holds",
+    },
+    found_network: {
+      text: "{who} has the fixed name {name}, and this server already has a network of that name that this stack did not make: it joins the stack to whatever else is on it",
+    },
+    volumes_left: {
+      text: "This server still keeps the volumes of an earlier application at {domain}",
+      hint: "A new application there would open them, and they are not its own. Use another domain, or ask whoever runs the server to remove the ones nothing needs: {command}",
     },
     external_network: {
       text: "{who} uses the network {name}, which this stack does not make: it joins the stack to whatever else is on that network",
