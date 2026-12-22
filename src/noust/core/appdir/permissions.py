@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import errno
 import os
-import shutil
 import stat
 from collections.abc import Iterable
 from pathlib import Path
@@ -31,6 +30,9 @@ from noust.core.runner import CommandRunner
 #: Deadline for the recursive chown and chmod over a deployed tree.
 _PERMISSIONS_TIMEOUT = 60
 
+#: GNU's chown on the releases that ship another as ``chown``, which depend on its package.
+GNU_CHOWN = Path("/usr/bin/gnuchown")
+
 
 def chown_tree(owner: str, tree: Path, *, held_by: str | None = None) -> list[str]:
     """
@@ -39,7 +41,7 @@ def chown_tree(owner: str, tree: Path, *, held_by: str | None = None) -> list[st
     The account that writes in the tree is often running while it changes hands, and can swap a
     directory for a link at any moment. GNU's chown opens each directory from the one it is in,
     refusing a link; the one Ubuntu ships as ``chown`` since 25.10 (uutils) follows it, and goes on
-    changing owners wherever it leads. Those releases always have GNU's beside it, as ``gnuchown``.
+    changing owners wherever it leads. Those releases always have GNU's beside it (:data:`GNU_CHOWN`).
 
     Args:
         owner: ``user:group``, by name or by number.
@@ -49,7 +51,7 @@ def chown_tree(owner: str, tree: Path, *, held_by: str | None = None) -> list[st
     Returns:
         The argv.
     """
-    program = "gnuchown" if shutil.which("gnuchown") else "chown"
+    program = str(GNU_CHOWN) if GNU_CHOWN.exists() else "chown"
     return [program, "-R", *([f"--from={held_by}"] if held_by else []), owner, str(tree)]
 
 

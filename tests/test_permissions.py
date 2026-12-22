@@ -177,14 +177,12 @@ def test_a_tree_changes_hands_with_the_chown_that_follows_no_link(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Where ``chown`` is not GNU's (Ubuntu since 25.10), GNU's is there under its own name."""
-    there: set[str] = {"chown"}
-    monkeypatch.setattr(
-        "noust.core.appdir.permissions.shutil.which", lambda name: name if name in there else None
-    )
+    gnu = tmp_path / "gnuchown"
+    monkeypatch.setattr("noust.core.appdir.permissions.GNU_CHOWN", gnu)
     assert chown_tree("shop:shop", tmp_path) == ["chown", "-R", "shop:shop", str(tmp_path)]
-    there.add("gnuchown")
+    gnu.touch()
     assert chown_tree("shop:shop", tmp_path, held_by="www-data:www-data") == [
-        "gnuchown",
+        str(gnu),
         "-R",
         "--from=www-data:www-data",
         "shop:shop",

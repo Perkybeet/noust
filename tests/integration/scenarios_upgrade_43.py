@@ -547,10 +547,21 @@ def seed(sc: run.Scenario) -> dict[str, Any]:
     create(PHP, "git://127.0.0.1/php43", "-t php-fpm --layout releases")
 
     repos[STACK], url = run.make_compose_repo(sc, "stack43", "web", port=STACK_PORT)
-    must(
-        f"noust create -d {STACK} -s {url} -t docker-compose --port {STACK_PORT} --no-ssl {web}",
-        timeout=900,
-    )
+    if WEB == "apache":
+        # Noust deploys a stack behind nginx only: here its operator started it and wrote its site.
+        tree = f"/var/www/apps/{STACK.replace('.', '-')}"
+        must(
+            f"git clone -q {url} {tree} && cd {tree} && docker compose up -d --build 2>&1 | tail -3",
+            timeout=900,
+        )
+        site = APACHE_ADOPT.replace("@DOMAIN@", STACK).replace("@PORT@", str(STACK_PORT))
+        operator_site("stack43-front", site)
+        must(f"yes | noust app adopt {STACK} --path {tree} --source {url}", timeout=600)
+    else:
+        must(
+            f"noust create -d {STACK} -s {url} -t docker-compose --port {STACK_PORT} --no-ssl {web}",
+            timeout=900,
+        )
     # As a server that has lived: the unit of before 3.2.1 pulled at every start.
     must(
         f"sed -i '0,/^ExecStart=/s||{OLD_PULL}\\nExecStart=|' /etc/systemd/system/stack43-test.service && "
