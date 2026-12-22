@@ -442,10 +442,19 @@ class PlanFileSystem(DryRunFileSystem):
     def rename(self, source: Path, destination: Path) -> None:
         self._put(source, _Draft(str(source), "move", destination=str(destination)))
 
-    def copy_tree(self, source: Path, destination: Path, *, skip: Collection[str] = ()) -> None:
+    def copy_tree(
+        self,
+        source: Path,
+        destination: Path,
+        *,
+        skip: Collection[str] = (),
+        files_only: bool = False,
+    ) -> None:
         self._put(source, _Draft(str(source), "copy", destination=str(destination)))
 
-    def chmod(self, path: Path, mode: int, *, follow_symlinks: bool = True) -> None:
+    def chmod(
+        self, path: Path, mode: int, *, follow_symlinks: bool = True, within: Path | None = None
+    ) -> None:
         with self._lock:
             if str(path) not in self._drafts:
                 self._drafts[str(path)] = _Draft(str(path), "meta", mode=mode)
@@ -455,7 +464,20 @@ class PlanFileSystem(DryRunFileSystem):
             if str(path) not in self._drafts:
                 self._drafts[str(path)] = _Draft(str(path), "meta", mode=mode)
 
-    def symlink(self, target: Path, link: Path, *, owner: tuple[int, int] | None = None) -> None:
+    def own_entry(self, path: Path, *, within: Path, owner: tuple[int, int]) -> bool:
+        with self._lock:
+            if str(path) not in self._drafts:
+                self._drafts[str(path)] = _Draft(str(path), "meta")
+        return True
+
+    def symlink(
+        self,
+        target: Path,
+        link: Path,
+        *,
+        owner: tuple[int, int] | None = None,
+        within: Path | None = None,
+    ) -> None:
         self._put(link, _Draft(str(link), "link", destination=str(target)))
 
     def files(self) -> tuple[tuple[PlanFile, ...], int]:

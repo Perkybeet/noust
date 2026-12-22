@@ -516,6 +516,9 @@ class TestProfiles:
             def create_service(self, **kwargs: Any) -> None:
                 written.update(kwargs)
 
+            def enable(self, name: str) -> bool:
+                return True
+
         deployer._units = lambda: Units()
         deployer._create_systemd_service(project=PROJECT)
 

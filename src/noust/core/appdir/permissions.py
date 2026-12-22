@@ -30,6 +30,30 @@ from noust.core.runner import CommandRunner
 #: Deadline for the recursive chown and chmod over a deployed tree.
 _PERMISSIONS_TIMEOUT = 60
 
+#: GNU's chown on the releases that ship another as ``chown``, which depend on its package.
+GNU_CHOWN = Path("/usr/bin/gnuchown")
+
+
+def chown_tree(owner: str, tree: Path, *, held_by: str | None = None) -> list[str]:
+    """
+    Build the command that gives a whole tree to an account, and nothing outside it.
+
+    The account that writes in the tree is often running while it changes hands, and can swap a
+    directory for a link at any moment. GNU's chown opens each directory from the one it is in,
+    refusing a link; the one Ubuntu 26.04 ships as ``chown`` (uutils) follows it, and goes on
+    changing owners wherever it leads. That release always has GNU's beside it (:data:`GNU_CHOWN`).
+
+    Args:
+        owner: ``user:group``, by name or by number.
+        tree: The tree.
+        held_by: Change only what this ``user:group`` holds.
+
+    Returns:
+        The argv.
+    """
+    program = str(GNU_CHOWN) if GNU_CHOWN.exists() else "chown"
+    return [program, "-R", *([f"--from={held_by}"] if held_by else []), owner, str(tree)]
+
 
 def hand_over_tree(
     app_path: Path,
@@ -55,7 +79,7 @@ def hand_over_tree(
             after the recursive chmod.
     """
     result = runner.run(
-        ["chown", "-R", f"{user}:{group}", str(app_path)],
+        chown_tree(f"{user}:{group}", app_path),
         timeout=_PERMISSIONS_TIMEOUT,
     )
     # Not fatal: the build is good, and an app that never writes runs fine. One
@@ -100,7 +124,9 @@ def hand_over_tree(
             )
             continue
         if env_file.is_file():
-            fs.chmod(env_file, SECRET_MODE, follow_symlinks=False)
+            # The account that has just been given the tree can swap a directory of it for a link.
+            within = app_path if env_file.is_relative_to(app_path) else None
+            fs.chmod(env_file, SECRET_MODE, follow_symlinks=False, within=within)
 
     _settle_links_into(app_path, fs, logger)
 

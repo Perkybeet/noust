@@ -47,6 +47,7 @@ from noust.core.logger import Logger
 from noust.core.pending_sends import PendingSend, owed_by_copy
 from noust.core.teams import scoped_store
 from noust.managers.backup_manager import BackupManager, BackupMetadata
+from noust.managers.backup_ownership import backups_of
 from noust.managers.backup_sending import pending_line
 from noust.managers.retention import check_gigabytes, gigabytes_to_bytes
 from noust.managers.rollback_manager import RollbackManager
@@ -1666,6 +1667,32 @@ def _delete_schedule(*, logger: Logger, domain: str) -> int:
     return 0
 
 
+def _say_of_an_earlier_application(logger: Logger, domain: str, backup_id: str | None) -> None:
+    """
+    Say how a backup of an earlier application on a domain is put back, when that is what it is.
+
+    ``noust backup list`` shows it under the domain, so a rollback that does not find it reads as a
+    mistake: it is another application's, and restoring it is the server administrator's decision.
+
+    Args:
+        logger: Logger to report through.
+        domain: The application a rollback was asked for.
+        backup_id: The backup asked for, or None for any.
+    """
+    manager = BackupManager(verbose=logger.verbose)
+    kept = manager.list_backups(domain=domain)
+    own = {found.id for found in backups_of(manager, domain)}
+    earlier = [found.id for found in kept if found.id not in own]
+    if backup_id is not None:
+        earlier = [found for found in earlier if found == backup_id]
+    if earlier:
+        logger.info(
+            f"Backup {earlier[0]} was taken before the application on {domain} was made: it is of "
+            "an earlier one on that name. To put it into this one: "
+            f"noust backup restore {earlier[0]} --target-domain {domain}"
+        )
+
+
 def _rollback_app(
     *,
     logger: Logger,
@@ -1699,6 +1726,7 @@ def _rollback_app(
         if not backup_id:
             if not rollback_manager.list_rollback_points(domain):
                 logger.error(f"No backups found for {domain}")
+                _say_of_an_earlier_application(logger, domain, None)
                 return 1
             # The one the manager restores, so what is said is what happens.
             target = rollback_manager.rollback_target(domain)
@@ -1718,6 +1746,8 @@ def _rollback_app(
         )
     except NoustError as exc:
         logger.error(f"Rollback failed: {exc}")
+        if backup_id:
+            _say_of_an_earlier_application(logger, domain, backup_id)
         return 1
 
     logger.step(2, 2, "Rollback complete")

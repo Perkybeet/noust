@@ -13,6 +13,9 @@ from __future__ import annotations
 
 import os
 import shutil
+import socket
+import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -333,6 +336,30 @@ class TestWhereToPromote:
 
         assert promotion_targets("alone.example.com") == []
         assert "alone.example.com" not in [a.domain for a in promotion_targets(STAGING)]
+
+
+@pytest.fixture
+def short_socket_directory() -> Iterator[Path]:
+    """A path a socket's name fits in, which pytest's own may not be."""
+    with tempfile.TemporaryDirectory(prefix="noust-") as directory:
+        yield Path(directory)
+
+
+def test_a_socket_the_running_release_listens_on_is_not_part_of_it(
+    short_socket_directory: Path, tmp_path: Path
+) -> None:
+    """The source is running: what its processes made to talk through is left out, not refused."""
+    source = short_socket_directory / "release"
+    (source / "tmp").mkdir(parents=True)
+    (source / "server.js").write_text("ok\n")
+    os.mkfifo(source / "tmp" / "pipe")
+    with socket.socket(socket.AF_UNIX) as listening:
+        listening.bind(str(source / "tmp" / "app.sock"))
+        promote_module._copy(source, tmp_path / "releases" / "copied")
+
+    copied = tmp_path / "releases" / "copied"
+    assert (copied / "server.js").read_text() == "ok\n"
+    assert list((copied / "tmp").iterdir()) == []
 
 
 def test_the_releases_of_the_source_are_not_touched(world: SimpleNamespace) -> None:

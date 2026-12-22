@@ -2612,10 +2612,6 @@ _NO_SNAPSHOT_REBUILD = frozenset(
     {AppType.MONOREPO.value, AppType.DOCKER_COMPOSE.value, AppType.CONTAINER.value}
 )
 
-#: What a snapshot restore carries over from the tree it replaces: no archive
-#: holds ``.git``, and a tree that was a checkout must stay one.
-_SNAPSHOT_KEEPS = (".git",)
-
 
 @dataclass(frozen=True)
 class DeploymentRollback:
@@ -3272,7 +3268,6 @@ def rollback_to_deployment(
             backup_id=backup_id,
             trigger=trigger,
             restore_env=restore_env,
-            keep=_SNAPSHOT_KEEPS,
             app_type=app.app_type,
             gate=lambda: health_gate_for(app, store, manager.logger).restart_and_probe(),
             # Asked above, for this deployment.

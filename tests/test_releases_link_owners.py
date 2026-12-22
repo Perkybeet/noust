@@ -88,9 +88,16 @@ class _Seen(RealFileSystem):
     def __init__(self) -> None:
         self.owners: dict[str, tuple[int, int] | None] = {}
 
-    def symlink(self, target: Path, link: Path, *, owner: tuple[int, int] | None = None) -> None:
+    def symlink(
+        self,
+        target: Path,
+        link: Path,
+        *,
+        owner: tuple[int, int] | None = None,
+        within: Path | None = None,
+    ) -> None:
         self.owners[link.name] = owner
-        super().symlink(target, link, owner=owner)
+        super().symlink(target, link, owner=owner, within=within)
 
 
 @pytest.fixture
@@ -150,7 +157,7 @@ def test_the_owner_is_set_on_the_link_before_it_takes_its_place(
     monkeypatch.setattr(
         fs_module.os,
         "chown",
-        lambda path, uid, gid, *, follow_symlinks=True: calls.append(
+        lambda path, uid, gid, *, dir_fd=None, follow_symlinks=True: calls.append(
             ("chown", (Path(path).name, uid, gid, follow_symlinks))
         ),
     )
@@ -158,9 +165,9 @@ def test_the_owner_is_set_on_the_link_before_it_takes_its_place(
     monkeypatch.setattr(
         fs_module.os,
         "replace",
-        lambda source, destination: (
+        lambda source, destination, **where: (
             calls.append(("replace", Path(destination).name)),
-            real_replace(source, destination),
+            real_replace(source, destination, **where),
         ),
     )
     (tmp_path / "target").mkdir()
@@ -212,6 +219,121 @@ def test_the_links_an_earlier_version_left_are_given_to_their_release(
     ]
     assert os.readlink(app / "current") == f"releases/{release.name}"
     assert os.readlink(release / "storage") == "../../shared/storage"
+
+
+@pytest.fixture
+def chowned(monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, int, int]]:
+    """Every chown asked for, as the inode it would change, its new owner and group; none is made."""
+    calls: list[tuple[int, int, int]] = []
+
+    def record(
+        path: Any, uid: int, gid: int, *, dir_fd: int | None = None, follow_symlinks: bool = True
+    ) -> None:
+        found = os.stat(path, dir_fd=dir_fd, follow_symlinks=follow_symlinks)
+        calls.append((found.st_ino, uid, gid))
+
+    monkeypatch.setattr(os, "chown", record)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    return calls
+
+
+def _inode(path: Path) -> int:
+    return os.lstat(path).st_ino
+
+
+def test_a_persistent_directory_an_operator_put_as_root_is_given_to_the_owner_of_shared(
+    app: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, chowned: list[tuple[int, int, int]]
+) -> None:
+    """``own_shared``: the entry a release's link names, never through a link in its place."""
+    shared = app / "shared"
+    (shared / "storage" / "deep").mkdir()
+    (shared / "uploads").symlink_to(tmp_path)
+    (shared / "feed.xml").write_text("feed")
+    (shared / "feed.xml").chmod(0o640)
+    (shared / "twice.xml").write_text("twice")
+    os.link(shared / "twice.xml", shared / "other-name.xml")
+    os.mkfifo(shared / "pipe")
+    (tmp_path / "inside").mkdir()
+    monkeypatch.setattr(releases_module, "_owner_of", lambda path: (4242, 4343))
+    asked = ["storage", "storage/deep", "uploads", "uploads/inside", "feed.xml", "twice.xml"]
+
+    changed = ReleaseManager(app).own_shared([*asked, "pipe", "missing", "missing/a", "../out"])
+
+    mine = [shared / "storage", shared / "storage" / "deep", shared / "feed.xml"]
+    assert changed == mine
+    assert chowned == [(_inode(path), 4242, 4343) for path in mine]
+    assert (shared / "feed.xml").stat().st_mode & 0o777 == 0o640
+
+
+def _swapped_for_a_link(monkeypatch: pytest.MonkeyPatch, directory: Path, outside: Path) -> None:
+    """Swap a directory for a link to another the moment the change starts to open what it needs."""
+    real_open, done = os.open, []
+
+    def racing(path: Any, flags: int, *args: Any, **where: Any) -> int:
+        if not done and str(path) != "/dev/null":
+            done.append(path)
+            directory.rename(directory.with_name("moved-away"))
+            directory.symlink_to(outside)
+        return real_open(path, flags, *args, **where)
+
+    monkeypatch.setattr(os, "open", racing)
+
+
+def test_a_directory_in_the_middle_swapped_for_a_link_leads_no_change_outside(
+    app: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, chowned: list[tuple[int, int, int]]
+) -> None:
+    """The account owns ``shared/``: it can swap ``a`` of ``a/b`` after it was looked at."""
+    (app / "shared" / "a" / "b").mkdir(parents=True)
+    outside = tmp_path / "etc"
+    (outside / "b").mkdir(parents=True)
+    monkeypatch.setattr(releases_module, "_owner_of", lambda path: (4242, 4343))
+    _swapped_for_a_link(monkeypatch, app / "shared" / "a", outside)
+
+    assert ReleaseManager(app).own_shared(["a/b"]) == []
+
+    assert (app / "shared" / "a").is_symlink()
+    assert _inode(outside / "b") not in [inode for inode, *_ in chowned]
+    assert chowned == []
+
+
+def test_a_directory_of_a_release_swapped_for_a_link_gets_no_link_made_outside(
+    app: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, chowned: list[tuple[int, int, int]]
+) -> None:
+    """``own_links`` makes ``public/storage`` again in the release, and nowhere else."""
+    release = _release(app)
+    (release / "public").mkdir()
+    (release / "public" / "storage").symlink_to("../../../shared/public/storage")
+    outside = tmp_path / "etc"
+    outside.mkdir()
+    (outside / "storage").write_text("not the application's")
+    monkeypatch.setattr(releases_module, "_owner_of", lambda path: (4242, 4343))
+    _swapped_for_a_link(monkeypatch, release / "public", outside)
+
+    with pytest.raises(OSError, match="symbolic link"):
+        ReleaseManager(app).own_links(["public/storage"])
+
+    assert (outside / "storage").read_text() == "not the application's"
+    assert os.listdir(outside) == ["storage"] and chowned == []
+
+
+def test_a_mode_is_changed_only_below_the_tree_it_was_asked_in(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ``.env`` of a workspace, back to 0600 after the tree was handed over."""
+    tree, outside = tmp_path / "tree", tmp_path / "etc"
+    (tree / "api").mkdir(parents=True)
+    outside.mkdir()
+    for directory in (tree / "api", outside):
+        (directory / ".env").write_text("A=1")
+        (directory / ".env").chmod(0o644)
+    RealFileSystem().chmod(tree / "api" / ".env", 0o600, within=tree)
+    assert (tree / "api" / ".env").stat().st_mode & 0o777 == 0o600
+    _swapped_for_a_link(monkeypatch, tree / "api", outside)
+
+    with pytest.raises(OSError, match="symbolic link"):
+        RealFileSystem().chmod(tree / "api" / ".env", 0o600, follow_symlinks=False, within=tree)
+
+    assert (outside / ".env").stat().st_mode & 0o777 == 0o644
 
 
 def test_nothing_is_made_again_by_a_process_that_is_not_root(

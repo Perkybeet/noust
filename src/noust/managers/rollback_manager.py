@@ -11,10 +11,16 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Callable, Collection, Sequence
 from pathlib import Path
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from noust.central import require_server_role
-from noust.core.appdir.layout import INPLACE, RELEASES, env_file_in, layout_on_disk
+from noust.core.appdir.layout import (
+    INPLACE,
+    KEPT_OF_THE_TREE,
+    RELEASES,
+    env_file_in,
+    layout_on_disk,
+)
 from noust.core.appdir.permissions import hand_over_tree
 from noust.core.applock import app_lock
 from noust.core.config import Config
@@ -252,7 +258,7 @@ class RollbackManager:
         trigger: str = DeploymentTrigger.CLI.value,
         *,
         restore_env: bool = True,
-        keep: Sequence[str] = (),
+        keep: Sequence[str] = KEPT_OF_THE_TREE,
         app_type: str | None = None,
         gate: Callable[[], tuple[bool, str]] | None = None,
         schema_changed_ok: bool = False,
@@ -527,7 +533,14 @@ class RollbackManager:
                 )
             self.logger.warning(f"{message}; nothing was rebuilt (noust update {domain})")
             return
-        deployer = get_deployer(app_type, verbose=self.verbose)
+        app = _row_of(domain)
+        stack = app is not None and app_type == AppType.DOCKER_COMPOSE.value
+        if app is not None and stack:
+            from noust.deployers.compose_restored import RestoredStack
+
+            deployer: Any = RestoredStack(app, verbose=self.verbose)
+        else:
+            deployer = get_deployer(app_type, verbose=self.verbose)
         # The rebuild happens through the deployer's own logger; capturing it
         # puts the build output in this rollback's log. The interface does not
         # promise a logger, so one that is missing or not capturable is simply
@@ -537,7 +550,8 @@ class RollbackManager:
             recorder.also_capture(delegate_logger)
         # The source is already on disk: this is a rebuild in place, not a
         # deployment, so the restored directory is its own source.
-        deployer.configure(domain, source=str(app_path), app_path=app_path)
+        if not stack:
+            deployer.configure(domain, source=str(app_path), app_path=app_path)
 
         if not isinstance(deployer, _InPlaceRebuilder):
             message = f"The {app_type} deployer cannot rebuild in place"
@@ -565,9 +579,9 @@ class RollbackManager:
             self.logger.warning("Rebuild failed; the application may need a manual rebuild")
             return
 
-        if strict:
+        if strict and not stack:
             # The install and the build ran as root; the service writes into
-            # what they produced.
+            # what they produced. A stack's tree keeps the uids its containers expect.
             account, group = ensure_service_account(domain, self.backup_manager.runner, self.config)
             hand_over_tree(
                 app_path,

@@ -42,6 +42,7 @@ from noust.deployers.docker_compose import (
 )
 from noust.managers import diagnose
 from noust.managers.nginx_manager import NginxManager
+from noust.managers.service_manager import ServiceManager
 from noust.managers.webserver import NGINX_BACKEND
 from tests.support.compose_model import resolving
 
@@ -176,6 +177,24 @@ def test_the_worker_deploys_without_a_port_a_site_or_a_certificate(
     assert app is not None and app.port is None
     assert not web.site_exists(DOMAIN)
     assert not [call for call in docker.calls if call[0] == "certbot"]
+
+
+def test_the_unit_of_a_deployed_stack_starts_with_the_server(
+    root: Path, store: NoustStore, docker: Docker, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Stopping the machine takes the containers down, so nothing but the unit brings them back."""
+    units = tmp_path / "units"
+    units.mkdir()
+    monkeypatch.setattr(ServiceManager, "SYSTEMD_DIR", units)
+    deployer = DockerComposeDeployer(runner=docker)
+    deployer.configure(DOMAIN, "https://example.com/l.git", app_path=root)
+    deployer._discover_compose_file()
+
+    deployer._create_systemd_service()
+
+    unit = f"{deployer.app_name}.service"
+    assert (units / unit).exists()
+    assert ("systemctl", "enable", unit) in docker.calls
 
 
 def test_an_update_of_a_worker_registered_with_a_port_does_not_probe_it(

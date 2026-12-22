@@ -14,6 +14,11 @@ things an earlier version left do not hold to it:
   the owner of what it leads into (the release, or ``shared/``), pointing where it pointed;
 - its sites say nothing of links, or check from the served directory only.
 
+What an operator put under ``shared/`` as root, for a path the application keeps there, is given to
+the owner of ``shared/`` as the next deployment would (:meth:`~noust.core.appdir.releases.ReleaseManager.own_shared`).
+A link that is not Noust's and leads to what another account owns stops being followed, which a page
+can hide (the site answers its index instead): :func:`unfollowed_links` names each for ``noust health``.
+
 :func:`bring_sites_up_to_date` does both, links first: the other order would leave every
 application on releases answering 403 from the reload on. Sites are written all at once for each
 web server, its configuration is tested, and only then is it reloaded, never restarted; when the
@@ -27,10 +32,12 @@ from __future__ import annotations
 
 import logging
 import os
+import pwd
 import sqlite3
 import stat
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from itertools import islice
 from pathlib import Path
 
 from noust.core.appdir.layout import RELEASES, app_root
@@ -39,10 +46,18 @@ from noust.core.exceptions import NoustError
 from noust.core.fs import is_rehearsal
 from noust.core.store import App, NoustStore, get_store
 from noust.managers.siteconf import ParseError
-from noust.managers.siteconf.links import bind_links, unbind_links
+from noust.managers.siteconf.links import bind_links, served_directories, unbind_links
+from noust.managers.siteconf.tree import Kind
 from noust.managers.webserver import WebServerManager
 
 _log = logging.getLogger(__name__)
+
+#: What is read of one application's tree to name its links, and how many are named.
+_MOST_ENTRIES = 20_000
+_MOST_NAMED = 5
+
+#: Directories of a tree that are links by the thousand, all of one owner, and that no page is in.
+_NOT_SERVED = frozenset({".git", "node_modules"})
 
 
 @dataclass
@@ -149,6 +164,7 @@ def _own_links(apps: list[App], store: NoustStore) -> list[str]:
         try:
             mounted = MountManager(store=store).host_targets(app.domain)
             releases = ReleaseManager(app_root(app))
+            changed += [str(entry) for entry in releases.own_shared(app.persistent_paths)]
             changed += [str(link) for link in releases.own_links([*app.persistent_paths, *mounted])]
         except (NoustError, OSError, sqlite3.Error) as exc:
             _log.warning("The links of %s were not given to its account: %s", app.domain, exc)
@@ -273,3 +289,125 @@ def unbound_sites(*, store: NoustStore | None = None) -> tuple[list[str], list[s
         if not bound:
             (noust if site.noust else operator).append(site.domain)
     return noust, operator
+
+
+@dataclass(frozen=True)
+class UnfollowedLink:
+    """
+    A link the web server does not follow, because what it names is another account's.
+
+    Attributes:
+        domain: The application whose site serves the directory it is in.
+        link: The link.
+        owner: Whose the link is.
+        target: What it names, with every link on the way resolved.
+        target_owner: Whose that is.
+    """
+
+    domain: str
+    link: str
+    owner: str
+    target: str
+    target_owner: str
+
+
+def _account(uid: int) -> str:
+    """
+    Args:
+        uid: A user id.
+
+    Returns:
+        The account's name; the number when it has none.
+    """
+    try:
+        return pwd.getpwuid(uid).pw_name
+    except KeyError:
+        return str(uid)
+
+
+def _unfollowed_in(domain: str, tree: Path, served: list[str]) -> Iterator[UnfollowedLink]:
+    """
+    Walk what a site serves of a tree and name the links the rule refuses. Nothing is opened.
+
+    Args:
+        domain: The application.
+        tree: Its directory, where the rule starts.
+        served: The directories the site names.
+
+    Yields:
+        Each link whose owner is not the one of what it names.
+    """
+    judged: set[str] = set()
+
+    def judge(link: Path) -> UnfollowedLink | None:
+        if str(link) in judged:
+            return None
+        judged.add(str(link))
+        try:
+            mine, named = os.lstat(link).st_uid, os.stat(link).st_uid
+        except OSError:
+            # It leads nowhere: no page was there before either.
+            return None
+        if mine == named:
+            return None
+        return UnfollowedLink(
+            domain, str(link), _account(mine), os.path.realpath(link), _account(named)
+        )
+
+    pending: list[Path] = []
+    for name in served:
+        step = tree
+        for part in Path(name).relative_to(tree).parts:
+            step = step / part
+            if step.is_symlink() and (refused := judge(step)) is not None:
+                yield refused
+        pending.append(step)
+    seen: set[str] = set()
+    read = 0
+    within = os.path.realpath(tree)
+    while pending and read < _MOST_ENTRIES:
+        directory = pending.pop()
+        real = os.path.realpath(directory)
+        if real in seen:
+            continue
+        seen.add(real)
+        try:
+            with os.scandir(real) as listing:
+                entries = list(islice(listing, _MOST_ENTRIES - read))
+        except OSError:
+            continue
+        read += len(entries)
+        for entry in entries:
+            if entry.name in _NOT_SERVED:
+                continue
+            here = Path(entry.path)
+            if entry.is_symlink() and (refused := judge(here)) is not None:
+                yield refused
+            elif entry.is_dir() and Path(os.path.realpath(here)).is_relative_to(within):
+                pending.append(here)
+
+
+def unfollowed_links(*, store: NoustStore | None = None) -> list[UnfollowedLink]:
+    """
+    Name the links in what the sites serve that the web server does not follow.
+
+    A page behind one is not an error anybody sees: a static site answers its index in its place.
+
+    Args:
+        store: The store; the process-wide one by default.
+
+    Returns:
+        The links, a few of each application, of the sites that say the rule.
+    """
+    store = store or get_store()
+    found: list[UnfollowedLink] = []
+    for server, site in _sites(_apps(store), _managers()):
+        kind: Kind = "nginx" if server == "nginx" else "apache"
+        try:
+            if bind_links(site.text, kind, site.tree) != site.text:
+                continue
+            served = served_directories(site.text, kind, site.tree)
+        except ParseError:
+            continue
+        found += islice(_unfollowed_in(site.domain, Path(site.tree), served), _MOST_NAMED)
+    return found

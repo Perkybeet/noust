@@ -569,7 +569,7 @@ class ReleaseManager:
                 self.fs.make_dir(shared)
             if link.parent != root and not link.parent.is_dir():
                 self.fs.make_dir(link.parent)
-            self.fs.symlink(target, link, owner=_owner_of(self.shared_dir))
+            self.fs.symlink(target, link, owner=_owner_of(self.shared_dir), within=root)
             linked.append(str(path))
 
         return SharedLinks(linked=tuple(linked), conflicts=tuple(conflicts))
@@ -853,14 +853,14 @@ class ReleaseManager:
             return []
         changed: builtins.list[Path] = []
 
-        def settle(link: Path, leads_into: Path) -> None:
+        def settle(link: Path, leads_into: Path, within: Path | None = None) -> None:
             owner = _owner_of(leads_into)
             if owner is None or not link.is_symlink():
                 return
             status = os.lstat(link)
             if (status.st_uid, status.st_gid) == owner:
                 return
-            self.fs.symlink(Path(os.readlink(link)), link, owner=owner)
+            self.fs.symlink(Path(os.readlink(link)), link, owner=owner, within=within)
             changed.append(link)
 
         active = self.current()
@@ -892,7 +892,38 @@ class ReleaseManager:
                     and link.is_symlink()
                     and Path(os.readlink(link)) == target
                 ):
-                    settle(link, self.shared_dir)
+                    settle(link, self.shared_dir, within=root)
+        return changed
+
+    def own_shared(self, persistent: Sequence[str]) -> builtins.list[Path]:
+        """
+        Give each persistent path of ``shared/`` the owner of ``shared/``, as a deployment does.
+
+        The web server follows a release's link into ``shared/`` only to what the link's owner
+        owns, and that owner is the one of ``shared/`` (:func:`_owner_of` says why). A directory
+        an operator put there as root would stop being served from the update that writes the
+        rule until the next deployment, which hands all of ``shared/`` over. Only the entry the
+        link names changes: what is inside it is no link of Noust's. A link in its place, and a
+        file with another name elsewhere, are left alone.
+
+        Args:
+            persistent: The paths each release links into ``shared/``.
+
+        Returns:
+            The entries whose owner changed; empty when this process is not root.
+        """
+        owner = _owner_of(self.shared_dir)
+        if os.geteuid() != 0 or owner is None or self.shared_dir.is_symlink():
+            return []
+        changed: builtins.list[Path] = []
+        for raw in persistent:
+            try:
+                path = persistent_path(raw)
+            except DeploymentError:
+                continue
+            entry = self.shared_dir / path
+            if self.fs.own_entry(entry, within=self.shared_dir, owner=owner):
+                changed.append(entry)
         return changed
 
     def _require_colors_dir(self) -> None:

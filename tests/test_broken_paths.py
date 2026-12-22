@@ -503,6 +503,7 @@ def health_environment(monkeypatch: pytest.MonkeyPatch, fake_store: FakeStore) -
     monkeypatch.setattr("noust.managers.name_migration.findings", list)
     # And the check of the sites' links reads each application's site; test_served_links.py has it.
     monkeypatch.setattr("noust.managers.served_links.unbound_sites", lambda **_kw: ([], []))
+    monkeypatch.setattr("noust.managers.served_links.unfollowed_links", lambda **_kw: [])
     return fake_store
 
 

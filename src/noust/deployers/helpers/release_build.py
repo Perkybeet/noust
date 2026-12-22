@@ -30,7 +30,6 @@ from noust.core.fs import FileSystem
 from noust.core.logger import Logger
 from noust.core.runner import CommandRunner
 from noust.deployers.helpers import tree_names
-from noust.deployers.helpers.health import failure_output
 from noust.deployers.helpers.package_manager import PackageManagerHelper
 from noust.managers.source_manager import SourceManager
 from noust.validators.source import validate_source
@@ -65,9 +64,6 @@ LOCKFILES: tuple[str, ...] = (
 
 #: What an install produces, and what is copied instead of reinstalled.
 DEPENDENCY_DIRS: tuple[str, ...] = ("node_modules", ".venv", "venv")
-
-#: Copying a large node_modules is quick with reflinks and slow without them.
-COPY_TIMEOUT = 900
 
 #: A version command reports in well under a second; this only guards a hang.
 VERSION_TIMEOUT = 15
@@ -335,15 +331,16 @@ def reuse_dependencies(
     Python, is never reused: reusing it would hand the new release native
     modules built for an ABI nothing on the machine still is.
 
-    ``cp -a --reflink=auto`` shares the blocks on filesystems that can (btrfs,
-    XFS) and copies them elsewhere; either way the new release owns its copy,
-    so pruning the old one later cannot break it.
+    The copy shares the blocks on filesystems that can (btrfs, XFS); either way
+    the new release owns its own, so pruning the old one later cannot break it.
+    The release it comes from is the application's, which is running and writes
+    in it: nothing in it is followed (``FileSystem.copy_tree``).
 
     Args:
         release: The release being built.
         active: The active release, or None when there is none.
-        runner: Runner the version checks and the copies go through.
-        fs: Filesystem a partial copy is removed through.
+        runner: Runner the version checks go through.
+        fs: Filesystem the copies are made through.
         logger: Where a failed copy, or a runtime mismatch, is reported.
         env: The environment of a pinned runtime, whose versions the stamps
             are compared against.
@@ -376,13 +373,11 @@ def reuse_dependencies(
             )
             return None
 
-        result = runner.run(
-            ["cp", "-a", "--reflink=auto", str(source), str(target)], timeout=COPY_TIMEOUT
-        )
-        if not result.success:
+        try:
+            fs.copy_tree(source, target)
+        except OSError as exc:
             logger.warning(
-                f"Could not reuse {name} from release {active.id}; installing instead: "
-                f"{failure_output(result)}"
+                f"Could not reuse {name} from release {active.id}; installing instead: {exc}"
             )
             if os.path.lexists(target):
                 fs.remove_tree(target)

@@ -76,6 +76,9 @@ def unit(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         def create_service(self, **kwargs: Any) -> None:
             state["written"].append(kwargs)
 
+        def enable(self, name: str) -> bool:
+            return True
+
     monkeypatch.setattr("noust.deployers.docker_compose.ServiceManager", FakeServices)
     return state
 

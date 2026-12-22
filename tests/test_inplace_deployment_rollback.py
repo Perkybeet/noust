@@ -404,6 +404,20 @@ def test_a_snapshot_is_restored_rebuilt_and_gated_keeping_the_env(world: Any) ->
     assert world.store.get_deployment(live).status == DeploymentStatus.ROLLED_BACK.value
 
 
+def test_a_tree_restored_from_a_backup_is_still_the_checkout_it_was(world: Any) -> None:
+    """No archive holds ``.git``: without it the next update would clone over files and be refused."""
+    register(world.store, world.root)
+    _target, _live, backup_id = snapshot_of_v1(world)
+    (world.root / ".git" / "HEAD").write_text("ref: refs/heads/main\n")
+
+    RollbackManager().rollback(DOMAIN, backup_id)
+    assert (world.root / "server.js").read_text() == "// v1\n"
+    assert (world.root / ".git" / "HEAD").read_text() == "ref: refs/heads/main\n"
+
+    BackupManager().restore(backup_id, stop_service=False)
+    assert (world.root / ".git" / "HEAD").read_text() == "ref: refs/heads/main\n"
+
+
 def test_the_env_of_the_snapshot_comes_back_only_when_asked(world: Any) -> None:
     """restore_env=True is the explicit way to get the archived secrets back."""
     register(world.store, world.root, git=False)

@@ -74,7 +74,7 @@ from typing import Any, ClassVar
 
 from noust.central import require_server_role
 from noust.core import backup_hold, legacy_archive, legacy_names
-from noust.core.appdir.layout import RELEASES, env_file_in, layout_on_disk
+from noust.core.appdir.layout import KEPT_OF_THE_TREE, RELEASES, env_file_in, layout_on_disk
 from noust.core.appdir.permissions import hand_over_tree
 from noust.core.appdir.releases import (
     CURRENT_LINK,
@@ -108,6 +108,7 @@ from noust.managers.backup_admission import Admission, archive_domain, signed_he
 from noust.managers.backup_ownership import is_backup_of
 from noust.managers.backup_sidecar import sidecar_mac_state, sign_sidecar
 from noust.managers.docker_volumes import docker_merge_argv, handed_archive_argv
+from noust.managers.restored_checkout import carry_over
 from noust.managers.retention import select_expired
 from noust.managers.service_manager import ServiceManager
 from noust.managers.source_manager import SourceError, extract_archive, git_tree_owner
@@ -1913,7 +1914,7 @@ class BackupManager:
         verify_checksum: bool = True,
         pre_restore_hook: str | None = None,
         post_restore_hook: str | None = None,
-        keep: Sequence[str] = (),
+        keep: Sequence[str] = KEPT_OF_THE_TREE,
         stack_databases: bool = True,
         schema_changed_ok: bool = False,
     ) -> bool:
@@ -2049,7 +2050,7 @@ class BackupManager:
         fallback: BackupMetadata | None = None,
         pre_restore_hook: str | None = None,
         post_restore_hook: str | None = None,
-        keep: Sequence[str] = (),
+        keep: Sequence[str] = KEPT_OF_THE_TREE,
         stack_databases: bool = True,
         schema_changed_ok: bool = False,
     ) -> bool:
@@ -2156,7 +2157,7 @@ class BackupManager:
         fallback: BackupMetadata | None,
         pre_restore_hook: str | None,
         post_restore_hook: str | None,
-        keep: Sequence[str] = (),
+        keep: Sequence[str] = KEPT_OF_THE_TREE,
         stack_databases: bool = True,
     ) -> bool:
         """
@@ -2277,7 +2278,15 @@ class BackupManager:
 
             self._swap_in_tree(app_root, app_path, workspace)
             swapped = True
-            self._carry_over(workspace / "previous", app_path, keep)
+            carry_over(
+                workspace / "previous",
+                app_path,
+                keep,
+                commit=(manifest or {}).get("git_commit") or getattr(fallback, "git_commit", None),
+                fs=self.fs,
+                runner=self.runner,
+                logger=self.logger,
+            )
 
             # Where the .env goes depends on the tree that came back, which
             # need not be on the layout of the one it replaced.
@@ -2865,34 +2874,6 @@ class BackupManager:
                     exc=str(str(exc) or ""),
                 )
             ) from exc
-
-    def _carry_over(self, previous: Path, app_path: Path, names: Sequence[str]) -> None:
-        """
-        Copy top-level entries of the replaced tree into the restored one.
-
-        Copied, not moved: the safety copy must stay whole, because it is what
-        a restore that fails after the swap puts back.
-
-        Args:
-            previous: The safety copy of the replaced tree.
-            app_path: The restored application directory.
-            names: Top-level names to carry. One the archive brought back is
-                left as the archive has it, and a link is never followed.
-
-        Raises:
-            OSError: The copy failed; the caller puts the previous tree back.
-        """
-        for name in names:
-            carried = previous / name
-            target = app_path / name
-            if carried.is_symlink() or not carried.exists() or os.path.lexists(target):
-                continue
-            self.logger.debug(f"Keeping {name} from the tree being replaced")
-            if carried.is_dir():
-                self.fs.copy_tree(carried, target)
-            else:
-                # A worktree's .git is a one-line file naming its directory.
-                self.fs.write_text(target, carried.read_text())
 
     def _read_manifest(self, extracted: Path) -> dict[str, Any] | None:
         """

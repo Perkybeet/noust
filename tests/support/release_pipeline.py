@@ -47,9 +47,7 @@ class TreeRunner(FakeRunner):
     def run(self, argv: Any, *, cwd: Path | None = None, **kwargs: Any) -> Any:
         result = super().run(argv, cwd=cwd, **kwargs)
         self.where.append((tuple(argv), cwd))
-        if list(argv[:3]) == ["cp", "-a", "--reflink=auto"] and result.success:
-            shutil.copytree(argv[3], argv[4], symlinks=True)
-        elif list(argv[:3]) == ["python3", "-m", "venv"] and result.success:
+        if list(argv[:3]) == ["python3", "-m", "venv"] and result.success:
             Path(argv[3]).mkdir(parents=True, exist_ok=True)
         return result
 

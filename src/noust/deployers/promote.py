@@ -54,9 +54,6 @@ from noust.deployers.registry import get_deployer
 from noust.deployers.unit_environment import BUILD_TIME_PREFIXES
 from noust.validators.domain import validate_domain
 
-#: Deadline of the copy of a release: a large ``node_modules`` is gigabytes.
-COPY_TIMEOUT = 1800
-
 #: Deadline of the search for the old root in the copy.
 SEARCH_TIMEOUT = 600
 
@@ -282,16 +279,17 @@ def _copy(source: Path, target: Path) -> None:
     Raises:
         DeploymentError: The copy failed.
     """
-    runner = get_runner()
-    get_fs().make_dir(target.parent)
-    result = runner.run(
-        ["cp", "-a", "--reflink=auto", str(source), str(target)], timeout=COPY_TIMEOUT
-    )
-    if not result.success:
+    fs = get_fs()
+    fs.make_dir(target.parent)
+    try:
+        # The source is an application's, which is running and writes in it: nothing is followed, and
+        # the sockets its processes listen on are not part of the release.
+        fs.copy_tree(source, target, files_only=True)
+    except OSError as exc:
         raise DeploymentError(
             f"Could not copy release {source.name} to {target.parent.parent.name}",
-            details=result.stderr.strip() or "Check the disk space: noust health",
-        )
+            details=str(exc),
+        ) from exc
 
 
 def _rewrite_root(release: Path, old_root: str, new_root: str, logger: Logger) -> int:

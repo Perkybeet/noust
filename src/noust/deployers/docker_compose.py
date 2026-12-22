@@ -2262,10 +2262,7 @@ class DockerComposeDeployer(AppDeployer):
                 takes the one the store pins (an adopted stack's); with
                 neither, the unit leaves Compose to derive it, as 1.x did.
         """
-        service_env = {}
-        if self.compose_profiles:
-            service_env["COMPOSE_PROFILES"] = ",".join(self.compose_profiles)
-
+        profiles = ",".join(self.compose_profiles or ())
         compose_file_rel = None
         if self.compose_path:
             compose_file_rel = str(self.compose_path.relative_to(self.app_path))
@@ -2275,13 +2272,16 @@ class DockerComposeDeployer(AppDeployer):
             name=self.app_name,
             working_directory=str(self.app_path),
             description=f"Docker Compose app: {self.domain}",
-            environment=service_env,
+            environment={"COMPOSE_PROFILES": profiles} if profiles else {},
             template="docker-compose",
             compose_file=compose_file_rel,
             compose_project=named,
             stop_command=by_name.unit_line(named) if named else None,
             **compose_privileges.unit_lines(self, named),
         )
+        # Stopping the unit takes the containers away, and a shutdown stops it: their restart policy
+        # has nothing to start again, so a unit that does not start at boot leaves the stack down.
+        self._units().enable(self.app_name)
         said = "Docker keeps it running (restart policy)" if keeps_alive_with_docker() else None
         self.logger.substep(said or f"Created systemd service: {self.app_name}")
 

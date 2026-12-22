@@ -238,6 +238,22 @@ def test_no_other_code_copies_a_tree_by_name() -> None:
     assert found == set(NAMED)
 
 
+def test_root_runs_no_program_that_copies_a_tree() -> None:
+    """``cp -a`` opens each directory by its path: one swapped for a link is copied from outside."""
+    found = {
+        f"{path.relative_to(SRC)}: {function.name}"
+        for path in sorted(SRC.rglob("*.py"))
+        for function in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef)
+        for node in ast.walk(function)
+        if isinstance(node, ast.List)
+        and [e.value for e in node.elts[:2] if isinstance(e, ast.Constant)]
+        in (["cp", "-a"], ["cp", "-r"], ["cp", "-R"])
+    }
+    # As the build's account, in the sandbox.
+    assert found == {"deployers/nextjs.py: post_build"}
+
+
 def test_no_step_around_a_build_changes_the_tree_as_root() -> None:
     """
     ``pre_build``, ``post_build`` and the like run in Noust's own process, as root, on a tree the
