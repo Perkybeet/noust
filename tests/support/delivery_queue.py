@@ -125,7 +125,8 @@ class Work:
     def __call__(self, *, job_context: JobContext | None = None, **_kwargs: Any) -> dict[str, str]:
         self.log.append(f"start {self.name}")
         self.started.set()
-        self.release.wait(10)
+        # A bound and not a duration: a machine that stalls for longer would see the job end by itself.
+        self.release.wait(120)
         self.log.append(f"end {self.name}")
         return {"name": self.name}
 
