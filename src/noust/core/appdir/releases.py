@@ -43,8 +43,11 @@ from __future__ import annotations
 
 import builtins
 import dataclasses
+import grp
 import os
+import pwd
 import re
+import stat
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -893,6 +896,49 @@ class ReleaseManager:
                     and Path(os.readlink(link)) == target
                 ):
                     settle(link, self.shared_dir)
+        return changed
+
+    def own_shared(self, persistent: Sequence[str]) -> builtins.list[Path]:
+        """
+        Give each persistent path of ``shared/`` the owner of ``shared/``, as a deployment does.
+
+        The web server follows a release's link into ``shared/`` only to what the link's owner
+        owns, and that owner is the one of ``shared/`` (:func:`_owner_of` says why). A directory
+        an operator put there as root would stop being served from the update that writes the
+        rule until the next deployment, which hands all of ``shared/`` over. Only the entry the
+        link names changes: what is inside it is no link of Noust's. A link in its place, and a
+        file with another name elsewhere, are left alone.
+
+        Args:
+            persistent: The paths each release links into ``shared/``.
+
+        Returns:
+            The entries whose owner changed; empty when this process is not root.
+        """
+        owner = _owner_of(self.shared_dir)
+        if os.geteuid() != 0 or owner is None or self.shared_dir.is_symlink():
+            return []
+        changed: builtins.list[Path] = []
+        for raw in persistent:
+            try:
+                path = persistent_path(raw)
+            except DeploymentError:
+                continue
+            entry = self.shared_dir / path
+            if first_obstacle(self.shared_dir, path) is not None or not os.path.lexists(entry):
+                continue
+            status = os.lstat(entry)
+            plain = stat.S_ISDIR(status.st_mode) or (
+                stat.S_ISREG(status.st_mode) and status.st_nlink == 1
+            )
+            if status.st_uid == owner[0] or not plain:
+                continue
+            try:
+                user, group = pwd.getpwuid(owner[0]).pw_name, grp.getgrgid(owner[1]).gr_name
+            except KeyError:
+                break
+            self.fs.set_owner(entry, user=user, group=group, mode=stat.S_IMODE(status.st_mode))
+            changed.append(entry)
         return changed
 
     def _require_colors_dir(self) -> None:

@@ -214,6 +214,33 @@ def test_the_links_an_earlier_version_left_are_given_to_their_release(
     assert os.readlink(release / "storage") == "../../shared/storage"
 
 
+def test_a_persistent_directory_an_operator_put_as_root_is_given_to_the_owner_of_shared(
+    app: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``own_shared``: the entry a release's link names, never through a link in its place."""
+    given: list[tuple[str, str, str, int]] = []
+
+    class _Given(RealFileSystem):
+        def set_owner(self, path: Path, *, user: str, group: str, mode: int) -> None:
+            given.append((str(path.relative_to(app)), user, group, mode))
+
+    (app / "shared" / "storage").chmod(0o750)
+    (app / "shared" / "uploads").symlink_to(tmp_path)
+    (app / "shared" / "feed.xml").write_text("feed")
+    (app / "shared" / "twice.xml").write_text("twice")
+    os.link(app / "shared" / "twice.xml", app / "shared" / "other-name.xml")
+    monkeypatch.setattr(releases_module, "_owner_of", lambda path: (0, 0))
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+
+    changed = ReleaseManager(app, fs=_Given()).own_shared(
+        ["storage", "uploads", "uploads/inside", "feed.xml", "twice.xml", "missing", "../out"]
+    )
+
+    assert changed == [app / "shared" / "storage", app / "shared" / "feed.xml"]
+    assert given[0] == ("shared/storage", "root", "root", 0o750)
+    assert [name for name, *_ in given] == ["shared/storage", "shared/feed.xml"]
+
+
 def test_nothing_is_made_again_by_a_process_that_is_not_root(
     app: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -899,22 +899,34 @@ def _check_env_copies(warnings: list[str]) -> HealthCheck | None:
 
 def _check_site_links(warnings: list[str]) -> HealthCheck | None:
     """
-    Name the sites that serve an application's files and follow any link there.
+    Name the sites that follow any link in an application's files, and the links one does not follow.
 
     Args:
-        warnings: Warning list to append one sentence per site to.
+        warnings: Warning list to append one sentence per site and per link to.
 
     Returns:
-        The check, or None when every site of an application checks the owner of its links.
+        The check, or None when every site of an application checks the owner of its links and
+        none of them leads to what another account owns.
     """
-    from noust.managers.served_links import unbound_sites
+    from noust.managers.served_links import unbound_sites, unfollowed_links
 
     try:
         noust, operator = unbound_sites()
+        unfollowed = unfollowed_links()
     except (NoustError, OSError, sqlite3.Error) as exc:
         return HealthCheck("Links in sites", f"Could not check: {exc}", "warning")
+    warnings.extend(
+        f"The site of {item.domain} does not serve {item.link}: the link is {item.owner}'s and what "
+        f"it names, {item.target}, is {item.target_owner}'s. If you made the link, run "
+        f"'chown -h {item.target_owner} {item.link}'; if you did not, remove it"
+        for item in unfollowed
+    )
     if not noust and not operator:
-        return None
+        if not unfollowed:
+            return None
+        return HealthCheck(
+            "Links in sites", f"{len(unfollowed)} link(s) no site follows", "warning"
+        )
     warnings.extend(
         f"The site of {domain} follows any link in the files it serves, so a link the application "
         "makes can serve another application's files: run noust setup units"

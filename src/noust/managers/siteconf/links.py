@@ -23,7 +23,7 @@ import re
 
 from noust.managers.siteconf.tree import Arg, Block, Directive, Kind, Tree, Word, parse
 
-__all__ = ["bind_links", "is_bound", "usable_tree"]
+__all__ = ["bind_links", "is_bound", "served_directories", "unbind_links", "usable_tree"]
 
 #: A directory the rule can name without quoting: what nginx and Apache read as one word.
 _PLAIN_PATH = re.compile(r"/[A-Za-z0-9._/@+=,~-]*")
@@ -135,6 +135,39 @@ def is_bound(text: str, kind: Kind, app_tree: str) -> bool:
         ParseError: The site does not parse.
     """
     return bind_links(text, kind, app_tree) == text
+
+
+def served_directories(text: str, kind: Kind, app_tree: str) -> list[str]:
+    """
+    List the directories of an application's tree a site answers from.
+
+    Args:
+        text: The site.
+        kind: Its dialect.
+        app_tree: The application's directory.
+
+    Returns:
+        What each ``root`` and ``alias`` (nginx), or ``DocumentRoot`` and ``Alias`` (Apache), names
+        inside the tree, once each, in order.
+
+    Raises:
+        ParseError: The site does not parse.
+    """
+    names = ("root", "alias") if kind == "nginx" else ("DocumentRoot", "Alias")
+    found: list[str] = []
+
+    def walk(container: Tree | Block) -> None:
+        for node in container.children:
+            if isinstance(node, Block):
+                if node.raw_body is None:
+                    walk(node)
+            elif isinstance(node, Directive) and node.name.value in names and node.args:
+                path = node.args[-1].word.value.rstrip("/")
+                if _inside(path, app_tree.rstrip("/")) and path not in found:
+                    found.append(path)
+
+    walk(parse(text, kind))
+    return found
 
 
 def unbind_links(text: str, kind: Kind, app_tree: str) -> str:
