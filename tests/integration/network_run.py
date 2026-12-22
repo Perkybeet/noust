@@ -2119,17 +2119,12 @@ def scenario_coolify_required(env: Env) -> None:
         "docmost to be served",
         timeout=360,
     )
-    # the application, its database and its cache are all up behind the one domain; Docker asks the
-    # application for its health some time after it starts to answer
-    wait_for(
-        lambda: stack_state(env, "docs.test").count("(healthy)") >= 3,
-        "the three services of the stack to be healthy",
-        timeout=180,
-    )
+    # Its database and its cache are healthy: they gate the application. The application itself is judged by the page
+    # it serves, above: the template asks it with curl, which the images docmost publishes since December 2026 have not.
     up = stack_state(env, "docs.test")
     env.check(
-        up.count("healthy") >= 3,
-        f"the three services of the stack should be healthy (the database and the cache gate the application): {up}",
+        up.count("(healthy)") >= 2 and up.count(" Up ") == 3,
+        f"the database and the cache of the stack should be healthy, and the application up: {up}",
     )
 
 
