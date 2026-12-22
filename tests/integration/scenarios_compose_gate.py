@@ -944,6 +944,8 @@ def run_rehearsal(sc: Scenario, wheel: Path) -> None:
         label="(fixtures) git daemon again, after the reboot",
     )
     url = make_stack_repo(sc, FRESH, privileged=False)
+    # The repositories of before the update go on being fetched; a new one on this machine is allowed.
+    sc.run(run.ALLOW_LOOPBACK_SOURCES, timeout=60)
     sc.run(
         f"noust create -d {FRESH} -s {url} -t docker-compose --port {PORTS[FRESH]} --no-ssl",
         timeout=DEPLOY_TIMEOUT,

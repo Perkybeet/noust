@@ -4348,7 +4348,7 @@ def scenario_first_deploy(env: Env) -> None:
             "git init -q && git config user.email it@example.com && git config user.name it && "
             "git add -A && git commit -q -m fixture && "
             "git daemon --reuseaddr --export-all --base-path=/root/fixtures --listen=127.0.0.1 "
-            "--detach /root/fixtures",
+            f"--detach /root/fixtures && {run.ALLOW_LOOPBACK_SOURCES}",
             timeout=300,
         )
         # Pebble stands in for Let's Encrypt: told once, and registered, outside the time.

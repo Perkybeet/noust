@@ -467,7 +467,8 @@ def isolated_config(workdir: Path, *, allow: list[str]) -> None:
 
     Args:
         workdir: A directory this run owns.
-        allow: ``notifications.allow_private_hosts``.
+        allow: ``notifications.allow_private_hosts``, and ``security.allow_private_hosts`` for the
+            sources.
     """
     from noust.core import config as config_module
     from noust.core.config import Config
@@ -475,6 +476,7 @@ def isolated_config(workdir: Path, *, allow: list[str]) -> None:
     config_module.DEFAULT_CONFIG_PATH = workdir / "etc" / "config.yaml"
     Config.reset_instance()
     Config().set("notifications.allow_private_hosts", allow)
+    Config().set("security.allow_private_hosts", allow)
 
 
 def forge_scenario(

@@ -918,6 +918,7 @@ def run_upgrade_rehearsal(sc: Scenario, wheel: Path) -> None:
     wait_page(sc, LEGACY_DOMAIN, "ok 2", f"{new} after its update")
     # A deployment is what reads a repository's overrides file: it says the rename.
     created = sc.run(
+        f"{run.ALLOW_LOOPBACK_SOURCES} && "
         f"noust create -d {YAML_DOMAIN} -s {seeded.node_repo} -t nodejs --no-ssl --layout inplace",
         timeout=DEPLOY_TIMEOUT,
         check=False,

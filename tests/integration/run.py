@@ -371,6 +371,22 @@ def install_noust(name: str, wheel: Path) -> None:
     result = docker_exec(name, "noust --help", timeout=30)
     print("[setup] noust --help:")
     print(result.stdout)
+    allow_sources_on_this_machine(name)
+
+
+#: What an operator whose code host answers on this machine runs once: a new application's source is
+#: fetched from an address of the server only when it is on this list (``docs/UPGRADING-4.4.md``).
+ALLOW_LOOPBACK_SOURCES = "noust config set security.allow_private_hosts 127.0.0.1 --list"
+
+
+def allow_sources_on_this_machine(name: str) -> None:
+    """
+    Let new applications come from the git daemon the fixtures are served by.
+
+    Args:
+        name: Container name, with this tree's Noust on it.
+    """
+    docker_exec(name, ALLOW_LOOPBACK_SOURCES, timeout=60)
 
 
 def install_fixtures(name: str) -> None:
