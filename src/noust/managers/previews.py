@@ -1217,8 +1217,7 @@ def _deploy(
 
     # Said once, before the build: a name that points elsewhere fails minutes later, at the
     # certificate, with certbot's words.
-    dns_problem = preview_dns.problem_with(record.domain)
-    if dns_problem:
+    if dns_problem := preview_dns.problem_with(record.domain):
         context.log(dns_problem, "warning")
     extras = PreviewStore()
     options = extras.options(parent.domain)
@@ -1263,6 +1262,7 @@ def _deploy(
         )
     finally:
         _release_port(port)
+        preview_databases.note_made(record.domain, database)
 
 
 def _update(domain: str, commit: str | None, context: JobContext) -> dict[str, Any]:

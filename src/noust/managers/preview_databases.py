@@ -10,6 +10,7 @@ nothing else. A name asked for and refused is somebody else's database.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Collection
 from dataclasses import replace
 from typing import Any
@@ -18,10 +19,28 @@ from noust.core.exceptions import NoustError
 from noust.core.preview_store import DATA_CLONE, DATA_SHARED, PreviewStore
 from noust.core.secrets import SecretStore
 from noust.core.store import App, Database, get_store
-from noust.deployers.helpers.databases import is_account_of
+from noust.core.teams.repository import TeamStore
+from noust.deployers.helpers.databases import account_name, is_account_of, remember_team
 from noust.managers import preview_env
 from noust.managers.database.instances import engine_of
 from noust.managers.database.linking import EXTRA_VARIABLES
+from noust.managers.database.records import DatabaseRecords
+
+_log = logging.getLogger(__name__)
+
+
+def _keep(domain: str, entry: str) -> None:
+    """
+    Write down that a database was made for a preview, which is what drops it with the preview.
+
+    Args:
+        domain: The preview's domain.
+        entry: ``engine/name``.
+    """
+    extras = PreviewStore()
+    origin = extras.origin(domain)
+    if entry not in origin.databases:
+        extras.save_origin(replace(origin, databases=(*origin.databases, entry)))
 
 
 def _keeper(domain: str) -> Callable[[Any], None]:
@@ -37,15 +56,78 @@ def _keeper(domain: str) -> Callable[[Any], None]:
     """
 
     def keep(made: Any) -> None:
-        extras = PreviewStore()
-        origin = extras.origin(domain)
         # The engine as it is addressed, with the instance: the same name on the host's engine is
         # another database.
-        entry = f"{made.engine}/{made.database}"
-        if made.created_database and entry not in origin.databases:
-            extras.save_origin(replace(origin, databases=(*origin.databases, entry)))
+        if made.created_database:
+            _keep(domain, f"{made.engine}/{made.database}")
 
     return keep
+
+
+def note_made(domain: str, database: dict[str, Any] | None) -> None:
+    """
+    Write down the database an attempt recorded for a preview before it failed to finish making it.
+
+    Args:
+        domain: The preview's domain.
+        database: What :func:`wanted` asked for; None for none. One that was recorded before the
+            attempt was not made by it.
+    """
+    if database is None or database["recorded"]:
+        return
+    secrets = SecretStore()
+    for row in _recorded(_key(database["engine"], database["instance"]), database["name"]):
+        if is_account_of(secrets, row.engine, row.username, domain):
+            _keep(domain, f"{row.engine}/{row.name}")
+
+
+def _key(engine: str, instance: str | None) -> str:
+    """Name an engine as it is addressed: with the instance, when it is not the host's."""
+    return f"{engine}@{instance}" if instance else engine
+
+
+def _hand_over(domain: str, parent: App, engine: str) -> None:
+    """
+    Put what earlier attempts of a preview made where its application is now.
+
+    An attempt that failed leaves the preview's database and its account, and they are the next
+    attempt's. Before 4.4.2 one a webhook asked for went to the default team, and an application
+    moves between teams. An account that opens nothing any more (the preview was removed, and its
+    database with it) is dropped, and the attempt makes another.
+
+    Args:
+        domain: The preview's domain, which no application has yet.
+        parent: The application previewed.
+        engine: The engine the preview's database is to be made on, as it is addressed.
+    """
+    store = get_store()
+    if parent.project_id is None or parent.environment_id is None or store.get_app(domain):
+        return
+    secrets = SecretStore()
+    for entry in PreviewStore().origin(domain).databases:
+        made_on, _, name = entry.partition("/")
+        for row in _recorded(made_on, name):
+            # Named by the preview and opened with its account: nobody else's, whatever it is called.
+            if is_account_of(secrets, row.engine, row.username, domain) and TeamStore(
+                store
+            ).move_unused_database(row.name, row.engine, parent.project_id, parent.environment_id):
+                remember_team(store, secrets, row.engine, row.name)
+    user = account_name(domain, engine)
+    if not is_account_of(secrets, engine, user, domain):
+        return
+    records = DatabaseRecords(store)
+    opens = {a.db_name for a in records.accounts(engine) if a.username == user}
+    if records.links(engine=engine, username=user) or any(
+        row.username == user or row.name in opens for row in store.list_databases(engine=engine)
+    ):
+        return
+    from noust.managers.database.service import DatabaseService
+
+    try:
+        DatabaseService().drop_user(engine, user)
+    except NoustError as exc:
+        # The engine knows better what it opens; whether the preview may have it is asked next.
+        _log.info("The account %s of %s was not dropped: %s", user, domain, exc.message)
 
 
 def wanted(
@@ -61,12 +143,15 @@ def wanted(
         domain: The preview's domain.
 
     Returns:
-        The database as the deploy job takes it, which records it for the preview once it is made, and
-        the variables that connect to it; ``(None, ())`` when the preview has none of its own.
+        The database as the deploy job takes it, which records it for the preview once it is made
+        (:func:`note_made` does when the job fails halfway), and the variables that connect to it;
+        ``(None, ())`` when the preview has none of its own.
     """
     wish = None if data_mode == DATA_SHARED else preview_env.database_wish(parent, sequence)
     if wish is None:
         return None, ()
+    engine = _key(wish.engine, wish.instance)
+    _hand_over(domain, parent, engine)
     database: dict[str, Any] = {
         "engine": wish.engine,
         "name": wish.name,
@@ -74,11 +159,12 @@ def wanted(
         "extra_vars": wish.extra_vars,
         "instance": wish.instance,
         "on_made": _keeper(domain),
+        "recorded": bool(_recorded(engine, wish.name)),
     }
     if data_mode == DATA_CLONE and wish.source:
         # The preview's own database starts as a copy of the application's.
         database["seed"] = {
-            "engine": f"{wish.engine}@{wish.instance}" if wish.instance else wish.engine,
+            "engine": engine,
             "database": wish.source,
         }
     return database, (wish.env_var, *(EXTRA_VARIABLES if wish.extra_vars else ()))

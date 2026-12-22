@@ -1459,6 +1459,29 @@ class TeamStore:
             moved["backup_schedules"] = cursor.rowcount
         return moved
 
+    def move_unused_database(
+        self, name: str, engine: str, project_id: int, environment_id: int
+    ) -> bool:
+        """
+        Put a database no application uses in a project.
+
+        Args:
+            name: The database.
+            engine: Its engine, as it is recorded.
+            project_id: The project it moves to.
+            environment_id: The environment of that project, which the database holds it to.
+
+        Returns:
+            Whether it moved; False for one an application uses, which lives where that one does.
+        """
+        with self.store._transaction() as cursor:
+            cursor.execute(
+                "UPDATE databases SET project_id = ?, environment_id = ? "
+                "WHERE name = ? AND engine = ? AND app_id IS NULL",
+                (project_id, environment_id, name, engine),
+            )
+            return cursor.rowcount > 0
+
 
 def _describe(held: dict[str, int]) -> str:
     """

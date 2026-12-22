@@ -46,6 +46,7 @@ from noust.core.secrets import SecretStore
 from noust.core.server_text import say
 from noust.core.store import App, Database, NoustStore, get_store
 from noust.core.teams.leftovers import may_have, name_seen, team_of_project
+from noust.core.utils import domain_to_app_name
 from noust.managers.database.base import BaseDatabaseManager
 from noust.managers.database.instances import engine_of, storage_name
 from noust.managers.database.records import DatabaseRecords
@@ -203,6 +204,23 @@ def database_identifiers(app_name: str, engine: str) -> tuple[str, str]:
     database = _fit(base, "_db", manager.MAX_DATABASE_NAME_LENGTH, digest)
     user = _fit(base, "_user", manager.MAX_USER_NAME_LENGTH, digest)
     return database, user
+
+
+def account_name(domain: str, engine: str) -> str:
+    """
+    Name the account an application's own database is made with.
+
+    Args:
+        domain: The application's domain.
+        engine: The engine, as it is addressed.
+
+    Returns:
+        The account's name, on an engine that has accounts.
+    """
+    app_name = domain_to_app_name(domain)
+    if engine_of(engine) in SUPPORTED_ENGINES:
+        return database_identifiers(app_name, engine)[1]
+    return f"{app_name.replace('-', '_')}_user"
 
 
 def generate_database_password(length: int = 32) -> str:
