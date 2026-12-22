@@ -68,6 +68,13 @@ def test_a_container_application_from_a_registry_is_asked_by_its_settings_image(
     assert registry_references([running], store) == {"status-1": "louislam/uptime-kuma:1"}
 
 
+def test_an_internationalised_domain_is_asked_by_its_settings_image_too(store: NoustStore) -> None:
+    owner = app_with(store, "xn--caf-dma.example", method="image", image="louislam/uptime-kuma:1")
+    running = container("status-1", f"noust-xn-caf-dma-example:{RELEASE}", owner)
+
+    assert registry_references([running], store) == {"status-1": "louislam/uptime-kuma:1"}
+
+
 def test_a_container_application_built_from_a_dockerfile_has_no_registry_to_ask(
     store: NoustStore,
 ) -> None:

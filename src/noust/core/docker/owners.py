@@ -43,6 +43,7 @@ from noust.core.docker.models import (
     OwnerKind,
     Volume,
 )
+from noust.core.utils import domain_to_app_name
 
 if TYPE_CHECKING:
     from noust.core.store import NoustStore
@@ -77,8 +78,8 @@ class AppRecord:
 
     @property
     def app_name(self) -> str:
-        """The name of the application: its domain with the dots as dashes."""
-        return self.domain.replace(".", "-")
+        """What the application is called on the server, its images included."""
+        return domain_to_app_name(self.domain)
 
 
 @dataclass(frozen=True)

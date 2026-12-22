@@ -54,6 +54,7 @@ from noust.core.config import Config
 from noust.core.exceptions import (
     BuildError,
     DeploymentError,
+    DomainConflictError,
     NoustError,
     OutOfMemoryError,
     RolledBackError,
@@ -129,6 +130,7 @@ from noust.deployers.recorder import (
 from noust.deployers.registry import DeployerRegistry
 from noust.managers import app_identity, unit_hardening
 from noust.managers.apache_manager import ApacheManager
+from noust.managers.app_names import require_new_unit
 from noust.managers.cert_manager import CertManager
 from noust.managers.nginx_manager import NginxManager
 from noust.managers.port_claims import claimed_ports
@@ -136,7 +138,6 @@ from noust.managers.service_manager import ResourceLimits, ServiceManager
 from noust.managers.source_manager import SourceManager
 from noust.managers.webserver import hsts_header
 from noust.validators.environment import validate_environment
-from noust.validators.names import validate_new_unit
 from noust.validators.port import find_available_port, is_port_available
 from noust.validators.ssh import is_ssh_url
 
@@ -1007,9 +1008,10 @@ class MonorepoDeployer(AppDeployer):
             report("Discovering workspaces")
             try:
                 self._discover_workspaces()
-            except DeploymentError as e:
+            except (DeploymentError, DomainConflictError) as e:
                 # Only the build timeout estimate depends on the count, so a
-                # layout this cannot read must not block a rebuild.
+                # layout this cannot read must not block a rebuild; nor must a
+                # name, because an update makes no unit.
                 self.logger.debug(f"Could not enumerate workspaces: {e}")
 
         # A shared variable that changed or a secret that was rotated reaches the workspaces
@@ -1226,7 +1228,14 @@ class MonorepoDeployer(AppDeployer):
         )
 
     def _discover_workspaces(self) -> None:
-        """Discover and analyze workspace apps."""
+        """
+        Discover and analyze workspace apps.
+
+        Raises:
+            DeploymentError: There is none that can be deployed.
+            ValidationError: The unit of a new one would be one of Noust's or of the system's.
+            DomainConflictError: The unit of a new one is another application's.
+        """
         self.workspaces = self._workspace_helper.analyze_all_workspaces(
             self.build_path,
             subdomain_overrides=self.subdomain_overrides,
@@ -1242,10 +1251,12 @@ class MonorepoDeployer(AppDeployer):
                 details="Check that apps/ directory contains valid applications",
             )
 
+        app = self.store.get_app(self.domain)
         for ws in self.workspaces:
             unit = f"{self.app_name}-{ws.name}"
-            if self.store.get_service(unit) is None:
-                validate_new_unit(unit)
+            row = self.store.get_service(unit)
+            if row is None or row.app_id not in (None, app.id if app else None):
+                require_new_unit(self.domain, unit, store=self.store)
             self.logger.substep(
                 f"{ws.name} ({ws.app_type}) -> {ws.subdomain}.{self.domain}:{ws.port}"
             )
@@ -2356,6 +2367,7 @@ class MonorepoDeployer(AppDeployer):
             user, group = self._service_account()
             self.service_manager.create_service(
                 name=service_name,
+                application=self.domain,
                 user=user,
                 group=group,
                 command=start_command,
@@ -2577,7 +2589,7 @@ class MonorepoDeployer(AppDeployer):
         for service_name in self._created_services:
             try:
                 self.service_manager.stop(service_name)
-                self.service_manager.delete_service(service_name)
+                self.service_manager.delete_service(service_name, application=self.domain)
             except (NoustError, OSError) as e:
                 errors.append(f"Service cleanup error: {e}")
 

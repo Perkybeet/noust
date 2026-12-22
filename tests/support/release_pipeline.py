@@ -159,7 +159,7 @@ class FakeServices:
     def serving_units(self, app: Any) -> list[str]:
         return [self.app_root.name]
 
-    def delete_service(self, name: str) -> None:
+    def delete_service(self, name: str, *, application: str | None = None) -> None:
         self.units.pop(name, None)
 
     def logs(self, name: str, lines: int = 50) -> str:

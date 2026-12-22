@@ -51,6 +51,7 @@ from noust.core.runner import CommandRunner, get_runner
 from noust.core.site_policy_store import AuthUser, SitePolicyStore
 from noust.core.store import NoustStore
 from noust.core.utils import domain_to_app_name, nginx_zone_name
+from noust.managers.app_names import site_files_are_shared
 from noust.managers.site_forward_auth import ForwardAuth, forward_auth_from
 from noust.managers.site_headers import DEFAULT_HEADERS, check_headers
 from noust.managers.site_routes import SiteRoute, needs_password, regex_of, routes_from
@@ -1190,7 +1191,7 @@ class SitePolicyManager:
         policy = self.get(domain)
         if not policy.uses_accounts:
             if path.exists():
-                fs.remove(path, missing_ok=True)
+                self.remove_auth_file(domain, conf_root)
             return None
         users = self._records.list_users(domain)
         if not users:
@@ -1210,12 +1211,16 @@ class SitePolicyManager:
 
     def remove_auth_file(self, domain: str, conf_root: Path) -> None:
         """
-        Remove the account file of an application whose site is gone.
+        Remove the account file of an application whose site is gone or asks for no password.
+
+        One that may be another site's is left: without it, that site would answer nobody.
 
         Args:
             domain: The application's primary domain.
             conf_root: The web server's configuration directory.
         """
+        if site_files_are_shared(self._records.store, domain):
+            return
         (self._fs or get_fs()).remove(auth_file(conf_root, domain), missing_ok=True)
 
     def hash_password(self, password: str) -> str:

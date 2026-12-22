@@ -114,7 +114,9 @@ class World(FakeRunner):
     def get_service_config(self, name: str) -> str | None:
         return self.main_unit
 
-    def install_unit(self, name: str, template: str, context: dict[str, Any]) -> Path:
+    def install_unit(
+        self, name: str, template: str, context: dict[str, Any], *, application: str | None = None
+    ) -> Path:
         assert template == "replica@"
         self.events.append(("template", name))
         self.installed[name] = dict(context)
@@ -126,7 +128,7 @@ class World(FakeRunner):
         self.events.append(("restore_template", name))
         (self.SYSTEMD_DIR / f"{name}@.service").write_text(previous or "")
 
-    def remove_template(self, name: str) -> bool:
+    def remove_template(self, name: str, *, application: str | None = None) -> bool:
         self.events.append(("remove_template", name))
         self.templates_removed.append(name)
         (self.SYSTEMD_DIR / f"{name}@.service").unlink(missing_ok=True)
@@ -148,7 +150,9 @@ class World(FakeRunner):
         self.control.append(("stop", name))
         return True
 
-    def delete_service(self, name: str, *, keep_record: bool = False) -> None:
+    def delete_service(
+        self, name: str, *, keep_record: bool = False, application: str | None = None
+    ) -> None:
         self.events.append(("delete", name))
         self.deleted.append(name)
         self.states.pop(name, None)

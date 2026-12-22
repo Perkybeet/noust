@@ -73,9 +73,10 @@ from noust.core.fs import DryRunFileSystem, FileSystem, get_fs, is_rehearsal
 from noust.core.nginx_versions import http2_is_a_directive, parse_version
 from noust.core.preview_store import PreviewStore
 from noust.core.runner import CommandRunner
-from noust.core.store import DomainKind, NoustStore, Site, WebServer, get_store, runs_as_instances
+from noust.core.store import NoustStore, Site, WebServer, get_store, runs_as_instances
 from noust.core.templates import text_environment
 from noust.core.utils import domain_to_app_name
+from noust.managers.app_names import require_new_site, site_files_are_shared
 from noust.managers.base_manager import BaseManager, MappingRecord
 from noust.managers.cert_manager import CertManager
 from noust.managers.custom_certificates import served_files
@@ -1264,8 +1265,8 @@ class WebServerManager(BaseManager):
             ApacheError: When an apache site already exists or cannot be
                 written.
             DomainError: When the domain is not a valid domain name.
-            DomainConflictError: When the domain is another application's
-                alias or redirect.
+            DomainConflictError: When the domain is another application's alias or redirect, or
+                gives the name another site has on the server.
             TemplateError: When the template is missing or fails to render.
         """
         require_server_role("sites")
@@ -1275,17 +1276,7 @@ class WebServerManager(BaseManager):
                 details=f"Use update_site() to change {self.config_path(domain)}.",
             )
 
-        # A name that is another application's alias or redirect is already
-        # in that application's server blocks; a second site claiming it is a
-        # conflict nginx settles by file order, with a warning nobody reads.
-        try:
-            owner = self.store.domain_owner(domain.strip().lower())
-        except (NoustError, sqlite3.Error) as exc:
-            # No store to ask - a rehearsal on a machine that has none yet.
-            self.logger.debug(f"Could not check who owns {domain}: {exc}")
-            owner = None
-        if owner is not None and owner[1] != DomainKind.PRIMARY.value:
-            raise NoustStore.conflict(domain.strip().lower(), owner)
+        require_new_site(domain.strip().lower(), store=self.store)
 
         for module in self.backend.required_modules:
             self.enable_module(module)
@@ -1906,7 +1897,9 @@ class WebServerManager(BaseManager):
         app_name = domain_to_app_name(domain.strip().lower())
         # Most sites never had any; looking first keeps their deletion free of
         # the validation (and its warning) for a name that is not an app's.
-        if not os.path.lexists(self.backend.upstreams_dir / app_name):
+        if not os.path.lexists(self.backend.upstreams_dir / app_name) or site_files_are_shared(
+            self.store, domain.strip().lower()
+        ):
             return
         try:
             remove_servers(app_name, upstreams_dir=self.backend.upstreams_dir)
@@ -1929,7 +1922,7 @@ class WebServerManager(BaseManager):
         if self.backend.upstreams_dir is None:
             return False
         path = self.upstream_path(domain)
-        if not os.path.lexists(path):
+        if not os.path.lexists(path) or site_files_are_shared(self.store, domain.strip().lower()):
             return False
         try:
             self.fs.remove(path, missing_ok=True)

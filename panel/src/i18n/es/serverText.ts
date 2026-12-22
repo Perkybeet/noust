@@ -2069,12 +2069,16 @@ export const serverText: Catalog<typeof en> = {
       hint: "Espera a que termine ese despliegue y vuelve a intentarlo.",
     },
     same_on_server: {
-      text: "{domain} se llamaría {name} en el servidor, igual que una aplicación que ya existe",
-      hint: "La carpeta, el servicio y las copias de una aplicación se llaman como su dominio, con guiones en vez de puntos. Usa otro dominio o añade este a esa aplicación como alias.",
+      text: "{domain} se llamaría {name} en el servidor, igual que una aplicación, un sitio o un servicio que ya existe",
+      hint: "La carpeta, el servicio, las copias y los ficheros del servidor web se llaman como el dominio, con guiones en vez de puntos. Usa otro dominio o añade este a esa aplicación como alias.",
     },
     unavailable: {
       text: "El nombre {name} no está disponible",
       hint: "Elige un nombre que cuelgue de una de tus aplicaciones o que no tenga nadie. Quien administra este servidor puede dar cualquier nombre.",
+    },
+    unit_taken: {
+      text: "{unit} ya es una unidad de otra aplicación de este servidor",
+      hint: "Cada unidad se llama como la aplicación y el proceso, y dos aplicaciones no pueden tener la misma. Ponle otro nombre al proceso o al espacio de trabajo.",
     },
     unit_reserved: {
       text: "El nombre {unit} no está libre para una aplicación",
@@ -5287,6 +5291,10 @@ export const serverText: Catalog<typeof en> = {
     backup_taken_sent: {
       text: "La copia de {domain} se hizo pero no se pudo enviar a: {items}",
       hint: "Se conservó la copia local.\n{items2}",
+    },
+    timer_is_anothers: {
+      text: "{name}, el temporizador que haría las copias de {domain}, se llama igual que otro temporizador de copias de este servidor",
+      hint: "Cada temporizador se llama como lo que copia, y estos dos coinciden. No se ha cambiado nada. Puedes seguir haciendo copias de {domain} a mano.",
     },
     exists_database_backup_timer: {
       text: "{name} existe y no es un temporizador de copias de bases de datos",

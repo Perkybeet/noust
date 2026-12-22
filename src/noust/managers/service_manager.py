@@ -104,6 +104,7 @@ from noust.core.templates import text_environment
 from noust.core.unit_env_guard import guarded_for, unguard
 from noust.core.utils import domain_to_app_name
 from noust.managers import unit_check, unit_states
+from noust.managers.app_names import require_unit_of
 from noust.managers.base_manager import BaseManager
 from noust.managers.restart_refusals import outdated_restart_refusal
 from noust.validators.environment import validate_environment, validate_unit_value
@@ -2183,6 +2184,7 @@ class ServiceManager(BaseManager):
         template: str = "app",
         limits: ResourceLimits | None = None,
         environment_file: str | None = None,
+        application: str | None = None,
         **kwargs: Any,
     ) -> None:
         """
@@ -2207,9 +2209,11 @@ class ServiceManager(BaseManager):
             environment_file: Absolute path of a 0600 file the unit loads the
                 rest of its environment from, or None for none. A missing file
                 is not an error: the unit references it with ``-``.
+            application: Whose it is, when it is not called like the unit.
             **kwargs: Extra context variables passed to the template.
 
         Raises:
+            DomainConflictError: The name is the unit of another application.
             ServiceError: If the unit already exists, would eclipse a unit
                 shipped by the distribution, or cannot be written.
             TemplateError: If the unit template is missing or invalid.
@@ -2218,6 +2222,7 @@ class ServiceManager(BaseManager):
         """
         unit = self._get_service_name(name)
         env = validate_environment(environment or {})
+        require_unit_of(self.store, unit, application)
 
         info = self.inspect_unit(unit, serving=False)
         if info.exists:
@@ -2381,9 +2386,16 @@ class ServiceManager(BaseManager):
         self.daemon_reload()
         return path
 
-    def install_unit(self, name: str, template: str, context: Mapping[str, Any]) -> Path:
+    def install_unit(
+        self,
+        name: str,
+        template: str,
+        context: Mapping[str, Any],
+        *,
+        application: str | None = None,
+    ) -> Path:
         """
-        Write one of Noust's own units under exactly the name given.
+        Write one of Noust's own units, or an application's template, under exactly the name given.
 
         :meth:`create_service` names an application's unit and drops the legacy
         prefix, and refuses a unit that already exists. Noust's own
@@ -2400,11 +2412,13 @@ class ServiceManager(BaseManager):
             template: Template name without the ``.service.j2`` suffix.
             context: Variables handed to the template. Values interpolated into
                 a directive are the caller's to validate.
+            application: The application a template is written for.
 
         Returns:
             The unit file that was written.
 
         Raises:
+            DomainConflictError: The template is another application's.
             ServiceError: When the unit is not Noust's to write, it is an
                 application's unit, the rendered body lacks the marker, or the
                 file cannot be written.
@@ -2431,10 +2445,10 @@ class ServiceManager(BaseManager):
                 details=f"{reason}. Remove or rename that unit first.",
             )
 
-        # Applications deployed before 0.14.1 keep the legacy prefix: an
-        # application at the domain "web" runs as the console's name before 3.0.
-        # Its file is Noust's too, so the ownership rule above lets it through;
-        # the mapping of applications to units does not.
+        if application is not None or unit.endswith("@"):
+            require_unit_of(self.store, unit, application)
+        # Before 0.14.1 a unit had a prefix, so an application at "web" may run as the console did
+        # before 3.0: its file is Noust's too, and only the mapping of units says whose it is.
         owner = (
             self._app_unit_owners(self._stored_apps(), self._stored_services()).get(unit)
             if path.exists()
@@ -2569,16 +2583,7 @@ class ServiceManager(BaseManager):
         Returns:
             Its body, or None when there is none or it is not Noust's.
         """
-        unit = f"{self._get_service_name(name)}@"
-        path = self.SYSTEMD_DIR / f"{unit}.service"
-        if not path.is_file() or path.is_symlink():
-            return None
-        try:
-            text = unguard(path.read_text())
-        except OSError as exc:
-            self.logger.debug(f"Could not read unit file {path}: {exc}")
-            return None
-        return text if paths.carries_unit_marker(text) else None
+        return self.read_unit(f"{self._get_service_name(name)}@")
 
     def restore_template(self, name: str, previous: str | None) -> None:
         """
@@ -2601,7 +2606,7 @@ class ServiceManager(BaseManager):
         self._write_unit_atomically(self.SYSTEMD_DIR / f"{unit}.service", previous)
         self.daemon_reload()
 
-    def remove_template(self, name: str) -> bool:
+    def remove_template(self, name: str, *, application: str | None = None) -> bool:
         """
         Remove the blue/green template of an application.
 
@@ -2610,17 +2615,20 @@ class ServiceManager(BaseManager):
 
         Args:
             name: The application's unit name; the template is ``<name>@``.
+            application: Whose it is, when it is not called like the template.
 
         Returns:
             True when a template was removed.
 
         Raises:
+            DomainConflictError: The template is another application's.
             ServiceError: When the file is not Noust's, or cannot be removed.
         """
         unit = f"{self._get_service_name(name)}@"
         path = self.SYSTEMD_DIR / f"{unit}.service"
         if not os.path.lexists(path):
             return False
+        require_unit_of(self.store, unit, application)
         if path.is_symlink() or not self._file_has_marker(path):
             raise ServiceError(
                 f"Refusing to remove {path}: it was not generated by Noust",
@@ -2676,21 +2684,7 @@ class ServiceManager(BaseManager):
             ValidationError: When the name is not a safe unit name.
         """
         info = self._require_managed(name, operation="rewrite")
-
-        if not paths.carries_unit_marker(content):
-            raise ServiceError(
-                f"Refusing to write a unit without the Noust marker: {info.unit}",
-                details=(
-                    f"Keep the '# {UNIT_MARKER}' comment in the file. Without it "
-                    "Noust stops recognising the unit as its own and refuses to manage it."
-                ),
-            )
-
-        if "\x00" in content:
-            raise ServiceError(
-                f"Refusing to write a unit containing a NUL byte: {info.unit}",
-                details="A unit file is text; a NUL byte would truncate it.",
-            )
+        self._check_unit_body(info.unit, content)
 
         try:
             previous = unguard(info.path.read_text())
@@ -2928,7 +2922,9 @@ class ServiceManager(BaseManager):
                 return service_account(app, self.config)
         return None
 
-    def delete_service(self, name: str, *, keep_record: bool = False) -> None:
+    def delete_service(
+        self, name: str, *, keep_record: bool = False, application: str | None = None
+    ) -> None:
         """
         Delete a service.
 
@@ -2941,13 +2937,17 @@ class ServiceManager(BaseManager):
             keep_record: Leave its row in the services table. The mode switch
                 of blue/green retires the application's own unit, whose row
                 still describes how the application runs.
+            application: Whose it is, for a unit beside its own; None asks nothing.
 
         Raises:
+            DomainConflictError: The unit is another application's.
             ServiceError: If the unit is not managed by Noust, or if the unit
                 file cannot be removed.
             ValidationError: When the name is not a safe unit name.
         """
         info = self._require_managed(name, operation="delete", missing_ok=True)
+        if application is not None:
+            require_unit_of(self.store, info.unit, application)
 
         if info.exists:
             self._exec(["systemctl", "stop", info.unit_file], timeout=_LIFECYCLE_TIMEOUT)

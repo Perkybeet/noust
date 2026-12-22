@@ -24,6 +24,7 @@ from noust.core.docker import names
 from noust.core.docker.models import Container, OwnerKind
 from noust.core.docker.versions import parse_reference, with_default_tag
 from noust.core.store import NoustStore
+from noust.core.utils import domain_to_app_name
 from noust.validators.container import METHOD_IMAGE
 
 __all__ = ["registry_references"]
@@ -69,6 +70,6 @@ def _is_release_image(image: str, domain: str) -> bool:
         Whether it is the image Noust names after a container application's release.
     """
     repository, _, tag = image.partition(":")
-    return repository == names.image_repository(domain.replace(".", "-")) and bool(
+    return repository == names.image_repository(domain_to_app_name(domain)) and bool(
         names.RELEASE_ID.fullmatch(tag)
     )

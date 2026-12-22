@@ -2080,12 +2080,16 @@ export const serverText = {
       hint: "Wait for that deployment to finish, then try again.",
     },
     same_on_server: {
-      text: "{domain} would be called {name} on the server, like an application that is already there",
-      hint: "An application's folder, service and backups are named after its domain, with its dots as dashes. Use another domain, or add this one to that application as an alias.",
+      text: "{domain} would be called {name} on the server, like an application, a site or a service that is already there",
+      hint: "The folder, the service, the backups and the web server's files are named after the domain, with its dots as dashes. Use another domain, or add this one to that application as an alias.",
     },
     unavailable: {
       text: "{name} is not available",
       hint: "Choose a name under one of your applications, or one nobody has. An administrator of this server can give any name.",
+    },
+    unit_taken: {
+      text: "{unit} is already a unit of another application on this server",
+      hint: "A unit is named after the application and the process, and two applications cannot have the same one. Give the process or the workspace another name.",
     },
     unit_reserved: {
       text: "{unit} is not an application's name to take",
@@ -5298,6 +5302,10 @@ export const serverText = {
     backup_taken_sent: {
       text: "Backup of {domain} was taken but could not be sent to: {items}",
       hint: "The local backup was kept.\n{items2}",
+    },
+    timer_is_anothers: {
+      text: "{name}, the timer that would back up {domain}, is the name of another backup timer of this server",
+      hint: "Each timer is named after what it backs up, and these two come out the same. Nothing was changed. You can still back up {domain} by hand.",
     },
     exists_database_backup_timer: {
       text: "{name} exists and is not a database backup timer",

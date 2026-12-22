@@ -46,7 +46,7 @@ from noust.core.store import App, NoustStore
 from noust.core.utils import domain_to_app_name
 from noust.deployers.helpers.leavings import start_without_cache
 from noust.deployers.recorder import note_source
-from noust.managers.app_names import require_new_app
+from noust.managers.app_names import require_new_app, unit_lock
 
 if TYPE_CHECKING:
     from noust.managers.source_manager import SourceManager
@@ -112,10 +112,9 @@ def name_lock(domain: str) -> str:
         domain: The domain a new application is created on.
 
     Returns:
-        What the lock of its name on the server is called: no domain has a colon, so it is no
-        application's own lock.
+        What the lock of its name on the server is called.
     """
-    return f"name:{domain_to_app_name(domain)}"
+    return unit_lock(domain_to_app_name(domain))
 
 
 @contextmanager
