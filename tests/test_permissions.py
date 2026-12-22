@@ -176,7 +176,7 @@ def test_write_text_gives_the_owner_to_the_temporary_file_before_the_rename(
 def test_a_tree_changes_hands_with_the_chown_that_follows_no_link(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Where ``chown`` is not GNU's (Ubuntu since 25.10), GNU's is there under its own name."""
+    """Where ``chown`` is not GNU's (Ubuntu 26.04), GNU's is there under its own name."""
     gnu = tmp_path / "gnuchown"
     monkeypatch.setattr("noust.core.appdir.permissions.GNU_CHOWN", gnu)
     assert chown_tree("shop:shop", tmp_path) == ["chown", "-R", "shop:shop", str(tmp_path)]
