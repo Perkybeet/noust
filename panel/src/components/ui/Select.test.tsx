@@ -32,8 +32,9 @@ describe("Select", () => {
   it("shows the second line of an option and keeps disabled options unselectable", async () => {
     render(<Select aria-label="Runtime" options={RUNTIMES} />);
     await userEvent.click(screen.getByRole("combobox", { name: "Runtime" }));
-    expect(await screen.findByText("npm ci && npm run build")).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: /Static site/ })).toHaveAttribute("aria-disabled", "true");
+    // The options are in the document a moment before the list is open: until then nobody can reach them.
+    expect(await screen.findByRole("option", { name: /Static site/ })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByText("npm ci && npm run build")).toBeInTheDocument();
   });
 
   it("is labelled by an enclosing Field", () => {
