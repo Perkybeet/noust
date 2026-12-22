@@ -64,6 +64,12 @@ Key = tuple[str, str, str]
 #: the folders its containers write (``compose_writers``), and says nothing about that.
 _COMPLETE: Key = ("", "complete", "written")
 
+#: What an entry holds once the fixed names of the stack's volumes and networks (``name:``) are written in
+#: it, one key each. An entry without it is from before 4.4.2, or of a stack Compose has not resolved since,
+#: and says nothing about them.
+_NAMED: Key = ("", "fixed", "written")
+_FIXED = {"fixed_volume": "volume", "fixed_network": "network"}
+
 #: How an entry came to be.
 SOURCES = frozenset(
     {"deploy", "update", "redeploy", "adopt", "edit", "exception", "release", "upgrade"}
@@ -102,6 +108,9 @@ class Accepted:
             looked at.
         complete: Everything the guard looks for was looked for when the entry was written. One that is not
             says nothing of what it did not look for, until :mod:`noust.deployers.compose_upgrade` adds it.
+        names: The fixed names of its volumes and networks the stack was accepted with, each as
+            ``(volume or network, name)``: Compose uses the one that is there, whoever made it, so one the
+            stack ran with is its to go on with. None while nothing wrote them down.
     """
 
     domain: str
@@ -111,6 +120,7 @@ class Accepted:
     accepted_at: str
     inherited: bool
     complete: bool = True
+    names: frozenset[tuple[str, str]] | None = None
 
 
 @dataclass(frozen=True)
@@ -184,6 +194,24 @@ def _keys_of(text: str) -> frozenset[Key]:
     )
 
 
+def _accepted(
+    domain: str, keys: Iterable[Key], source: str, actor: str, when: str, inherited: bool
+) -> Accepted:
+    """Make an entry of its keys, telling the findings from what else is kept among them."""
+    every = frozenset(keys)
+    named = frozenset(key for key in every if key[1] in _FIXED and not key[0])
+    return Accepted(
+        domain,
+        every - named - {_COMPLETE, _NAMED},
+        source,
+        actor,
+        when,
+        inherited,
+        complete=_COMPLETE in every,
+        names=frozenset((_FIXED[key[1]], key[2]) for key in named) if _NAMED in every else None,
+    )
+
+
 def get(domain: str, *, store: NoustStore | None = None) -> Accepted | None:
     """
     Read what a stack was accepted with.
@@ -207,16 +235,7 @@ def get(domain: str, *, store: NoustStore | None = None) -> Accepted | None:
     )
     if row is None:
         return None
-    keys = _keys_of(row[0])
-    return Accepted(
-        domain,
-        keys - {_COMPLETE},
-        row[1],
-        row[2],
-        row[3],
-        bool(row[4]),
-        complete=_COMPLETE in keys,
-    )
+    return _accepted(domain, _keys_of(row[0]), row[1], row[2], row[3], bool(row[4]))
 
 
 def record(
@@ -228,6 +247,7 @@ def record(
     inherited: bool = False,
     replace: bool = False,
     complete: bool = False,
+    names: Iterable[tuple[str, str]] | None = None,
     store: NoustStore | None = None,
 ) -> Accepted:
     """
@@ -247,6 +267,9 @@ def record(
         replace: Keep only ``keys``, not what was there before.
         complete: What the entry had not looked for is in ``keys``. Without it an entry that was not
             complete stays so while what was there before is kept, since ``keys`` are of what comes now.
+        names: The fixed names of volumes and networks it is accepted with now (:attr:`Accepted.names`);
+            None when they are not known. They are added to the ones there were, ``replace`` or not: a
+            release the stack goes back to is one it was accepted with.
         store: The store; the process-wide one by default.
 
     Returns:
@@ -265,13 +288,18 @@ def record(
         wanted.add((key[0], key[1], key[2]))
     target = _store(store)
     whole = True
-    if not replace:
-        before = get(domain, store=target)
-        if before is not None:
-            wanted |= before.keys
-            whole = complete or before.complete
+    before = get(domain, store=target)
+    if before is not None and not replace:
+        wanted |= before.keys
+        whole = complete or before.complete
     if whole:
         wanted.add(_COMPLETE)
+    named = before.names if before is not None else None
+    if names is not None:
+        named = (named or frozenset()) | frozenset(names)
+    if named is not None:
+        wanted.add(_NAMED)
+        wanted |= {("", f"fixed_{kind}", name) for kind, name in named}
     now = utc_now_iso("seconds")
     with target._transaction() as cursor:
         cursor.execute(
@@ -289,9 +317,7 @@ def record(
                 1 if inherited else 0,
             ),
         )
-    return Accepted(
-        domain, frozenset(wanted - {_COMPLETE}), source, actor, now, inherited, complete=whole
-    )
+    return _accepted(domain, wanted, source, actor, now, inherited)
 
 
 def inherited_domains(*, store: NoustStore | None = None) -> list[str]:

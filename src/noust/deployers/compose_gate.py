@@ -168,11 +168,17 @@ def judge(deployer: DockerComposeDeployer, *, note: bool = False) -> Outcome:
         else:
             heritage = Heritage(
                 keys=accepted.keys,
+                names=accepted.names,
                 not_judged=frozenset() if accepted.complete else frozenset({compose_writers.KIND}),
             )
             judged = compose_privileges.judge(deployer, document, heritage=heritage, final=True)
             lines = tuple(f"- {sentence}" for sentence in judged.verdict.stop)
             outcome = Outcome(not lines, lines, domain=domain)
+            if judged.unavailable is not None:
+                # What the stack has now has to be asked of Docker, and restarting it would stop it first.
+                outcome = _held(deployer, judged.unavailable.message)
+            elif note and outcome.allowed:
+                compose_privileges.keep_names(deployer, accepted, judged)
     if note:
         _note(deployer.store, outcome)
     return outcome

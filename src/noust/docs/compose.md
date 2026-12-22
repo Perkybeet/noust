@@ -499,7 +499,9 @@ first deployment.
   that is `external` and nobody's (one an operator made by hand): it gives the stack something from
   outside. A fixed `name:` counts as `external` when the server already has one of that name that the
   stack did not make, because Compose uses it instead of making another. What a stack already ran with
-  goes on.
+  goes on: the names it passed with are written down, and it starts, updates and goes back with them
+  after a restart, a reboot or a day stopped. A stack from before 4.4.2 is given the names its file has
+  the first time it is looked at, with a warning in the log, and a new one is judged from then on.
 
 **Refused with no exception that can allow it**: what is not the application's to take.
 

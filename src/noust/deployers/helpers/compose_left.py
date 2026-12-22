@@ -15,7 +15,6 @@ models of the stacks, as root's: before a new stack starts, and again when it is
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -110,37 +109,21 @@ def require_own_volumes(deployer: DockerComposeDeployer, project: str, app: App 
         )
 
 
-def _names_of_the_last_start(project: str, section: str) -> set[str]:
+def already_there(
+    deployer: DockerComposeDeployer, projects: frozenset[str], kind: str, names: frozenset[str]
+) -> tuple[frozenset[str], frozenset[str]]:
     """
-    Args:
-        project: A Compose project.
-        section: ``volumes`` or ``networks``.
-
-    Returns:
-        The names in Docker the stack last started with, from the model kept for root alone.
-    """
-    try:
-        model = json.loads(compose_model.model_path(project).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return set()
-    entries = model.get(section) if isinstance(model, dict) else None
-    if not isinstance(entries, dict):
-        return set()
-    return {str(e["name"]) for e in entries.values() if isinstance(e, dict) and e.get("name")}
-
-
-def already_there(deployer: DockerComposeDeployer, project: str, kind: str) -> frozenset[str]:
-    """
-    Name the volumes or the networks this server has that a stack neither made nor runs with.
+    Say which of some volumes or networks this server has, and which of those a stack neither made nor has.
 
     Args:
         deployer: The deployer of the stack.
-        project: Its Compose project.
+        projects: The Compose projects it is known by.
         kind: ``volume`` or ``network``.
+        names: The names in Docker to look for.
 
     Returns:
-        Their names in Docker. One the stack started with the last time, or one of its containers has,
-        is left out: it is what the stack already had.
+        The ones that are there, and of those the ones that are not the stack's. One that a container of
+        the stack has is the stack's: it runs with it.
 
     Raises:
         DockerUnavailableError: Docker could not be asked.
@@ -149,11 +132,9 @@ def already_there(deployer: DockerComposeDeployer, project: str, kind: str) -> f
     listed: list[Any] = (
         [*reading.list_volumes(runner)] if kind == "volume" else [*reading.list_networks(runner)]
     )
-    others = {thing.name for thing in listed if thing.project != project}
-    if not others:
-        return frozenset()
-    others -= _names_of_the_last_start(project, f"{kind}s")
-    for container in reading.list_containers(runner) if others else ():
-        if container.project == project:
+    there = {thing.name for thing in listed} & names
+    others = {thing.name for thing in listed if thing.project not in projects} & names
+    for project in projects if others else ():
+        for container in reading.list_containers(runner, project=project):
             others -= set(container.mounts if kind == "volume" else container.networks)
-    return frozenset(others)
+    return frozenset(there), frozenset(others)

@@ -15,7 +15,9 @@ start because of this. Nothing is started, stopped or recreated, and the contain
 An entry written before the guard looked for something it looks for today says nothing about it
 (:attr:`~noust.core.compose_acceptance.Accepted.complete`). The same pass reads the stack again and adds what
 it has of that and nothing else, so a stack that runs with it goes on starting and is said in ``noust
-health``, and from then on its start is held to the whole entry.
+health``, and from then on its start is held to the whole entry. The fixed names of its volumes and networks
+(:attr:`~noust.core.compose_acceptance.Accepted.names`) are added the same way, and a stack whose names cannot
+be read now is not left waiting for them: it starts with the ones its file has, which its start writes down.
 
 It is idempotent and it is safe to run at any time: the package runs it at an update, the console runs
 it again while a stack is still waiting (``noust health`` says which and why), and ``noust setup
@@ -938,6 +940,9 @@ def _bring(app: App, store: NoustStore, runner: CommandRunner | None) -> Outcome
             if taken.problem is not None:
                 return _pending(store, app.domain, taken.problem)
             from_containers = taken.containers
+        entry = compose_acceptance.get(app.domain, store=store)
+        if entry is not None and entry.names is None:
+            compose_privileges.take_names(deployer, entry)
         fresh = store.get_app(app.domain) or app
         written = _write_unit(deployer, fresh.compose_project)
         how = written.how

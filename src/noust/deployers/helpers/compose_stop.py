@@ -104,6 +104,11 @@ def take_down(
     project = project_of(deployer)
     app = deployer.store.get_app(deployer.domain)
     if app is not None:
-        compose_left.remember_team(deployer, project, app)
+        try:
+            compose_left.remember_team(deployer, project, app)
+        except (OSError, ValueError) as exc:
+            # The application is deleted all the same: its volumes are then for who runs the server
+            # to give, as those of one deleted before this was written down.
+            deployer.logger.warning(f"Whose the volumes of {project} are was not written: {exc}")
     compose_model.forget(project, fs=deployer.fs)
     return result

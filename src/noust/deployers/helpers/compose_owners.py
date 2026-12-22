@@ -301,23 +301,37 @@ def judge_found(
     findings: ComposeFindings,
     document: Any,
     context: GuardContext,
-    already_there: Callable[[str], frozenset[str]],
-) -> None:
+    accepted: frozenset[tuple[str, str]] | None,
+    look: Callable[[frozenset[str], str, frozenset[str]], tuple[frozenset[str], frozenset[str]]],
+) -> frozenset[tuple[str, str]]:
     """
     Judge the fixed names of the volumes and networks the stack makes, against what is there already.
 
     Compose does not make one that exists: it uses it, whoever made it, exactly as if the file had said
-    ``external``, so that is what it is judged as. A name that nothing has yet is the stack's to give.
+    ``external``, so that is what it is judged as. A name that nothing has yet is the stack's to give, and
+    one it was accepted with is its to go on with, which Docker is not asked about.
 
     Args:
         findings: Where the findings go.
         document: The model Compose resolves the file to, or the file when it resolves to none.
         context: What the guard knows of the application.
-        already_there: Names what this server has that is not the stack's, by ``volume`` or
-            ``network``; asked only for a file that fixes a name outside its own project's.
+        accepted: The names the stack was accepted with, each as ``(volume or network, name)``. None for a
+            stack from before they were written down: what its file names is only warned about.
+        look: Given the projects the stack runs as, says which of some names of a ``volume`` or a
+            ``network`` this server has, and which of those are not the stack's
+            (:func:`~noust.deployers.helpers.compose_left.already_there`).
+
+    Returns:
+        The names the stack is accepted with once it passes. A volume nothing has yet is not one: when the
+        stack makes it, Docker says that it did.
     """
+    kept: set[tuple[str, str]] = set()
     if not isinstance(document, Mapping):
-        return
+        return frozenset()
+    # A stack from before every command named its project runs as the one its file says, which
+    # :func:`judge_project` answers for.
+    said = document.get("name")
+    projects = frozenset({context.project, said if isinstance(said, str) else ""} - {""})
     for section, kind in (("volumes", "volume"), ("networks", "network")):
         entries = document.get(section)
         fixed = {
@@ -326,11 +340,17 @@ def judge_found(
             if isinstance(entry, Mapping)
             and not is_external(entry)
             and isinstance(entry.get("name"), str)
-            and not entry["name"].startswith(f"{context.project}_")
+            and not entry["name"].startswith(tuple(f"{project}_" for project in projects))
         }
-        there = already_there(kind) if fixed else frozenset()
+        new = frozenset(n for n in fixed.values() if accepted is None or (kind, n) not in accepted)
+        there, others = look(projects, kind, new) if new else (new, new)
+        kept.update(
+            (kind, name)
+            for name in fixed.values()
+            if kind == "network" or name not in new or name in there
+        )
         for who, name in fixed.items():
-            if name not in there or (
+            if name not in others or (
                 context.owners is not None and context.owners.other(kind, name) is not None
             ):
                 continue
@@ -339,7 +359,8 @@ def judge_found(
                 if kind == "volume"
                 else say("compose_guard.found_network", who=who, name=name)
             )
-            findings.add((who, f"external_{kind}", name), found, refused=True)
+            findings.add((who, f"external_{kind}", name), found, refused=accepted is not None)
+    return frozenset(kept)
 
 
 def judge_service(
