@@ -1264,7 +1264,7 @@ Lists of applications, sites, databases and backup schedules take `team`, `proje
 | `/api/jobs/queue` | GET `apps.read` | What runs, what waits and the limits: `{running, queued, builds_running, max_concurrent_builds, queue_limit, builds_queued}` |
 | `/api/operations/active` | GET `apps.read` | The long operations that answer on their request and are not jobs, while they run: `{operations}`. A team member's holds only those on its own applications |
 | `/api/jobs/delete` | POST `apps.manage`, sudo | `{domain, remove_files, remove_ssl, remove_adopted_directory}` |
-| `/api/jobs/rollback` | POST `apps.deploy` | `{domain, backup_id, schema_changed_ok}`: restore a backup. `409 schema_changed` unless confirmed |
+| `/api/jobs/rollback` | POST `apps.deploy` | `{domain, backup_id, schema_changed_ok}`: restore a backup of this application. `404` for one it does not have, another application's or an earlier one's on its domain included. `409 schema_changed` unless confirmed |
 | `/api/jobs/update` | POST `apps.deploy` | `{domain, force}` |
 | `/api/jobs/{job_id}` | GET `apps.read` |  |
 | `/api/jobs/{job_id}/cancel` | POST `apps.operate` | A job that waits, or a deploy or an update that is building. `409 cancel_refused` once its release is being activated |
