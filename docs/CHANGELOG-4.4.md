@@ -463,9 +463,10 @@ framework or your own setting turns on, and what it says now tells them apart (i
 ## 4.4.2
 
 - SECURITY: **a member of one team could take the place of another team's application**
-  ([advisory](https://github.com/Perkybeet/noust/security/advisories/GHSA-PENDIENTE)). What an application has on the
+  ([advisory](https://github.com/Perkybeet/noust/security/advisories/GHSA-fphg-pwmc-62w9)). What an application has on the
   server is named after its domain with the dots as dashes, so `shop.example.com` and `shop-example.com` give one name,
-  and nobody compared them. Somebody who may create applications, sites or processes in one team, and does nothing on
+  and nobody compared them; a domain that begins with the prefix the units had before 0.14.1 gave the unit of the
+  application named like the rest of it. Somebody who may create applications, sites or processes in one team, and does nothing on
   the server, could replace what another team's application is updated with, the unit of one of its processes, the
   accounts and the servers of its site, or the timer that backs up its volumes. A new one whose name on the server is
   another's is refused now, whoever asks, before anything is written: also while the other waits in the queue or is
