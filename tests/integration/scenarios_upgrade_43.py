@@ -341,6 +341,11 @@ def moment(name: str) -> dict[str, Any]:
     return state
 
 
+#: The operator's link, root's own, to another account's folder: 4.4 follows it once it is that
+#: account's, which ``noust health`` says and :func:`mend_the_link` does.
+UNFOLLOWED = f"{STATIN}/ext/kept.txt"
+
+
 def compare(
     found: Findings,
     when: str,
@@ -701,7 +706,7 @@ def update_package(found: Findings) -> str:
         What apt printed.
     """
     packaged_release.publish(NAME, packaged_release.package_from("NOUST_IT_NEW_DEB"))
-    watched = " ".join(f"{host}{path}" for host, path in PAGES)
+    watched = " ".join(f"{host}{path}" for host, path in PAGES if host + path != UNFOLLOWED)
     run.install_tools(run.Scenario(NAME))
     must(
         "rm -f /root/watch.log; systemd-run --unit harness-watch --collect /usr/bin/python3 "
@@ -742,9 +747,12 @@ def mend_the_link(found: Findings, state: dict[str, Any], baseline: dict[str, st
     found.expect(said is not None, "noust health names the link no site follows and its command")
     if said:
         must(said.group(1))
-        page = f"{STATIN}/ext/kept.txt"
-        now = settled_pages(baseline, 20)[page]
-        found.expect(now == baseline[page], f"{page} is served again after {said.group(1)}", now)
+        now = settled_pages(baseline, 20)[UNFOLLOWED]
+        found.expect(
+            now == baseline[UNFOLLOWED],
+            f"{UNFOLLOWED} is served again after {said.group(1)}",
+            now,
+        )
 
 
 def stacks_pass(found: Findings, when: str) -> None:
@@ -1097,7 +1105,8 @@ def run_upgrade_43_mode(*, keep: bool) -> int:
 
         update_package(found)
         consoles = ("noust-web", "noust-monitor")
-        state = compare(found, "after the package", first, baseline, may_restart=consoles)
+        followed = {page: said for page, said in baseline.items() if page != UNFOLLOWED}
+        state = compare(found, "after the package", first, followed, may_restart=consoles)
         stacks_pass(found, "after the package")
         mend_the_link(found, state, baseline)
         found.note("noust setup units again", out("noust setup units --no-color", timeout=300))
