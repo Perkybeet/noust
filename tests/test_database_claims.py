@@ -232,6 +232,32 @@ def test_an_account_nobody_can_say_the_team_of_is_only_the_server_s_to_give(
     assert service._provision(BLOG, engine, "other", app=None)[1] == user
 
 
+@pytest.mark.parametrize("before", ["made by an older version", "moved from another team"])
+def test_dropping_a_database_writes_down_whose_its_account_is_then(
+    service, store, targets, engine, tmp_path, monkeypatch, before
+):
+    """The account stays, and its team is the last its database had."""
+    monkeypatch.setattr(service, "running", lambda *_a, **_k: engine)
+    engine.drop_database = lambda name, **_: engine.databases.discard(name)
+    engine.drop_read_only_account = lambda name: None
+    team = "globex" if "older" in before else "acme"
+    app = app_of(store, BLOG, targets[team], tmp_path)
+    name, user, _ = service._provision(BLOG, engine, None, app=app)
+    store.link_database_to_app(name, engine.ENGINE_NAME, BLOG)
+    if team == "globex":
+        service.secrets.delete(helper._team_secret(engine.ENGINE_NAME, user))
+    else:
+        TeamStore(store).move_app_to(Scope.everything(), BLOG, team="globex")
+
+    service.drop(engine.ENGINE_NAME, name, keep_backup=False, unlink=True)
+    store.delete_app(BLOG)
+
+    with team_person(targets["acme"]), pytest.raises(DatabaseError):
+        service._provision(BLOG, engine, None, app=None)
+    with team_person(targets["globex"]):
+        assert service._provision(BLOG, engine, None, app=None)[1] == user
+
+
 def test_an_application_that_moved_keeps_its_account(service, store, targets, engine, tmp_path):
     app = app_of(store, BLOG, targets["globex"], tmp_path)
     name, user, _ = service._provision(BLOG, engine, None, app=app)
