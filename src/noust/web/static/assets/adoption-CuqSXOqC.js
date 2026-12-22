@@ -1,0 +1,1 @@
+import{Co as e,Zo as t}from"./routes-9Z6bxHB2.js";var n={sites:[`native-sites`],of:e=>[`app`,e,`adoption`]},r=()=>t({queryKey:n.sites,queryFn:({signal:t})=>e(`get`,`/api/apps/native-sites`,{signal:t})}),i=r=>t({queryKey:n.of(r),queryFn:({signal:t})=>e(`get`,`/api/apps/{domain}/adoption`,{params:{domain:r},signal:t})});export{r as n,i as t};

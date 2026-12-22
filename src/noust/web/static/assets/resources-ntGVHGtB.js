@@ -1,1 +1,0 @@
-import{t as e}from"./ConfigPage-D37wBXAN.js";import{Ir as t,st as n}from"./routes-work-CBXe_VDJ.js";var r=t();function i(){let{domain:t}=n.useParams();return(0,r.jsx)(e,{page:`resources`,domain:t})}export{i as component};

@@ -400,7 +400,7 @@ test("the access token's second factor, with the real server, is asked for in th
 
   const code = page.getByLabel("Two-factor code");
   await expect(code).toBeFocused();
-  await expect(page.getByText("accepted")).toBeVisible();
+  await expect(page.getByText("accepted", { exact: true })).toBeVisible();
   const after = await expectSlab(page, 1440);
   // The step changed what is in the form and nothing else: the slab is where it was, as wide as it was.
   expect(after.slab.x).toBeCloseTo(before.slab.x, 0);

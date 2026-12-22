@@ -314,7 +314,7 @@ serial("someone who only reads sees the organisation and no way to change it", a
 
   await page.goto("/projects");
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Web", exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Web", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "New project" })).toHaveCount(0);
   await page.getByRole("button", { name: "Actions for Web" }).click();
   await expect(page.getByRole("menuitem", { name: "Open" })).toBeVisible();

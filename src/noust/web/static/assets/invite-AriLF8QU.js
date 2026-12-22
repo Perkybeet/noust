@@ -1,1 +1,0 @@
-import{t as e}from"./InvitePage-Q4oFIe5V.js";var t=e;export{t as component};

@@ -1,0 +1,1 @@
+import{t as e}from"./HomePage-BbbU5aM1.js";import{Dr as t}from"./routes-9Z6bxHB2.js";import{Ir as n}from"./routes-work-BDRSk7Fc.js";var r=n();function i(){let{panel:n,customise:i}=t.useSearch();return(0,r.jsx)(e,{scope:`server`,panelId:n,customising:i===!0})}export{i as component};

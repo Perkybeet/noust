@@ -1,0 +1,1 @@
+import{Co as e,Zo as t}from"./routes-9Z6bxHB2.js";var n={all:[`overview`]},r=15e3,i=()=>t({queryKey:n.all,queryFn:({signal:t})=>e(`get`,`/api/overview`,{signal:t}),refetchInterval:r});export{i as n,n as t};

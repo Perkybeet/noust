@@ -185,6 +185,26 @@ describe("the server selector", () => {
     expect(screen.queryByRole("button", { name: /^Server:/ })).toBeNull();
   });
 
+  it("stays open when the page behind it finishes loading", async () => {
+    const { user, router } = await consoleAt("/apps");
+    await user.click(await trigger(/^Server: web-01/));
+    const menu = await screen.findByRole("menu", { name: /^Server: web-01/ });
+    await waitFor(() => {
+      expect(menu).toContainElement(document.activeElement as HTMLElement);
+    });
+    await act(async () => {
+      await router.navigate({ to: "/activity" });
+    });
+    await waitFor(() => {
+      expect(document.querySelector("main [data-page-title]")).toHaveTextContent("Activity");
+    });
+    expect(menu).toContainElement(document.activeElement as HTMLElement);
+    await user.click(within(menu).getByRole("menuitemradio", { name: /^web-2/ }));
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
+  });
+
   it("names the server on screen, lists every server with its state and version, and has no violations", async () => {
     const { user } = await consoleAt("/apps");
     const button = await trigger(/^Server: web-01/);

@@ -146,6 +146,27 @@ class TestWhatASubjectChanges:
         assert title("server_action", {"component": "fail2ban"}).code == "jobs.title.server_action"
         assert title("server_action", {"action": "install"}).code == "jobs.title.server_action"
 
+    def test_a_finished_install_or_removal_still_names_its_component(self) -> None:
+        # Out of the store a job has its name and nothing of its component: the name is the sentence.
+        install = title("server_action", {}, "Install nginx_stream_module")
+        remove = title("server_action", {}, "Remove fail2ban")
+
+        assert install == title(
+            "server_action", {"component": "nginx_stream_module", "action": "install"}
+        )
+        assert remove == title("server_action", {"component": "fail2ban", "action": "remove"})
+        assert (
+            title("server_action", {}, "Install Knot DNS").code
+            == "jobs.title.server_action_dns_install"
+        )
+        assert title("server_action", {}, "Set up Noust DNS as a primary") == title(
+            "server_action", {"kind": "dns_server_setup", "role": "primary"}
+        )
+        assert (
+            title("server_action", {}, "Enable automatic updates").code
+            == "jobs.title.server_action"
+        )
+
     def test_a_copy_of_a_database_is_not_a_copy_of_an_application(self) -> None:
         # The store keeps a job's name and its application, and a database has no application:
         # the name is the sentence, as a fleet job's is, so the title survives a restart.

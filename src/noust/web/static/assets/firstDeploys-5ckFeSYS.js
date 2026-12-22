@@ -1,0 +1,1 @@
+import{Co as e,Zo as t}from"./routes-9Z6bxHB2.js";var n={all:[`first-deploys`],list:e=>[`first-deploys`,`list`,e]},r=(r=null)=>t({queryKey:n.list(r),queryFn:({signal:t})=>e(`get`,`/api/first-deploys`,{query:r===null?{}:{domain:r},signal:t}),retry:!1});function i(t){return e(`post`,`/api/first-deploys/{attempt}/dismiss`,{params:{attempt:t}})}export{n,r,i as t};

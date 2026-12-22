@@ -1,0 +1,1 @@
+import{t as e}from"./SystemTab-QuDt3nCF.js";import{Ir as t}from"./routes-work-BDRSk7Fc.js";var n=t();function r(){return(0,n.jsx)(e,{view:`processes`})}export{r as component};
