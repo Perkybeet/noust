@@ -1,3 +1,12 @@
+noust (4.4.0-1) unstable; urgency=medium
+
+  * SECURITY: the whole of Noust was read against what its security model promises, and what did not hold is corrected: code of a deployed application could run as root (GHSA-q89f-7gwq-479g), a role in a team could act on the server and on other teams (GHSA-hr37-x6w5-gwgg), an account that administers security could sign in as the owner (GHSA-ggfg-jr29-pjfr) and loading a database's backup ran its contents with the engine's administrative account (GHSA-9q75-g7mw-rp2j); Noust 4.3.0 and earlier are affected, above all servers with several accounts, with teams or with applications that are not trusted with the server
+  * The console runs on Debian 12 and Ubuntu 22.04 from the package; an application whose files or variables another account writes no longer reaches root through them; going back to a backup keeps the application updatable; a Compose stack starts with the server; and a central and its servers cost less when they are idle
+  * Action required: with a central, update it first; then run noust health, which names the links, the scheduled tasks and the sites of yours to look at
+  * Every change: https://github.com/Perkybeet/noust/blob/main/docs/CHANGELOG-4.4.md - read https://github.com/Perkybeet/noust/blob/main/docs/UPGRADING-4.4.md before updating
+
+ -- Yago López Prado <yago.lopez.adeje@gmail.com>  Tue, 22 Dec 2026 07:23:03 +0000
+
 noust (4.3.0-1) unstable; urgency=medium
 
   * SECURITY: the check on Docker Compose files let a stack reach the whole server through links, mounts, devices, capabilities and keys it did not examine, and a stack started with whatever its variables and files said at that moment (Noust 3.1.0 to 4.2.1, GHSA-2h26-pjpg-8vgj); 4.3.0 judges a path by where it leads, refuses what it does not know, reads every file a compose file brings in and holds every start to what was judged, a stack that already runs keeps updating with a warning, and noust health lists the stacks to review

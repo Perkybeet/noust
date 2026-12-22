@@ -35,6 +35,12 @@ names. Update, read
 [what you will have to decide](UPGRADING-4.4.md#what-the-security-corrections-ask-of-you), and run
 `noust health`.
 
+The four that matter most have an advisory of their own, with who can use them and what to do until you update:
+[code of a deployed application could run as root](https://github.com/Perkybeet/noust/security/advisories/GHSA-q89f-7gwq-479g),
+[a role in a team could act on the server and on other teams](https://github.com/Perkybeet/noust/security/advisories/GHSA-hr37-x6w5-gwgg),
+[an account that administers security could sign in as the owner](https://github.com/Perkybeet/noust/security/advisories/GHSA-ggfg-jr29-pjfr) and
+[loading a database's backup ran its contents with the engine's administrative account](https://github.com/Perkybeet/noust/security/advisories/GHSA-9q75-g7mw-rp2j).
+
 **Who may do what**
 
 - What a person may change of the server itself is read from their role on the server, never from a role in a

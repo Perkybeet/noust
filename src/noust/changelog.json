@@ -1,6 +1,29 @@
 {
  "entries": [
   {
+   "version": "4.4.0",
+   "date": "2026-12-22",
+   "action_required": true,
+   "items": [
+    {
+     "text": "SECURITY: the whole of Noust was read against what its security model promises, and what did not hold is corrected: code of a deployed application could run as root (GHSA-q89f-7gwq-479g), a role in a team could act on the server and on other teams (GHSA-hr37-x6w5-gwgg), an account that administers security could sign in as the owner (GHSA-ggfg-jr29-pjfr) and loading a database's backup ran its contents with the engine's administrative account (GHSA-9q75-g7mw-rp2j); Noust 4.3.0 and earlier are affected, above all servers with several accounts, with teams or with applications that are not trusted with the server",
+     "action_required": false
+    },
+    {
+     "text": "The console runs on Debian 12 and Ubuntu 22.04 from the package; an application whose files or variables another account writes no longer reaches root through them; going back to a backup keeps the application updatable; a Compose stack starts with the server; and a central and its servers cost less when they are idle",
+     "action_required": false
+    },
+    {
+     "text": "with a central, update it first; then run noust health, which names the links, the scheduled tasks and the sites of yours to look at",
+     "action_required": true
+    },
+    {
+     "text": "Every change: https://github.com/Perkybeet/noust/blob/main/docs/CHANGELOG-4.4.md - read https://github.com/Perkybeet/noust/blob/main/docs/UPGRADING-4.4.md before updating",
+     "action_required": false
+    }
+   ]
+  },
+  {
    "version": "4.3.0",
    "date": "2026-11-21",
    "action_required": true,
@@ -745,17 +768,6 @@
     },
     {
      "text": "One shared permissions implementation for the base pipeline and the monorepo deployer",
-     "action_required": false
-    }
-   ]
-  },
-  {
-   "version": "1.6.0",
-   "date": "2026-08-14",
-   "action_required": false,
-   "items": [
-    {
-     "text": "Visual redesign: Geist typography, indigo accent, refined components and a common page skeleton across the panel",
      "action_required": false
     }
    ]

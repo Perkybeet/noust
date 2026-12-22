@@ -1,18 +1,18 @@
 {
   "about": "Written by scripts/docs_screens.py. The release is the one the pictures show.",
-  "release": "4.3",
+  "release": "4.4",
   "images": {
-    "app-deployment.png": "8fd7c21a22017d5288370076e2037331781e8df4235243826b5e73941e23789e",
-    "app-deployments.png": "aa4f48f1e65515eb2466b6f15ab9007b66ae3ef4717c672a1efca6b70ad706c0",
-    "app-diagnose.png": "bce59b33e81387594363715e2b0fad931d9ead497af6584079e332b1ef510eff",
-    "app-overview.png": "447e20203bf5fd1f4381b7ce24fa7478cf42d790bb005ed9a54b025241d458fb",
-    "apps-new.png": "50b80aab93220cff738e738c45d9c342e9bf1a1cb5ad51fa3b60dc840c2392d4",
-    "apps.png": "e0d68f637a60070233b631b2d6ebeae53ac6a229a862e3eec5bc58221ed7200a",
-    "domains.png": "25beefb7bcbaee93f70987f9413d92bc316e4c70aa8649ea6f72a91a535d2b70",
-    "fleet-servers.png": "737acddb6570ea2d914d2140733617b3a13a6b7d1b1f741e97fde3e8906bb938",
-    "fleet.png": "57091ce27897f2c2336b7b83cac39257cbb7fd3ed356db21cb6933983b7b980d",
+    "app-deployment.png": "9b990aea6d28522ebde8738cbe4eded0dadda11cc3b1ff2a1b4e1d603a793272",
+    "app-deployments.png": "71c024d0a863c6e65b29fc4f735cc914a0fdc29baa21e2c638a066cbb845cd91",
+    "app-diagnose.png": "d5d46914b14af4da4af7ae9a006d38ef540cb335bfdba430de0355c53abbbff6",
+    "app-overview.png": "d6be4e69a020b1f75fec6454cee92c2ffcec59e542a3f3ee461d66d6f2a8e8ec",
+    "apps-new.png": "56a661ada71a313dd0bd34dc692802f9a7006281a556dec276ff8335bd849562",
+    "apps.png": "daaf13afd3c5c95ce1dd873975b48c7397d2cd2f6a9f644eb4bc4e147db09816",
+    "domains.png": "d0bea8fc3747d5155919420b324d121c9e46140a1528aa0d64bfdb9fc78dbf6b",
+    "fleet-servers.png": "a9cf4aecfa6475255660ba3e7f7eb5753ed3fb4256192d06d2f624acfb7b334d",
+    "fleet.png": "e36e2ef8794cf1047524fced6fd994194f35c798ed6674422dc51ad06c5b6896",
     "login.png": "92e2d051f4b790bfe273ac7be537ee5048535adbf598bb27e1fb2e5c65d4c7d4",
-    "node-apps.png": "5ad8505900b19ee19e776c73ae170522d52b7f9650b66d79a361241f5fec2e1e",
-    "overview.png": "0a63553058727883e031bff1408ee03f44cad4055e0fd90fc729a0e12d8ca439"
+    "node-apps.png": "a57ac3d5efa9ccaa9a39044baca2e4604db1ed9750a87bbfa039308675d7021e",
+    "overview.png": "a72fd6efc813674db0b038af8ea15bf15e05dc638d5c9f0df0b4431667bdb616"
   }
 }
