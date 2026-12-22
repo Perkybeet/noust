@@ -1,1 +1,0 @@
-import{i as e}from"./OwnSections-BtFKxVGC.js";var t=e;export{t as component};

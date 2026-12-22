@@ -1,1 +1,0 @@
-import{Ko as e}from"./routes-W2_bpfE4.js";function t(){return e({select:e=>(e.resolvedLocation??e.location).pathname})}function n(e){let t=e.matches.at(-1)?.fullPath??``;return t===`/fleet/$`?e.location.pathname:t}export{t as n,n as t};

@@ -149,6 +149,19 @@ TITLES: dict[str, tuple[Way, ...]] = {
             (("component", "component"),),
             (("action", "remove"),),
         ),
+        # A job out of the store has lost all of that and kept its name, which is the same sentence.
+        Way("jobs.title.server_action_dns_install", from_name=True),
+        Way("jobs.title.server_action_dns_setup", (("role", "role"),), from_name=True),
+        Way(
+            "jobs.title.server_action_software_install",
+            (("component", "component"),),
+            from_name=True,
+        ),
+        Way(
+            "jobs.title.server_action_software_remove",
+            (("component", "component"),),
+            from_name=True,
+        ),
         Way("jobs.title.server_action"),
     ),
     # What a security job did (an operation of a dozen) is not something to say without words of its own.

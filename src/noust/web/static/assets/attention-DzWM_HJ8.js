@@ -1,1 +1,0 @@
-import{Co as e,Zo as t}from"./routes-W2_bpfE4.js";var n={all:[`attention`],own:[`attention`,`own`]},r=6e4,i=()=>t({queryKey:n.all,queryFn:({signal:t})=>e(`get`,`/api/attention`,{signal:t}),refetchInterval:r}),a=()=>t({queryKey:n.own,queryFn:({signal:t})=>e(`get`,`/api/attention`,{query:{only:`own`},signal:t}),refetchInterval:r});export{i as n,a as r,n as t};

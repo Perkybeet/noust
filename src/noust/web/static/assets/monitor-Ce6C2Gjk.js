@@ -1,0 +1,1 @@
+import{t as e}from"./SystemTab-1yFt1X_y.js";import{Ir as t}from"./routes-work-DQImWoxc.js";var n=t();function r(){return(0,n.jsx)(e,{view:`monitor`})}export{r as component};

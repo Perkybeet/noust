@@ -117,6 +117,34 @@ describe("keyboard", () => {
     });
   });
 
+  it("leaves the focus in a palette opened while a page was still loading, so its Enter is heard", async () => {
+    const { user, router } = await shellAt("/apps");
+    await user.keyboard("{Control>}k{/Control}");
+    const words = await screen.findByRole("combobox", { name: "Search apps, databases, domains, servers, settings and actions" });
+    await waitFor(() => {
+      expect(words).toHaveFocus();
+    });
+    // The page asked for before the palette was opened is drawn now, behind it.
+    await act(async () => {
+      await router.navigate({ to: "/activity" });
+    });
+    await waitFor(() => {
+      expect(document.querySelector("main [data-page-title]")).toHaveTextContent("Activity");
+    });
+    expect(words).toHaveFocus();
+    // Out of the way, the next page takes it as always.
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    await act(async () => {
+      await router.navigate({ to: "/apps" });
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1, name: "Applications" })).toHaveFocus();
+    });
+  });
+
   it("goes to the deployments of the app in view with g then d", async () => {
     const { user, location } = await shellAt("/apps/shop.example.com/logs");
     await user.keyboard("gd");
