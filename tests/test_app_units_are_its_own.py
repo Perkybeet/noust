@@ -22,96 +22,31 @@ import pytest
 from noust.core import app_process_store
 from noust.core.app_process_store import SOURCE_REPOSITORY, ProcessRecord
 from noust.core.applock import app_lock
-from noust.core.config import Config
 from noust.core.exceptions import DomainConflictError
-from noust.core.runner import CommandResult, FakeRunner, set_runner
+from noust.core.runner import FakeRunner
 from noust.core.store import App, Service
 from noust.core.utils import domain_to_app_name
 from noust.deployers.helpers.target import name_lock
 from noust.deployers.monorepo import MonorepoDeployer
-from noust.managers import app_processes
 from noust.managers.app_names import require_new_app, require_new_unit
 from noust.managers.app_processes import ProcessManager, refusal
 from noust.managers.app_replicas import ReplicaChange, ReplicaManager
 from noust.managers.service_manager import ServiceManager
 from tests.support.monorepo_sandbox import workspace_tree
-from tests.support.teams_support import World, build_world
+from tests.support.teams_support import World
+from tests.support.two_teams_units import (  # noqa: F401 - fixtures
+    Systemd,
+    add,
+    systemd,
+    units,
+    world,
+)
+
+# ruff: noqa: F811
 
 THEIRS, MINE = "shop.example.com", "shop.example"
 UNIT = "shop-example-com-worker"
 THEIR_COMMAND, MY_COMMAND = "/usr/bin/node theirs.js", "/usr/bin/node mine.js"
-
-
-class Systemd(FakeRunner):
-    """systemd as far as this asks it: what was started is loaded, and every unit has a journal."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.loaded: set[str] = set()
-
-    def run(self, argv: Any, **options: Any) -> CommandResult:
-        call = tuple(map(str, argv))
-        answer = super().run(argv, **options)
-        text = None
-        if call[:2] == ("systemctl", "list-units"):
-            wanted = call[-1].split("*")[0]
-            text = "\n".join(
-                f"{unit}.service loaded active running x"
-                for unit in sorted(self.loaded)
-                if unit.startswith(wanted)
-            )
-        elif call[:2] == ("systemctl", "show") and "ActiveState" in call[-1]:
-            text = "ActiveState=active\nSubState=running\nNRestarts=0\n"
-        elif call[:2] == ("systemctl", "restart"):
-            self.loaded.add(call[2].removesuffix(".service"))
-        elif call[0] == "journalctl":
-            text = "a line of the journal"
-        return answer if text is None else CommandResult(argv=call, exit_code=0, stdout=text)
-
-
-@pytest.fixture
-def systemd() -> Systemd:
-    return Systemd()
-
-
-@pytest.fixture
-def units(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    directory = tmp_path / "systemd"
-    directory.mkdir()
-    monkeypatch.setattr(ServiceManager, "SYSTEMD_DIR", directory)
-    monkeypatch.setattr(ServiceManager, "UNIT_SEARCH_DIRS", (directory,))
-    return directory
-
-
-@pytest.fixture
-def world(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    runner: FakeRunner,
-    systemd: Systemd,
-    units: Path,
-) -> World:
-    monkeypatch.setattr(Config, "apps_directory", property(lambda self: tmp_path / "apps"))
-    monkeypatch.setattr(app_processes, "SETTLE_SECONDS", 0.01)
-    made = build_world(tmp_path, monkeypatch)
-    set_runner(systemd)
-    return made
-
-
-def add(world: World, domain: str, team: str, **changes: Any) -> App:
-    target = world.targets[team]
-    root = Config().apps_directory / domain_to_app_name(domain)
-    root.mkdir(parents=True)
-    fields: dict[str, Any] = {
-        "app_type": "nodejs",
-        "app_path": str(root),
-        "port": 3100,
-        "status": "running",
-        "layout": "inplace",
-        "project_id": target.project_id,
-        "environment_id": target.environment_id,
-    }
-    return world.store.create_app(App(domain=domain, **(fields | changes)))
 
 
 @pytest.fixture

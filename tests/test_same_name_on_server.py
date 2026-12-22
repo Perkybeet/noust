@@ -13,9 +13,7 @@ deployed. Two long names whose accounts are shortened to the same one get an acc
 from __future__ import annotations
 
 import ast
-import threading
 from collections.abc import Iterator
-from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -24,7 +22,7 @@ import pytest
 
 import noust
 from noust.core import container_store
-from noust.core.applock import AppBusyError, app_lock
+from noust.core.applock import AppBusyError
 from noust.core.config import Config
 from noust.core.exceptions import DomainConflictError
 from noust.core.recipe_sources import recipe_source_dir
@@ -34,7 +32,7 @@ from noust.core.store import App, NoustStore, Service
 from noust.deployers.auto import AutoDeployer
 from noust.deployers.container import ContainerDeployer
 from noust.deployers.docker_compose import DockerComposeDeployer
-from noust.deployers.helpers.target import claim_name, name_lock
+from noust.deployers.helpers.target import claim_name
 from noust.deployers.monorepo import MonorepoDeployer
 from noust.deployers.nodejs import NodeJSDeployer
 from noust.managers import app_identity
@@ -43,6 +41,7 @@ from noust.managers.source_manager import SourceManager
 from noust.web.api import arrivals
 from noust.web.jobs import JobType
 from tests.support.teams_support import World, build_world
+from tests.support.two_teams_units import deploying
 
 THEIRS, TWIN, NAME = "crm.acme.example", "crm-acme.example", "crm-acme-example"
 DOCUMENT = "services:\n  web:\n    image: nginx:1.27\n    ports: ['8080:80']\n"
@@ -124,26 +123,6 @@ def create(world: World, who: str, **body: Any) -> Any:
 
 def code(answer: Any) -> tuple[int, str | None]:
     return answer.status_code, (answer.json().get("coded") or {}).get("code")
-
-
-@contextmanager
-def deploying(domain: str) -> Iterator[None]:
-    """A first deployment of a domain under way in another thread (the lock is per thread)."""
-    taken, release = threading.Event(), threading.Event()
-
-    def hold() -> None:
-        with app_lock(name_lock(domain), "first deployment"):
-            taken.set()
-            release.wait(30)
-
-    thread = threading.Thread(target=hold)
-    thread.start()
-    assert taken.wait(30)
-    try:
-        yield
-    finally:
-        release.set()
-        thread.join(30)
 
 
 # Over the API -------------------------------------------------------------------------------------
