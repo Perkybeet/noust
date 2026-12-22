@@ -1,1 +1,0 @@
-import{u as e}from"./passkeys-C4n869Bc.js";function t(t,n){let{browser:r,system:i}=e(n);return i===null?r:t(`auth.passkeys.suggestedName`,{browser:r,system:i})}export{t};

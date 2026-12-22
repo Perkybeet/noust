@@ -1,0 +1,1 @@
+import{n as e}from"./TextLink-DGL5rcUv.js";var t=e(`inline`);export{t};

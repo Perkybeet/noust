@@ -1,1 +1,0 @@
-import{t as e}from"./GatePage-CSdE8Mf8.js";import{Pr as t,kr as n}from"./routes-C3m3Rx8o.js";import{Ir as r}from"./routes-work-BzUrhp7W.js";var i=r();function a(){let{next:r}=n.useSearch();return(0,i.jsx)(e,{next:t(r)})}export{a as component};

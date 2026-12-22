@@ -1,0 +1,1 @@
+import{n as e}from"./OwnSections-CAOD4F7P.js";var t=e;export{t as component};

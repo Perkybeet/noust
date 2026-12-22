@@ -1,1 +1,0 @@
-import{n as e}from"./rolldown-runtime-Dl_DZoUm.js";import{Ir as t,Lr as n}from"./routes-work-BzUrhp7W.js";var r=e(n(),1),i=t();function a(e){let[t,n]=(0,r.useState)(e);return e&&!t&&n(!0),e||t}function o({ready:e,fallback:t=null,children:n}){return(0,i.jsx)(i.Fragment,{children:a(e)?n:t})}export{a as n,o as t};

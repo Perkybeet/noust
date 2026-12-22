@@ -1,0 +1,1 @@
+import{n as e}from"./MachinePage-C-O_SZe1.js";var t=e;export{t as component};
