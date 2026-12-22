@@ -192,7 +192,14 @@ class FileSystem(ABC):
         """
 
     @abstractmethod
-    def copy_tree(self, source: Path, destination: Path, *, skip: Collection[str] = ()) -> None:
+    def copy_tree(
+        self,
+        source: Path,
+        destination: Path,
+        *,
+        skip: Collection[str] = (),
+        files_only: bool = False,
+    ) -> None:
         """
         Copy a directory recursively, through no symbolic link.
 
@@ -208,12 +215,14 @@ class FileSystem(ABC):
             destination: Where to copy it; created when it is not there,
                 and merged into, a file of the same name replaced, when it is.
             skip: Names left out, at any level (``.git``, ``node_modules``).
+            files_only: Leave out what is not a file, a directory or a link: the socket or the
+                pipe a running application made in its tree, which means nothing in a copy.
 
         Raises:
             OSError: ``ELOOP`` when the source, the destination or a directory
                 already in the destination is a symbolic link, ``EINVAL`` for
-                an entry that is not a file, a directory or a link, or what
-                the system reports.
+                an entry that is not a file, a directory or a link without
+                ``files_only``, or what the system reports.
         """
 
     @abstractmethod
@@ -506,6 +515,7 @@ def _copy_directory(
     source_shown: str,
     target_shown: str,
     skip: frozenset[str],
+    files_only: bool,
 ) -> None:
     """
     Copy a directory into another, every entry reached from the descriptor of the one it is in.
@@ -518,6 +528,7 @@ def _copy_directory(
         source_shown: The source's path, for an error.
         target_shown: The target's path, for an error.
         skip: Names left out, at any level.
+        files_only: Whether a socket, a pipe or a device is left out instead of refused.
 
     Raises:
         OSError: See :meth:`FileSystem.copy_tree`.
@@ -532,10 +543,10 @@ def _copy_directory(
                 here, there = f"{source_shown}/{name}", f"{target_shown}/{name}"
                 kind = os.stat(name, dir_fd=reading, follow_symlinks=False).st_mode
                 if stat.S_ISDIR(kind):
-                    _copy_directory(reading, name, writing, name, here, there, skip)
+                    _copy_directory(reading, name, writing, name, here, there, skip, files_only)
                 elif stat.S_ISLNK(kind):
                     _copy_link(reading, writing, name)
-                else:
+                elif stat.S_ISREG(kind) or not files_only:
                     _copy_file(reading, writing, name, here)
             _copy_metadata(reading, writing)
         finally:
@@ -773,10 +784,24 @@ class RealFileSystem(FileSystem):
         os.rename(source, destination)
         _changed("rename", source, destination)
 
-    def copy_tree(self, source: Path, destination: Path, *, skip: Collection[str] = ()) -> None:
+    def copy_tree(
+        self,
+        source: Path,
+        destination: Path,
+        *,
+        skip: Collection[str] = (),
+        files_only: bool = False,
+    ) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
         _copy_directory(
-            None, source, None, destination, str(source), str(destination), frozenset(skip)
+            None,
+            source,
+            None,
+            destination,
+            str(source),
+            str(destination),
+            frozenset(skip),
+            files_only,
         )
         _changed("copy_tree", source, destination)
 
@@ -896,7 +921,14 @@ class DryRunFileSystem(FileSystem):
     def rename(self, source: Path, destination: Path) -> None:
         self._skip(f"would rename {source} to {destination}")
 
-    def copy_tree(self, source: Path, destination: Path, *, skip: Collection[str] = ()) -> None:
+    def copy_tree(
+        self,
+        source: Path,
+        destination: Path,
+        *,
+        skip: Collection[str] = (),
+        files_only: bool = False,
+    ) -> None:
         self._skip(f"would copy {source} to {destination}")
 
     def chmod(
@@ -970,9 +1002,16 @@ class RecordingFileSystem(RealFileSystem):
         self.changes.append(("rename", source))
         super().rename(source, destination)
 
-    def copy_tree(self, source: Path, destination: Path, *, skip: Collection[str] = ()) -> None:
+    def copy_tree(
+        self,
+        source: Path,
+        destination: Path,
+        *,
+        skip: Collection[str] = (),
+        files_only: bool = False,
+    ) -> None:
         self.changes.append(("copy_tree", source))
-        super().copy_tree(source, destination, skip=skip)
+        super().copy_tree(source, destination, skip=skip, files_only=files_only)
 
     def chmod(
         self, path: Path, mode: int, *, follow_symlinks: bool = True, within: Path | None = None

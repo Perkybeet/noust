@@ -442,7 +442,14 @@ class PlanFileSystem(DryRunFileSystem):
     def rename(self, source: Path, destination: Path) -> None:
         self._put(source, _Draft(str(source), "move", destination=str(destination)))
 
-    def copy_tree(self, source: Path, destination: Path, *, skip: Collection[str] = ()) -> None:
+    def copy_tree(
+        self,
+        source: Path,
+        destination: Path,
+        *,
+        skip: Collection[str] = (),
+        files_only: bool = False,
+    ) -> None:
         self._put(source, _Draft(str(source), "copy", destination=str(destination)))
 
     def chmod(

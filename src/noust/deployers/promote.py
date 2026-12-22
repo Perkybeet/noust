@@ -282,8 +282,9 @@ def _copy(source: Path, target: Path) -> None:
     fs = get_fs()
     fs.make_dir(target.parent)
     try:
-        # The source is an application's, which is running and writes in it: nothing is followed.
-        fs.copy_tree(source, target)
+        # The source is an application's, which is running and writes in it: nothing is followed, and
+        # the sockets its processes listen on are not part of the release.
+        fs.copy_tree(source, target, files_only=True)
     except OSError as exc:
         raise DeploymentError(
             f"Could not copy release {source.name} to {target.parent.parent.name}",

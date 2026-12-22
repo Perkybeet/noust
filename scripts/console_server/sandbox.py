@@ -421,9 +421,16 @@ def make_sandbox_filesystem(sandbox: Sandbox) -> Any:
             if self._inside("rename", source, destination):
                 super().rename(source, destination)
 
-        def copy_tree(self, source: Path, destination: Path, *, skip: Collection[str] = ()) -> None:
+        def copy_tree(
+            self,
+            source: Path,
+            destination: Path,
+            *,
+            skip: Collection[str] = (),
+            files_only: bool = False,
+        ) -> None:
             if self._inside("copy_tree", destination):
-                super().copy_tree(source, destination, skip=skip)
+                super().copy_tree(source, destination, skip=skip, files_only=files_only)
 
         def chmod(
             self,
