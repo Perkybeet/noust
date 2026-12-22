@@ -204,6 +204,19 @@ def test_undoing_a_stack_does_not_remove_the_unit_of_the_other(
     assert not any(call[1] in ("stop", "disable") for call in touched(systemd))
 
 
+def test_a_service_asked_for_with_the_prefix_is_not_the_one_an_application_would_have(
+    world: World, units: Path
+) -> None:
+    add(world, THEIRS, "acme")
+
+    with pytest.raises(DomainConflictError):
+        ServiceManager().create_service(
+            name=f"{UNIT_PREFIX}{UNIT}", command="/usr/bin/node mine.js", working_directory="/srv"
+        )
+
+    assert list(units.iterdir()) == []
+
+
 # One that was there already -----------------------------------------------------------------------
 
 
