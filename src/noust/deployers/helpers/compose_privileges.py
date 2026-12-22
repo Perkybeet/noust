@@ -49,8 +49,16 @@ from noust.core.docker import names
 from noust.core.docker.errors import DockerUnavailableError
 from noust.core.exceptions import DeploymentError, NoustError
 from noust.core.server_text import say
+from noust.core.store import is_compose_backed
 from noust.core.teams.scope import Scope
-from noust.deployers.helpers import compose_model, compose_running, compose_verdict, compose_writers
+from noust.deployers.helpers import (
+    compose_left,
+    compose_model,
+    compose_owners,
+    compose_running,
+    compose_verdict,
+    compose_writers,
+)
 from noust.deployers.helpers.compose_guard import (
     ComposeFindings,
     FindingKey,
@@ -104,12 +112,23 @@ def own_project(deployer: DockerComposeDeployer, existing: App | None) -> None:
     and the unit pass it with ``-p`` and no variable of the stack's can change it. An application that
     exists keeps what it has: renaming a project is renaming its volumes.
 
+    The name may have been another application's, deleted with its volumes kept: a new stack does not
+    start over them unless they are its team's (:mod:`noust.deployers.helpers.compose_left`).
+
     Args:
         deployer: The deployer of the stack, about to deploy.
         existing: The application's row, or None for a new one.
+
+    Raises:
+        DeploymentError: The project has volumes that are not this application's to open.
     """
+    if existing is not None and is_compose_backed(existing.app_type):
+        return
+    project = names.project_of_directory(deployer.app_name)
+    compose_left.require_own_volumes(deployer, project, existing)
+    compose_left.remember_team(deployer, project, existing)
     if existing is None:
-        deployer._stored_project = names.project_of_directory(deployer.app_name)
+        deployer._stored_project = project
 
 
 def guard_context(deployer: DockerComposeDeployer) -> GuardContext:
@@ -360,6 +379,12 @@ def judge(
                 keep=lambda model, problem: resolved.append((model, problem)),
             )
             compose_writers.judge(findings, _writers_now(deployer, findings, heritage))
+            compose_owners.judge_found(
+                findings,
+                next((model for model, _problem in resolved if model is not None), document),
+                context,
+                lambda kind: compose_left.already_there(deployer, context.project, kind),
+            )
             verdict = compose_verdict.decide(findings, already=heritage, exception=exception)
     except DockerUnavailableError as exc:
         return Judgement(

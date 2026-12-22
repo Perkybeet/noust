@@ -6096,6 +6096,19 @@ export const serverText: Catalog<typeof en> = {
     external_volume: {
       text: "{who}: usa el volumen {name}, que esta pila no crea: le da lo que otra persona guarde ahí",
     },
+    not_available: {
+      text: "{who}: usa {name}, que no está disponible para esta aplicación",
+    },
+    found_volume: {
+      text: "{who}: tiene el nombre fijo {name}, y en este servidor ya hay un volumen con ese nombre que esta pila no ha creado: Compose lo usaría con lo que tenga dentro",
+    },
+    found_network: {
+      text: "{who}: tiene el nombre fijo {name}, y en este servidor ya hay una red con ese nombre que esta pila no ha creado: la une a todo lo demás que haya en ella",
+    },
+    volumes_left: {
+      text: "Este servidor todavía guarda los volúmenes de una aplicación anterior de {domain}",
+      hint: "Una aplicación nueva ahí los abriría, y no son suyos. Usa otro dominio o pide a quien administra el servidor que borre los que ya no hagan falta: {command}",
+    },
     external_network: {
       text: "{who}: usa la red {name}, que esta pila no crea: la une a todo lo demás que haya en esa red",
     },

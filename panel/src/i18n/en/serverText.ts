@@ -6107,6 +6107,19 @@ export const serverText = {
     external_volume: {
       text: "{who} uses the volume {name}, which this stack does not make: it gives the stack whatever somebody else keeps there",
     },
+    not_available: {
+      text: "{who} uses {name}, which is not available to this application",
+    },
+    found_volume: {
+      text: "{who} has the fixed name {name}, and this server already has a volume of that name that this stack did not make: Compose would use it, with what it holds",
+    },
+    found_network: {
+      text: "{who} has the fixed name {name}, and this server already has a network of that name that this stack did not make: it joins the stack to whatever else is on it",
+    },
+    volumes_left: {
+      text: "This server still keeps the volumes of an earlier application at {domain}",
+      hint: "A new application there would open them, and they are not its own. Use another domain, or ask whoever runs the server to remove the ones nothing needs: {command}",
+    },
     external_network: {
       text: "{who} uses the network {name}, which this stack does not make: it joins the stack to whatever else is on that network",
     },

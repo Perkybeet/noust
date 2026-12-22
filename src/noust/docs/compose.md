@@ -497,7 +497,9 @@ first deployment.
   starts; an `https://` include is read as a path and fails.
 - A `name:` or `COMPOSE_PROJECT_NAME` that is not the application's project, and a volume or a network
   that is `external` and nobody's (one an operator made by hand): it gives the stack something from
-  outside.
+  outside. A fixed `name:` counts as `external` when the server already has one of that name that the
+  stack did not make, because Compose uses it instead of making another. What a stack already ran with
+  goes on.
 
 **Refused with no exception that can allow it**: what is not the application's to take.
 

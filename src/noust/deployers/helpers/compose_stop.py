@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 from noust.core.docker import by_name, grants, names
 from noust.core.docker.errors import DockerUnavailableError
 from noust.core.runner import CommandResult
-from noust.deployers.helpers import compose_model, compose_privileges
+from noust.deployers.helpers import compose_left, compose_model, compose_privileges
 
 if TYPE_CHECKING:
     from noust.deployers.docker_compose import DockerComposeDeployer
@@ -89,7 +89,8 @@ def take_down(
     Take a stack down for good: the application is being deleted.
 
     The model it started from goes with it (:func:`compose_model.forget`): it holds the stack's resolved
-    variables, and nothing may outlive the application.
+    variables, and nothing may outlive the application. Whose the volumes it keeps are is written down
+    while its row still says it (:mod:`noust.deployers.helpers.compose_left`).
 
     Args:
         deployer: The deployer of the stack.
@@ -100,5 +101,9 @@ def take_down(
         The outcome of the stop.
     """
     result = run(deployer, *args, timeout=timeout)
-    compose_model.forget(project_of(deployer), fs=deployer.fs)
+    project = project_of(deployer)
+    app = deployer.store.get_app(deployer.domain)
+    if app is not None:
+        compose_left.remember_team(deployer, project, app)
+    compose_model.forget(project, fs=deployer.fs)
     return result
