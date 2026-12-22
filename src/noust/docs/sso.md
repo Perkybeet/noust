@@ -431,7 +431,9 @@ What follows:
 
 * An account with a second factor is answered the step it owes after the provider (the same
   challenge a password opens, `POST /api/auth/login/second-factor` or a passkey).
-* An account without one is signed in, and its session may do nothing but enrol one (`mfa_required`).
+* An account without one is signed in. Where a second factor is asked for (a published console, one that listens
+  beyond loopback, or a compliance framework that wants it) its session may do nothing but enrol one
+  (`mfa_required`).
 * `--require-amr mfa` is available for the opposite: refuse a sign-in the provider did not make with
   a method you name. It can only make the sign-in stricter.
 * `noust user reset-mfa NAME` works for these accounts as for any: the next sign-in enrols again.
