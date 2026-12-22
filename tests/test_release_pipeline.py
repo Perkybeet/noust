@@ -541,13 +541,6 @@ def test_an_identical_lockfile_reuses_the_installed_dependencies(
     second = active_id(root)
 
     assert machine.runner.cwd_of("npm", "ci") == [root / "releases" / first]
-    assert (
-        "cp",
-        "-a",
-        "--reflink=auto",
-        str(root / "releases" / first / "node_modules"),
-        str(root / "releases" / second / "node_modules"),
-    ) in machine.runner.calls
     # Its own copy: the file says which release installed it.
     marker = root / "releases" / second / "node_modules" / ".installed-by"
     assert marker.read_text() == first
@@ -570,7 +563,6 @@ def test_a_changed_lockfile_installs_again(
     update(machine, monkeypatch)
 
     assert len(machine.runner.cwd_of("npm", "ci")) == 2
-    assert not machine.runner.ran("cp")
 
 
 # ---------------------------------------------------------------------------
@@ -609,16 +601,8 @@ def test_matching_runtime_reuses_dependencies(
 
     machine.git.publish(node_tree(tmp_path / "v2", server=GOOD_SERVER + "// v2\n"))
     update(machine, monkeypatch)
-    second = active_id(root)
 
     assert machine.runner.cwd_of("npm", "ci") == [root / "releases" / first]
-    assert (
-        "cp",
-        "-a",
-        "--reflink=auto",
-        str(root / "releases" / first / "node_modules"),
-        str(root / "releases" / second / "node_modules"),
-    ) in machine.runner.calls
     log = Path(store.list_deployments(DOMAIN)[0].log_path).read_text()
     assert f"Dependencies reused from {first}" in log
 
@@ -664,7 +648,6 @@ def test_a_node_version_change_reinstalls_dependencies(
     update(machine, monkeypatch)
 
     assert len(machine.runner.cwd_of("npm", "ci")) == 2
-    assert not machine.runner.ran("cp")
     log = Path(store.list_deployments(DOMAIN)[0].log_path).read_text()
     assert "Dependencies reinstalled: the runtime changed (node v20.11.0 -> v22.3.0)" in log
 
@@ -686,7 +669,6 @@ def test_a_package_manager_version_change_reinstalls_dependencies(
     update(machine, monkeypatch)
 
     assert len(machine.runner.cwd_of("npm", "ci")) == 2
-    assert not machine.runner.ran("cp")
     log = Path(store.list_deployments(DOMAIN)[0].log_path).read_text()
     assert "Dependencies reinstalled: the runtime changed (npm 10.2.4 -> 10.8.1)" in log
 
@@ -708,7 +690,6 @@ def test_a_release_without_a_runtime_stamp_reinstalls(
     update(machine, monkeypatch)
 
     assert len(machine.runner.cwd_of("npm", "ci")) == 2
-    assert not machine.runner.ran("cp")
     log = Path(store.list_deployments(DOMAIN)[0].log_path).read_text()
     assert "Dependencies reinstalled: no runtime stamp" in log
 
@@ -731,7 +712,6 @@ def test_a_python_interpreter_change_reinstalls_the_venv(
 
     installs = [call for call in machine.runner.calls if "requirements.txt" in call]
     assert len(installs) == 2
-    assert not machine.runner.ran("cp")
     log = Path(store.list_deployments(DOMAIN)[0].log_path).read_text()
     assert (
         "Dependencies reinstalled: the runtime changed (python3 Python 3.11.6 -> Python 3.12.1)"

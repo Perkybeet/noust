@@ -116,7 +116,6 @@ def test_the_repository_decides_which_install_runs_and_the_plan_says_so(
     assert plan.commands[0].argv == ("npm", "install")
     # What the update really did: it took the dependencies of the release that serves, which the
     # unchanged lockfile allows, and installed nothing.
-    assert served.runner.changes[0][:2] == ("cp", "-a")
     assert ("npm", "ci") not in served.runner.changes
     assert "plans.unknown.build" in [item.code for item in plan.unknown]
 

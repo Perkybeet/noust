@@ -263,13 +263,8 @@ class TestTheBaseDirectory:
         update(machine, monkeypatch)
         second = active_id(root)
 
-        assert (
-            "cp",
-            "-a",
-            "--reflink=auto",
-            str(root / "releases" / first / "apps" / "web" / "node_modules"),
-            str(root / "releases" / second / "apps" / "web" / "node_modules"),
-        ) in machine.runner.calls
+        copied = root / "releases" / second / "apps" / "web" / "node_modules" / ".installed-by"
+        assert copied.is_file()
         assert machine.runner.cwd_of("npm", "ci") == [root / "releases" / first / "apps" / "web"]
 
     def test_the_whole_release_is_handed_to_the_service_not_just_the_project(
@@ -1061,7 +1056,6 @@ class TestWhatTheBlockChangesAboutReuseAndErrors:
 
         update(machine, monkeypatch)
 
-        assert not any(call[:2] == ("cp", "-a") for call in machine.runner.calls)
         assert ("npm", "ci", "--omit=dev") in machine.runner.calls
 
     def test_the_same_install_command_still_reuses_dependencies(
@@ -1086,7 +1080,7 @@ class TestWhatTheBlockChangesAboutReuseAndErrors:
 
         update(machine, monkeypatch)
 
-        assert any(call[:2] == ("cp", "-a") for call in machine.runner.calls)
+        assert (root / "releases" / active_id(root) / "node_modules" / ".keep").is_file()
         assert ("npm", "ci", "--omit=dev") not in machine.runner.calls
 
     def test_a_start_program_that_is_nowhere_fails_before_a_unit_is_written(

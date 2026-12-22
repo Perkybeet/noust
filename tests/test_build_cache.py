@@ -174,7 +174,6 @@ class TestAnUpdate:
         update(machine, monkeypatch, no_cache=True)
 
         assert len(machine.runner.cwd_of("npm", "ci")) == 2
-        assert not machine.runner.ran("cp")
 
     def test_and_the_cache_it_would_have_used_is_emptied_first(
         self,

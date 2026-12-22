@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import contextlib
 import errno
+import fcntl
 import grp
 import os
 import pwd
@@ -592,14 +593,37 @@ def _copy_file(reading: int, writing: int, name: str, shown: str) -> None:
         placed = False
         try:
             with os.fdopen(copy, "wb") as taken:
-                shutil.copyfileobj(given, taken, 1024 * 1024)
-                taken.flush()
+                if not _shares_content(given.fileno(), taken.fileno()):
+                    shutil.copyfileobj(given, taken, 1024 * 1024)
+                    taken.flush()
                 _copy_metadata(given.fileno(), taken.fileno())
             os.replace(temporary, name, src_dir_fd=writing, dst_dir_fd=writing)
             placed = True
         finally:
             if not placed:
                 os.unlink(temporary, dir_fd=writing)
+
+
+#: ``ioctl(target, FICLONE, source)``: the target shares the source's blocks (btrfs, XFS).
+_FICLONE = 0x40049409
+
+
+def _shares_content(source: int, target: int) -> bool:
+    """
+    Make a copy share its original's blocks, on a filesystem that can.
+
+    Args:
+        source: The original's descriptor.
+        target: The copy's, empty.
+
+    Returns:
+        Whether it has its content now; False leaves it empty.
+    """
+    try:
+        fcntl.ioctl(target, _FICLONE, source)
+    except OSError:
+        return False
+    return True
 
 
 def _copy_metadata(source: int, target: int) -> None:
