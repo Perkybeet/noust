@@ -62,8 +62,8 @@ from __future__ import annotations
 import logging
 import re
 import threading
-from collections.abc import Callable, Collection, Iterable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -86,6 +86,7 @@ from noust.core.exceptions import (
 from noust.core.forge_events import Forge, PullRequestAction, PullRequestEvent
 from noust.core.fs import FileSystem, get_fs
 from noust.core.logger import Logger
+from noust.core.permission_catalog import Permission
 from noust.core.preview_names import (
     LARGEST_NUMBER_CHECKED,
     MIN_NAME_ROOM,
@@ -120,14 +121,15 @@ from noust.core.store import (
     PreviewSettings,
     get_store,
 )
+from noust.core.teams.ownership import ownership_target
 from noust.core.templates import text_environment
 from noust.core.terminal_context import TerminalContext
 from noust.core.timeutil import utc_now
 from noust.core.utils import domain_to_app_name, find_noust_executable
 from noust.deployers.helpers.hooks import Hook, HookPhase
 from noust.integrations.github import pulls
-from noust.managers import preview_dns, preview_env
-from noust.managers.database.linking import EXTRA_VARIABLES
+from noust.managers import preview_databases, preview_dns, preview_env
+from noust.managers.app_names import require_name_for, team_of
 from noust.managers.port_claims import claimed_ports
 from noust.managers.source_manager import validate_git_ref
 from noust.validators.domain import validate_domain
@@ -570,6 +572,7 @@ def enable_previews(
         ValidationError: A value is refused (see :func:`_require_previewable`,
             :func:`_base_domain`, :func:`checked_env_names`), or no base
             domain is given for an application without previews.
+        DomainConflictError: The base domain is another team's name, or under one.
         ServiceError: The sweep timer could not be installed; the settings
             are put back as they were.
     """
@@ -591,11 +594,14 @@ def enable_previews(
             details="Give the base domain previews answer under to turn them on.",
             field="base_domain",
         )
+    base = current.base_domain if base_domain is None else _base_domain(base_domain, parent)
+    if base != current.base_domain:
+        # One already saved stays, and the server's administrator may give any: whoever turns
+        # previews on is who is asked, not each pull request that comes after.
+        require_name_for(base, team_of(parent.domain, store), Permission.APPS_MANAGE, store=store)
     settings = PreviewSettings(
         app_domain=parent.domain,
-        base_domain=current.base_domain
-        if base_domain is None
-        else _base_domain(base_domain, parent),
+        base_domain=base,
         max_previews=_checked_max(current.max_previews if max_previews is None else max_previews),
         ttl_hours=_checked_ttl(current.ttl_hours if ttl_hours is None else ttl_hours),
         allow_bots=current.allow_bots if allow_bots is None else bool(allow_bots),
@@ -1191,8 +1197,9 @@ def _deploy(
     deployment statuses, notifications) call it a preview and its log is
     scrubbed from the first line. It is given the variables its settings give
     (:func:`noust.managers.preview_env.compose`) and, when they ask for it, a
-    database of its own, which is recorded for the preview before the job makes
-    it, so it is dropped with the preview even when the job fails halfway.
+    database of its own, which is recorded for the preview as soon as the job has made
+    it, so it is dropped with the preview even when the job fails halfway, and one
+    that was refused is not.
 
     Args:
         parent: The application previewed.
@@ -1216,31 +1223,11 @@ def _deploy(
     extras = PreviewStore()
     options = extras.options(parent.domain)
     environment = preview_env.compose(parent, settings, options)
-    database: dict[str, Any] | None = None
-    owned: tuple[str, ...] = ()
-    databases: tuple[str, ...] = ()
-    if options.data_mode != DATA_SHARED:
-        wish = preview_env.database_wish(parent, _sequence(record.number))
-        if wish is not None:
-            database = {
-                "engine": wish.engine,
-                "name": wish.name,
-                "env_var": wish.env_var,
-                "extra_vars": wish.extra_vars,
-                "instance": wish.instance,
-            }
-            if options.data_mode == DATA_CLONE and wish.source:
-                # The preview's own database starts as a copy of the application's.
-                database["seed"] = {
-                    "engine": f"{wish.engine}@{wish.instance}" if wish.instance else wish.engine,
-                    "database": wish.source,
-                }
-            owned = (wish.env_var, *(EXTRA_VARIABLES if wish.extra_vars else ()))
-            databases = (f"{wish.engine}/{wish.name}",)
-    origin = extras.origin(record.domain)
-    extras.save_origin(
-        replace(origin, given_env=tuple(environment.given), owned_env=owned, databases=databases)
+    database, owned = preview_databases.wanted(
+        parent, _sequence(record.number), options.data_mode, record.domain
     )
+    origin = extras.origin(record.domain)
+    extras.save_origin(replace(origin, given_env=tuple(environment.given), owned_env=owned))
     _keep_out_of_search(record.domain)
     port = _reserve_port()
     stack = _is_stack(parent)
@@ -2081,6 +2068,23 @@ class _Attempt:
         self.claimed = False
 
 
+def _where_it_is(parent: App) -> AbstractContextManager[None]:
+    """
+    Make what a new preview creates belong to the project of its application.
+
+    A webhook queues it as the instance, so without this its database would be the default team's.
+
+    Args:
+        parent: The application previewed.
+
+    Returns:
+        The context to deploy the preview in.
+    """
+    if parent.project_id is None or parent.environment_id is None:
+        return nullcontext()
+    return ownership_target(parent.project_id, parent.environment_id)
+
+
 def _build_once(
     parent_domain: str, number: int, context: JobContext, attempt: _Attempt | None = None
 ) -> dict[str, Any]:
@@ -2161,11 +2165,12 @@ def _build_once(
                 # deployed first (code that already runs in production) and the commit the
                 # operator approved is built over it, by its id.
                 by_commit = PreviewStore().origin(record.domain).approved_sha is not None
-                result = (
-                    _deploy(parent, record, context, settings, by_commit=True)
-                    if by_commit
-                    else _deploy(parent, record, context, settings)
-                )
+                with _where_it_is(parent):
+                    result = (
+                        _deploy(parent, record, context, settings, by_commit=True)
+                        if by_commit
+                        else _deploy(parent, record, context, settings)
+                    )
                 if by_commit:
                     result = _update(record.domain, record.head_sha, context)
             succeeded = True
@@ -2818,31 +2823,6 @@ def last_build_log(domain: str, tail: int = 20_000) -> str | None:
     return result.content or None
 
 
-def _drop_databases(databases: Collection[str]) -> tuple[str, ...]:
-    """
-    Drop the databases that were made for a preview.
-
-    Args:
-        databases: ``engine/name`` of each.
-
-    Returns:
-        What could not be dropped, as warnings; the rest were.
-    """
-    if not databases:
-        return ()
-    from noust.managers.database.service import DatabaseService
-
-    service = DatabaseService()
-    warnings: list[str] = []
-    for entry in databases:
-        engine, _, name = entry.partition("/")
-        try:
-            service.drop(engine, name, force=True, keep_backup=False, unlink=True)
-        except NoustError as exc:
-            warnings.append(f"The database {entry} of the preview was not dropped: {exc.message}")
-    return tuple(warnings)
-
-
 # ---------------------------------------------------------------------------
 # Removal
 # ---------------------------------------------------------------------------
@@ -2947,7 +2927,7 @@ def _remove(
                 )
         if removed_app:
             # The databases made for the preview go with it, once nothing uses them.
-            warnings = (*warnings, *_drop_databases(extras.origin(domain).databases))
+            warnings = (*warnings, *preview_databases.drop(domain, extras.origin(domain).databases))
             extras.forget_origin(domain)
         if record is None:
             return True, warnings

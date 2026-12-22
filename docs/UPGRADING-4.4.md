@@ -103,7 +103,11 @@ logs and the plan of an application's site on that server until the central is u
   administrator to save the source again (`noust app source change DOMAIN SOURCE`), or gives the application a
   deploy key or a token of its own.
 - What an earlier application left under a name that is used again is seen and restored only by the server's
-  administrator (`--target-domain`).
+  administrator (`--target-domain`). From 4.4.2 the same goes for the account of its database and the volumes of its
+  Compose stack when nothing says which team they were of.
+- From 4.4.2 a new application, site or process whose name on the server is another's is refused
+  ([what changed](CHANGELOG-4.4.md#442)). If two domains of the server differ only in a dot and a dash and are of
+  different teams, check the source, the processes and the backup schedules of both.
 
 **With SAML, OpenID Connect, LDAP or SCIM.** A SCIM source with link-by-email and `viewer` as its default role no
 longer adopts operator or admin accounts: raise its default role or its group mapping, or link them by hand.

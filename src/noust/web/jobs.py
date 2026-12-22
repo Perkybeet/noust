@@ -2140,7 +2140,8 @@ def deploy_app_job(
             :meth:`~noust.managers.database.service.DatabaseService.prepare_for_new_app`
             takes them. Its variables are written, marked secret, with
             ``env_vars``; it is linked once the application exists, and kept
-            (the error says how to drop it) when the deploy fails.
+            (the error says how to drop it) when the deploy fails. ``on_made``, when
+            given, is called with it as soon as it exists.
         container: A container application's settings (see
             :class:`~noust.core.container_store.ContainerSettings`), whose
             secrets are already in the secret store.
@@ -2218,11 +2219,12 @@ def deploy_app_job(
             env_var=database.get("env_var"),
             extra_vars=bool(database.get("extra_vars")),
             env=settings["env_vars"],
-            # What the request named, so a version the host does not run is made on the
-            # instance that runs it, as the request was checked to be.
+            # As the request was checked: a version the host lacks is made on its instance.
             version=database.get("version"),
             instance=database.get("instance"),
         )
+        if database.get("on_made"):
+            database["on_made"](new_database)
         context.add_secret_env(new_database.values)
         database_options = new_database.configure_options(env_secret_marks)
         seed = database.get("seed")
@@ -2308,9 +2310,7 @@ def deploy_app_job(
         "app_type": app_type,
         "port": port,
         "status": "deployed",
-        # getattr: a duck-typed test double implements configure/deploy only,
-        # per the AppDeployer contract, and must not have to grow this
-        # attribute just to be deployable.
+        # getattr: the AppDeployer contract is configure/deploy only.
         "deployment_id": getattr(deployer, "last_deployment_id", None),
     }
     if linked is not None:

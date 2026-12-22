@@ -262,9 +262,10 @@ GUARANTEES: tuple[Guarantee, ...] = (
         "manager, whatever the caller. No application is called on the server like another one, nor "
         "runs as its account: a new one that would be is refused before anything is written for it. "
         "Neither is a site, a process, a copy, a workspace or a backup timer given the unit or the "
-        "files of another application.",
+        "files of another application. What a deleted application left under its name (a database's "
+        "account, a stack's volumes) is opened again only by its own team or by who runs the server.",
         "`web/permissions/` (the maps, `enforce.py`, `scopes.py`), `core/teams/scoped_store.py`, "
-        "`managers/app_names.py`, `ServiceManager`. The matrix of roles and permissions is generated below.",
+        "`core/teams/leftovers.py`, `managers/app_names.py`, `ServiceManager`. The matrix of roles and permissions is generated below.",
         (
             "tests/test_permission_routes.py::TestTheMapsAreComplete::test_every_route_declares_a_permission",
             "tests/test_permission_routes.py::TestTheMapsAreComplete::test_every_other_route_authenticates",
@@ -280,6 +281,8 @@ GUARANTEES: tuple[Guarantee, ...] = (
             "tests/test_app_units_are_its_own.py::test_the_service_manager_does_not_write_or_remove_the_unit_of_another",
             "tests/test_names_of_sites.py::test_a_site_called_like_another_is_refused_before_anything_is_written",
             "tests/test_backup_timers_are_its_own.py::test_an_application_does_not_overwrite_the_timer_of_anothers_data",
+            "tests/test_database_claims.py::test_the_account_a_deleted_application_left_is_not_another_team_s",
+            "tests/test_compose_left_volumes.py::TestTheVolumesOfTheApplicationBefore::test_another_team_does_not_start_over_them",
             "tests/test_service_manager.py::test_update_config_refuses_a_foreign_unit",
             "tests/test_service_manager.py::test_follow_logs_refuses_a_foreign_unit",
             "tests/test_get_routes_read_only.py::test_no_get_route_is_named_for_an_action",

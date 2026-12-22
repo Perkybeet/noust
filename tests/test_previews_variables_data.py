@@ -14,6 +14,7 @@ a branch or a tag, and what is done to one afterwards.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -29,9 +30,11 @@ from noust.core.preview_store import (
     PreviewOrigin,
     PreviewStore,
 )
+from noust.core.secrets import SecretStore
 from noust.core.store import App, Database, NoustStore
 from noust.core.variables.model import PREVIEW
 from noust.core.variables.store import VariableStore
+from noust.deployers.helpers.databases import _owner_secret
 from noust.deployers.helpers.env_variables import AppEnvironment
 from noust.integrations.github import pulls
 from noust.managers import preview_env, previews
@@ -230,7 +233,7 @@ class TestADatabaseOfItsOwn:
 
         assert preview_env.database_wish(parent_of(store), 7) is None
 
-    def test_the_deploy_asks_for_it_and_records_it_before_anything_is_made(
+    def test_the_deploy_asks_for_it_and_records_it_once_it_is_made(
         self, store: NoustStore, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from noust.web import jobs as jobs_module
@@ -246,6 +249,10 @@ class TestADatabaseOfItsOwn:
 
         assert called["database"]["name"] == "shop_pr7"
         assert called["database"]["env_var"] == "DATABASE_URL"
+        assert PreviewStore(store).origin(child_domain()).databases == ()
+        called["database"]["on_made"](
+            SimpleNamespace(engine="postgresql", database="shop_pr7", created_database=True)
+        )
         origin = PreviewStore(store).origin(child_domain())
         assert origin.databases == ("postgresql/shop_pr7",)
         assert "DATABASE_URL" in origin.owned_env
@@ -282,6 +289,9 @@ class TestADatabaseOfItsOwn:
 
         monkeypatch.setattr(service_module, "DatabaseService", Service)
         monkeypatch.setattr(previews, "_delete", lambda *args: ())
+        for engine, name in (("postgresql", "shop_pr7"), ("mysql", "broken")):
+            store.create_database(Database(name=name, engine=engine, username="made_for_it"))
+            SecretStore().write(_owner_secret(engine, "made_for_it"), child_domain())
         stored_preview(store)
         deployed_child(store)
         PreviewStore(store).save_origin(

@@ -58,7 +58,7 @@ from noust.core.teams import TeamStore, scoped_store
 from noust.core.utils import domain_to_app_name
 from noust.deployers.base import BaseDeployer
 from noust.deployers.bluegreen import serving_port
-from noust.deployers.compose_paste import analyze_document, write_document
+from noust.deployers.compose_paste import analyze_document
 from noust.deployers.helpers.app_env import (
     check_app_env,
     check_comments,
@@ -103,7 +103,7 @@ from noust.validators.environment import EnvironmentValidationError
 from noust.web.api.app_container import ContainerSettingsRequest
 from noust.web.api.app_deletion import require_may_drop_databases
 from noust.web.api.app_inspection import SourceInspectionResponse, inspection_response
-from noust.web.api.app_new import check_initial_health, database_for_job, new_container_settings
+from noust.web.api.app_new import check_initial_health, database_for_job, keep_for_the_job
 from noust.web.api.arrivals import arriving
 from noust.web.api.auth import get_current_session
 from noust.web.api.deps import (
@@ -1127,19 +1127,10 @@ def create_app(
         )
 
     with arriving(domain):
-        # Last of the checks, because it writes: the registry password and the
-        # build secrets go to the secret store, and only their names are queued.
-        container_settings = (
-            new_container_settings(domain, container, body.source)
-            if app_type == "container"
-            else None
+        # Last of the checks, because it writes.
+        container_settings, pasted_source = keep_for_the_job(
+            domain, app_type, container, body.source, body.compose_document
         )
-        pasted_source = (
-            str(write_document(domain_to_app_name(domain), body.compose_document, get_store()))
-            if body.compose_document is not None
-            else None
-        )
-
         job = get_job_manager().create_job(
             job_type=JobType.DEPLOY,
             name=f"Deploy {domain}",

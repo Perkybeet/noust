@@ -44,6 +44,7 @@ from noust.core.fs import FileSystem
 from noust.core.logger import Logger
 from noust.core.store import App, NoustStore
 from noust.core.utils import domain_to_app_name
+from noust.deployers.helpers.leavings import start_without_cache
 from noust.deployers.recorder import note_source
 from noust.managers.app_names import require_new_app, unit_lock
 
@@ -181,6 +182,8 @@ def claim_deploy_target(
     """
     if existing is None:
         require_new_app(domain)
+        if not adopt:
+            start_without_cache(domain)
     existed = os.path.lexists(path)
     if existed and (path.is_symlink() or not path.is_dir()):
         raise DeploymentError(

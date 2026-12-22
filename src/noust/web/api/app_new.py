@@ -17,6 +17,9 @@ from dataclasses import asdict
 from typing import Any
 
 from noust.core.exceptions import ValidationError
+from noust.core.store import get_store
+from noust.core.utils import domain_to_app_name
+from noust.deployers.compose_paste import write_document
 from noust.web.api.app_container import ContainerSettingsRequest, request_to_changes
 from noust.web.pydantic_compat import dump_model
 
@@ -115,3 +118,39 @@ def new_container_settings(
             field="source",
         )
     return asdict(settings_for_new_app(domain, changes))
+
+
+def keep_for_the_job(
+    domain: str,
+    app_type: str,
+    container: ContainerSettingsRequest | None,
+    source: str | None,
+    document: str | None,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """
+    Write what a new application's deployment will read and its job must not carry.
+
+    The registry password and the build secrets go to the secret store, and only their names are
+    queued; a pasted Compose document goes where the deployment is made from.
+
+    Args:
+        domain: The new application's domain, whose name is held meanwhile
+            (:func:`~noust.web.api.arrivals.arriving`).
+        app_type: Its type.
+        container: The container settings, when any were given.
+        source: The request's source.
+        document: The pasted document, when there is one.
+
+    Returns:
+        The container settings for the job, and the directory the document was written to; None for
+        what the application does not have.
+
+    Raises:
+        ValidationError: The container settings are not valid.
+    """
+    settings = (
+        new_container_settings(domain, container, source) if app_type == "container" else None
+    )
+    if document is None:
+        return settings, None
+    return settings, str(write_document(domain_to_app_name(domain), document, get_store()))

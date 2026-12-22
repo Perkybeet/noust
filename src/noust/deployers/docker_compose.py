@@ -1211,9 +1211,8 @@ class DockerComposeDeployer(AppDeployer):
         delete a stack that was serving.
 
         Raises:
-            DeploymentError: If any deployment step fails, or the application
-                directory already holds files and replacing them was not
-                asked for.
+            DeploymentError: If any deployment step fails, or the application directory already
+                holds files and replacing them was not asked for.
             AppBusyError: Another operation is running on the application.
         """
         require_server_role("container_deploy")

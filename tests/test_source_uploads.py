@@ -26,7 +26,8 @@ from noust.core.ens.origins import OriginNotAllowed, check_origin
 from noust.core.exceptions import NoustError, SourceError, ValidationError
 from noust.core.runner import FakeRunner, set_runner
 from noust.core.store import App, NoustStore
-from noust.deployers import lifecycle, source_change
+from noust.deployers import source_change
+from noust.deployers.helpers import leavings
 from noust.managers.database.uploads import UploadOffsetError, UploadTooLargeError
 from noust.managers.source_manager import _GIT_SAFE_CONFIG
 from noust.managers.source_uploads import SOURCES, TREE_TTL, SourceUploads
@@ -374,7 +375,7 @@ class TestWhoUsesIt:
         uploaded = uploads.finish(send(uploads, "a.zip", make_zip(PROJECT)).id, owner=OWNER)
         monkeypatch.setattr("noust.managers.source_uploads.get_store", lambda: store)
 
-        lifecycle._forget_upload(uploaded.source, lambda message, exc: pytest.fail(message))
+        leavings.forget_upload(uploaded.source, lambda message, exc: pytest.fail(message))
 
         assert not upload_tree(uploaded.id).exists()
 
