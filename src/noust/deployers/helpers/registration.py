@@ -121,7 +121,7 @@ class StoreRegistrar:
         """
         existing = self.store.get_app(domain)
         if existing is None:
-            require_new_app(domain, store=self.store)
+            require_new_app(domain, store=self.store, under_way=True)
             # Every way an application arrives ends here, a job asked by a person of a team included.
             require_name_for(
                 domain, self._team_of_new_row(), Permission.APPS_MANAGE, store=self.store

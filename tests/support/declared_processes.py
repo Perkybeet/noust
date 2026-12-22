@@ -68,7 +68,9 @@ class ProcessServices(FakeServices):
         previous, self.unit_text = self.unit_text, text
         return previous
 
-    def install_unit(self, name: str, template: str, context: dict[str, Any]) -> Path:
+    def install_unit(
+        self, name: str, template: str, context: dict[str, Any], *, application: str | None = None
+    ) -> Path:
         assert template == "process@"
         if self.refuse_templates:
             raise ServiceError("Refusing to write a unit Noust does not manage")
@@ -92,11 +94,13 @@ class ProcessServices(FakeServices):
         broken = worker.is_file() and "throw" in worker.read_text()
         self.states[name] = CRASHING if broken else ("active", "running", 0)
 
-    def delete_service(self, name: str, *, keep_record: bool = False) -> None:
+    def delete_service(
+        self, name: str, *, keep_record: bool = False, application: str | None = None
+    ) -> None:
         self.deleted.append(name)
         self.states.pop(name, None)
 
-    def remove_template(self, name: str) -> bool:
+    def remove_template(self, name: str, *, application: str | None = None) -> bool:
         self.templates_removed.append(name)
         (self.SYSTEMD_DIR / f"{name}@.service").unlink(missing_ok=True)
         return True

@@ -37,6 +37,10 @@ _NAME = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
 MAX_NAME_LENGTH = 24
 RESERVED_NAMES = frozenset({"web", "main", "app", "proc", "current", "shared", "replica"})
 
+#: The name the copies of an application's web process take (:mod:`noust.managers.app_replicas`);
+#: reserved above, so no process has it.
+REPLICA = "replica"
+
 #: The longest command line a process may have.
 MAX_COMMAND_LENGTH = 2048
 
@@ -68,6 +72,20 @@ class ProcessRecord:
     source: str = SOURCE_OPERATOR
     updated_by: str | None = None
     updated_at: str | None = None
+
+
+def unit_base(app_name: str, name: str) -> str:
+    """
+    Name the template the copies of a process are made from, without ``@``.
+
+    Args:
+        app_name: What its application is called on the server.
+        name: The process, or :data:`REPLICA`.
+
+    Returns:
+        ``<app>-<process>``, such as ``shop-example-com-worker``.
+    """
+    return f"{app_name}-{name}"
 
 
 def check_name(name: str) -> str:
@@ -163,6 +181,24 @@ def list_processes(domain: str, *, store: NoustStore | None = None) -> list[Proc
             (domain,),
         )
         return [_from_row(tuple(row)) for row in cursor.fetchall()]
+
+
+def names_by_app(*, store: NoustStore | None = None) -> list[tuple[str, str]]:
+    """
+    Name every process of every application of the server.
+
+    Args:
+        store: The store; the process-wide one when None.
+
+    Returns:
+        The domain of the application and the name of the process, one pair for each.
+    """
+    with (store or get_store())._transaction() as cursor:
+        cursor.execute(
+            "SELECT a.domain, p.name FROM app_processes p JOIN apps a ON a.id = p.app_id "
+            "ORDER BY a.domain, p.name"
+        )
+        return [(str(row[0]), str(row[1])) for row in cursor.fetchall()]
 
 
 def get_process(domain: str, name: str, *, store: NoustStore | None = None) -> ProcessRecord | None:

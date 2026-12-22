@@ -102,7 +102,7 @@ class FakeServiceManager:
     def get_status(self, name: str) -> dict[str, Any]:
         return {"exists": name in self.units}
 
-    def delete_service(self, name: str) -> bool:
+    def delete_service(self, name: str, *, application: str | None = None) -> bool:
         self.units.pop(name, None)
         return True
 

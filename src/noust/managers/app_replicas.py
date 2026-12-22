@@ -38,6 +38,7 @@ import logging
 import re
 import time
 from collections.abc import Callable, Sequence
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -45,11 +46,13 @@ from typing import Any
 from noust.central import require_server_role
 from noust.core import app_replica_store as store_module
 from noust.core import audit
+from noust.core.app_process_store import REPLICA
 from noust.core.app_replica_store import MAX_COPIES, ReplicaRecord
 from noust.core.applock import app_lock
 from noust.core.exceptions import DeploymentError, NoustError, ValidationError
 from noust.core.logger import Logger
 from noust.core.store import App, AppType, NoustStore, WebServer, get_store
+from noust.managers.app_names import claim_unit, unit_is_anothers
 from noust.managers.app_processes import (
     InstanceState,
     ProcessManager,
@@ -66,7 +69,7 @@ logger = logging.getLogger(__name__)
 
 #: The name a copy's template is made under: ``<app>-replica@.service``. A process of the
 #: application cannot have it (see ``app_process_store.RESERVED_NAMES``).
-NAME = "replica"
+NAME = REPLICA
 
 #: How far above the application's own port a copy's is looked for.
 PORT_SPAN = 2000
@@ -444,6 +447,7 @@ class ReplicaManager:
 
         Raises:
             ValidationError: The count is out of range or the application cannot be scaled.
+            DomainConflictError: The copies' unit is another application's.
             DeploymentError: A new copy did not pass the health check; things are as they were.
             ServiceError: A unit could not be written, started or stopped.
             AppBusyError: Another operation is running on the application.
@@ -459,7 +463,11 @@ class ReplicaManager:
                 return ReplicaChange(domain=app.domain, copies=1, before=1)
             if wanted > 0:
                 self.check_eligible(app)
-            change = self._scale(app, before, wanted, actor)
+            with ExitStack() as held:
+                if before is None or before.running == 0:
+                    unit = base_name(app, NAME)
+                    held.enter_context(claim_unit(app.domain, unit, store=self.store))
+                change = self._scale(app, before, wanted, actor)
         audit.record(
             "apps.replicas",
             target=f"app:{app.domain}",
@@ -503,7 +511,7 @@ class ReplicaManager:
                 undo.add(lambda: self._restore_template(app, previous_template))
                 for port in added:
                     unit = instance_name(app, NAME, port)
-                    undo.add(lambda unit=unit: self._stop(unit))  # type: ignore[misc]
+                    undo.add(lambda unit=unit: self._stop(app, unit))  # type: ignore[misc]
                     self._start_and_judge(app, port)
                     started.append(unit)
             self._write_routing(app, before, ports, active, undo)
@@ -522,7 +530,7 @@ class ReplicaManager:
                 self.log.substep(f"The copies leaving finish what they have for {drain}s")
                 self._sleep(drain)
             for unit in stopped:
-                self.services.delete_service(unit, keep_record=True)
+                self._stop(app, unit)
         if wanted == 0:
             self._forget_template(app)
         return ReplicaChange(
@@ -696,7 +704,9 @@ class ReplicaManager:
         """
         path = self._template_path(app)
         previous = path.read_text() if path.is_file() and not path.is_symlink() else None
-        self.services.install_unit(f"{base_name(app, NAME)}@", "replica@", self._context(app))
+        self.services.install_unit(
+            f"{base_name(app, NAME)}@", "replica@", self._context(app), application=app.domain
+        )
         return previous
 
     def _restore_template(self, app: App, previous: str | None) -> None:
@@ -720,18 +730,19 @@ class ReplicaManager:
             app: The application.
         """
         try:
-            self.services.remove_template(base_name(app, NAME))
+            self.services.remove_template(base_name(app, NAME), application=app.domain)
         except NoustError as exc:
             self.log.warning(f"The template of the copies was left in place: {exc}")
 
-    def _stop(self, unit: str) -> None:
+    def _stop(self, app: App, unit: str) -> None:
         """
         Stop and forget a copy.
 
         Args:
+            app: The application.
             unit: Its unit.
         """
-        self.services.delete_service(unit, keep_record=True)
+        self.services.delete_service(unit, keep_record=True, application=app.domain)
 
     def _start_and_judge(self, app: App, port: int) -> None:
         """
@@ -865,11 +876,16 @@ class ReplicaManager:
         if app is None or record is None:
             return []
         stopped = []
-        for port in record.ports:
-            unit = instance_name(app, NAME, port)
-            self.services.delete_service(unit, keep_record=True)
-            stopped.append(unit)
-        self._forget_template(app)
+        # A unit another application has too, on a server from before that was refused, may be the
+        # other's: it is left running.
+        if unit_is_anothers(self.store, app.domain, base_name(app, NAME)):
+            self.log.warning(f"{base_name(app, NAME)}@ is another application's unit too; it stays")
+        else:
+            for port in record.ports:
+                unit = instance_name(app, NAME, port)
+                self._stop(app, unit)
+                stopped.append(unit)
+            self._forget_template(app)
         store_module.delete_record(domain, store=self.store)
         return stopped
 

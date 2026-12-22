@@ -1205,6 +1205,7 @@ export const SERVER_TEXT = {
   "names.same_on_server": { text: ["domain", "name"], hint: [], commands: [] },
   "names.unavailable": { text: ["name"], hint: [], commands: [] },
   "names.unit_reserved": { text: ["unit"], hint: [], commands: [] },
+  "names.unit_taken": { text: ["unit"], hint: [], commands: [] },
   "networks.finding.default_bridge": { text: [], hint: null, commands: [] },
   "networks.finding.host": { text: [], hint: null, commands: [] },
   "networks.finding.internal": { text: [], hint: null, commands: [] },

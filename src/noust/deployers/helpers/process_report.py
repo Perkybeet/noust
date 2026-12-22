@@ -208,4 +208,5 @@ def _not_started(app: App, process: ProcessType, store: NoustStore) -> str | Non
         app_process_store.ProcessRecord(
             name=process.name, command=process.command, source=app_process_store.SOURCE_REPOSITORY
         ),
+        store=store,
     )

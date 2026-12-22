@@ -42,6 +42,7 @@ import logging
 import re
 import time
 from collections.abc import Callable, Sequence
+from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -57,18 +58,31 @@ from noust.core.app_process_store import (
     check_name,
 )
 from noust.core.applock import app_lock
-from noust.core.exceptions import DeploymentError, NoustError, ServiceError, ValidationError
+from noust.core.exceptions import (
+    DeploymentError,
+    DomainConflictError,
+    NoustError,
+    ServiceError,
+    ValidationError,
+)
 from noust.core.logger import Logger
 from noust.core.runner import CommandRunner, get_runner
+from noust.core.server_text import say
 from noust.core.store import App, NoustStore, get_store
 from noust.core.utils import domain_to_app_name
+from noust.managers.app_names import (
+    claim_unit,
+    require_new_unit,
+    unit_is_anothers,
+    units_on_server,
+)
 from noust.validators.domain import validate_domain
 from noust.validators.environment import (
     unit_command,
     validate_environment,
     validate_unit_value,
 )
-from noust.validators.names import MAX_SERVICE_NAME_LENGTH, validate_new_unit
+from noust.validators.names import MAX_SERVICE_NAME_LENGTH
 
 if TYPE_CHECKING:
     from noust.deployers.helpers.processes import ProcessSet
@@ -77,6 +91,10 @@ logger = logging.getLogger(__name__)
 
 #: Deadline of one ``systemctl show``.
 SHOW_TIMEOUT = 30
+
+#: The state of a copy whose unit is another application's too, on a server from before that was
+#: refused: what systemd says of it may be the other's.
+UNKNOWN = "unknown"
 
 #: Seconds a restarted copy must stay up before the release is judged by it.
 SETTLE_SECONDS = 6
@@ -201,7 +219,7 @@ class Settled:
     failed: list[str] = field(default_factory=list)
 
 
-def _words(exc: ValidationError) -> str:
+def _words(exc: NoustError) -> str:
     """
     Args:
         exc: A refusal.
@@ -223,7 +241,7 @@ def base_name(app: App, name: str) -> str:
     Returns:
         ``<app>-<process>``, such as ``shop-example-com-worker``.
     """
-    return f"{domain_to_app_name(app.domain)}-{name}"
+    return store_module.unit_base(domain_to_app_name(app.domain), name)
 
 
 def instance_name(app: App, name: str, number: int) -> str:
@@ -335,7 +353,7 @@ def validate_record(app: App, record: ProcessRecord) -> ProcessRecord:
     return replace(record, command=command)
 
 
-def refusal(app: App, record: ProcessRecord) -> str | None:
+def refusal(app: App, record: ProcessRecord, *, store: NoustStore | None = None) -> str | None:
     """
     Say why a definition cannot be a process of an application, without raising.
 
@@ -345,13 +363,17 @@ def refusal(app: App, record: ProcessRecord) -> str | None:
     Args:
         app: The application it would belong to.
         record: The definition.
+        store: The store; the process-wide one by default.
 
     Returns:
         The refusal, with how to fix it; None when it can be one.
     """
+    target = store or get_store()
     try:
         validate_record(app, record)
-    except ValidationError as exc:
+        if store_module.get_process(app.domain, record.name, store=target) is None:
+            require_new_unit(app.domain, base_name(app, record.name), store=target)
+    except (ValidationError, DomainConflictError) as exc:
         return _words(exc)
     return None
 
@@ -595,12 +617,17 @@ class ProcessManager:
             NoustError: The application is unknown.
         """
         app = self._app(domain)
+        units = units_on_server(self.store)
         found = []
         for record in store_module.list_processes(app.domain, store=self.store):
             base = base_name(app, record.name)
+            shared = len(units.get(base, ())) > 1
             copies = tuple(
-                self.unit_state(instance_name(app, record.name, number))
+                InstanceState(unit=unit, number=number, state=UNKNOWN)
+                if shared
+                else self.unit_state(unit)
                 for number in range(1, record.instances + 1)
+                for unit in (instance_name(app, record.name, number),)
             )
             found.append(
                 ProcessStatus(
@@ -660,6 +687,7 @@ class ProcessManager:
 
         Raises:
             ValidationError: The definition is not one a unit can have.
+            DomainConflictError: A new process whose unit is another application's.
             ServiceError: A unit could not be written.
             AppBusyError: Another operation is running on the application.
         """
@@ -668,9 +696,11 @@ class ProcessManager:
         record = validate_record(app, record)
         with app_lock(app.domain, "process change"):
             before = store_module.get_process(app.domain, record.name, store=self.store)
-            if before is None:
-                validate_new_unit(base_name(app, record.name))
-            store_module.put_process(app.domain, record, updated_by=actor, store=self.store)
+            with ExitStack() as held:
+                if before is None:
+                    unit = base_name(app, record.name)
+                    held.enter_context(claim_unit(app.domain, unit, store=self.store))
+                store_module.put_process(app.domain, record, updated_by=actor, store=self.store)
             # A copy that runs what the definition says is left running: scaling
             # up starts the new copies and restarts none of the others.
             same = before is not None and _definition(before) == _definition(record)
@@ -839,7 +869,8 @@ class ProcessManager:
         whose source is the repository; those it no longer declares are dropped; an operator's
         process of the same name is never touched, and neither is how many copies run. A declared
         process that cannot be one (a name a unit cannot have, an application that runs no
-        process of its own) is skipped with the reason, never a failed deployment.
+        process of its own, a unit that is another application's) is skipped with the reason, never a
+        failed deployment.
 
         Args:
             domain: The application.
@@ -865,17 +896,20 @@ class ProcessManager:
         }
         wanted: list[ProcessRecord] = []
         skipped: list[tuple[str, str]] = []
-        for process in side:
-            candidate = ProcessRecord(
-                name=process.name, command=process.command, source=SOURCE_REPOSITORY
-            )
-            try:
-                if process.name not in before:
-                    validate_new_unit(base_name(app, process.name))
-                wanted.append(validate_record(app, candidate))
-            except ValidationError as exc:
-                skipped.append((process.name, _words(exc)))
-        changed, removed = store_module.sync_repository(app.domain, wanted, store=self.store)
+        with ExitStack() as held:
+            for process in side:
+                candidate = ProcessRecord(
+                    name=process.name, command=process.command, source=SOURCE_REPOSITORY
+                )
+                try:
+                    checked = validate_record(app, candidate)
+                    if process.name not in before:
+                        unit = base_name(app, process.name)
+                        held.enter_context(claim_unit(app.domain, unit, store=self.store))
+                    wanted.append(checked)
+                except (ValidationError, DomainConflictError) as exc:
+                    skipped.append((process.name, _words(exc)))
+            changed, removed = store_module.sync_repository(app.domain, wanted, store=self.store)
         declaration = Declaration(
             self, app, before=before, changed=changed, removed=removed, skipped=skipped
         )
@@ -1021,7 +1055,10 @@ class ProcessManager:
             ServiceError: The unit could not be written.
         """
         self.services.install_unit(
-            f"{base_name(app, record.name)}@", "process@", self._context(app, record)
+            f"{base_name(app, record.name)}@",
+            "process@",
+            self._context(app, record),
+            application=app.domain,
         )
 
     def _apply(self, app: App, name: str, *, restart_running: bool = True) -> ProcessChange:
@@ -1054,7 +1091,7 @@ class ProcessManager:
         for number in sorted(loaded):
             if number > record.instances:
                 unit = instance_name(app, name, number)
-                self.services.delete_service(unit, keep_record=True)
+                self.services.delete_service(unit, keep_record=True, application=app.domain)
                 stopped.append(unit)
         for number in range(1, record.instances + 1):
             unit = instance_name(app, name, number)
@@ -1101,6 +1138,9 @@ class ProcessManager:
         """
         Stop every copy of a process and remove its template.
 
+        A unit another application has too, on a server from before that was refused, is left
+        running: it may be the other's.
+
         Args:
             app: The application.
             record: The process.
@@ -1110,11 +1150,14 @@ class ProcessManager:
         """
         stopped: list[str] = []
         base = base_name(app, record.name)
+        if unit_is_anothers(self.store, app.domain, base):
+            self.log.warning(f"{base}@ is another application's unit too, so it was left as it is")
+            return stopped
         for number in sorted(self._loaded(base)):
             unit = instance_name(app, record.name, number)
-            self.services.delete_service(unit, keep_record=True)
+            self.services.delete_service(unit, keep_record=True, application=app.domain)
             stopped.append(unit)
-        self.services.remove_template(base)
+        self.services.remove_template(base, application=app.domain)
         return stopped
 
     def _after_last(self, app: App) -> None:
@@ -1227,6 +1270,7 @@ class ProcessManager:
         )
         if first is not None:
             try:
+                self._require_own_journal(first.partition("@")[0])
                 journal = self.services.logs(first, lines=JOURNAL_LINES).strip()
             except NoustError as exc:
                 journal = f"(the journal could not be read: {exc})"
@@ -1235,6 +1279,19 @@ class ProcessManager:
         return "\n\n".join(parts)
 
     # -- Logs ------------------------------------------------------------------
+
+    def _require_own_journal(self, base: str) -> None:
+        """
+        Refuse to read the journal of a unit two applications have.
+
+        Args:
+            base: The template's name without ``@``.
+
+        Raises:
+            DomainConflictError: 409 ``names.unit_taken``.
+        """
+        if len(units_on_server(self.store).get(base, ())) > 1:
+            raise DomainConflictError.from_text(say("names.unit_taken", unit=base))
 
     def logs(self, domain: str, name: str, *, lines: int = 100) -> str:
         """
@@ -1250,11 +1307,13 @@ class ProcessManager:
 
         Raises:
             ValidationError: There is no such process.
+            DomainConflictError: Another application has the unit too, so the journal may be its.
         """
         app = self._app(domain)
         record = store_module.get_process(app.domain, name, store=self.store)
         if record is None:
             raise ValidationError(f"{app.domain} has no process called {name!r}", field="name")
+        self._require_own_journal(base_name(app, name))
         result = self.runner.run(
             [
                 "journalctl",

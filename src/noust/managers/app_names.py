@@ -17,24 +17,35 @@ or published for them.
 What an application has on the server is named after its domain with the dots as dashes, so two domains
 can give one name (``shop.example.com`` and ``shop-example.com``). A new application called like
 another is refused to everybody (:func:`require_new_app`): its files, its unit, its secrets and its
-source would be the other's.
+source would be the other's. So is a site (:func:`require_new_site`), and so is a unit an application
+asks for beside its own (:func:`require_new_unit`): the process ``com-worker`` of ``shop.example`` would
+be the process ``worker`` of ``shop.example.com``.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import logging
+import sqlite3
+from collections import defaultdict
+from collections.abc import Iterable, Iterator
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
+from noust.core.app_process_store import REPLICA, names_by_app, unit_base
+from noust.core.applock import AppBusyError, app_lock
 from noust.core.config import Config
-from noust.core.exceptions import DomainConflictError
+from noust.core.exceptions import DomainConflictError, NoustError
 from noust.core.exceptions import PermissionError as NoustPermissionError
+from noust.core.native_adoption_store import adopted_units
 from noust.core.server_text import say
-from noust.core.store import NoustStore, get_store
+from noust.core.store import DomainKind, NoustStore, get_store
 from noust.core.teams import Scope, ScopedStore, asked_by, current_scope
 from noust.core.utils import domain_to_app_name
-from noust.validators.names import validate_new_app
+from noust.validators.names import validate_new_app, validate_new_unit
 
 _WILDCARD = "*."
+
+_logger = logging.getLogger(__name__)
 
 
 def holder_of(store: NoustStore, name: str) -> str | None:
@@ -56,35 +67,72 @@ def holder_of(store: NoustStore, name: str) -> str | None:
     return app.domain if app is not None else site.domain
 
 
-def _names_on_server(store: NoustStore, *, but: str) -> set[str]:
+def units_on_server(store: NoustStore) -> dict[str, set[str]]:
+    """
+    Name the units the applications there are have or may ask for, with whose each one is.
+
+    A unit and a template of one name (``shop.service``, ``shop@.service``) count as the same one: an
+    application goes from the first to the second and back with its zero-downtime mode.
+
+    Args:
+        store: The store.
+
+    Returns:
+        The names, without ``@`` or ``.service``, and the domains of the applications that have each:
+        what its domain gives, the folder it has among the applications (one from before 0.14.1 keeps a
+        prefix there), the copies of its web process, its processes, its workspaces and the unit it was
+        adopted with. One name has two applications only on a server that had them before this was
+        asked.
+    """
+    folder = Config().apps_directory
+    apps = store.list_apps()
+    by_id = {app.id: app.domain for app in apps}
+    units: dict[str, set[str]] = defaultdict(set)
+    for app in apps:
+        name = domain_to_app_name(app.domain)
+        units[name].add(app.domain)
+        units[unit_base(name, REPLICA)].add(app.domain)
+        if app.app_path and Path(app.app_path).parent == folder:
+            units[Path(app.app_path).name].add(app.domain)
+    for domain, process in names_by_app(store=store):
+        units[unit_base(domain_to_app_name(domain), process)].add(domain)
+    for service in store.list_services():
+        if service.app_id in by_id:
+            units[service.name.removesuffix(".service")].add(by_id[service.app_id])
+    for unit, name in adopted_units(store).items():
+        units[unit] |= {app.domain for app in apps if domain_to_app_name(app.domain) == name}
+    return dict(units)
+
+
+def unit_is_anothers(store: NoustStore, domain: str, unit: str) -> bool:
     """
     Args:
         store: The store.
-        but: The domain whose own names are left out.
+        domain: An application.
+        unit: The name of a unit or of a template, without ``@`` or ``.service``.
 
     Returns:
-        What the applications there are called on the server: the name each one's domain gives, the
-        folder it has among the applications (one from before 0.14.1 keeps a prefix there) and its
-        units, those of its processes and workspaces included.
+        Whether some other application has it, even if this one does too.
     """
-    folder = Config().apps_directory
-    others = [app for app in store.list_apps() if app.domain != but]
-    names = {domain_to_app_name(app.domain) for app in others}
-    names |= {
-        Path(app.app_path).name
-        for app in others
-        if app.app_path and Path(app.app_path).parent == folder
-    }
-    ids = {app.id for app in others}
-    names |= {
-        service.name.removesuffix(".service")
-        for service in store.list_services()
-        if service.app_id in ids
-    }
-    return names
+    return bool(units_on_server(store).get(unit, set()) - {domain})
 
 
-def require_new_app(domain: str, *, store: NoustStore | None = None) -> str:
+def _site_names(store: NoustStore, *, but: str) -> set[str]:
+    """
+    Args:
+        store: The store.
+        but: The domain left out.
+
+    Returns:
+        What the sites there are, of an application or of none, are called on the server: their
+        accounts file, their upstream and the folder of their servers have that name.
+    """
+    return {domain_to_app_name(site.domain) for site in store.list_sites() if site.domain != but}
+
+
+def require_new_app(
+    domain: str, *, store: NoustStore | None = None, under_way: bool = False
+) -> str:
     """
     Judge what a new application would be called on the server, before anything is written for it.
 
@@ -94,18 +142,164 @@ def require_new_app(domain: str, *, store: NoustStore | None = None) -> str:
     Args:
         domain: The domain it is created on.
         store: The store; the process-wide one by default.
+        under_way: Its deployment has the name already (:func:`~noust.deployers.helpers.target.claim_name`)
+            and asks again before it is recorded: a service of nobody's under it is its own, just made.
 
     Returns:
         The application's name.
 
     Raises:
         ValidationError: Its unit would be one of Noust's or of the system's.
-        DomainConflictError: 409 ``names.same_on_server`` when another application is called that.
+        DomainConflictError: 409 ``names.same_on_server`` when another application has a unit called
+            that, a site is, or a service somebody made by hand.
     """
     name = validate_new_app(domain)
-    if name in _names_on_server(store or get_store(), but=domain):
+    target = store or get_store()
+    taken = unit_is_anothers(target, domain, name) or name in _site_names(target, but=domain)
+    if not taken and not under_way:
+        service = target.get_service(name)
+        taken = service is not None and service.app_id is None
+    if taken:
         raise DomainConflictError.from_text(say("names.same_on_server", domain=domain, name=name))
     return name
+
+
+def require_new_site(domain: str, *, store: NoustStore) -> None:
+    """
+    Judge a new site, before anything is written for it.
+
+    A name that is another application's alias or redirect is already in that application's server
+    blocks; a second site claiming it is a conflict nginx settles by file order, with a warning nobody
+    reads. And one that would be called on the server like another site would share its accounts, its
+    upstream and its servers. A site the store knows, or that of an application that exists, has its
+    name already.
+
+    Args:
+        domain: The domain it answers on.
+        store: The store.
+
+    Raises:
+        DomainConflictError: The domain is another application's alias or redirect, or 409
+            ``names.same_on_server`` when another site or application is called the same.
+    """
+    try:
+        owner = store.domain_owner(domain)
+        known = store.get_app(domain) is not None or store.get_site(domain) is not None
+        shared = not known and site_files_are_shared(store, domain)
+    except (NoustError, sqlite3.Error) as exc:
+        # No store to ask: a rehearsal on a machine that has none yet.
+        _logger.debug("Could not check who has %s: %s", domain, exc)
+        return
+    if owner is not None and owner[1] != DomainKind.PRIMARY.value:
+        raise NoustStore.conflict(domain, owner)
+    if shared:
+        name = domain_to_app_name(domain)
+        raise DomainConflictError.from_text(say("names.same_on_server", domain=domain, name=name))
+
+
+def site_files_are_shared(store: NoustStore, domain: str) -> bool:
+    """
+    Tell whether the files the web server reads beside a site may be another one's.
+
+    Args:
+        store: The store.
+        domain: The site's domain.
+
+    Returns:
+        Whether another site or application is called the same on the server, which only happens where
+        both were there before it was refused: what one of them no longer needs is not removed.
+    """
+    names = {domain_to_app_name(app.domain) for app in store.list_apps() if app.domain != domain}
+    return domain_to_app_name(domain) in names | _site_names(store, but=domain)
+
+
+def unit_lock(unit: str) -> str:
+    """
+    Args:
+        unit: The name of a unit, without ``.service``.
+
+    Returns:
+        What the lock of the name is called: no domain has a colon, so it is no application's lock.
+    """
+    return f"name:{unit}"
+
+
+def require_new_unit(domain: str, unit: str, *, store: NoustStore) -> None:
+    """
+    Judge the name of a unit an application is about to have beside its own.
+
+    Asked for a process, the copies of the web process and a workspace, when the application does not
+    have the unit yet: one it has is not asked again, so what already runs goes on running.
+
+    Args:
+        domain: The application.
+        unit: The name of the unit or of the template, without ``@`` or ``.service``.
+        store: The store.
+
+    Raises:
+        ValidationError: It is the name of a unit of Noust's or of the system's.
+        DomainConflictError: 409 ``names.unit_taken`` when another application has it. The refusal does
+            not say which.
+    """
+    validate_new_unit(unit)
+    if unit_is_anothers(store, domain, unit):
+        raise DomainConflictError.from_text(say("names.unit_taken", unit=unit))
+
+
+def require_unit_of(store: NoustStore, unit: str, application: str | None) -> None:
+    """
+    Refuse to write or remove a unit that is another application's and not this one's.
+
+    What :class:`~noust.managers.service_manager.ServiceManager` asks before it does either. A unit two
+    applications have, on a server from before that was refused, is each one's: both go on being
+    updated.
+
+    Args:
+        store: The store.
+        unit: The unit or the template, without ``.service``.
+        application: The application it is done for; None for the one called like the unit, which is
+            what a deployment of its own unit is.
+
+    Raises:
+        DomainConflictError: 409 ``names.unit_taken``.
+    """
+    if not callable(getattr(store, "_transaction", None)):
+        return  # a store of another shape (a test's spy) says nothing of who has what
+    base = unit.partition("@")[0]
+    owners = units_on_server(store).get(base, set())
+    if application is None:
+        mine = any(domain_to_app_name(owner) == base for owner in owners)
+    else:
+        mine = application in owners
+    if owners and not mine:
+        raise DomainConflictError.from_text(say("names.unit_taken", unit=base))
+
+
+@contextmanager
+def claim_unit(domain: str, unit: str, *, store: NoustStore) -> Iterator[None]:
+    """
+    Hold the name of a new unit from the check until the application is recorded as having it.
+
+    Args:
+        domain: The application.
+        unit: The name of the template, without ``@``.
+        store: The store.
+
+    Yields:
+        Nothing. What records the unit goes inside.
+
+    Raises:
+        ValidationError: As :func:`require_new_unit`.
+        DomainConflictError: As :func:`require_new_unit`, or 409 ``names.being_deployed`` while a new
+            application called that is being deployed or another one is asking for the unit.
+    """
+    with ExitStack() as held:
+        try:
+            held.enter_context(app_lock(unit_lock(unit), "new unit"))
+        except AppBusyError as busy:
+            raise DomainConflictError.from_text(say("names.being_deployed", name=unit)) from busy
+        require_new_unit(domain, unit, store=store)
+        yield
 
 
 def _recorded_under(store: NoustStore, base: str) -> set[str]:
