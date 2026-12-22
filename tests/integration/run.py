@@ -303,7 +303,13 @@ def wait_for_systemd(name: str, timeout: int = SYSTEMD_READY_TIMEOUT) -> str:
     deadline = time.time() + timeout
     last = "<never answered>"
     while time.time() < deadline:
-        result = docker_exec(name, "systemctl is-system-running || true", timeout=15, check=False)
+        try:
+            result = docker_exec(
+                name, "systemctl is-system-running || true", timeout=15, check=False
+            )
+        except subprocess.TimeoutExpired:
+            # The bus does not answer yet: a server that starts its own stacks takes longer.
+            continue
         last = result.stdout.strip() or last
         if last in ("running", "degraded"):
             print(f"[setup] systemd is {last}")
@@ -8504,6 +8510,26 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument(
+        "--fleet-upgrade",
+        action="store_true",
+        help=(
+            "Run only the update of a fleet of the released version (tests/integration/"
+            "scenarios_fleet_upgrade.py): the released package under the released central's image, "
+            "updated by the fleet's own action, then the central. The packages and the images come "
+            "from the environment. --scenario is ignored when this is given."
+        ),
+    )
+    parser.add_argument(
+        "--upgrade-from-4.3",
+        dest="upgrade_from_43",
+        action="store_true",
+        help=(
+            "Run only the update of a 4.3.0 server whose applications nobody redeploys (tests/"
+            "integration/scenarios_upgrade_43.py), with the released package and this tree's, given "
+            "by the environment, through apt. --scenario is ignored when this is given."
+        ),
+    )
+    parser.add_argument(
         "--install-matrix",
         action="store_true",
         help=(
@@ -9305,6 +9331,19 @@ def reuse_container(name: str, wheel: Path) -> None:
 def main() -> int:
     global IGNORE_REQUIREMENTS
     args = parse_args()
+    if args.fleet_upgrade:
+        # No wheel: the packages are given.
+        import scenarios_fleet_upgrade
+
+        if not args.skip_image_build:
+            build_image()
+        return scenarios_fleet_upgrade.run_fleet_upgrade_mode(keep=args.keep)
+    if args.upgrade_from_43:
+        import scenarios_upgrade_43
+
+        if not args.skip_image_build:
+            build_image()
+        return scenarios_upgrade_43.run_upgrade_43_mode(keep=args.keep)
     if args.install_matrix:
         # No wheel: the matrix installs the published package.
         return run_install_matrix(args.image, args.platform)
