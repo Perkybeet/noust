@@ -18,13 +18,27 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from noust.core import schema_v14
-from noust.core.store import NoustStore
+from noust.core.store import App, NoustStore, Site
 
 
 class NetworkTables:
     """Empty networking tables for a fake store."""
 
     _network_connection: sqlite3.Connection | None = None
+
+    def list_apps(self) -> list[App]:
+        """
+        Returns:
+            None: a new site is asked whose name it would have (``app_names.require_new_site``).
+        """
+        return []
+
+    def list_sites(self) -> list[Site]:
+        """
+        Returns:
+            None, as above.
+        """
+        return []
 
     def _get_connection(self) -> sqlite3.Connection:
         """

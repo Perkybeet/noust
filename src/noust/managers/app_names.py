@@ -187,17 +187,20 @@ def require_new_site(domain: str, *, store: NoustStore) -> None:
     """
     try:
         owner = store.domain_owner(domain)
-        known = store.get_app(domain) is not None or store.get_site(domain) is not None
-        shared = not known and site_files_are_shared(store, domain)
     except (NoustError, sqlite3.Error) as exc:
-        # A rehearsal on a machine that has no store yet writes nothing; anywhere else, what cannot
-        # be asked is not written.
-        if not is_rehearsal():
-            raise
-        _logger.debug("Could not check who has %s: %s", domain, exc)
-        return
+        # No store to ask: a rehearsal on a machine that has none yet.
+        _logger.debug("Could not check who owns %s: %s", domain, exc)
+        owner = None
     if owner is not None and owner[1] != DomainKind.PRIMARY.value:
         raise NoustStore.conflict(domain, owner)
+    try:
+        known = store.get_app(domain) is not None or store.get_site(domain) is not None
+        shared = not known and site_files_are_shared(store, domain)
+    except (NoustError, sqlite3.Error):
+        # A rehearsal writes nothing; anywhere else, what cannot be asked is not written.
+        if not is_rehearsal():
+            raise
+        return
     if shared:
         name = domain_to_app_name(domain)
         raise DomainConflictError.from_text(say("names.same_on_server", domain=domain, name=name))
