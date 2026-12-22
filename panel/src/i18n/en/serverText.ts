@@ -5287,6 +5287,10 @@ export const serverText = {
       text: "Backup of {domain} was taken but could not be sent to: {items}",
       hint: "The local backup was kept.\n{items2}",
     },
+    timer_is_anothers: {
+      text: "{name}, the timer that would back up {domain}, is the name of another backup timer of this server",
+      hint: "Each timer is named after what it backs up, and these two come out the same. Nothing was changed. You can still back up {domain} by hand.",
+    },
     exists_database_backup_timer: {
       text: "{name} exists and is not a database backup timer",
       hint: "Another timer already has this name; remove it or rename the application that owns it before scheduling this database.",

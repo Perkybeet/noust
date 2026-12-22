@@ -323,6 +323,8 @@ SENTENCES: dict[str, str] = {
     "backup_scheduler.backup_schedule_empty_too.hint": "Use an alias ({items}) or a calendar expression.",
     "backup_scheduler.backup_taken_sent": "Backup of {domain} was taken but could not be sent to: {items}",
     "backup_scheduler.backup_taken_sent.hint": "The local backup was kept.\n{items2}",
+    "backup_scheduler.timer_is_anothers": "{name}, the timer that would back up {domain}, is the name of another backup timer of this server",
+    "backup_scheduler.timer_is_anothers.hint": "Each timer is named after what it backs up, and these two come out the same. Nothing was changed. You can still back up {domain} by hand.",
     "backup_scheduler.exists_database_backup_timer": "{name} exists and is not a database backup timer",
     "backup_scheduler.exists_database_backup_timer.hint": "Another timer already has this name; remove it or rename the application that owns it before scheduling this database.",
     "backup_scheduler.exists_timer_noust_wrote": "{name} exists and is not a timer Noust wrote for {what}",

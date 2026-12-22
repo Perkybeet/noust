@@ -456,8 +456,8 @@ class BackupScheduler:
             True if the schedule was created.
 
         Raises:
-            BackupError: If a value is unusable, a unit cannot be written or
-                the timer cannot be enabled.
+            BackupError: If a value is unusable, the timer's name is another's,
+                a unit cannot be written or the timer cannot be enabled.
         """
         require_server_role("application_backups")
         domain, app_name, calendar = self._validate(schedule)
@@ -479,6 +479,7 @@ class BackupScheduler:
             destinations=list(schedule.destinations),
         )
 
+        self._require_own_timer(checked)
         if self._timers():
             self._install_timer(checked)
 
@@ -502,6 +503,55 @@ class BackupScheduler:
         self.logger.info(f"  Schedule: {checked.on_calendar}")
         self._ensure_sweep_timer()
         return True
+
+    def _is_app_timer(self, domain: str, timer_name: str) -> bool:
+        """
+        Tell an application's own timer from any other of the same name.
+
+        ``noust-backup-vol-shop-example-com`` is the application ``vol-shop.example.com``'s and the
+        data of ``shop.example.com``'s: the timer's description says which it is.
+
+        Args:
+            domain: The application's domain.
+            timer_name: What its timer is called.
+
+        Returns:
+            True when there is no timer of that name, or it backs up this application.
+        """
+        line_end = f" timer for {domain.strip().lower()}\n"
+        return self._is_ours(self._unit_path(f"{timer_name}.timer"), line_end)
+
+    def _require_own_timer(self, schedule: BackupSchedule) -> None:
+        """
+        Refuse to schedule an application under a name that is another timer's, there or not yet.
+
+        Args:
+            schedule: The validated schedule.
+
+        Raises:
+            BackupError: The timer there is another's, or the name is the one that the data of another
+                application, a database or something of the server's would have. A timer the
+                application has already is changed as before.
+        """
+        name = schedule.timer_name
+        if self._timers() and self._unit_path(f"{name}.timer").is_file():
+            own = self._is_app_timer(schedule.domain, name)
+        else:
+            store = get_store()
+            others = {SELF_BACKUP_UNIT, SWEEP_UNIT, RESEND_UNIT, self.pitr_timer_name("postgresql")}
+            others |= {
+                self.volume_timer_name(app.domain)
+                for app in store.list_apps()
+                if app.domain != schedule.domain
+            }
+            others |= {
+                self.database_timer_name(db.engine, db.name) for db in store.list_databases()
+            }
+            own = name not in others
+        if not own:
+            raise BackupError.from_text(
+                say("backup_scheduler.timer_is_anothers", name=name, domain=schedule.domain)
+            )
 
     def _timers(self) -> bool:
         """
@@ -562,6 +612,10 @@ class BackupScheduler:
         )
         timer_name = f"{paths.BACKUP_UNIT_PREFIX}{app_name}"
 
+        if not self._is_app_timer(validated_domain, timer_name):
+            # Only the row is this application's: the units of that name back up something else.
+            get_store().delete_backup_schedule(validated_domain)
+            return True
         if self._timers():
             self._systemctl("stop", f"{timer_name}.timer")
             self._systemctl("disable", f"{timer_name}.timer")
@@ -788,7 +842,10 @@ class BackupScheduler:
         timer_name = f"{paths.BACKUP_UNIT_PREFIX}{app_name}"
 
         record = get_store().get_backup_schedule(domain)
-        if self._timers() and not self._systemctl("is-enabled", f"{timer_name}.timer").success:
+        if self._timers() and not (
+            self._is_app_timer(domain, timer_name)
+            and self._systemctl("is-enabled", f"{timer_name}.timer").success
+        ):
             return None
         if record is None and not self._timers():
             return None
@@ -962,7 +1019,8 @@ class BackupScheduler:
 
         Args:
             path: A timer unit file.
-            prefix: The description every timer of this kind carries.
+            prefix: The description every timer of this kind carries, up to the end of the line when
+                it is one application's.
 
         Returns:
             True when it does not exist or carries that description.
@@ -1285,7 +1343,7 @@ class BackupScheduler:
         unit = self.volume_timer_name(domain)
         self.install_unit_pair(
             unit,
-            _VOLUME_DESCRIPTION_PREFIX,
+            f"{_VOLUME_DESCRIPTION_PREFIX}{domain}\n",
             "this application's data",
             "volume-backup-timer.j2",
             "volume-backup-service.j2",
@@ -1307,7 +1365,9 @@ class BackupScheduler:
         Returns:
             True when a timer was there to remove.
         """
-        return self.remove_unit_pair(self.volume_timer_name(domain), _VOLUME_DESCRIPTION_PREFIX)
+        return self.remove_unit_pair(
+            self.volume_timer_name(domain), f"{_VOLUME_DESCRIPTION_PREFIX}{domain}\n"
+        )
 
     def volume_timer_state(self, domain: str) -> dict[str, Any]:
         """

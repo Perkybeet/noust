@@ -5276,6 +5276,10 @@ export const serverText: Catalog<typeof en> = {
       text: "La copia de {domain} se hizo pero no se pudo enviar a: {items}",
       hint: "Se conservó la copia local.\n{items2}",
     },
+    timer_is_anothers: {
+      text: "{name}, el temporizador que haría las copias de {domain}, se llama igual que otro temporizador de copias de este servidor",
+      hint: "Cada temporizador se llama como lo que copia, y estos dos coinciden. No se ha cambiado nada. Puedes seguir haciendo copias de {domain} a mano.",
+    },
     exists_database_backup_timer: {
       text: "{name} existe y no es un temporizador de copias de bases de datos",
       hint: "Otro temporizador ya tiene este nombre; quítalo o cambia el nombre de la aplicación que lo posee antes de programar esta base de datos.",

@@ -409,6 +409,7 @@ export const SERVER_TEXT = {
   "backup_scheduler.schedule_backups_database": { text: [], hint: ["exc"], commands: [] },
   "backup_scheduler.schedule_keeps_nothing_server": { text: [], hint: [], commands: [] },
   "backup_scheduler.scheduled_backup_failed_verification": { text: ["domain"], hint: ["id", "problem"], commands: [] },
+  "backup_scheduler.timer_is_anothers": { text: ["domain", "name"], hint: ["domain"], commands: [] },
   "backup_schedules.backup_schedule": { text: ["validated"], hint: null, commands: [] },
   "backup_schedules.domain_path_request_body": { text: [], hint: null, commands: [] },
   "backup_sealing.backups_sealed_server": { text: [], hint: [], commands: [] },
