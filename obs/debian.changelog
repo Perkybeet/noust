@@ -1,3 +1,11 @@
+noust (4.4.2-1) unstable; urgency=medium
+
+  * SECURITY: somebody with a role in one team could take the place of another team's application: its name on the server, a unit of its, the files of its site, or what a deleted one had left (GHSA-fphg-pwmc-62w9)
+  * Two applications whose names on the server would be the same are refused when the second one is created; what a server already has goes on
+  * A Compose stack goes on with the volumes and networks of a fixed name it was accepted with, and asks for the recorded exception for one that another made
+
+ -- Yago López Prado <yago.lopez.adeje@gmail.com>  Wed, 23 Dec 2026 01:07:14 +0000
+
 noust (4.4.1-1) unstable; urgency=medium
 
   * SECURITY: code that runs as an application could be given the variables of another application, or a file of root's, as its own (GHSA-v275-4xfm-w5fc)

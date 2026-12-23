@@ -5,7 +5,7 @@
 #
 
 Name:           noust
-Version:        4.4.1
+Version:        4.4.2
 Release:        1%{?dist}
 Summary:        Deploy and manage web applications on Linux servers
 License:        AGPL-3.0-or-later
@@ -376,6 +376,10 @@ if [ -f /etc/systemd/system/noust-web.service ]; then
 fi
 
 %changelog
+* Wed Dec 23 2026 Yago López Prado <yago.lopez.adeje@gmail.com> - 4.4.2-1
+- SECURITY: somebody with a role in one team could take the place of another team's application: its name on the server, a unit of its, the files of its site, or what a deleted one had left (GHSA-fphg-pwmc-62w9)
+- Two applications whose names on the server would be the same are refused when the second one is created; what a server already has goes on
+- A Compose stack goes on with the volumes and networks of a fixed name it was accepted with, and asks for the recorded exception for one that another made
 * Tue Dec 22 2026 Yago López Prado <yago.lopez.adeje@gmail.com> - 4.4.1-1
 - SECURITY: code that runs as an application could be given the variables of another application, or a file of root's, as its own (GHSA-v275-4xfm-w5fc)
 - An application with an account of its own is given its variables on a server where /var/www or /var/www/apps is not root's, as the Debian packages of 1.x left it: on 4.4.0 it did not start again, a new one could not be deployed, and one variable saved left the file with that one alone

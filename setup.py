@@ -9,7 +9,7 @@ from setuptools import setup, find_packages
 
 setup(
     name="noust",
-    version="4.4.1",
+    version="4.4.2",
     description="Noust - deploy and manage web applications on Linux servers",
     url="https://noust.dev",
     author="Yago López Prado",

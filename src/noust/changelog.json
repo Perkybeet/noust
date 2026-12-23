@@ -1,6 +1,25 @@
 {
  "entries": [
   {
+   "version": "4.4.2",
+   "date": "2026-12-23",
+   "action_required": false,
+   "items": [
+    {
+     "text": "SECURITY: somebody with a role in one team could take the place of another team's application: its name on the server, a unit of its, the files of its site, or what a deleted one had left (GHSA-fphg-pwmc-62w9)",
+     "action_required": false
+    },
+    {
+     "text": "Two applications whose names on the server would be the same are refused when the second one is created; what a server already has goes on",
+     "action_required": false
+    },
+    {
+     "text": "A Compose stack goes on with the volumes and networks of a fixed name it was accepted with, and asks for the recorded exception for one that another made",
+     "action_required": false
+    }
+   ]
+  },
+  {
    "version": "4.4.1",
    "date": "2026-12-22",
    "action_required": false,
@@ -749,29 +768,6 @@
     },
     {
      "text": "Applications deployed from an archive or a local directory update by fetching their recorded source again, keeping the .env",
-     "action_required": false
-    }
-   ]
-  },
-  {
-   "version": "1.6.2",
-   "date": "2026-09-25",
-   "action_required": false,
-   "items": [
-    {
-     "text": "Fix EACCES at runtime after wasm update: the update now hands the app directory back to the service user after the build, so Next.js can write .next/cache/images and uploads work in directories the pull added",
-     "action_required": false
-    },
-    {
-     "text": "Fix monorepo deploys and updates handing the tree over before the build, which left every workspace's build output owned by root",
-     "action_required": false
-    },
-    {
-     "text": "Fix wasm update on a monorepo leaving the workspace .env.production files world-readable: it now runs the deployer's own update instead of a copy of its steps",
-     "action_required": false
-    },
-    {
-     "text": "A failed chown or chmod during the hand-over is now a visible warning instead of a debug line",
      "action_required": false
     }
    ]
