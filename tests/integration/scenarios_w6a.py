@@ -658,8 +658,12 @@ def scenario_compose_document(sc: Scenario) -> None:
             volumes == [f"{DOC_APP}_data"], f"the volume must stay unless asked for: {volumes!r}"
         )
 
-        # Bring it back from the same document (the last one kept: v2) and delete it asking for
-        # the data to go too.
+        # The folder of its document goes with it: whoever makes the application again gives it again.
+        gone = sc.run(f"test ! -e {directory}", timeout=15, check=False, label="its folder is gone")
+        sc.check(gone.returncode == 0, f"deleting the stack left {directory}")
+
+        # Bring it back from the same document and delete it asking for the data to go too.
+        put_file(sc, f"{directory}/docker-compose.yml", document_of("doc-v2"))
         sc.run(create, timeout=DEPLOY_TIMEOUT, label=create)
         wait_served(sc, DOC_DOMAIN, "doc-v2")
         marker = sc.run(

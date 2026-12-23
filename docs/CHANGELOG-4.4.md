@@ -476,7 +476,7 @@ framework or your own setting turns on, and what it says now tells them apart (i
   could be given its database account, with the password, and a Compose stack its volumes. Both are opened again only by
   an application of the same team, or by who runs the server. When nothing says whose they were, because they were left
   before 4.4.2, it takes an administrator of the server, and the error says how to list them. The build cache and the
-  source rendered from a recipe go with the application.
+  folder of the recipe or the document it was made from go with the application.
 - SECURITY: **two applications could run as one account.** A name that is too long for a Linux account is shortened and
   ends in six characters of a hash, which can be looked for. An account another application has is never given again.
 - SECURITY: **removing a preview drops the database made for it and no other.** The database was written down before it
