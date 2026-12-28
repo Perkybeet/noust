@@ -618,7 +618,7 @@ jobs:
 
       - name: Create Release
         id: create_release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           files: ${{ steps.sbom.outputs.file }}
           tag_name: v${{ steps.get_version.outputs.version }}
@@ -696,7 +696,7 @@ jobs:
         run: python scripts/reproducible_build.py build --ref HEAD --output dist
 
       - name: Upload to Release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: v${{ needs.release.outputs.version }}
           files: |
@@ -762,7 +762,7 @@ jobs:
             SHA256SUMS
 
       - name: Upload to Release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: v${{ needs.release.outputs.version }}
           files: |
@@ -796,7 +796,7 @@ jobs:
           packaging/obs/build.sh deb /tmp/obs/noust dist-deb
 
       - name: Upload to Release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: v${{ needs.release.outputs.version }}
           files: dist-deb/*.deb
@@ -883,7 +883,7 @@ jobs:
           done
 
       - name: Upload to Release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: v${{ needs.release.outputs.version }}
           files: |
